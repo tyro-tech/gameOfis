@@ -18,6 +18,9 @@
 // PHONE=1: telefon görünümü (402×874 CSS, DPR 3; iPhone 16 Pro): Mülakat Günü geniş kamerası burada z3 olur (DPR 1'de
 // iki kamera da z1, yalnız halka farkı ölçülür). DUMP koşu başı `zoom`. Kapı Mülakat satırlarında varsayılan (GATE_PHONE).
 // KUS=1 (T20, ADR 0021 §2): `murat.kus` bayrağı zorla açık (`?kus`): ertesi gün Murat'ın elden çayı 28 (Lafı kes ertesi günü).
+// UP=max | '{"prim":5,…}' (Yan Haklar benzetimi, survivor-mode §7.2): Teklif Paketi rütbeleri kayıtta hazır (max: offer.json
+// her kalemin `max`'ı; başarım kilitli kalemler oyunda etkisiz kalır). Kayıt şema 12 yazılır (eski şema göçü `up`'ı iade
+// ederdi). Etki oyunun `offerRun`'ından (tavan `cap` dahil); DUMP koşu başı `ofx` (run'da geçerli toplam etki).
 // Her koşu of_mute=1 ile başlar (ses yok).
 // MODE=overtime (docs/design/overtime-mode.md §9): Fazla Mesai. ENTRY=title (başlıktan, yeni build) | stay (1. hafta
 // Cuma'sını oyna, kazanınca "Kal"). Bot eve hiç gitmez, nefeste lanet adaylarından seed'li rastgele seçer; koşu 24:00'e
@@ -109,6 +112,18 @@ const DMGX = +(process.env.DMGX || 1),
   TRACE = process.env.TRACE === '1',
   DENS = process.env.DENS === '1';
 const TUNE = process.env.TUNE ? JSON.parse(process.env.TUNE) : null;
+/** Teklif Paketi rütbeleri (UP=max: offer.json kalem tavanları) */
+const OFFER_J = JSON.parse(
+  readFileSync(new globalThis.URL('../src/data/offer.json', import.meta.url), 'utf8'),
+);
+const UP =
+  process.env.UP === 'max'
+    ? Object.fromEntries(Object.entries(OFFER_J.items).map(([id, it]) => [id, it.max]))
+    : process.env.UP
+      ? JSON.parse(process.env.UP)
+      : null;
+/** UP kaydının şeması (save-migrate CURRENT; 11 → 12 göçü şemasız kaydın `up`'ını iade eder) */
+const UP_SCHEMA = 12;
 const MODFX = process.env.MODFX ? JSON.parse(process.env.MODFX) : null;
 const F3 = process.env.F3 || null,
   START = process.env.START || null,
@@ -193,7 +208,7 @@ for (const K of STRESS)
             : {};
       if (!keep)
         await pg.evaluate(
-          ([stay, up, f3, day]) => {
+          ([stay, up, f3, day, upSchema]) => {
             localStorage.clear();
             localStorage.setItem('of_mute', '1');
             // Faz 2 Özlük kalemleri (KAPSAM, ATLA) ve Faz 3 (GRADE, ZIMMET, TWIN): kayıtta hazır
@@ -202,6 +217,7 @@ for (const K of STRESS)
               localStorage.setItem(
                 'of_save_phaser_v1',
                 JSON.stringify({
+                  ...(upSchema ? { schema: upSchema } : {}),
                   seenTut: true,
                   seenProlog: true,
                   day: day ?? 1,
@@ -233,9 +249,11 @@ for (const K of STRESS)
               ...(ATLA ? { atla: 1 } : {}),
               ...(zid ? { zimmet: 1 } : {}),
               ...(TWIN ? { [TWIN]: 5 } : {}),
+              ...(UP ?? {}),
             },
             { ...f3, ...g16, ...(CONTRACT ? { contract: CONTRACT } : {}) },
             DAY,
+            UP ? UP_SCHEMA : null,
           ],
         );
       await pg.reload();
@@ -847,6 +865,7 @@ for (const K of STRESS)
             win: G.over && G.t >= 900,
             stuck: !G.over,
             zoom: G.cameras.main.zoom, // PHONE=1 + IV=1: 3 (geniş kamera); DPR 1: 1
+            ofx: G.ofx?.fx, // UP: run'da geçerli Teklif Paketi / Özlük toplam etkisi (tavanlı)
             iv: ivm
               ? {
                   rt900: ivm.rt900,

@@ -19,7 +19,8 @@
 // içerir, ör. "kısa Pzt") · GATE_OUT=<klasör> (rapor; varsayılan docs/generated/) · GATE_S0=<tohum> (gün satırlarının
 // ilk tohumu; önce/sonra karşılaştırmasında aynı tohum, ör. 1 ve 101) · GATE_PHONE=1|0 (Mülakat satırları telefon
 // görünümünde: 402×874 DPR 3, geniş kamera z3; varsayılan balance.json targets.survivor.phone; açıkken zoom ≠
-// phoneZoom satırı KIRMIZI yapar, DPR 1 karşılaştırması için GATE_PHONE=0).
+// phoneZoom satırı KIRMIZI yapar, DPR 1 karşılaştırması için GATE_PHONE=0) · GATE_YH=0 (Mülakat "+YH" satırlarını,
+// Yan Haklar tam dolu benzetimini, atla; varsayılan targets.survivor.yh varsa koşar).
 // Rapor: docs/generated/balance-gate-<tarih>.md + .json (gitignore). Ses yok (balance.mjs ?test + --mute-audio).
 // Belirlenimci: balance.mjs sabit adım + tohum (manual step, süre sınırı simülasyon sn), aynı build aynı sonuç; yük
 // yalnız süreyi uzatır.
@@ -65,25 +66,32 @@ const SV = TG.survivor;
 const IV_XENV = process.env.GATE_XENV ? JSON.parse(process.env.GATE_XENV) : {};
 const IV_PHONE = process.env.GATE_PHONE ?? (SV.phone === false ? '0' : '1');
 const IV_ZOOM = SV.phoneZoom ?? 3; // telefon görünümünde beklenen zoom (survivor-mode §13: 402 → z3)
+// Yan Haklar tam dolu satırları ("Mülakat <profil> +YH"; survivor-mode §7.2): `targets.survivor.yh.env` (UP=max: offer.json
+// kalem tavanları kayıtta, etki oyunun offerRun'ından, `cap` dahil); bant `yh.metrics` (yoksa Mülakat bandı).
+const YH = SV.yh && process.env.GATE_YH !== '0' ? SV.yh : null;
 const DAYS = SENT || process.env.GATE_DAYS === '1';
 if (!SENT)
-  for (const pk of SV.profiles)
-    rows.push({
-      name: `Mülakat ${PROF_NAME[pk] ?? pk}`,
-      prof: pk,
-      tempo: 'quick',
-      day: 'iv',
-      iv: true,
-      env: {
-        ...TG.profiles[pk],
-        IV: '1',
-        PHONE: IV_PHONE,
-        N: String(MODE.n),
-        S0: String(process.env.GATE_S0 || MODE.s0),
-        ...IV_XENV['*'],
-        ...IV_XENV[pk],
-      },
-    });
+  for (const yh of YH ? [false, true] : [false])
+    for (const pk of SV.profiles)
+      rows.push({
+        name: `Mülakat ${PROF_NAME[pk] ?? pk}${yh ? ' +YH' : ''}`,
+        prof: pk,
+        tempo: 'quick',
+        day: 'iv',
+        iv: true,
+        yh,
+        env: {
+          ...TG.profiles[pk],
+          ...SV.env?.[pk], // Mülakat'a özel profil farkı (targets.survivor.env; gün satırlarının profili aynı kalır)
+          IV: '1',
+          PHONE: IV_PHONE,
+          N: String(MODE.n),
+          S0: String(process.env.GATE_S0 || MODE.s0),
+          ...(yh ? YH.env : {}),
+          ...IV_XENV['*'],
+          ...IV_XENV[pk],
+        },
+      });
 // F6B: tek tempo (ölçü kipi `quick`); satır adı önekleri ("kısa …") GATE_ROWS süzgeçleri bozulmasın diye kalır
 for (const [dk, day] of Object.entries(DAYS ? TG.days : {}))
   for (const [pk, env] of Object.entries(TG.profiles)) {
@@ -262,7 +270,7 @@ function measureIv(runs) {
 // ---------- hedef karşılaştırma ----------
 function rangeOf(id, row) {
   if (row.iv && SV.metrics[id]) {
-    const t = SV.metrics[id],
+    const t = (row.yh && YH?.metrics?.[id]) || SV.metrics[id],
       key = Object.keys(t).find((k) => !k.startsWith('_') && k.split(',').includes(row.prof));
     return key ? t[key] : null;
   }
