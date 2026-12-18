@@ -34,6 +34,8 @@ export interface EvoRule {
   evoOwnW?: number;
   ownW?: number;
   triple?: Partial<Record<ZarfSrc, number>>;
+  /** kaynağa göre zarfın evrim verme olasılığı (yoksa 1: hazır tarif varsa hep verir); vermezse bugünkü ödül */
+  evoP?: Partial<Record<ZarfSrc, number>>;
   hidden?: boolean;
 }
 export const EVO_RULES = MODES_.evoRules as Record<string, EvoRule>;
@@ -84,10 +86,20 @@ export const zarfTriple = (r: EvoRule, src: ZarfSrc, roll: number) =>
   !!r.from?.includes(src) && Number.isFinite(roll) && roll < (r.triple?.[src] ?? 0);
 
 /** Zarfın evrim verebileceği an mı (kaynak + saat). */
-export function zarfEvoOk(r: EvoRule, src: ZarfSrc, t: number): boolean {
-  const after = hm(r.after ?? '00:00');
-  return !!r.from?.includes(src) && Number.isFinite(t) && t >= (Number.isFinite(after) ? after : 0);
+export function zarfEvoOk(r: EvoRule, src: ZarfSrc, t: number, roll = 0): boolean {
+  const after = hm(r.after ?? '00:00'),
+    p = r.evoP?.[src] ?? 1;
+  return (
+    !!r.from?.includes(src) &&
+    Number.isFinite(t) &&
+    t >= (Number.isFinite(after) ? after : 0) &&
+    (p >= 1 || (Number.isFinite(roll) && roll < p))
+  );
 }
+
+/** `evoP` zarı gerekli mi (kaynak kuralda ve olasılık < 1); değilse zar çekilmez, akış bugünkü gibi kalır. */
+export const zarfEvoRolls = (r: EvoRule, src: ZarfSrc): boolean =>
+  !!r.from?.includes(src) && (r.evoP?.[src] ?? 1) < 1;
 
 const clone = (l: Loadout): Loadout => ({ ...l, w: { ...l.w }, pas: { ...l.pas } });
 
@@ -95,11 +107,18 @@ const clone = (l: Loadout): Loadout => ({ ...l, w: { ...l.w }, pas: { ...l.pas }
  * Zarfın içeriği (uygulamaz; `l` değişmez). Tek öğe: evrim ya da bugünkü ödül. 3'lü: evrim, silah kademesi, pasif
  * kademesi, eksikler +1 seçim. Sıradaki öğe öncekinin uygulanmış hâline bakar (evrimleşen temel silah kademe almaz).
  */
-export function zarfItems(l: Loadout, r: EvoRule, src: ZarfSrc, t: number, triple: boolean): ZarfOut {
+export function zarfItems(
+  l: Loadout,
+  r: EvoRule,
+  src: ZarfSrc,
+  t: number,
+  triple: boolean,
+  evoRoll = 0,
+): ZarfOut {
   const n = triple ? 3 : 1,
     x = clone(l),
     items: ZarfItem[] = [];
-  const v = zarfEvoOk(r, src, t) ? readyEvos(x)[0] : undefined;
+  const v = zarfEvoOk(r, src, t, evoRoll) ? readyEvos(x)[0] : undefined;
   if (v) {
     const o = { kind: 'evo' as const, id: v.to, from: v.w };
     applyChoice(x, o);

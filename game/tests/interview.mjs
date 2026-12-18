@@ -527,7 +527,9 @@ try {
       G.pas = { espresso: 1 }; // hazır tarif: Ice Latte son kademe + Espresso → Venti
       G.recompute?.();
       const zarf = (src) => {
-        G.zarfRng = { next: () => 0.99, seed: 0 };
+        // 1. zar 3'lü (0,99: tek öğe), 2. zar evrim olasılığı (`evoP`, 0: tutar); sonrası 0,99
+        const q = [0.99, 0];
+        G.zarfRng = { next: () => q.shift() ?? 0.99, seed: 0 };
         G.dropPick('zarf', G.p.x, G.p.y, src);
         for (let f = 0; f < 30 && G.picks.some((p) => p.k === 'zarf' && !p.got); f++) G.step(1 / 60);
       };

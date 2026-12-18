@@ -144,6 +144,10 @@ describe('mode-ban dmg/cd: Mülakat Latte/Venti çarpanları (Pınar)', () => {
     expect(banDmg('latte', IV)).toBe(RULE.dmg!.latte);
     expect(banDmg('venti', IV)).toBe(RULE.dmg!.venti);
     expect(banDmg('atas', IV)).toBe(1);
+    // İbrahim (Bedo 2026-12-18): Legacy Kod ve evrimi MONOLİT Mülakat'ta hafif zayıf
+    expect(banDmg('legacy', IV)).toBeLessThan(1);
+    expect(banDmg('monolit', IV)).toBe(banDmg('legacy', IV));
+    expect(banDmg('legacy', banOf({ mode: 'story' }))).toBe(1);
     expect(banDmg('latte', banOf({ mode: 'survivor', iv: false }))).toBe(1);
     expect(banDmg('latte', banOf({ mode: 'story' }))).toBe(1);
     expect(banDmg('latte', banOf({ mode: 'overtime' }))).toBe(1);

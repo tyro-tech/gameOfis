@@ -18,6 +18,7 @@ import {
   readyEvos,
   recipeRows,
   zarfEvoOk,
+  zarfEvoRolls,
   zarfItems,
   zarfTriple,
   type EvoRule,
@@ -74,6 +75,23 @@ describe('evo-zarf: zarf içeriği', () => {
     expect(zarfEvoOk(RULE, 'boss', NOON + 100)).toBe(true);
     expect(zarfEvoOk(RULE, 'chain', NOON + 100)).toBe(false);
     expect(zarfEvoOk(RULE, 'boss', NaN)).toBe(false);
+  });
+  it('evoP: elit zarfı olasılıkla evrim verir (zar < p), boss zarfı hep; zar yalnız p < 1 kaynakta', () => {
+    const p = RULE.evoP?.elite ?? 1;
+    expect(p).toBeLessThan(1);
+    expect(zarfEvoRolls(RULE, 'elite')).toBe(true);
+    expect(zarfEvoRolls(RULE, 'boss')).toBe(false);
+    expect(zarfEvoRolls(RULE, 'chain')).toBe(false);
+    expect(zarfEvoOk(RULE, 'elite', NOON, p - 0.01)).toBe(true);
+    expect(zarfEvoOk(RULE, 'elite', NOON, p)).toBe(false);
+    expect(zarfEvoOk(RULE, 'boss', NOON, 0.99)).toBe(true);
+    const l = lo({ latte: 3 }, { espresso: 1 });
+    expect(zarfItems(l, RULE, 'elite', NOON, false, 0.999).items).toEqual([{ kind: 'pick' }]);
+    expect(zarfItems(l, RULE, 'elite', NOON, false, 0).items[0]).toMatchObject({ kind: 'evo', id: 'venti' });
+    // kural evoP taşımıyorsa zar yok, hep verir (bugünkü)
+    const R0 = { ...RULE, evoP: undefined };
+    expect(zarfEvoRolls(R0, 'elite')).toBe(false);
+    expect(zarfEvoOk(R0, 'elite', NOON, 0.999)).toBe(true);
   });
   it('koşul tutarsa evrim, tutmazsa bugünkü ödül (+1 seçim); girdi loadout değişmez', () => {
     const l = lo({ latte: 3 }, { espresso: 1 });

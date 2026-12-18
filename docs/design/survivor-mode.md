@@ -229,6 +229,28 @@ Bulgu: Latte'nin değeri hasardan çok güvenilir isabetin kalabalığı dağıt
 
 Güçlü bandı %50–70 kalır (Cenk'in hedefi; ölçüm aracı değişti diye hedef kaymaz). Usta botla güçlü satırı bandın
 üstünde (%84; Pınar %91, akranlarıyla aynı yerde, aykırı değil). Güçlüyü banda çekmek ayrı iş.
+
+**Zarf seyreltme + Legacy (Bedo 2026-12-18, Cenk onaylı):** `evoRules.zarf.evoP` elit 0,5 (12:00 sonrası elit zarfı
+yarı olasılıkla evrim verir, vermezse bugünkü ödül; boss zarfı hep verir; zar zarfın kendi akışından, yalnız Mülakat) ve
+`banRules.iv dmg` legacy/monolit ×0,85. Bir kart az (`budget.N` 14) denendi, etkisiz (kart/run ~0,5 azaldı, satırlar
+gürültü içinde), alınmadı. Ölçüm: telefon z3, 4 persona × 8, tohum 1 / 101, satır başı 32 koşu; usta bot = `SKILL=1`.
+
+| Satır | Hedef | Önce (N 15) | Sonra (elit 0,5 + Legacy ×0,85) | elit 0,3 | elit 0,3 + boss 0,5 |
+| --- | --- | --- | --- | --- | --- |
+| zayıf K0 | %5–15 | %6 / %0 | %9 / %0 | %9 / %0 | %6 / %0 |
+| orta K0 | %30–45 | %53 / %38 | **%41 / %34** | %41 / %34 | %47 / %28 |
+| güçlü K0 | %50–70 | %69 / %63 | %78 / %63 | %75 / %59 | %72 / %63 |
+| güçlü K0, usta bot | %50–70 | %84 / %94 | %84 / %84 | %84 / %84 | %78 / %78 |
+| orta +YH | %75–88 | %78 / %75 | %75 / %78 | %75 / %78 | %72 / %66 |
+| evrim orta / usta güçlü | ~1 / ≥ 1,3 | 1,0 / 1,8–2,2 | 0,7 / 1,6–1,9 | 0,7 / 1,6–1,8 | 0,5 / 1,0–1,5 |
+| prim orta K0 18:00 | ~₺100 | ₺98–99 | ₺97–100 | ₺97–98 | ₺97–100 |
+| pick60Max / scrGapMin | ≤ 3 / ≥ 20 | 2 / 20,1 | 2 / 20,1 | 2 / 20,1 | 2 / 20,1 |
+| orta K0 Pınar / Mahmut / İbrahim / Serkan (16'şar) | yakın | %56 / %13 / %63 / %50 | %44 / %6 / %50 / %50 | aynı | %44 / %13 / %44 / %50 |
+
+Bulgu: elit olasılığı 0,5 ile 0,3 arasında fark yok; usta bot evrimi boss zarfından alıyor. Boss zarfını kısmak usta
+güçlüyü yalnız %78'e indiriyor, +YH'yi bandın altına ve evrimi 1,3'ün altına itiyor: alınmadı. Usta botla güçlü bandın
+üstünde, ayrı soru. **Mahmut notu:** orta K0'da %6–13, öteki üç persona %44–50; İbrahim'in tersine aşağı aykırı
+(ayarlanmadı, ayrı iş).
 Temas tavanı: 17:30 kalabalığında (63 düşman temas menzilinde) tam candan ölüm 2,3 sn (hedef ≥ ~1,5).
 
 **Açık sorular:** (1) **Orta %38–41, hedef %20–35'in üst kıyısında; zayıf %0, hedef %5–15'in altında.** Aynı eğri

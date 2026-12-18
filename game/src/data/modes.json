@@ -15,6 +15,7 @@
       "evoOwnW": 3,
       "ownW": 1,
       "triple": { "elite": 0.15, "boss": 0.5 },
+      "evoP": { "elite": 0.5 },
       "hidden": true
     }
   },
@@ -70,7 +71,7 @@
       "ivOnly": true,
       "w": ["lazer"],
       "swap": { "lazer": "excel" },
-      "dmg": { "latte": 0.7, "venti": 0.7 },
+      "dmg": { "latte": 0.7, "venti": 0.7, "legacy": 0.85, "monolit": 0.85 },
       "cd": { "latte": 2.5, "venti": 2.5 }
     }
   },

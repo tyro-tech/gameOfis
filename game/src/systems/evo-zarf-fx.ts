@@ -2,7 +2,7 @@ import type { GameScene } from '../scenes/GameScene';
 import { EVOS, PD, WD } from '../data';
 import { f2Loadout } from './faz2-fx';
 import { applyChoice, type Option } from './progression';
-import { envText, zarfItems, zarfTriple, type ZarfItem, type ZarfSrc } from './evo-zarf';
+import { envText, zarfEvoRolls, zarfItems, zarfTriple, type ZarfItem, type ZarfSrc } from './evo-zarf';
 
 /**
  * Zarf açılış anı (D, survivor-mode §4.2) sahne yapıştırıcısı. Kural ve içerik saf `systems/evo-zarf.ts`; burada yalnız
@@ -32,7 +32,9 @@ export function openZarf(g: GameScene, src: ZarfSrc | undefined) {
   const s = src ?? 'chain',
     // 3'lü zarı ayrı akıştan (kart/düşüş akışı kaymasın); yalnız kural kaynağında çekilir
     triple = zarfTriple(r, s, r.from?.includes(s) ? g.zarfRng.next() : NaN),
-    out = zarfItems(f2Loadout(g), r, s, g.t, triple);
+    // evrim zarı (`evoP`, Mülakat): yalnız olasılık < 1 iken ve 3'lü zarından sonra çekilir (kural yoksa akış aynı)
+    evoRoll = zarfEvoRolls(r, s) ? g.zarfRng.next() : 0,
+    out = zarfItems(f2Loadout(g), r, s, g.t, triple, evoRoll);
   let evo: string | null = null;
   for (const it of out.items) {
     if (it.kind === 'pick') g.grantBonus();
