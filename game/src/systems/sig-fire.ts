@@ -3,6 +3,7 @@ import type { GameScene, Enemy } from '../scenes/GameScene';
 import { Audio } from './audio';
 import { aimDef, aimFor, lvOf, type AimBounce, type AimCounter } from './aim-modes';
 import { bounceStep, flingStep, launchVel, reflectOff, viewBox, type Flight, type Tray } from './sig-moves';
+import { SHOT_GROUND } from './room-solid';
 
 /**
  * İmza silahı ilk dalga, sahne tarafı (Cenk 2026-12-18 "Önce Timur + Murat"; `docs/design/2026-12-18-signature-weapons.md`).
@@ -74,9 +75,14 @@ function flyStep(s: GameScene, list: Fling[], A: AimCounter, areaMul: number, dt
       continue;
     }
     const st = flingStep(l.f, dt);
+    let wall = false;
     if (Number.isFinite(st.dx) && Number.isFinite(st.dy)) {
-      e.x += st.dx;
-      e.y += st.dy;
+      if (s.room)
+        wall = s.room.push(e, st.dx, st.dy) !== 0; // oda fiziği: fırlayan düşman duvarda durur
+      else {
+        e.x += st.dx;
+        e.y += st.dy;
+      }
     }
     e.flash = Math.max(e.flash, 0.05); // uçan düşman beyaz: mermi olduğu okunur
     if (l.left > 0)
@@ -89,7 +95,7 @@ function flyStep(s: GameScene, list: Fling[], A: AimCounter, areaMul: number, dt
         if (A.chain > l.gen && flingable(o))
           launch(list, o, l.f.vx, l.f.vy, A, { gen: l.gen + 1, dmg: l.dmg, id: l.id, land: l.land });
       });
-    if (st.done) {
+    if (st.done || wall) {
       if (l.land > 0 && !e.dead) e.stun = Math.max(e.stun, l.land);
       list.splice(k--, 1);
     }
@@ -178,6 +184,23 @@ function nextFoe(s: GameScene, t: Tray, not: Enemy, R: number): Enemy | null {
   return late;
 }
 
+/**
+ * Oda fiziği: tepsi duvar/camdan seker; kahramanla arasında duvar kalırsa (oyuncu odaya girdi) `TRAY_LOST` sn sonra
+ * kahramanın elinden yeniden çıkar (dışarıda sekip durmasın).
+ */
+const TRAY_LOST = 0.6;
+function trayWall(s: GameScene, t: Tray, ox: number, oy: number, dt: number) {
+  const rm = s.room!,
+    p = s.p;
+  rm.bounce(t, ox, oy);
+  if (rm.sees(t.x, t.y + SHOT_GROUND, p.x, p.y)) t.lost = 0;
+  else if ((t.lost = (t.lost ?? 0) + dt) > TRAY_LOST) {
+    t.x = p.x;
+    t.y = p.y - 10;
+    t.lost = 0;
+  }
+}
+
 /** Yeni tepsinin çıkış açısı: altın açı adımı (belirlenimci; üst üste binmesin). */
 const trayAngle = (k: number) => -Math.PI / 4 + k * 2.399963;
 
@@ -216,7 +239,10 @@ export function bounceFire(s: GameScene, id: string, i: number, dt: number): boo
       t.vx = spd;
       t.vy = 0;
     }
+    const ox = t.x,
+      oy = t.y;
     bounceStep(t, box, dt);
+    if (s.room) trayWall(s, t, ox, oy, dt);
     let from: Enemy | null = null;
     s.query(t.x, t.y, R, (e) => {
       if (e.dead || (e.pt ?? 0) > s.rt) return;
@@ -226,8 +252,11 @@ export function bounceFire(s: GameScene, id: string, i: number, dt: number): boo
         const dx = e.x - t.x,
           dy = e.y - t.y,
           D = Math.hypot(dx, dy) || 1;
-        e.x += (dx / D) * push;
-        e.y += (dy / D) * push;
+        if (s.room) s.room.push(e, (dx / D) * push, (dy / D) * push);
+        else {
+          e.x += (dx / D) * push;
+          e.y += (dy / D) * push;
+        }
       }
       if (!from) from = e;
     });

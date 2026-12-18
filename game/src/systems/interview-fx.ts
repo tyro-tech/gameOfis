@@ -4,6 +4,7 @@
  * beklemesi, satır doğuşu, imza olayları (süpürme, kuşatma, akın), elitler, 18:00 "Sizi Ararız" finali ve tutanak.
  * Bayrak kapalıyken (`RunConfig.iv` yok) hiçbir fonksiyon çağrılmaz; Hikâye ve Fazla Mesai bugünkü gibi.
  */
+import { reach } from './room-solid';
 import { shootTypes } from './form';
 import Phaser from 'phaser';
 import { ED, SURVIVOR, type DayEvent, type IvRow } from '../data';
@@ -311,8 +312,9 @@ function spawnSizi(g: GameScene, iv: IvRun) {
 export function siziMove(g: GameScene, iv: IvRun, e: Enemy, wdt: number, slowE: number) {
   if (!iv.finale) return;
   const p = g.p,
-    dx = p.x - e.x,
-    dy = p.y - e.y,
+    t = g.room?.steer(e.x, e.y) ?? p, // oda fiziği: duvarın ardındaysa kapıya (kural yoksa doğrudan)
+    dx = t.x - e.x,
+    dy = t.y - e.y,
     L = Math.hypot(dx, dy) || 1,
     sp = p.spd * siziSpeed(iv.finale.T) * siziSlowComp(slowE);
   e.x += (dx / L) * sp * wdt;
@@ -386,7 +388,7 @@ export function ivTick(g: GameScene, iv: IvRun, raw: number, wdt: number) {
   const p = g.p;
   for (const e of iv.sizi) {
     const cd = Math.hypot(p.x - e.x, (p.y - e.y) * 1.4);
-    if (cd >= e.r + 6 || iv.inv > 0) continue;
+    if (cd >= e.r + 6 || iv.inv > 0 || !reach(g, e)) continue; // oda fiziği: duvar ardından değemez
     if (p.revive > 0) {
       // Kıdem Tazminatı: tek koruma. Can geri gelir, kısa dokunulmazlık, Sizi Ararız'lar geri itilir
       p.revive--;
@@ -394,8 +396,11 @@ export function ivTick(g: GameScene, iv: IvRun, raw: number, wdt: number) {
       iv.inv = SURVIVOR.finale.reviveInv;
       for (const o of iv.sizi) {
         const a = Math.atan2(o.y - p.y, o.x - p.x);
-        o.x += Math.cos(a) * 60;
-        o.y += Math.sin(a) * 60;
+        if (g.room) g.room.push(o, Math.cos(a) * 60, Math.sin(a) * 60);
+        else {
+          o.x += Math.cos(a) * 60;
+          o.y += Math.sin(a) * 60;
+        }
         o.stun = SURVIVOR.finale.push;
       }
       g.speech.quip('revive', 0.3);

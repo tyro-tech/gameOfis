@@ -197,7 +197,8 @@ import {
 import { BED } from '../systems/bug-data';
 import { GATE_NUM, drawGate, gateAge, gateDmg } from '../systems/boss-gate';
 import { Office } from '../systems/office';
-import { makeWalls, slide, type WallGrid } from '../systems/walls';
+import { makeWalls, slide, wallRuleOf, type WallGrid } from '../systems/walls';
+import { makeRoom, type RoomSolid } from '../systems/room-solid';
 import { drawBus, startTutorial, tutorialRest, tutStep, type TutState } from '../systems/tutorial';
 import { CutSettings, bossQuote, eveningList, midFor } from '../systems/cuts';
 import { storyEvents, withStoryEvents } from '../systems/story-arc';
@@ -982,6 +983,10 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
   private office?: Office;
   /** E6 duvar çarpışması (yalnız oyuncu; düşman/mermi geçer): kat planı varken run tohumundan */
   walls?: WallGrid;
+  /** Oda fiziği (modes.json wallRules; Mülakat Günü `solid`): düşman/mermi/alan duvardan geçmez; yoksa null. */
+  room: RoomSolid | null = null;
+  /** `hit` görüş hattı başlangıcı (alan etkisi/mermi merkezi, yer noktası); yoksa kahramanın ayağı. Yalnız `room`. */
+  hitFrom: { x: number; y: number } | null = null;
   /** metrobüs eğitimi modu */
   tutorial = false;
   /** her günkü yolculuk (tutorial'ın kısa hâli): araç türü ve sonrasındaki paneller */
@@ -1525,12 +1530,16 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     this.padZone = null;
     startChoiceRun(this); // Faz E: Soğuk Çay ulti payı, yeniden çekme hediyesi, "YENİ" kartları
     this.cameras.main.setBackgroundColor(0x29233a);
-    this.office = this.tutorial ? undefined : new Office(this, this.rng.seed); // F6M: kat planı run tohumundan
-    this.walls = this.office && makeWalls(this.rng.seed, this.cfg.mode); // T5: Hikâye'de kapalı (collide.off)
-    this.loot = this.office ? makeLoot(this, this.cfg, SURVIVOR.venue) : null; // C: yalnız loot profili açık mod
+    const wr = this.tutorial ? null : wallRuleOf(this.cfg), // oda fiziği + kat planı profili (Mülakat: modern kat)
+      map = wr?.map ?? null;
+    this.office = this.tutorial ? undefined : new Office(this, this.rng.seed, map); // F6M: kat planı run tohumundan
+    this.walls = this.office && makeWalls(this.rng.seed, this.cfg.mode, undefined, map); // T5: Hikâye'de kapalı
+    this.room = makeRoom(this.walls, wr);
+    this.hitFrom = null;
+    this.loot = this.office ? makeLoot(this, this.cfg, SURVIVOR.venue, map) : null; // C: yalnız loot profili açık mod
     // F6S: grup (ve E2 rozeti) gerçek kat kapısından; seçim simülasyonda, kat planı run tohumundan
     if (this.waves)
-      bindDoors(this.waves, this.rng.seed, () => this.p && { x: this.p.x, y: this.p.y, ...this.view() });
+      bindDoors(this.waves, this.rng.seed, () => this.p && { x: this.p.x, y: this.p.y, ...this.view() }, map);
     this.tut = null;
     this.speech = new Speech(this);
     // seçim ekranı / cut-in'deki günün cümlesi mesai başında tekrar etmesin (systems/intro-line.ts)
@@ -2235,6 +2244,10 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
   }
   /** (x,y) etrafında R yarıçapındaki düşmanlar. Prototip gibi gövde merkezi ayaktan 6 px (boss 10 px) yukarıda. */
   query(x: number, y: number, R: number, fn: (e: Enemy) => void) {
+    // oda fiziği: alan merkezi (yer noktası) ile düşman ayağı arasında duvar/cam varsa etki yok; isabet de oradan
+    const rm = this.room,
+      prev = this.hitFrom,
+      from = rm ? (this.hitFrom = { x, y: y + 6 }) : null;
     const m = R + 14,
       x0 = Math.floor((x - m) / CELL),
       x1 = Math.floor((x + m) / CELL),
@@ -2247,14 +2260,24 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
         for (const e of arr) {
           if (e.dead || e.ally) continue;
           const q = R + e.r;
-          if ((e.x - x) ** 2 + (e.y - 6 - y) ** 2 < q * q) fn(e);
+          if ((e.x - x) ** 2 + (e.y - 6 - y) ** 2 < q * q && (!from || rm!.sees(from.x, from.y, e.x, e.y)))
+            fn(e);
         }
       }
     for (const e of this.bosses) {
       if (e.dead) continue;
       const q = R + e.r;
-      if ((e.x - x) ** 2 + (e.y - 10 - y) ** 2 < q * q) fn(e);
+      if ((e.x - x) ** 2 + (e.y - 10 - y) ** 2 < q * q && (!from || rm!.sees(from.x, from.y, e.x, e.y)))
+        fn(e);
     }
+    if (rm) this.hitFrom = prev;
+  }
+  /** Oda fiziği: kahraman (ya da `from`) `e`'ye ulaşabilir mi (arada duvar/cam yok). Kural yoksa hep true. */
+  sees(e: { x: number; y: number }, from?: { x: number; y: number } | null): boolean {
+    const rm = this.room;
+    if (!rm) return true;
+    const f = from ?? this.p;
+    return rm.sees(f.x, f.y, e.x, e.y);
   }
   /** Menzildeki en yakın canlı boss (kuyruk halkaları hariç). Hedefli silahlar boss'u öne alsın diye. */
   bossNear(x: number, y: number, maxD: number): Enemy | undefined {
@@ -2263,7 +2286,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     for (const e of this.bosses) {
       if (e.dead || e.seg || e.hidden) continue; // Faz 2 "Kamera Kapalı": hedeflenemez
       const d = (e.x - x) ** 2 + (e.y - y) ** 2;
-      if (d <= bd) {
+      if (d <= bd && (!this.room || this.room.sees(x, y, e.x, e.y))) {
         bd = d;
         best = e;
       }
@@ -2284,11 +2307,20 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
         )
         .sort((a, b) => (a.x - x) ** 2 + (a.y - y) ** 2 - ((b.x - x) ** 2 + (b.y - y) ** 2));
     if (boss) out.unshift(boss);
-    return out.slice(0, n);
+    const rm = this.room;
+    if (!rm) return out.slice(0, n);
+    // oda fiziği: duvarın ardındaki hedef seçilmez (sıralamadan sonra, yalnız gereken kadar denetlenir)
+    const vis: Enemy[] = [];
+    for (const e of out) {
+      if (vis.length >= n) break;
+      if (e === boss || rm.sees(x, y, e.x, e.y)) vis.push(e);
+    }
+    return vis;
   }
   /** Prototipteki hitEnemy: rastgele ±%10, Torpilli zırhı (sersemken yok), geri itme, hasar yazısı, istatistik. */
   hit(e: Enemy, dmg: number, kx: number, ky: number, wid: string, quiet = false) {
     if (e.dead || e.ally) return; // Nuri'nin tarafına geçenlere silah işlemez
+    if (this.room && !this.sees(e, this.hitFrom)) return; // oda fiziği: duvarın ardına silah işlemez
 
     // Bedo aynı silahla 28 vuruştan sonra o silaha 12 sn bağışık olur
     if (e.type === 'bedo' && wid) {
@@ -2589,7 +2621,9 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     this.speech.reply(e.type);
   }
   /** `atk`: boss-attacks.json saldırı id'si (yalnız hasar kaynağı dökümü, `hurtTap`) */
-  damagePlayer(d: number, src?: string, atk?: string) {
+  damagePlayer(d: number, src?: string, atk?: string, from?: { x: number; y: number } | null) {
+    // oda fiziği: saldırının kaynağıyla kahraman arasında duvar/cam varsa işlemez (kural yoksa `from` yok sayılır)
+    if (from && this.room && !this.sees(this.p, from)) return;
     // Mahmut'un ultisi: dokunulmaz; terfi seçiminden hemen sonra kısa bağışıklık
     if (this.ultiShield > 0 || this.pickGrace > 0) return;
     // Ajan Mehmet: boss mermilerini eğilerek atlatır (%15 + Gizli Toplantı); Rollback bir darbeyi geri alır
@@ -2888,6 +2922,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
         (this.wt[id] || 0) - (this.bug.moraleT > 0 ? dt / BED.fitne.lafCd!.cdMul : dt) / banCd(id, this.ban);
       fn(this, id, Math.min(this.w[id], WD[id].dmg.length) - 1, dt);
     }
+    this.room?.step(p.x, p.y, this.rt); // oda fiziği: akış alanı (oyuncu hücre değiştirince)
     updateShots(this, dt);
     convTick(this); // Faz D Kartvizit m4: taraf değiştirenler süre dolunca döner
     updateBeams(this, dt);
@@ -3024,9 +3059,12 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
       touchBy: Record<string, number> | null = null; // hasar kaynağı dökümü (yalnız hurtTap varken)
     const weak = dossierOf(this.persona).weak;
     bugsPre(this, dt);
+    const rm = this.room;
     for (const e of this.en) {
       if (e.dead) continue;
-      const dt = e.boss && !e.seg ? bdt : wdt;
+      const dt = e.boss && !e.seg ? bdt : wdt,
+        ox = e.x,
+        oy = e.y; // oda fiziği: adımın başı (hareket sonra duvara kayarak yeniden yürünür)
       e.anim += dt;
       if (e.flash > 0) e.flash -= dt;
       if (e.stun > 0) {
@@ -3050,10 +3088,13 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
         e.life! -= dt;
         e.face = e.line.vx < 0 ? -1 : 1;
         if (e.life! <= 0) this.kill(e, true);
+        rm?.move(e, ox, oy);
       } else if (e.form) {
         formMove(e, dt); // Mülakat kuşatması: halka içe yürür, duruşta bekler, süre dolunca serbest
+        rm?.move(e, ox, oy);
       } else if (e.sizi) {
         if (this.iv) siziMove(this, this.iv, e, dt, ultiSlow(this)?.e ?? 1); // Sizi Ararız: kovalar, temas iv kuralı
+        rm?.move(e, ox, oy);
       } else {
         const D = ED[e.type];
         let tx = p.x,
@@ -3130,6 +3171,14 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
           tx = ls.x;
           ty = ls.y;
         }
+        // oda fiziği: oyuncu duvarın ardındaysa akış alanıyla kapıya (doğrudan yol varsa eskisi gibi)
+        if (rm && tx === p.x && ty === p.y) {
+          const w = rm.steer(e.x, e.y);
+          if (w) {
+            tx = w.x;
+            ty = w.y;
+          }
+        }
         let dx = tx - e.x,
           dy = ty - e.y;
         const d = Math.hypot(dx, dy) || 1;
@@ -3169,6 +3218,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
         }
         e.x += (vx + e.kbx) * dt;
         e.y += (vy + e.kby) * dt;
+        rm?.move(e, ox, oy);
         const dec = Math.min(1, dt * 9);
         e.kbx -= e.kbx * dec;
         e.kby -= e.kby * dec;
@@ -3188,7 +3238,9 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
       }
       if (e.dead) continue;
       const D = ED[e.type],
-        cd = Math.hypot(p.x - e.x, (p.y - e.y) * 1.4);
+        cd0 = Math.hypot(p.x - e.x, (p.y - e.y) * 1.4),
+        // oda fiziği: duvar/cam ardındaki düşman değemez, alanı (kıdemli) da işlemez
+        cd = rm && cd0 < 120 && !rm.sees(e.x, e.y, p.x, p.y) ? Infinity : cd0;
       // kıdemli: "biz bu işi böyle yapıyoruz" alanı seni yavaşlatır
       if (D.aura && cd < D.aura) {
         kAura = this.persona !== 'huseyin'; // Kurumsal Hüseyin: kıdemli alanı işlemez
@@ -3286,10 +3338,15 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
               pu = (q - d) * 0.5;
             dx /= d;
             dy /= d;
-            e.x -= dx * pu;
-            e.y -= dy * pu;
-            o.x += dx * pu;
-            o.y += dy * pu;
+            if (rm) {
+              rm.push(e, -dx * pu, -dy * pu); // oda fiziği: itişme duvardan geçirmez
+              rm.push(o, dx * pu, dy * pu);
+            } else {
+              e.x -= dx * pu;
+              e.y -= dy * pu;
+              o.x += dx * pu;
+              o.y += dy * pu;
+            }
           }
         }
       }
@@ -4275,6 +4332,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
    */
   ultiHit(e: Enemy, frac: number, bossFrac: number) {
     if (e.dead || e.ally) return;
+    if (this.room && !this.sees(e)) return; // oda fiziği: ulti de duvarın ardına işlemez
     const boss = e.boss && !e.seg,
       raw = boss ? (this.ultiBar?.bossShare(e, e.maxhp, e.maxhp * bossFrac) ?? 0) : e.maxhp * frac,
       d = gateDmg(e.hp, e.maxhp, raw, gateAge(e, this.rt)); // giriş kalkanı (F5b)
@@ -4499,8 +4557,8 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     try {
       const p = this.p,
         seed = this.rng.seed,
-        door = this.office ? (nearestDoor(p.x, p.y, seed, 40)?.kind ?? null) : null,
-        zone = this.office ? firedZone(zoneAt(blockOf(p.x), blockOf(p.y), seed), door) : null,
+        door = this.office ? (nearestDoor(p.x, p.y, seed, 40, this.room?.map)?.kind ?? null) : null,
+        zone = this.office ? firedZone(zoneAt(blockOf(p.x), blockOf(p.y), seed, this.room?.map), door) : null,
         hour = firedHour(this.t, this.ot ? clockText(this.ot.run.clockMin(), this.ot.run.night) : null),
         pick = Save.apply((sv) =>
           firedPick(sv, { persona: this.persona, killer: this.killer, zone, hour }, () => this.rng.next()),

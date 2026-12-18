@@ -376,8 +376,138 @@ async function shotB(pg, dev, k) {
   await pg.screenshot({ path: path.join(SHOTS, `e6b-${TAG}-${dev.id}-${k}.png`) });
 }
 
+/**
+ * Oda fiziği (Mülakat Günü, `modes.json wallRules.solid`, modern kat): kahraman iki kapılı bir odanın ortasında
+ * durur, dünya 2400 adım (40 sn) akar. Sayılır: düşmanın duvar/cam hücresine yeni girişi, odaya kapı dışından
+ * girişi (önceki adımda oda dışı, şimdi içi ve en yakın kapıya > 24 px), ayakta kalan mermi yer noktasının
+ * duvarda olduğu adım. `iv: false` (bugünkü kat, kural yok) karşılaştırma için koşar, yalnız yazdırılır.
+ */
+async function roomPhysics(iv) {
+  const dev = DEVICES[0],
+    ctx = await b.newContext({
+      viewport: { width: dev.w, height: dev.h },
+      deviceScaleFactor: dev.dsf,
+      hasTouch: true,
+      isMobile: true,
+    });
+  const pg = await ctx.newPage();
+  pg.on('pageerror', (e) => errs.push(`oda PAGE ${e.message}`));
+  await pg.goto(`http://localhost:${port}/?test&modes=0&sa=${dev.sa}`);
+  await pg.waitForFunction(() => window.__ofis?.scene.getScenes(true).length > 0, null, { timeout: 30000 });
+  await pg.evaluate((sv) => {
+    localStorage.clear();
+    localStorage.setItem('of_mute', '1');
+    localStorage.setItem('of_ride', '0');
+    localStorage.setItem('of_save_phaser_v1', JSON.stringify(sv));
+  }, SAVE);
+  await pg.reload();
+  await pg.waitForFunction(() => window.__ofis?.scene.isActive('Title'), null, { timeout: 30000 });
+  await pg.evaluate(
+    (iv) =>
+      window.__ofis.scene
+        .getScene('Title')
+        .scene.start('Game', { persona: 'pinar', seed: 7, manual: true, iv }),
+    iv,
+  );
+  await pg.waitForFunction(() => window.__ofis?.scene.isActive('UI'), null, { timeout: 30000 });
+  await pg.evaluate(HELPERS);
+  const r = await pg.evaluate(async () => {
+    const { G, put, walk, raf } = window.__e6;
+    let room = null;
+    for (const [bi, bj] of [
+      [0, 1],
+      [1, 0],
+      [0, -1],
+      [-1, 0],
+      [1, 1],
+      [-1, 1],
+      [1, -1],
+      [-1, -1],
+    ]) {
+      put(bi * 320, bj * 320 + 150);
+      walk(null, 0, 1);
+      for (let i = 0; i < 3; i++) await raf();
+      const p = G.office.plans().find((q) => q.bi === bi && q.bj === bj);
+      for (const q of p?.rooms ?? []) {
+        const on = (d) =>
+          (d.x >= q.x && d.x <= q.x + q.w && (d.y === q.y || d.y === q.y + q.h)) ||
+          (d.y >= q.y && d.y <= q.y + q.h && (d.x === q.x || d.x === q.x + q.w));
+        const ds = p.doors.filter((d) => d.room && on(d));
+        if (ds.length >= 2 && q.w >= 64 && q.h >= 64) room = { r: q, doors: ds };
+        if (room) break;
+      }
+      if (room) break;
+    }
+    if (!room) return null;
+    const R = room.r,
+      inR = (x, y) => x > R.x + 8 && x < R.x + R.w - 8 && y > R.y + 8 && y < R.y + R.h - 8,
+      W = G.walls,
+      wallBox = (x, y) => {
+        for (let gx = Math.floor((x - 4) / 16); gx <= Math.floor((x + 3.99) / 16); gx++)
+          for (let gy = Math.floor((y - 3) / 16); gy <= Math.floor((y + 2.99) / 16); gy++)
+            if (W.solid(gx, gy)) return true;
+        return false;
+      };
+    put(R.x + R.w / 2, R.y + R.h / 2);
+    const was = new Map();
+    let entry = 0,
+      cross = 0,
+      shotIn = 0,
+      came = 0,
+      hp0 = 0;
+    for (let k = 0; k < 2400; k++) {
+      walk(null, 0, 1);
+      G.p.hp = G.p.maxHp;
+      for (const e of G.en) {
+        if (e.dead) continue;
+        const now = { w: wallBox(e.x, e.y), i: inR(e.x, e.y), x: e.x, y: e.y },
+          pr = was.get(e);
+        if (pr && !pr.w && now.w) {
+          entry++;
+        }
+        if (pr && !pr.i && now.i) {
+          came++;
+          if (!room.doors.some((d) => Math.hypot(d.x - e.x, d.y - e.y) < 40)) cross++;
+        }
+        was.set(e, now);
+      }
+      for (const sh of G.shots)
+        if (
+          !sh.dead &&
+          !(sh.k === 'latte' && !sh.line) &&
+          W.solid(Math.floor(sh.x / 16), Math.floor((sh.y + 10) / 16))
+        )
+          shotIn++;
+      hp0 = Math.max(hp0, G.en.filter((e) => !e.dead && inR(e.x, e.y)).length);
+    }
+    return {
+      entry,
+      cross,
+      came,
+      shotIn,
+      maxIn: hp0,
+      stat: G.room ? { ...G.room.stat } : null,
+      n: room.doors.length,
+    };
+  });
+  await ctx.close();
+  return r;
+}
+
 try {
   for (const dev of DEVICES) await capture(dev);
+  const before = await roomPhysics(false),
+    after = await roomPhysics(true);
+  console.log(`▶ oda fiziği önce (bugünkü kat): ${JSON.stringify(before)}`);
+  console.log(`▶ oda fiziği sonra (Mülakat, modern): ${JSON.stringify(after)}`);
+  if (!after) fails.push('oda fiziği: modern katta iki kapılı oda yok');
+  else {
+    ok(after.stat !== null, "Mülakat run'ında oda fiziği açık (GameScene.room)");
+    ok(after.entry === 0, `düşman duvar/cam hücresine girmedi (${after.entry})`);
+    ok(after.cross === 0, `odaya yalnız kapıdan girildi (${after.came} giriş, kapı dışı ${after.cross})`);
+    ok(after.shotIn === 0, `duvardaki mermi yok (${after.shotIn})`);
+  }
+  if (before) ok(before.stat === null, 'kural yokken (iv kapalı) oda fiziği kapalı: bugünkü davranış');
 } finally {
   vp.kill('SIGTERM');
   await b.close();

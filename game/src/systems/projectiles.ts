@@ -5,6 +5,7 @@ import type { GameScene, Enemy } from '../scenes/GameScene';
 import { slowBy } from './faz2';
 import { shotPasses } from './boss-lead';
 import { boomStep, type Boom } from './aim-modes';
+import { SHOT_GROUND } from './room-solid';
 import { Access } from '../ui/access';
 import { KV_TRAIL_DT, PXFX_TEX, pxAt, pxDur, pxFrame, pxOrigin, type PxfxName } from '../art/pxfx';
 
@@ -281,10 +282,21 @@ export function addPost(s: GameScene, q: Post) {
 }
 
 export function updateShots(s: GameScene, dt: number) {
-  const p = s.p;
+  const p = s.p,
+    rm = s.room;
   for (const sh of s.shots) {
     if (isArc(sh)) {
       sh.t! += dt;
+      // oda fiziği: kavisli bardağın yer izdüşümü duvar/cama değince söner (duvarın üstünden aşmaz)
+      if (rm) {
+        const u = Math.min(1, sh.t! / sh.T!),
+          x0 = sh.sx ?? p.x;
+        if (rm.wallAt(x0 + (sh.tx! - x0) * u, sh.sy! + (sh.ty! - sh.sy!) * u + SHOT_GROUND)) {
+          rm.stat.shot++;
+          sh.dead = true;
+          continue;
+        }
+      }
       if (sh.t! >= sh.T!) {
         sh.dead = true;
         const tx = sh.tx!,
@@ -317,7 +329,7 @@ export function updateShots(s: GameScene, dt: number) {
       sh.x += sh.vx! * dt;
       sh.y += sh.vy! * dt;
       sh.life! -= dt;
-      if (sh.life! <= 0) {
+      if (sh.life! <= 0 || wallKill(s, sh)) {
         sh.dead = true;
         continue;
       }
@@ -344,7 +356,10 @@ export function updateShots(s: GameScene, dt: number) {
         sh.hit = new Set();
         if (sh.bo.pierce !== null) sh.pierce = sh.bo.pierce;
       }
-      if (sh.dead) continue;
+      if (sh.dead || wallKill(s, sh)) {
+        sh.dead = true;
+        continue;
+      }
       if (sh.spin) sh.rot! += dt * 14;
       shotTouch(s, sh);
       continue;
@@ -368,7 +383,7 @@ export function updateShots(s: GameScene, dt: number) {
     sh.x += sh.vx! * dt;
     sh.y += sh.vy! * dt;
     sh.life! -= dt;
-    if ((sh.life! <= 0 && !sh.back) || sh.life! < -3) {
+    if ((sh.life! <= 0 && !sh.back) || sh.life! < -3 || wallKill(s, sh)) {
       sh.dead = true;
       continue;
     }
@@ -377,6 +392,14 @@ export function updateShots(s: GameScene, dt: number) {
   }
   for (const sh of s.shots) if (sh.dead) sh.spr.destroy();
   s.shots = s.shots.filter((sh) => !sh.dead);
+}
+
+/** Oda fiziği: düz merminin yer noktası duvar/cam hücresinde mi (söner; kural yoksa hep false). */
+function wallKill(s: GameScene, sh: Shot): boolean {
+  const rm = s.room;
+  if (!rm || !rm.wallAt(sh.x, sh.y + SHOT_GROUND)) return false;
+  rm.stat.shot++;
+  return true;
 }
 
 /** Düz merminin değdiği düşmanlar: isabet, delme, sekme (düz ve bumerang mermisi ortak). */

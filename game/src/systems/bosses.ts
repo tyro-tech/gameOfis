@@ -34,6 +34,7 @@ import {
 } from './boss-tell-art';
 import { GmTellArt } from './gm-tell-art';
 import { drawLaser, laserBegin } from './boss-laser-art';
+import { SHOT_GROUND } from './room-solid';
 import {
   attacksOf,
   beamStep,
@@ -689,7 +690,7 @@ function busyStep(s: GameScene, e: Enemy, d: AtkDef, st: AtkState, dt: number): 
     // T8b: kepçe yayı vuruş anında boss gövdesine (sağa bakan şerit, sola dönükse aynalı; boss'un önünde)
     pxFx(s, 'kuyruk_ladle_swing', e.x, e.y + oy, e.y + 0.5, e.face < 0);
     if (inCone(p.x, p.y, e.x, e.y + oy, st.dir!, d.r!, d.arc!)) {
-      s.damagePlayer(d.dmg!, e.type, d.id);
+      s.damagePlayer(d.dmg!, e.type, d.id, e); // oda fiziği: kepçe duvar ardına işlemez
       heroHit(s, 'boss_hit');
     }
     if (d.weak) openWeak(s, e); // Faz E zaafı: kepçe vuruşundan sonra nefes
@@ -727,7 +728,7 @@ function zoneStep(s: GameScene, e: Enemy, d: AtkDef, st: AtkState, dt: number) {
       const art = zoneArt(e.type, d.id);
       if (art) pxFx(s, art.hit, z.x, z.y, z.y);
       if (inZone(p.x, p.y, z.x, z.y, d.r!, d.ry!)) {
-        s.damagePlayer(d.dmg!, e.type, d.id);
+        s.damagePlayer(d.dmg!, e.type, d.id, z);
         heroHit(s, 'boss_hit');
       }
       feel(s, d.fx);
@@ -764,7 +765,7 @@ function laserStep(s: GameScene, e: Enemy, d: AtkDef, st: AtkState, dt: number):
     e.wind = 0;
     if (was < T) feel(s, d.fx); // ışının ilk adımı
     if (r.hit) {
-      s.damagePlayer(d.dmg!, e.type, d.id);
+      s.damagePlayer(d.dmg!, e.type, d.id, e); // ışın duvar/camdan geçmez
       heroHit(s, 'boss_hit');
     }
     if (r.phase === 'beam') return 'wind';
@@ -912,6 +913,12 @@ export function updateBossProjectiles(s: GameScene, dt: number) {
     b.x += b.vx * dt;
     b.y += b.vy * dt;
     if (b.t > b.life) b.dead = true;
+    // oda fiziği: boss mermisi duvar/cama çarpınca söner (kural yoksa room null)
+    if (s.room?.wallAt(b.x, b.y + SHOT_GROUND)) {
+      s.room.stat.shot++;
+      b.dead = true;
+      continue;
+    }
     if (Math.hypot(b.x - p.x, b.y - (p.y - 10)) < hitR) {
       b.dead = true;
       // Faz D stat basamağı (Ajan Mehmet): boss mermisinden kaçınma ihtimali; kit yoksa RNG çağrılmaz
@@ -930,7 +937,13 @@ export function updateBossProjectiles(s: GameScene, dt: number) {
       // T8b: bant vuruşu kahraman hizasında, ayak çizgisinde (kahramanın arkasında); isabette gövde kıvılcımı
       pxFx(s, 'can_band_hit', b.x, p.y, p.y - 0.5);
       if (inBand(p.x, b.x, b.w)) {
-        s.damagePlayer(b.dmg * (b.k ?? 1), b.src, b.atk);
+        // oda fiziği: bandı atan boss'la arada duvar varsa işlemez
+        s.damagePlayer(
+          b.dmg * (b.k ?? 1),
+          b.src,
+          b.atk,
+          s.room ? s.bosses.find((o) => o.type === b.src && !o.dead) : null,
+        );
         heroHit(s, 'boss_hit');
       }
     }

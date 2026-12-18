@@ -1,4 +1,5 @@
 import { WD, type ModFx } from '../data';
+import { reach } from './room-solid';
 import { mergedFx } from './kits';
 import { NOTIFY } from './notify';
 import { Audio } from './audio';
@@ -439,7 +440,7 @@ export const WEAPONS: Record<string, WeaponFn> = {
         let first: Enemy | null = null,
           fd = Infinity;
         for (const e of s.en) {
-          if (e.dead) continue;
+          if (e.dead || !reach(s, e)) continue; // oda fiziği: duvar ardına kırbaç (sersem dahil) işlemez
           const dx = (e.x - p.x) * dir;
           if (dx > -4 && dx < R && Math.abs(e.y - p.y) < 14 + (e.r || 6)) {
             s.hit(e, dmg, dir, 0, id);
@@ -535,7 +536,7 @@ export const WEAPONS: Record<string, WeaponFn> = {
       let nb: Enemy | null = null,
         bd = 75 * 75;
       for (const o of s.en) {
-        if (o.dead || seen.has(o)) continue;
+        if (o.dead || seen.has(o) || !reach(s, o, cur)) continue; // oda fiziği: zincir duvardan atlamaz
         const d = (o.x - cur.x) ** 2 + (o.y - cur.y) ** 2;
         if (d < bd) {
           bd = d;
@@ -584,7 +585,7 @@ export const WEAPONS: Record<string, WeaponFn> = {
     const W = WD[id],
       p = s.p;
     if (s.wt[id] > 0) return;
-    const c = s.en.filter((e) => !e.dead && s.onScreen(e, -8));
+    const c = s.en.filter((e) => !e.dead && s.onScreen(e, -8) && reach(s, e));
     if (!c.length) {
       s.wt[id] = 0.3;
       return;
@@ -671,7 +672,7 @@ export const WEAPONS: Record<string, WeaponFn> = {
       let nb: Enemy | null = null,
         bd = 80 * 80;
       for (const o of s.en) {
-        if (o.dead || seen.has(o)) continue;
+        if (o.dead || seen.has(o) || !reach(s, o, cur)) continue; // oda fiziği: zincir duvardan atlamaz
         const d = (o.x - cur.x) ** 2 + (o.y - cur.y) ** 2;
         if (d < bd) {
           bd = d;
@@ -734,7 +735,7 @@ export const WEAPONS: Record<string, WeaponFn> = {
     };
     const hitList: Enemy[] = [];
     for (const e of s.en) {
-      if (e.dead || !inWind(e.x, e.y, e.r)) continue;
+      if (e.dead || !inWind(e.x, e.y, e.r) || !reach(s, e)) continue;
       any = true;
       s.hit(e, num(W.dmg, i), ux * 3, uy * 3, id);
       hitList.push(e);
@@ -937,7 +938,7 @@ export const WEAPONS: Record<string, WeaponFn> = {
       p = s.p,
       M = modFx(s, id);
     if (s.wt[id] > 0) return;
-    const c = s.en.filter((e) => !e.dead && s.onScreen(e, -10));
+    const c = s.en.filter((e) => !e.dead && s.onScreen(e, -10) && reach(s, e));
     if (!c.length) {
       s.wt[id] = 0.3;
       return;

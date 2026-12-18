@@ -63,6 +63,8 @@ export interface Tray {
   y: number;
   vx: number;
   vy: number;
+  /** oda fiziği: kahramanla arasında duvar kalan süre (sn; `sig-fire.ts trayWall`) */
+  lost?: number;
 }
 
 /**
