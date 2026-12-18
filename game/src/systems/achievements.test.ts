@@ -4,6 +4,7 @@ import {
   ACH_TEXT_KEYS,
   achBand,
   achRows,
+  achStat,
   stageRows,
   achHint,
   achOf,
@@ -36,10 +37,10 @@ const run = (o: Partial<AchRun> = {}): AchRun => ({
 const ids = (a: { id: string }[]) => a.map((d) => d.id);
 
 describe('başarım verisi', () => {
-  it('20 başarım, her biri en az bir şey açar, id sıralı ve tekil', () => {
-    expect(ACH.goals).toHaveLength(20);
+  it('21 başarım, her biri en az bir şey açar, id sıralı ve tekil', () => {
+    expect(ACH.goals).toHaveLength(21);
     expect(ids(ACH.goals)).toEqual(
-      Array.from({ length: 20 }, (_, i) => `a${String(i + 1).padStart(2, '0')}`),
+      Array.from({ length: 21 }, (_, i) => `a${String(i + 1).padStart(2, '0')}`),
     );
     for (const g of ACH.goals) {
       expect(g.unlock.length).toBeGreaterThan(0);
@@ -164,7 +165,7 @@ describe('achRows / stageRows (ekran modeli)', () => {
   it('kilitli "???" + ipucu + sayaç; biten başlık + band; yeni bayrağı', () => {
     const sv = { ach: undefined, iv: { runs: 1, done: 0, sizi: 0, best: 0 } } as unknown as SaveData;
     const r0 = achRows(sv);
-    expect(r0).toHaveLength(20);
+    expect(r0).toHaveLength(21);
     expect(r0[0]).toMatchObject({ done: false, title: '???', n: 1, need: 1 });
     expect(r0[0].line).toBe(achHint(ACH.goals[0]));
     achOf(sv).done.push('a01', 'a02');
@@ -183,5 +184,17 @@ describe('achRows / stageRows (ekran modeli)', () => {
     expect(y.hint).toBe(achHint(ACH.goals.find((g) => g.id === 'a02')!));
     achOf(sv).open.push('stage:yemekhane');
     expect(stageRows(sv).find((x) => x.id === 'yemekhane')).toMatchObject({ open: true, live: false });
+  });
+});
+
+describe('a21 eşya kır (loot paketi)', () => {
+  it("kırılan eşya birikir, 20'de biter; kırılmadıkça kayda sayaç yazılmaz", () => {
+    const s = sv({ iv: { runs: 1, done: 0, sizi: 0, best: 0 } });
+    applyAch(s, run());
+    expect(s.ach?.c).not.toHaveProperty('broke');
+    applyAch(s, run({ broke: 12 }));
+    expect(ids(applyAch(s, run({ broke: 7 })))).not.toContain('a21');
+    expect(ids(applyAch(s, run({ broke: 1 })))).toContain('a21');
+    expect(achStat('broke', s)).toBe(20);
   });
 });

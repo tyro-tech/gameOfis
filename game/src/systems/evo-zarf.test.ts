@@ -10,6 +10,7 @@ import {
   EVO_RULES,
   cardEvoHint,
   envText,
+  fullSwap,
   evoLoadout,
   evoRuleOf,
   karneHint,
@@ -20,6 +21,7 @@ import {
   zarfEvoOk,
   zarfEvoRolls,
   zarfItems,
+  zarfLira,
   zarfTriple,
   type EvoRule,
 } from './evo-zarf';
@@ -183,5 +185,19 @@ describe('evo-zarf: gizli tarif + karne + metin', () => {
       expect(envText(k, {}, off)).toBe(ENV.sys[k]);
       expect(ENV.sys[k]).toBeTruthy();
     }
+  });
+});
+
+describe('zarfa ₺ ve dolu build (loot paketi)', () => {
+  it("tekli küçük, 3'lü büyük; kural yoksa 0", () => {
+    expect(zarfLira(RULE, false)).toBeGreaterThan(0);
+    expect(zarfLira(RULE, true)).toBeGreaterThan(zarfLira(RULE, false));
+    expect(zarfLira({ ...RULE, lira: undefined }, true)).toBe(0);
+  });
+  it('build doluysa +1 seçim ₺ olur; can yarının altındaysa simit; dolu değilse bugünkü', () => {
+    expect(fullSwap(RULE, false, 1)).toBeNull();
+    expect(fullSwap(RULE, true, 1)).toEqual({ kind: 'lira', n: RULE.lira!.full });
+    expect(fullSwap(RULE, true, 0.4)).toEqual({ kind: 'simit' });
+    expect(fullSwap({ ...RULE, lira: undefined }, true, 1)).toBeNull();
   });
 });

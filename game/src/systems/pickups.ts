@@ -6,7 +6,8 @@ import type Phaser from 'phaser';
 import { Audio } from './audio';
 import type { GameScene } from '../scenes/GameScene';
 import { teaBase } from './lines/day-log';
-import { swapPick } from './loot';
+import { foeDrops, swapPick } from './loot';
+import { addGoldTexture } from '../art/gold-art';
 import { lootApply } from './loot-fx';
 import { LOOT_TEX } from '../art/loot-art';
 
@@ -15,7 +16,7 @@ import { LOOT_TEX } from '../art/loot-art';
  * düşüş kill() içinde (403). Çay: Murat Bey ve nadir düşüş; simit, toplu mail: nadir düşüş; zarf: boss ve onay zinciri.
  */
 /** `sil` / `klasor` / `bakim`: C zemin eşyaları (yalnız loot profili açık modda; `loot-fx.ts lootApply`) */
-export type PickKind = 'cay' | 'simit' | 'mailpick' | 'zarf' | 'sil' | 'klasor' | 'bakim';
+export type PickKind = 'cay' | 'simit' | 'mailpick' | 'zarf' | 'sil' | 'klasor' | 'bakim' | 'lira';
 export interface Pick {
   k: PickKind;
   x: number;
@@ -39,9 +40,13 @@ const DROP = { cay: 0.007, simit: 0.01, mailpick: 0.013 } as const;
 
 export function addPick(s: GameScene, k: PickKind, x: number, y: number, src?: ZarfSrc): Pick {
   const glow = s.add.ellipse(x, y, 16, 8, 0xffd84d, 0.2).setDepth(-500);
+  if (k === 'lira') addGoldTexture(s); // loot paketi ₺: mevcut gram altın karesi (Mülakat'ta altın kapalı, doku yine kurulur)
   const f = `${k}_0`,
-    spr = s.add
-      .image(x, y, s.textures.get('sp').has(f) ? 'sp' : LOOT_TEX, f)
+    spr = (
+      k === 'lira'
+        ? s.add.image(x, y, 'gold', 'gold_gram_0').setScale(1.5)
+        : s.add.image(x, y, s.textures.get('sp').has(f) ? 'sp' : LOOT_TEX, f)
+    )
       .setOrigin(0.5, 1)
       .setDepth(y); // C: geçici çizim `art/loot-art.ts`
   const pk: Pick = { k, x, y, a: 0, spr, glow };
@@ -54,6 +59,7 @@ export function addPick(s: GameScene, k: PickKind, x: number, y: number, src?: Z
 export function rollDrop(s: GameScene, x: number, y: number) {
   if (s.picks.length >= MAX_DROPS) return;
   const r = s.rng.next();
+  if (!foeDrops(s.loot?.rule)) return; // loot paketi (Mülakat): sıradan düşman yalnız XP gem bırakır; zar yine çekildi
   if (r < DROP.cay) addPick(s, 'cay', x, y);
   else if (r < DROP.simit) addPick(s, 'simit', x, y);
   else if (r < DROP.mailpick) addPick(s, swapPick(s.loot?.rule ?? null, 'mailpick') as PickKind, x, y); // C: Mülakat'ta Ortak Klasör
@@ -101,6 +107,17 @@ export function updatePicks(s: GameScene, dt: number) {
   const p = s.p;
   for (const k of s.picks) {
     k.a += dt;
+    if (k.k === 'lira') {
+      // ₺ gem gibi mıknatısla gelir (oyuncu toplamak için tek tek yürümesin)
+      const dx = p.x - k.x,
+        dy = p.y - k.y,
+        d = Math.hypot(dx, dy) || 1;
+      if (d < p.magnet) {
+        const st = Math.min(240 * dt, d);
+        k.x += (dx / d) * st;
+        k.y += (dy / d) * st;
+      }
+    }
     if (Math.hypot(p.x - k.x, p.y - k.y) < PICK_RADIUS) {
       k.got = true;
       applyPick(s, k.k, !!k.byMurat, k.src);

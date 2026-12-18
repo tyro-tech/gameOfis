@@ -258,6 +258,21 @@ function basePool(
 /** İmza ailesi kartı: imza silahı (ya da evrimi) ya da imza değiştiricisi */
 const imzaCard = (K: Kit, x: CardOption) =>
   (x.kind === 'w' || x.kind === 'evo' || x.kind === 'mod') && isImza(K, x.id);
+/**
+ * Kalan yükseltme sayısı (saf, RNG yok): terfi havuzundaki silah/pasif kartları + bitmemiş karaktere özel kartlar.
+ * 0 = build dolu (Mülakat zarfı +1 seçim yerine ₺/simit verir, `evo-zarf-fx.ts`).
+ */
+export function upgradesLeft(
+  l: Loadout,
+  implemented: Set<string>,
+  persona?: string,
+  o: RollOpts = {},
+): number {
+  const perks = Object.entries(persona ? (PERKS[persona] ?? {}) : {}).filter(
+    ([id, d]) => (l.perks?.[id] ?? 0) < d.max,
+  ).length;
+  return basePool(l, implemented, persona, o).length + perks;
+}
 /** Havuzdan ağırlıklı çekiş (çekilen havuzdan çıkar). */
 function draw(pool: Weighted[], rng: Rng): CardOption {
   let r = rng.next() * pool.reduce((a, b) => a + b.wg, 0),

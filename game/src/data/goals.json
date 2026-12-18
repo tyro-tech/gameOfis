@@ -117,7 +117,7 @@
     { "id": "c_ot", "cat": "seal", "stat": "dawn", "need": 1, "req": "ot", "unlock": { "seal": "ot" } }
   ],
   "survivor": {
-    "_": "Survivor Mülakat Günü ilk 20 başarım (docs/design/survivor-mode.md §7.3; systems/achievements.ts). Yalnız Survivor Mülakat run'ı sonunda işlenir; ölçüm iv run olguları. stat: runs | noon | boss | evos (farklı evrim) | done (18:00) | kills1 (tek run en çok etkisiz) | p18 (18:00'e ulaşan farklı persona) | v18 (farklı mekân) | v18:<mekân> | pol (bitirilen Aday Beyan Formu kademesi; form henüz yok → 0) | nohit (hasarsız devrilen boss) | endure (18:00 sonrası en uzun dayanma, gerçek sn) | bosses1 (tek run farklı boss) | sizi. req: stage:<id> (mekân açık olmalı), stage (herhangi), policy (form yok: koşul tutmaz, persona ise eski koşulla köprü). unlock: dizi, her öğe tek alan (persona, stage, policy, upg, relic, badge, frame, title, ending). text CEO onaylı 2026-12-17 (approvals/2026-12-17-survivor-perks.md §2–§4); approved false → nötr sistem metni. stages: mekân adları (survivor-mode.md §5, tasarım onaylı).",
+    "_": "Survivor Mülakat Günü ilk 20 başarım (docs/design/survivor-mode.md §7.3; systems/achievements.ts). Yalnız Survivor Mülakat run'ı sonunda işlenir; ölçüm iv run olguları. stat: runs | noon | boss | evos (farklı evrim) | done (18:00) | kills1 (tek run en çok etkisiz) | p18 (18:00'e ulaşan farklı persona) | v18 (farklı mekân) | v18:<mekân> | pol (bitirilen Aday Beyan Formu kademesi; form henüz yok → 0) | nohit (hasarsız devrilen boss) | endure (18:00 sonrası en uzun dayanma, gerçek sn) | bosses1 (tek run farklı boss) | sizi | broke (kırılan kırılabilir eşya, toplam; a21 düz işlevsel metin, espri adı onay bekliyor: approvals/2026-12-18-loot-achievement.md). req: stage:<id> (mekân açık olmalı), stage (herhangi), policy (form yok: koşul tutmaz, persona ise eski koşulla köprü). unlock: dizi, her öğe tek alan (persona, stage, policy, upg, relic, badge, frame, title, ending). text CEO onaylı 2026-12-17 (approvals/2026-12-17-survivor-perks.md §2–§4); approved false → nötr sistem metni. stages: mekân adları (survivor-mode.md §5, tasarım onaylı).",
     "approved": true,
     "start": {
       "stage": ["acik"]
@@ -376,6 +376,17 @@
             "ending": "sizi"
           }
         ]
+      },
+      {
+        "id": "a21",
+        "cat": "badge",
+        "stat": "broke",
+        "need": 20,
+        "unlock": [
+          {
+            "badge": "esya"
+          }
+        ]
       }
     ],
     "text": {
@@ -439,6 +450,9 @@
       "a20.t": "Telefon Çaldı",
       "a20.band": "Dosyanız havuzdan çıkarıldı. Bu daha önce olmamıştı.",
       "a20.hint": "Sizi Ararız'ı devir. Teoride mümkün.",
+      "a21.t": "20 Eşya Kır",
+      "a21.band": "Eşya rozeti açıldı.",
+      "a21.hint": "{n} eşya kır.",
       "band": "SİCİLE İŞLENDİ",
       "more": "+{n} kayıt daha Sicil'de.",
       "tab": "Başarımlar"

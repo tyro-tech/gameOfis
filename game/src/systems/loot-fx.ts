@@ -14,6 +14,7 @@ import {
   spotOf,
   sweepable,
   tipDue,
+  type LootDrop,
   type LootPick,
   type LootRule,
   type PropId,
@@ -23,6 +24,9 @@ import { LOOT_TEX } from '../art/loot-art';
 import type { GameScene } from '../scenes/GameScene';
 import type { RunConfig } from './run-config';
 import { addPick } from './pickups';
+import { ivDiff } from './interview';
+import { facingDir } from './aim';
+import { guaranteeSpot, propsFor } from './loot';
 
 /**
  * C — kırılabilir dekor + zemin eşyası, sahne tarafı (saf kurallar `loot.ts`, veri `data/loot.json`).
@@ -47,6 +51,8 @@ export const FREEZE_TINT = 0x6fb4ff;
 export interface PropState extends PropSpot {
   /** kırıldığı an (`s.rt`), sağlamsa null */
   broke: number | null;
+  /** garanti kırılabilir: blok dışına çıkınca sökülmez, dönmez */
+  once?: boolean;
   spr?: Phaser.GameObjects.Image;
   glow?: Phaser.GameObjects.Ellipse;
 }
@@ -65,8 +71,15 @@ export interface LootRun {
   spots: Map<string, PropSpot | null>;
   /** kural `tip` ipucu bu run'da verildi mi (yalnız UI olayı; simülasyonu etkilemez) */
   tipped: boolean;
-  /** bot / test dökümü */
-  stats: { broke: number; drops: Partial<Record<LootPick, number>>; used: Partial<Record<LootPick, number>> };
+  /** garanti kırılabilir kontrolü yapıldı (tek sefer) */
+  guaranteed: boolean;
+  /** bot / test dökümü; `lira` run boyunca kazanılan ₺ (kırılabilir + zarf) */
+  stats: {
+    broke: number;
+    drops: Partial<Record<LootDrop, number>>;
+    used: Partial<Record<LootPick, number>>;
+    lira: number;
+  };
 }
 
 export function makeLoot(s: GameScene, cfg: RunConfig, venue: string): LootRun | null {
@@ -83,7 +96,8 @@ export function makeLoot(s: GameScene, cfg: RunConfig, venue: string): LootRun |
     broken: new Map(),
     spots: new Map(),
     tipped: false,
-    stats: { broke: 0, drops: {}, used: {} },
+    guaranteed: false,
+    stats: { broke: 0, drops: {}, used: {}, lira: 0 },
   };
 }
 
@@ -117,7 +131,7 @@ function refresh(L: LootRun, x: number, y: number) {
     if (!L.props.has(sp.id)) L.props.set(sp.id, { ...sp, broke: L.broken.get(sp.id) ?? null });
   }
   for (const [id, p] of L.props)
-    if (!want.has(id)) {
+    if (!want.has(id) && !p.once) {
       dropSprites(p);
       L.props.delete(id);
     }
@@ -131,21 +145,48 @@ function breakProp(s: GameScene, L: LootRun, p: PropState) {
   L.broken.set(p.id, s.rt);
   L.stats.broke++;
   const def = LOOT.props[p.k];
-  const k = dropOf(L.rule, bossOn(s), L.rng.next());
-  if (k) {
-    addPick(s, k, p.x, p.y + 6);
-    L.stats.drops[k] = (L.stats.drops[k] ?? 0) + 1;
-  }
+  const k = dropOf(L.rule, bossOn(s), L.rng.next(), s.t);
+  if (k === 'gem')
+    s.addGem(p.x, p.y + 4, Math.max(1, Math.round((L.rule.gemXp ?? 10) * ivDiff(s.t, false).xp)), true);
+  else if (k) addPick(s, k, p.x, p.y + 6);
+  if (k) L.stats.drops[k] = (L.stats.drops[k] ?? 0) + 1;
   s.addFx({ k: 'pop', x: p.x, y: p.y - 8, R: 14, T: 0.3 });
   const line = lineOf(def);
   if (line) s.floatText(p.x, p.y - 26, line, '#e8e8e8', 1, undefined, 1.6);
   Audio.sfx('hit', { vary: 120 });
 }
 
+/** Kırılabilir ya da prim ₺'si kazanıldı (kırılabilir düşüşü, zarf): prime düz eklenir, yüzen yazı. */
+export function lootLira(s: GameScene, n: number, x = s.p.x, y = s.p.y - 30) {
+  if (!(n > 0)) return;
+  s.bonusPay += n;
+  if (s.loot) s.loot.stats.lira += n;
+  s.floatText(x, y, `+₺${n}`, '#ffd84d');
+}
+
+/**
+ * İlk `guarantee.by` gerçek sn içinde hiç kırılabilir kırılmadıysa ve ekranda sağlamı yoksa oyuncunun baktığı yöne
+ * `d` uzağa tek seferlik bir kırılabilir (RNG yok; ilk 3 dk garantisi). Bir kez bakılır.
+ */
+function guarantee(s: GameScene, L: LootRun) {
+  const G = L.rule.guarantee;
+  if (!G || L.guaranteed || s.rt < G.by) return;
+  L.guaranteed = true;
+  if (L.stats.broke > 0) return;
+  for (const p of L.props.values()) if (p.broke === null && s.onScreen(p, -TIP_IN)) return;
+  const k = propsFor(L.venue)[0];
+  if (!k) return;
+  const pl = s.p,
+    dir = facingDir(pl),
+    at = guaranteeSpot(pl.x, pl.y, dir, G.d, L.seed, L.rule.block.pad, (q) => s.onScreen(q, -TIP_IN));
+  if (!at) return;
+  L.props.set('g', { id: 'g', k, x: at.x, y: at.y, broke: null, once: true });
+}
 export function lootStep(s: GameScene, L: LootRun) {
   const pl = s.p;
   if (!pl || !Number.isFinite(pl.x) || !Number.isFinite(pl.y)) return;
   refresh(L, pl.x, pl.y);
+  guarantee(s, L);
   // ilk-kez ipucu: ilk sağlam kırılabilir ekrana girince bir kez (UIScene `tip` → offerHint; görülmüşse yok sayar)
   const tip = tipDue(L.rule, L.tipped, L.props.values(), (p) => s.onScreen(p, -TIP_IN));
   if (tip) {
@@ -154,6 +195,13 @@ export function lootStep(s: GameScene, L: LootRun) {
   }
   for (const p of L.props.values()) {
     if (p.broke !== null) {
+      if (p.once) {
+        if (s.rt - p.broke > WRECK_T) {
+          dropSprites(p);
+          L.props.delete(p.id);
+        }
+        continue;
+      }
       if (canRespawn(p.broke, s.rt, L.rule.respawn, s.onScreen(p, 24))) {
         p.broke = null;
         L.broken.delete(p.id);
@@ -200,6 +248,10 @@ export function lootSync(s: GameScene, L: LootRun) {
  * Ad + onaylı söz kahramanın üstünde (söz yoksa yalnız ad).
  */
 export function lootApply(s: GameScene, k: string): boolean {
+  if (k === 'lira') {
+    lootLira(s, s.loot?.rule.lira ?? 0);
+    return true;
+  }
   if (k !== 'sil' && k !== 'klasor' && k !== 'bakim') return false;
   const def = LOOT.picks[k],
     p = s.p,

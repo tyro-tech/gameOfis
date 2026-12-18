@@ -36,6 +36,8 @@ export interface EvoRule {
   triple?: Partial<Record<ZarfSrc, number>>;
   /** kaynağa göre zarfın evrim verme olasılığı (yoksa 1: hazır tarif varsa hep verir); vermezse bugünkü ödül */
   evoP?: Partial<Record<ZarfSrc, number>>;
+  /** zarfa ₺ (prime düz): tekli `one`, 3'lü `three`; `full`: build doluyken +1 seçim öğesi başına ₺ (loot paketi) */
+  lira?: { one?: number; three?: number; full?: number };
   hidden?: boolean;
 }
 export const EVO_RULES = MODES_.evoRules as Record<string, EvoRule>;
@@ -97,6 +99,24 @@ export function zarfEvoOk(r: EvoRule, src: ZarfSrc, t: number, roll = 0): boolea
   );
 }
 
+/** Zarfın ₺'si (kural yoksa 0): tekli küçük, 3'lü büyük. */
+export const zarfLira = (r: EvoRule, triple: boolean): number => {
+  const n = triple ? r.lira?.three : r.lira?.one;
+  return typeof n === 'number' && Number.isFinite(n) && n > 0 ? n : 0;
+};
+/**
+ * Build doluyken (`full`) zarfın +1 seçim öğesi neye döner: can yarının altındaysa simit, değilse `lira.full` ₺;
+ * kural `full` taşımıyorsa ya da build dolu değilse null (bugünkü +1 seçim).
+ */
+export function fullSwap(
+  r: EvoRule,
+  full: boolean,
+  hpFrac: number,
+): { kind: 'simit' } | { kind: 'lira'; n: number } | null {
+  const n = r.lira?.full;
+  if (!full || typeof n !== 'number' || !(n > 0)) return null;
+  return Number.isFinite(hpFrac) && hpFrac < 0.5 ? { kind: 'simit' } : { kind: 'lira', n };
+}
 /** `evoP` zarı gerekli mi (kaynak kuralda ve olasılık < 1); değilse zar çekilmez, akış bugünkü gibi kalır. */
 export const zarfEvoRolls = (r: EvoRule, src: ZarfSrc): boolean =>
   !!r.from?.includes(src) && (r.evoP?.[src] ?? 1) < 1;

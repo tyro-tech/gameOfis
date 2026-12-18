@@ -930,6 +930,8 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
   bullion: BullionSt | null = null;
   /** C kırılabilir dekor + zemin eşyası (`systems/loot-fx.ts`); mod `loot` profili kapalıyken null */
   loot: LootRun | null = null;
+  /** loot paketi: büyük gem'in altındaki parlayan halka (kural `halo`; gem toplanınca/silinince söner) */
+  gemHalo = new Map<GameScene['gems'][number], Phaser.GameObjects.Ellipse>();
   picked: Record<string, number> = {};
   npcs: Npc[] = [];
   muratVisits = 0;
@@ -1295,6 +1297,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
       pickGrace: 0,
       hold: false,
       gems: [],
+      gemHalo: new Map(),
       bank: 0,
       w: P.start2
         ? { [banSwap(P.start, this.ban)]: 1, [banSwap(P.start2, this.ban)]: 1 }
@@ -2527,7 +2530,14 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
         gemTexture(this, GEM_COLOR[tier], big ? Math.max(5, Math.round(5 * BAL.drop.bigScale)) : 5),
       )
       .setDepth(-1000);
-    this.gems.push({ x, y, v, o, gold: tier === 'big' });
+    const gem = { x, y, v, o, gold: tier === 'big' };
+    this.gems.push(gem);
+    if (big && this.loot?.rule.halo) o.setScale(o.scaleX * 1.25); // loot paketi: büyük gem okunur
+    if (big && this.loot?.rule.halo)
+      this.gemHalo.set(
+        gem,
+        this.add.ellipse(x, y, 30, 12, 0xffd84d, 0.4).setStrokeStyle(1, 0xfff3b0, 0.8).setDepth(-1001),
+      );
   }
   /** Düşman lafı (SAY) + kahramanın olası cevabı. */
   /** ambient: ortam lafı (kuyruk: ekranda düşman balonu varken açılmaz). */
@@ -3410,6 +3420,11 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
       else e.spr.clearTint();
     }
     for (const g of this.gems) g.o.setPosition(g.x, g.y);
+    for (const [g, h] of this.gemHalo)
+      if (g.got || !g.o.scene) {
+        h.destroy();
+        this.gemHalo.delete(g);
+      } else h.setPosition(g.x, g.y + 2).setFillStyle(0xffd84d, 0.4 + 0.2 * Math.sin(this.rt * 6 + g.x));
     syncProjectiles(this);
     syncBossProjectiles(this);
     syncPicks(this);
@@ -4534,6 +4549,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
         noon: this.t >= hm('12:00'),
         done: iv.done,
         kills: run.kills,
+        broke: this.loot?.stats.broke ?? 0,
         bosses: this.bossLog.map((b) => b.type),
         evos: this.ivEvos,
         nohit: this.ivNoHit,

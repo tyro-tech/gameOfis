@@ -28,6 +28,9 @@ export interface AchCount {
   nohit: number;
   /** tek mülakatta devrilen en çok farklı boss */
   bosses1: number;
+  /** kırılan kırılabilir eşyalar (toplam; loot paketi). İsteğe bağlı: ilk kırılışa kadar kayda yazılmaz, yoksa 0
+   * (şema 12 aynı; 11→12 göçünün çıktısı değişmez) */
+  broke?: number;
 }
 export interface AchSave {
   /** şema 12 göçünde açık olan personalar (kazanılmış persona kapanmaz) */
@@ -64,6 +67,7 @@ export function achOf(sv: Pick<SaveData, 'ach'>): AchSave {
       pol: n0(c.pol),
       nohit: n0(c.nohit),
       bosses1: n0(c.bosses1),
+      ...(c.broke !== undefined ? { broke: n0(c.broke) } : {}),
     },
   };
   return sv.ach;
@@ -113,6 +117,7 @@ export function achStat(stat: string, sv: Pick<SaveData, 'ach' | 'iv'>): number 
     case 'pol':
     case 'nohit':
     case 'bosses1':
+    case 'broke':
       return n0(c[stat]);
     default:
       return 0;
@@ -131,6 +136,8 @@ export interface AchRun {
   /** 18:00'e ulaşıldı */
   done: boolean;
   kills: number;
+  /** bu run'da kırılan kırılabilir eşya (loot kapalıyken 0) */
+  broke?: number;
   /** devrilen boss tipleri (tekrar olabilir; Sizi Ararız hariç) */
   bosses: string[];
   /** bu run'da yapılan evrimler (`evos.json to`) */
@@ -155,6 +162,7 @@ export function applyAch(sv: SaveData, run: AchRun, d: AchData = ACH): AchDef[] 
   c.kills1 = Math.max(c.kills1, n0(run.kills));
   c.nohit += n0(run.nohit);
   c.bosses1 = Math.max(c.bosses1, bosses.length);
+  if (n0(run.broke) > 0) c.broke = n0(c.broke) + n0(run.broke);
   if (run.done) {
     if (!c.p18.includes(run.persona)) c.p18.push(run.persona);
     if (!c.v18.includes(run.venue)) c.v18.push(run.venue);
@@ -241,6 +249,7 @@ const NEUTRAL_HINT: Record<string, string> = {
   endure: '18:00 sonrası {n} sn dayan.',
   bosses1: 'Tek mülakatta {n} farklı boss devir.',
   sizi: "Sizi Ararız'ı devir.",
+  broke: '{n} eşya kır.',
 };
 export const ACH_NEUTRAL: Record<string, string> = {
   band: 'BAŞARIM',
@@ -259,6 +268,7 @@ const NAMES: Record<string, string> = {
   'frame:altin': 'Altın karne çerçevesi',
   'title:referans': 'Sicil unvanı',
   'ending:sizi': 'Gizli son',
+  'badge:esya': 'Eşya rozeti',
 };
 export function unlockName(u: AchUnlock, d: AchData = ACH): string {
   if (u.persona) return (PERSONA as Record<string, { lakap?: string }>)[u.persona]?.lakap ?? u.persona;

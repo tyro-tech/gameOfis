@@ -9,6 +9,9 @@ import {
   blocksNear,
   canRespawn,
   dropOf,
+  dropTable,
+  foeDrops,
+  guaranteeSpot,
   freezable,
   hbOf,
   lineOf,
@@ -23,6 +26,7 @@ import {
 } from './loot';
 import { hintText } from './hints';
 import { planBlock } from './floor-plan';
+import { hm } from './interview';
 import { LOOT_FRAMES } from '../art/loot-art';
 import { OUTLINE } from '../ui/pixelkit';
 import { PERSONA } from '../data';
@@ -221,5 +225,65 @@ describe('kareler (art/loot-art.ts)', () => {
             ).toBe(OUTLINE);
         }
     }
+  });
+});
+
+describe('loot paketi (Bedo 2026-12-18)', () => {
+  const T11 = hm(IV.strongAfter!);
+  it('katman oranları: ~%60–70 ₺/puan, ~%15–20 simit, ~%10–15 güçlü eşya', () => {
+    const w = IV.drops,
+      sum = Object.values(w).reduce((a, b) => a + (b ?? 0), 0),
+      pct = (ks: string[]) => ks.reduce((a, k) => a + (w[k as keyof typeof w] ?? 0), 0) / sum;
+    expect(pct(['lira', 'gem'])).toBeGreaterThanOrEqual(0.55);
+    expect(pct(['lira', 'gem'])).toBeLessThanOrEqual(0.7);
+    expect(pct(['simit'])).toBeGreaterThanOrEqual(0.12);
+    expect(pct(['simit'])).toBeLessThanOrEqual(0.2);
+    expect(pct(IV.strong!)).toBeGreaterThanOrEqual(0.1);
+    expect(pct(IV.strong!)).toBeLessThanOrEqual(0.15);
+  });
+  it('güçlü eşya 11:00 öncesi çıkmaz; sonra çıkar', () => {
+    expect(T11).toBe(200);
+    const before = new Set<string>(),
+      after = new Set<string>();
+    for (let u = 0; u < 1; u += 0.002) {
+      before.add(dropOf(IV, false, u, T11 - 1)!);
+      after.add(dropOf(IV, false, u, T11)!);
+    }
+    for (const k of IV.strong!) {
+      expect(before.has(k), k).toBe(false);
+      expect(after.has(k), k).toBe(true);
+    }
+    expect(before.has('lira') && before.has('gem') && before.has('simit')).toBe(true);
+    expect(Object.keys(dropTable(IV, 0))).not.toContain('sil');
+    expect(dropTable({ ...IV, strong: undefined }, 0)).toBe(IV.drops);
+  });
+  it('sıradan düşman eşya bırakmaz yalnız loot kuralında; kural yoksa bugünkü gibi', () => {
+    expect(foeDrops(IV)).toBe(false);
+    expect(foeDrops(null)).toBe(true);
+    expect(foeDrops({ ...IV, foeDrops: undefined })).toBe(true);
+  });
+  it('garanti kırılabilir: ilk 3 dk içinde, oyuncunun önünde, duvar/eşya dışında, RNG yok', () => {
+    expect(IV.guarantee!.by).toBeLessThanOrEqual(180);
+    for (const [x, y] of [
+      [0, 0],
+      [400, -250],
+      [-900, 640],
+    ]) {
+      const a = guaranteeSpot(x, y, { x: 1, y: 0 }, IV.guarantee!.d, 7, IV.block.pad),
+        b = guaranteeSpot(x, y, { x: 1, y: 0 }, IV.guarantee!.d, 7, IV.block.pad);
+      expect(a).toEqual(b);
+      if (!a) continue;
+      expect(Math.round(Math.hypot(a.x - x, a.y - y))).toBeGreaterThanOrEqual(IV.guarantee!.d - 1);
+      expect(
+        blocked(
+          planBlock(Math.floor((a.x + 160) / 320), Math.floor((a.y + 160) / 320), 7),
+          a.x,
+          a.y,
+          IV.block.pad,
+        ),
+      ).toBe(false);
+    }
+    // ok koşulu hiçbir noktayı kabul etmezse yer yok
+    expect(guaranteeSpot(0, 0, { x: 0, y: -1 }, 64, 7, 10, () => false)).toBeNull();
   });
 });

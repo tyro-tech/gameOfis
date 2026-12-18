@@ -1,7 +1,8 @@
 import LOOT_ from '../data/loot.json';
 import { MODES, type ModeId } from './mode';
 import { streamRng } from './gen';
-import { itemRect, planBlock, type BlockPlan, type PlanRect } from './floor-plan';
+import { blockOf, itemRect, planBlock, type BlockPlan, type PlanRect } from './floor-plan';
+import { hm } from './interview';
 
 /**
  * C — kırılabilir dekor ve zemin eşyaları (survivor gap §C; veri `data/loot.json`). Saf: Phaser yok, `Save` yok.
@@ -12,6 +13,8 @@ import { itemRect, planBlock, type BlockPlan, type PlanRect } from './floor-plan
 
 export type PropId = 'sebil' | 'yazici' | 'koli';
 export type LootPick = 'simit' | 'sil' | 'klasor' | 'bakim';
+/** Kırılabilirden düşen: zemin eşyası, ₺ (`lira`, prime) ya da büyük XP gem'i (`gem`) */
+export type LootDrop = LootPick | 'lira' | 'gem';
 
 export interface LootRule {
   /** yalnız Mülakat Günü (`RunConfig.iv`); takvimli Survivor kapalı */
@@ -21,12 +24,25 @@ export interface LootRule {
   block: { p: number; skip0: boolean; tries: number; pad: number };
   /** kırılan kırılabilirin aynı yerde dönmesi, gerçek sn (görüş dışındayken) */
   respawn: number;
-  drops: Partial<Record<LootPick, number>>;
-  bossDrops: Partial<Record<LootPick, number>>;
+  drops: Partial<Record<LootDrop, number>>;
+  bossDrops: Partial<Record<LootDrop, number>>;
   /** düşmandan düşen eşyanın bu moddaki karşılığı (`pickups.ts rollDrop`; eşik ve zar aynı) */
   swap: Record<string, string>;
   /** ilk kırılabilir ekrana girince bir kez gösterilen ilk-kez ipucu (`hints.ts` kimliği; yoksa ipucu yok) */
   tip?: string;
+  /** güçlü eşyalar: `strongAfter` (oyun saati "HH:MM") öncesi kırılabilirden çıkmaz, zar kalanlarla */
+  strong?: LootDrop[];
+  strongAfter?: string;
+  /** false: sıradan düşman eşya bırakmaz (yalnız XP gem; zar yine çekilir) */
+  foeDrops?: boolean;
+  /** kırılabilirden düşen ₺ (prime düz) */
+  lira?: number;
+  /** kırılabilirden düşen büyük gem'in taban değeri (× saat XP katı) */
+  gemXp?: number;
+  /** ilk `by` gerçek sn içinde hiç kırılabilir kırılmadıysa oyuncunun önüne `d` uzağa tek seferlik kırılabilir */
+  guarantee?: { by: number; d: number };
+  /** büyük gem'in altında parlayan halka */
+  halo?: boolean;
 }
 export interface PropDef {
   name: string;
@@ -123,8 +139,8 @@ export function spotOf(
 }
 
 /** Ağırlıklı seçim, `u` ∈ [0,1). Boş/bozuk tabloda null. */
-export function rollLoot(w: Partial<Record<LootPick, number>>, u: number): LootPick | null {
-  const ks = (Object.keys(w) as LootPick[]).filter((k) => (w[k] ?? 0) > 0);
+export function rollLoot(w: Partial<Record<LootDrop, number>>, u: number): LootDrop | null {
+  const ks = (Object.keys(w) as LootDrop[]).filter((k) => (w[k] ?? 0) > 0);
   const sum = ks.reduce((a, k) => a + w[k]!, 0);
   if (!(sum > 0) || !Number.isFinite(u)) return null;
   let x = Math.min(Math.max(u, 0), 0.999999) * sum;
@@ -132,9 +148,48 @@ export function rollLoot(w: Partial<Record<LootPick, number>>, u: number): LootP
   return ks[ks.length - 1];
 }
 
-/** Kırılabilirden düşen eşya: boss ya da Sizi Ararız sahadayken yalnız can (gap §C). */
-export const dropOf = (rule: LootRule, bossOn: boolean, u: number) =>
-  rollLoot(bossOn ? rule.bossDrops : rule.drops, u);
+/** Bu oyun saatinde düşebilecekler: `strong` eşyalar `strongAfter` öncesi tablodan çıkar (kural yoksa tablo aynı). */
+export function dropTable(rule: LootRule, t: number): Partial<Record<LootDrop, number>> {
+  const after = rule.strongAfter ? hm(rule.strongAfter) : NaN;
+  if (!rule.strong?.length || !Number.isFinite(after) || (Number.isFinite(t) && t >= after))
+    return rule.drops;
+  const out: Partial<Record<LootDrop, number>> = {};
+  for (const [k, v] of Object.entries(rule.drops) as [LootDrop, number][])
+    if (!rule.strong.includes(k)) out[k] = v;
+  return out;
+}
+
+/** Kırılabilirden düşen: boss ya da Sizi Ararız sahadayken yalnız can (gap §C); güçlü eşya saatinden önce çıkmaz. */
+export const dropOf = (rule: LootRule, bossOn: boolean, u: number, t = Infinity) =>
+  rollLoot(bossOn ? rule.bossDrops : dropTable(rule, t), u);
+
+/** Sıradan düşman eşya bırakır mı (kural yoksa evet: Hikâye/Fazla Mesai bugünkü gibi). */
+export const foeDrops = (rule: LootRule | null | undefined) => rule?.foeDrops !== false;
+
+/**
+ * Garanti kırılabilirin yeri (saf, RNG yok): oyuncunun baktığı yönden başlayıp 45°'lik adımlarla `d` uzaklıkta
+ * duvar/eşya dışındaki ilk nokta; `ok` ek koşul (ör. ekranda). Yoksa null.
+ */
+export function guaranteeSpot(
+  x: number,
+  y: number,
+  dir: { x: number; y: number },
+  d: number,
+  seed: number,
+  pad: number,
+  ok: (p: { x: number; y: number }) => boolean = () => true,
+  plan: (bi: number, bj: number) => BlockPlan = (bi, bj) => planBlock(bi, bj, seed),
+): { x: number; y: number } | null {
+  const a0 = Math.atan2(dir.y || 0, dir.x || 1);
+  for (let i = 0; i < 8; i++) {
+    const a = a0 + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * (Math.PI / 4),
+      px = Math.round(x + Math.cos(a) * d),
+      py = Math.round(y + Math.sin(a) * d);
+    if (!blocked(plan(blockOf(px), blockOf(py)), px, py, pad) && ok({ x: px, y: py }))
+      return { x: px, y: py };
+  }
+  return null;
+}
 
 /** Düşmandan düşen eşyanın bu moddaki karşılığı (kural yoksa aynısı). */
 export const swapPick = (rule: LootRule | null, k: string) => rule?.swap[k] ?? k;

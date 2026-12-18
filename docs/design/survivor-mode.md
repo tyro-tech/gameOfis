@@ -433,6 +433,29 @@ Başarımlar lazere bağlı değil (`evos` sayacı: 1 / 5, 16 evrim kalıyor). *
 bağlı: 500 tohum terfi kartı, zarf, karne ipucu, tarif satırı, El Kitabı, hedef sayısı, kit; kontrol: yasaksız kadroda
 lazer çıkar).
 
+### 4.6 Loot paketi: kırılabilir katmanı (Cenk onaylı, 2026-12-18, yalnız Mülakat)
+
+Veri `loot.json rules.iv` + `modes.json evoRules.zarf.lira`; `if survivor` yok, kural `ivOnly`. Hikâye / Fazla Mesai
+kısa kapıda bayt bayt aynı.
+
+| Kural | Değer | Not |
+| --- | --- | --- |
+| Kırılabilir düşüşü (`drops`) | ₺ 45 · büyük gem 15 · simit 15 · Ortak Klasör 5 · Tümünü Sil 4 · Sistem Bakımda 4 | ~%68 ₺/puan, ~%17 simit, ~%15 güçlü eşya |
+| Güçlü eşya saati (`strong`, `strongAfter`) | 11:00 | öncesi tabloda yok, zar kalanlarla (₺/gem/simit) |
+| Sıradan düşman (`foeDrops: false`) | yalnız XP gem | çay/simit/zarf-eşya bırakmaz; zar yine çekilir (ana RNG akışı aynı) |
+| Kırılabilir ₺ (`lira`) | ₺2, prime düz (`bonusPay`) | gem gibi mıknatısla gelir; karede gram altın çizimi ×1,5 |
+| Büyük gem (`gemXp`) | 12 × saat XP katı | altın büyük gem, ×1,25 ölçek + nabız halkası (`halo`) |
+| İlk 3 dk garantisi (`guarantee`) | 100 gerçek sn, 64 birim | o ana dek hiç kırılmadıysa ve ekranda sağlamı yoksa oyuncunun baktığı yöne tek seferlik kırılabilir (RNG yok) |
+| Zarf ₺ (`evoRules.zarf.lira`) | tekli ₺3 · 3'lü ₺9 | prime düz |
+| Dolu build (`lira.full`) | +1 seçim → ₺4 (can < %50 ise simit) | dolu = hazır evrim yok + terfi havuzu ve persona kartları bitti (`progression.ts upgradesLeft`) |
+
+- **Başarım a21** "20 Eşya Kır" (stat `broke`, toplam, rozet `esya`). Sayaç kayda ilk kırılışta yazılır (şema 12 aynı,
+  göç çıktısı değişmez). Düz metin; espri adı taslakları onay kuyruğunda (`approvals/2026-12-18-loot-achievement.md`).
+- **Ölçüm:** §7.1 "Loot paketi" satırı.
+- **Kabul (Engineer/QA):** `loot.test.ts` "loot paketi" (oranlar, 11:00 öncesi güçlü eşya 0, `foeDrops`, garanti yeri
+  deterministik ve duvar dışı), `evo-zarf.test.ts` (zarf ₺, dolu build), `achievements.test.ts` a21; kısa kapı gün
+  satırları main ile koşu koşu aynı.
+
 ---
 
 ## 5. Mekânlar
@@ -515,6 +538,19 @@ Kod ve veri kimlikleri (persona/hero anahtarları, kayıt, testler) değişmez; 
 - ₺ ölünce de kalır (bugünkü kural). Karne ödemesi: `payout` aynı formül, Survivor `pay` yeniden kalibre: **hedef orta profil, K0, 18:00 ≈ ₺100**; 13:00'te ölen ≈ ₺40. Dayanma primi + kademe çarpanı + ilk bitiş primi üstüne. **Ölçüm (2026-12-18, Bedo):** zorluk + temas tavanı sonrası `pay.time` 64 → 68; K0 orta 18:00'e ulaşan run medyanı ₺100–102 (iki tohum seti × 32, dayanma dahil, Hisse yok), güçlü ₺103–104, tüm orta run'lar medyan ₺65–71.
   **7,5 dk (2026-12-18):** süre kısalınca öldürme ~%25 düştü (orta 18:00'e 4068 → 3000–3400), prim ₺97,5'e indi;
   `pay.time` 68 → 70: K0 orta 18:00 medyanı ₺99–100, güçlü ₺96–99, orta +YH ₺99,5–102 (Hisse yok, dayanma dahil).
+  **Loot paketi (2026-12-18, §4.6):** kırılabilir ₺ + zarf ₺ prime düz eklenir; ilk denemede zarf ₺ 3/9/4 ile 18:00
+  medyanı ₺135–139'a çıktı (₺'nin çoğu zarftan: bot run başına ~10 zarf açıyor). Zarf ₺ 1/4/3'e indi, `pay.k` 1 → 0,86:
+  K0 orta 18:00 medyanı ₺103 (s1 ₺104, s101 ₺100,5), güçlü ₺100, orta +YH ₺100; run içi ₺ medyanı orta 4,5, güçlü 10,
+  +YH 12,5. Ölçüm: 4 persona × tohum 1/101 × 8, telefon, eski bot (64 run/satır).
+
+  | Satır (64 run) | main 9f6f5f7 | loot paketi | bant |
+  | --- | --- | --- | --- |
+  | zayıf K0 | %3 | %0 | %5–15 (main'de de dışında) |
+  | orta K0 | %44 | %42 | %30–45 |
+  | güçlü K0 (eski bot) | %81 | %73 | %50–70 (main'de de dışında) |
+  | orta +YH | %84 | %84 | %75–88 |
+
+  Tempo değişmedi: pick60Max 2, scrGapMin 20,1 sn, seçim/run orta 14, güçlü 16, +YH 17; evrim/run orta 0,81, güçlü 1,25.
 
 ### 7.2 Teklif Paketi (Yan Haklar)
 
@@ -552,7 +588,7 @@ Kod ve veri kimlikleri (persona/hero anahtarları, kayıt, testler) değişmez; 
   Narrative). Neden tam iade: fiyat formülü ve etkiler birlikte değişiyor; tek tek eşlemek hataya açık, iade zaten bir
   özellik. **Kabul:** fixture `v<şema>-upg-refund.json`: gold sonrası = gold öncesi + eski harcama; `up` boş.
 
-### 7.3 İlk 20 başarım
+### 7.3 İlk 21 başarım
 
 Bugünkü Yıllık Hedefler (`goals.json`, `cat` + `unlock`) sistemi kullanılır; yeni kategoriler `stage`, `policy`, `relic`.
 Angarya yok, her biri bir şey açar [R K4]. Başta açık: Pınar, Serkan, Açık Ofis.
@@ -579,6 +615,7 @@ Angarya yok, her biri bir şey açar [R K4]. Başta açık: Pınar, Serkan, Aç�
 | 18 | 6 mekânda 18:00 | Sicil rozeti + karne çerçevesi |
 | 19 | Kademe 10'u bitir | Altın karne çerçevesi + Sicil unvanı |
 | 20 | Bir Sizi Ararız'ı devir | Gizli son "Sizi aradık." |
+| 21 | 20 eşya kır (toplam, §4.6) | Eşya rozeti |
 
 - Persona sırası bugünkü `unlocks.ts ORDER` kolaydan zora mantığıyla aynı; Survivor'da persona koşulları bu tabloya taşınır.
   Bugünkü `u_*` hedefleri ve gün sayaçlı koşullar Survivor'da emekli; kazanılmış persona kayıtta kalır (göç açılmış olanı kapatmaz).

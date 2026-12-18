@@ -4,7 +4,7 @@
     "classic": { "zoom": "area", "ring": "classic" },
     "wide": { "zoom": "char", "minCharPx": 30, "charH": 34, "halfView": 190, "ring": "edge" }
   },
-  "_evoRules": "Evrim kuralı profilleri (G, survivor-mode §4.2–4.3; systems/evo-zarf.ts). Mod `evo` alanı birini seçer. card: bugünkü (evrim terfi kartından, promo.evoOwnW). zarf: evrim yalnız zarftan; ivOnly = yalnız Mülakat Günü run'ında (takvimli gün ?iv=0 Hikâye motorudur, bugünkü gibi kalır); after: bu oyun saatinden sonra açılan zarf; from: evrim ve 3'lü ödül veren zarf kaynakları (elite, boss; onay zinciri zarfı bugünkü ödül); evoOwnW: eş pasifi eldeki silahın kademe kartı çarpanı (bugün 8); ownW: sahip olunan silahın kademe kartı ağırlık çarpanı (kademe pahalı: tavana çıkarmak kart adamayı ister); triple: zarfın 3'lü çıkma şansı kaynağa göre; hidden: tarifler ilk seferde gizli (EVRİME 1 ADIM / ZARF BEKLİYOR çipi yalnız görülen ya da açılan tarifte, karnede ipucu)",
+  "_evoRules": "Evrim kuralı profilleri (G, survivor-mode §4.2–4.3; systems/evo-zarf.ts). Mod `evo` alanı birini seçer. card: bugünkü (evrim terfi kartından, promo.evoOwnW). zarf: evrim yalnız zarftan; ivOnly = yalnız Mülakat Günü run'ında (takvimli gün ?iv=0 Hikâye motorudur, bugünkü gibi kalır); after: bu oyun saatinden sonra açılan zarf; from: evrim ve 3'lü ödül veren zarf kaynakları (elite, boss; onay zinciri zarfı bugünkü ödül); evoOwnW: eş pasifi eldeki silahın kademe kartı çarpanı (bugün 8); ownW: sahip olunan silahın kademe kartı ağırlık çarpanı (kademe pahalı: tavana çıkarmak kart adamayı ister); triple: zarfın 3'lü çıkma şansı kaynağa göre; hidden: tarifler ilk seferde gizli (EVRİME 1 ADIM / ZARF BEKLİYOR çipi yalnız görülen ya da açılan tarifte, karnede ipucu); lira (Bedo 2026-12-18, loot paketi): zarfa ₺ (prime düz eklenir), one tekli, three 3'lü; full: build doluyken (evrim/kademe kalmadı) zarfın +1 seçim öğesi başına ₺ (can %50 altındaysa onun yerine simit)",
   "evoRules": {
     "card": { "src": "card" },
     "zarf": {
@@ -16,6 +16,7 @@
       "ownW": 1,
       "triple": { "elite": 0.15, "boss": 0.5 },
       "evoP": { "elite": 0.5 },
+      "lira": { "one": 1, "three": 4, "full": 3 },
       "hidden": true
     }
   },

@@ -3,15 +3,22 @@
   "rules": {
     "none": null,
     "iv": {
-      "_": "Mülakat Günü (ivOnly: takvimli Survivor ?iv=0 Hikâye motorudur, kapalı). Kat 320'lik bloklara bölünür (floor-plan.ts); her blok tohumdan p ihtimalle tek bir kırılabilir taşır, yeri bloğun içinde duvar/eşya dışında sabit nokta (tries deneme, pad pay). Telefonda görüş ~1,2 × 2,6 blok: p 0,3 → ekranda çoğu an 0–1 tane, VS ışık kaynağı sıklığı; nadir. skip0: başlangıç lobisinde yok (oyuncu ilk dakikada üstünde doğmasın). Kırılınca respawn gerçek sn sonra aynı yerde döner (yalnız görüş dışındayken). Kırma: kahraman değince ya da mermi üstünden geçince (silah simülasyonu değişmez). Düşüş ağırlıkları drops; boss ya da Sizi Ararız sahadayken bossDrops (gap §C: 'boss sahadayken yalnız can'). swap: düşmandan düşen eşya bu modda başkasıdır (Ortak Klasör toplu mailin yerine; eşik ve zar aynı). tip: ilk kırılabilir ekrana girince bir kez gösterilen ilk-kez ipucu (hints.json text.<tip>; kural yoksa ipucu da yok).",
+      "_": "Mülakat Günü (ivOnly: takvimli Survivor ?iv=0 Hikâye motorudur, kapalı). Kat 320'lik bloklara bölünür (floor-plan.ts); her blok tohumdan p ihtimalle tek bir kırılabilir taşır, yeri bloğun içinde duvar/eşya dışında sabit nokta (tries deneme, pad pay). Telefonda görüş ~1,2 × 2,6 blok: p 0,3 → ekranda çoğu an 0–1 tane, VS ışık kaynağı sıklığı; nadir. skip0: başlangıç lobisinde yok (oyuncu ilk dakikada üstünde doğmasın). Kırılınca respawn gerçek sn sonra aynı yerde döner (yalnız görüş dışındayken). Kırma: kahraman değince ya da mermi üstünden geçince (silah simülasyonu değişmez). Düşüş ağırlıkları drops; boss ya da Sizi Ararız sahadayken bossDrops (gap §C: 'boss sahadayken yalnız can'). swap: düşmandan düşen eşya bu modda başkasıdır (Ortak Klasör toplu mailin yerine; eşik ve zar aynı). tip: ilk kırılabilir ekrana girince bir kez gösterilen ilk-kez ipucu (hints.json text.<tip>; kural yoksa ipucu da yok). Loot paketi (Bedo 2026-12-18, Cenk onaylı): drops ağırlıkları ~%68 ₺/puan (lira + gem), ~%17 simit, ~%15 güçlü eşya; strong listesindekiler strongAfter (oyun saati) öncesi çıkmaz, zar kalanlarla. lira: kırılabilirden düşen ₺ (prime düz eklenir, gemi gibi mıknatısla toplanır). gemXp: kırılabilirden düşen büyük gem'in değeri × saat XP katı (survivor diff.xp). foeDrops false: sıradan düşman eşya bırakmaz (yalnız XP gem; zar yine çekilir, akış aynı). guarantee: ilk by gerçek sn içinde hiç kırılabilir kırılmadıysa oyuncunun baktığı yöne d uzağa tek seferlik kırılabilir kurulur (ilk 3 dk garantisi). halo: büyük gem'in altında nabız gibi parlayan halka (okunurluk).",
       "ivOnly": true,
       "near": 2,
       "block": { "p": 0.3, "skip0": true, "tries": 8, "pad": 10 },
       "respawn": 90,
-      "drops": { "simit": 4, "klasor": 2, "sil": 2, "bakim": 2 },
+      "drops": { "lira": 45, "gem": 15, "simit": 15, "sil": 4, "klasor": 5, "bakim": 4 },
       "bossDrops": { "simit": 1 },
       "swap": { "mailpick": "klasor" },
-      "tip": "loot"
+      "tip": "loot",
+      "strong": ["sil", "klasor", "bakim"],
+      "strongAfter": "11:00",
+      "foeDrops": false,
+      "lira": 2,
+      "gemXp": 12,
+      "guarantee": { "by": 100, "d": 64 },
+      "halo": true
     }
   },
   "_props": "Kırılabilirler. r: kırma yarıçapı (dünya birimi). venues: yalnız bu mülakat mekânlarında (survivor.json venues); yoksa her mekânda. line: kırılınca yerinde çıkan söz (approved iken). hb: El Kitabı Mekânlar sekmesi 'Ofis Eşyaları' satırı (approved iken; CEO onaylı 2026-12-18, approvals/2026-12-18-survivor-text-gaps.md).",
