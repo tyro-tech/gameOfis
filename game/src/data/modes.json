@@ -71,8 +71,8 @@
       "ivOnly": true,
       "w": ["lazer"],
       "swap": { "lazer": "excel" },
-      "dmg": { "latte": 0.7, "venti": 0.7, "legacy": 0.85, "monolit": 0.85 },
-      "cd": { "latte": 2.5, "venti": 2.5 }
+      "dmg": { "latte": 0.7, "venti": 0.7, "legacy": 0.85, "monolit": 0.85, "faks": 1.8, "telgraf": 1.8 },
+      "cd": { "latte": 2.5, "venti": 2.5, "faks": 0.7, "telgraf": 0.7 }
     }
   },
   "modes": [

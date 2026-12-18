@@ -251,6 +251,21 @@ Bulgu: elit olasılığı 0,5 ile 0,3 arasında fark yok; usta bot evrimi boss z
 güçlüyü yalnız %78'e indiriyor, +YH'yi bandın altına ve evrimi 1,3'ün altına itiyor: alınmadı. Usta botla güçlü bandın
 üstünde, ayrı soru. **Mahmut notu:** orta K0'da %6–13, öteki üç persona %44–50; İbrahim'in tersine aşağı aykırı
 (ayarlanmadı, ayrı iş).
+
+**Faks/Telgraf (Bedo 2026-12-18, Cenk "Evet, güçlendir"):** `banRules.iv` faks ve telgraf hasar ×1,8, atış aralığı
+×0,7 (yalnız Mülakat). Orta K0 eski bot, tohum 1 / 101, persona başına 16 koşu:
+
+| Faks (hasar / aralık) | Mahmut orta K0 | 4 persona orta K0 | Pınar / İbrahim / Serkan |
+| --- | --- | --- | --- |
+| yok (A) | %6 | %41 / %34 | %44 / %50 / %50 |
+| ×1,8 / ×0,7 (alındı) | %31 (tohum 1–301, 32 koşu: %34) | %38 / %50 | %44 / %50 / %50 |
+| ×1,9 / ×0,68 | %56 (32 koşu: %59) | %56 / %44 | aynı |
+| ×2,0 / ×0,65 | %63 | %56 / %47 | aynı |
+
+Mahmut ×1,8 ile ×1,9 arasında %34'ten %59'a sıçrıyor (deterministik bot, tek değişiklik tüm koşuyu kaydırıyor;
+16 koşuda gürültü ± ~12 puan). ×1,8 orta toplamı bandın içinde tutuyor; Mahmut hedefin (%35–55) alt kıyısında.
+16:00 sonrası düşman güçlenmesi (can ×8–14, hız 1,6–2,1, temas ×7–8 kademeleri) denendi, alınmadı: usta güçlüyü
+%84'ten en çok %75'e indirdi, orta +YH'yi %63–69'a düşürdü (usta kayıpları 16:00'dan önce).
 Temas tavanı: 17:30 kalabalığında (63 düşman temas menzilinde) tam candan ölüm 2,3 sn (hedef ≥ ~1,5).
 
 **Açık sorular:** (1) **Orta %38–41, hedef %20–35'in üst kıyısında; zayıf %0, hedef %5–15'in altında.** Aynı eğri
