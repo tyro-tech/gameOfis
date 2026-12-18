@@ -385,3 +385,23 @@ export function formForce(d: unknown, search: string): number | null {
   const n = Number(q.get('form'));
   return q.has('form') && Number.isFinite(n) ? n : null;
 }
+
+/**
+ * Karne ₺ satırları (compact karne `payRows`): K ≥ 1 iken "Beyan çarpanı · KADEME n" + "₺ ×x", ilk bitiş primi
+ * ödendiyse ikinci satır. K0 ya da formsuz run → boş (kart main ile aynı).
+ */
+export function formPayRows(f: { k: number; mult: number; first: number } | null | undefined) {
+  if (!f || f.k < 1) return [];
+  const T = FORM.text,
+    rows = [
+      {
+        label: `${T.karne} · ${T.tier.replace('{n}', String(f.k))}`,
+        value: T.mult.replace('{x}', multStr(f.mult).slice(1)),
+      },
+    ];
+  if (f.first > 0) {
+    const [lab] = T.karneFirst.split(' +');
+    rows.push({ label: lab, value: `+₺${f.first}` });
+  }
+  return rows;
+}

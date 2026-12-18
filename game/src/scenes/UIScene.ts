@@ -1,3 +1,5 @@
+import { FORM as BEYAN, formPayRows } from '../systems/form';
+import type { IvFormFx } from '../systems/interview-result';
 import Phaser from 'phaser';
 import { banDesc } from '../systems/mode-ban';
 import { leadTag } from '../systems/boss-lead-fx';
@@ -194,6 +196,8 @@ export interface OverMsg {
     endure: number;
     idle: number;
     hint?: string | null;
+    /** Aday Beyan Formu sonucu (interview-result.ts IvFormFx); kuralsız modda yok */
+    form?: IvFormFx | null;
   };
   /** Survivor 2 karne başarım bandı (en çok ACH.max; fazlası Sicil'de) */
   ach?: { shown: AchDef[]; more: number };
@@ -1734,6 +1738,7 @@ export class UIScene extends Phaser.Scene {
   private frame() {
     const p = this.g.p;
     if (!p) return;
+    this.camTagStep();
     if (this.rebuild) {
       const g = this.g;
       const otCard = !!g.ot && !['horde', 'boss', 'dawn'].includes(g.ot.run.phase);
@@ -2833,6 +2838,29 @@ export class UIScene extends Phaser.Scene {
    * Kalıcı üst bandın bu karedeki alt kenarı (balon sınırı). F5L dikey bant: boss/çip satırı yokken yer tutmaz;
    * fazla mesai çubuğu varken onun altı. Diğer düzenlerde `hudBottom`.
    */
+  /** K8 Kamera Her Yerde (Aday Beyan Formu): kural açıkken bandın altında "● KAYIT"; düşman hızlıyken parlak. */
+  private camTag?: Phaser.GameObjects.Text;
+  private camTagStep() {
+    const g = this.g;
+    if (!g.form?.cam) return void this.camTag?.setVisible(false);
+    if (!this.camTag?.active)
+      this.camTag = this.add
+        .text(0, 0, `● ${BEYAN.text.hud}`, {
+          fontFamily: FONT_BODY,
+          fontSize: '12px',
+          fontStyle: '800',
+          color: '#ff5d73',
+          backgroundColor: '#1b1724',
+          padding: { x: 6, y: 3 },
+        })
+        .setOrigin(0.5, 0)
+        .setDepth(6);
+    const on = g.camK > 1;
+    this.camTag
+      .setVisible(!g.over)
+      .setPosition(Math.round(view(this).width / 2), Math.round(this.bandNow() + 4))
+      .setAlpha(on ? 1 : 0.45);
+  }
   private bandNow() {
     // T21: görünen boss çubuğunun altı her düzende sınır (balon çubuğa binmez; PC'de çubuk HUD'un altına inebilir)
     const bar = this.bossBar?.visible ? this.bossBar.rect : null,
@@ -5386,6 +5414,7 @@ export class UIScene extends Phaser.Scene {
       flavour,
       stats,
       cause: rep.cause ? { label: rep.text.cause, name: rep.cause.name } : null,
+      payRows: formPayRows(iv.form),
       best: best
         ? {
             caption: rep.text.best,

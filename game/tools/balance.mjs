@@ -226,6 +226,8 @@ await pg.goto(
     (process.env.GROUPS === '1' ? '&groups=1' : process.env.GROUPS === '0' ? '&groups=0' : '') + // F6L grup doğuşu
     (process.env.WALLS === '1' ? '&walls=1' : process.env.WALLS === '0' ? '&walls=0' : '') + // E6 duvar çarpışması
     (IV ? '&iv=1' : '') +
+    // FORM=N: Aday Beyan Formu kademesi zorla (yalnız IV=1'de etkili; yoksa kayıttaki seçim, bot kaydında K0)
+    (/^\d+$/.test(process.env.FORM ?? '') ? `&form=${process.env.FORM}` : '') +
     (FAZ2 ? '&faz2' : '') +
     (FAZ3 ? '&faz3' : '') +
     (GOALS || CONTRACT || F3

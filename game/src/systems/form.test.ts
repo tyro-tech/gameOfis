@@ -3,6 +3,7 @@ import MODES_ from '../data/modes.json';
 import { SURVIVOR } from '../data';
 import {
   FORM,
+  formPayRows,
   FX0,
   camStep,
   capCards,
@@ -227,5 +228,21 @@ describe('K0 = main (sahne yardımcıları dokunmaz)', () => {
     expect(formForce({}, '?test&form=10')).toBe(10);
     expect(formForce({}, '?form=10')).toBeNull();
     expect(formForce(undefined, '?test')).toBeNull();
+  });
+});
+
+describe('karne ₺ satırları (compact)', () => {
+  it('K0 ya da formsuz: satır yok (main kartı)', () => {
+    expect(formPayRows(null)).toEqual([]);
+    expect(formPayRows({ k: 0, mult: 1, first: 0 })).toEqual([]);
+  });
+  it('K5: çarpan satırı; ilk bitişte prim satırı', () => {
+    expect(formPayRows({ k: 5, mult: 1.5, first: 0 })).toEqual([
+      { label: 'Beyan çarpanı · KADEME 5', value: '₺ ×1,5' },
+    ]);
+    expect(formPayRows({ k: 5, mult: 1.5, first: 150 })[1]).toEqual({
+      label: 'İlk bitiş primi',
+      value: '+₺150',
+    });
   });
 });

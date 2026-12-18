@@ -4574,6 +4574,10 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
         endured: iv.finale?.T ?? 0,
         endure: ivEndure(iv),
         hisse: this.ofx.fx.pay, // Teklif Paketi Hisse Opsiyonu
+        // Aday Beyan Formu (mod verisi `form`): K0 da yazılır (18:00 → K1 açılır); kuralsız modda alan yok
+        form: formRuleOf(this.cfg)
+          ? { k: this.form.k, venue: SURVIVOR.venue, persona: this.persona }
+          : undefined,
       },
       ach: AchRun = {
         persona: this.persona,
@@ -4632,6 +4636,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
         endure: e.endure,
         idle: this.pendingLv,
         hint,
+        form: fx.form, // Aday Beyan Formu: kademe, ₺ çarpanı, ilk bitiş primi (karne satırları)
       },
       ach: fx.ach, // karne başarım bandı (UIScene)
       // E: rapor satırları (mod verisi `karne`; kapalı profilde alan yok). Sim bittikten sonra salt okuma, RNG yok

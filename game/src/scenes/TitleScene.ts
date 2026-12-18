@@ -15,6 +15,8 @@ import { Haptic } from '../platform/haptics';
 import { uiInsets as insets } from '../platform/screen';
 import { CHOICES, OPENING, PERSONA, SURVIVOR, WD, rideOf, type PersonaId } from '../data';
 import { ivOn } from '../systems/interview';
+import { formRuleOf } from '../systems/form';
+import { formSheet, type FormProbe } from '../ui/form-sheet';
 import { makeScenes, type SceneFn } from '../art/cutscenes.js';
 import { storyScenes } from '../art/story-scenes';
 import { commuteScenes } from '../art/commute-scenes';
@@ -158,6 +160,38 @@ export class TitleScene extends Phaser.Scene {
       return void Flow.send(this, { type: 'pickMode', mode: 'survivor', persona: this.persona });
     if (this.leaving) return;
     if (this.page?.locked) return this.nope?.();
+    // Aday Beyan Formu (survivor-mode §8): mod verisinde form kuralı varsa önce kademe imzalanır, sonra akış aynen
+    if (formRuleOf({ mode: 'survivor', iv: ivOn(location.search) }) && !this.formOpen)
+      return this.openForm(() => this.go());
+    this.go();
+  }
+  /** form açık mı (ikinci MESAİYE BAŞLA dokunuşu ikinci form açmaz) */
+  private formOpen = false;
+  /** test/kare: Aday Beyan Formu ölçüleri (`openForm` doldurur) */
+  formProbe: FormProbe | null = null;
+  /** Aday Beyan Formu: imzalanınca `then`, vazgeçilince başlıkta kalır. Test ve kare aracı doğrudan çağırabilir. */
+  openForm(then: () => void = () => {}) {
+    if (this.formOpen) return;
+    this.formOpen = true;
+    const { width: W, height: H } = view(this),
+      sa = insets();
+    this.formProbe = { rows: [], sel: 0, sign: null, panel: null, stamped: false };
+    formSheet(this, {
+      W,
+      H,
+      safe: { top: sa.top, bottom: sa.bottom },
+      venue: SURVIVOR.venue,
+      persona: this.persona,
+      probe: this.formProbe,
+      signed: () => {
+        this.formOpen = false;
+        then();
+      },
+      cancel: () => (this.formOpen = false),
+    });
+  }
+  private go() {
+    if (this.leaving) return;
     this.leaving = true;
     savePick(this.persona);
     const n = colNum(HERO_COL[this.persona]);

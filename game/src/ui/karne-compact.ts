@@ -37,6 +37,8 @@ export interface CompactIn {
   flavour: string;
   stats: CompactStat[];
   cause: { label: string; name: string } | null;
+  /** ₺ satırları (Aday Beyan Formu çarpanı, ilk bitiş primi): etiket solda, değer sağda; yok/boş = satır yok */
+  payRows?: { label: string; value: string }[];
   best: { caption: string; id: string; icon: string; name: string; share: string } | null;
   hint: string | null;
   /** tek satırlık Sicil rozeti (başarım): kartta yer kaplamasın diye 28 px, ayrıntı Ayrıntılar'da */
@@ -133,6 +135,14 @@ export function karneCompact(scene: Phaser.Scene, c: Phaser.GameObjects.Containe
     const l = txt(scene, left, 1, o.cause.label, 12, MUTED, '600');
     const nm = txt(scene, left + inner, 0, o.cause.name, o.fs(14), '#a50f26').setOrigin(1, 0);
     blocks.push({ objs: [l, nm], h: 20 });
+  }
+  for (const r of o.payRows ?? []) {
+    const l = txt(scene, left, 1, r.label, 12, MUTED, '600');
+    const v = scene.add
+      .text(left + inner, 0, r.value, { fontFamily: FONT_PIX, fontSize: '16px', color: '#1d5c37' })
+      .setOrigin(1, 0)
+      .setName('payRow');
+    blocks.push({ objs: [l, v], h: 20 });
   }
   if (o.best) {
     const b = o.best,
