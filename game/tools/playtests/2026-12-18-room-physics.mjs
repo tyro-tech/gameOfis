@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 // Oda fiziği + modern kat kareleri (Mülakat Günü, modes.json wallRules.solid; Cenk 2026-12-18). Önce: npm run game:build.
 // Telefon 402×874 DPR 3 (z3), ?test (ses yok), of_mute=1, --mute-audio; kendi vite preview'u (kendi PID'i kapanır).
-// Kareler docs/generated/room-physics/: 1-modern-kat (açık alan, kolon/ada), 2-odada (kahraman cam odada, düşman
-// dışarıda), 3-kapidan (ilk düşman kapıdan girerken). Ayrıca konsola engel yoğunluğu (systems/floor-density.ts).
-// Çalıştırma (repo kökünden): node game/tools/playtests/2026-12-18-room-physics.mjs [--dist <dist>] [--out <klasör>]
+// Kareler docs/generated/room-physics/: 1-lobi (koyu meşe lobi, grafit koridor), 2-acik-ofis (grafit halı, 40 sn
+// kalabalık + mermi), 3-kapidan (ilk düşman kapıdan girerken), 4-odada (kahraman cam odada, düşman dışarıda).
+// Çalıştırma (repo kökünden): node game/tools/playtests/2026-12-18-room-physics.mjs [--dist <dist>] [--out <klasör>] [--persona <id>]
 import { spawn } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 import net from 'node:net';
@@ -18,6 +18,7 @@ const arg = (k) => {
   return i > 0 ? process.argv[i + 1] : null;
 };
 const DIST = path.resolve(arg('--dist') ?? path.join(gameDir, 'dist'));
+const PERSONA = arg('--persona') ?? 'serkan'; // Kartvizit: ekranda mermi görünür
 const OUT = path.resolve(arg('--out') ?? path.join(gameDir, '../docs/generated/room-physics'));
 mkdirSync(OUT, { recursive: true });
 const port = await new Promise((res) => {
@@ -68,10 +69,12 @@ try {
   });
   await pg.reload();
   await pg.waitForFunction(() => window.__ofis?.scene.isActive('Title'), null, { timeout: 30000 });
-  await pg.evaluate(() =>
-    window.__ofis.scene
-      .getScene('Title')
-      .scene.start('Game', { persona: 'pinar', seed: 7, manual: true, iv: true }),
+  await pg.evaluate(
+    (P) =>
+      window.__ofis.scene
+        .getScene('Title')
+        .scene.start('Game', { persona: P, seed: 7, manual: true, iv: true }),
+    PERSONA,
   );
   await pg.waitForFunction(() => window.__ofis?.scene.isActive('UI'), null, { timeout: 30000 });
   await pg.evaluate(() => {
@@ -100,9 +103,49 @@ try {
     await pg.screenshot({ path: path.join(OUT, `${name}.png`) });
     console.log('  kare', name);
   };
-  // 1: açık alan (omurga/kolonlar) 20 sn akış
-  await pg.evaluate(() => window.__rp.steps(1200));
-  await shot('1-modern-kat');
+  // 1: lobi genel (koyu meşe parke, grafit koridor), ilk 2 sn
+  await pg.evaluate(() => {
+    const { G, steps } = window.__rp;
+    if (G.iv) G.iv.card = 0; // run öncesi mülakat kartı (dokunuşla geçilir)
+    steps(120);
+  });
+  await shot('1-lobi');
+  // 2: açık ofis (grafit halı): kahraman bir açık ofis bloğunun ortasında, 40 sn akış (kalabalık + mermi)
+  const open = await pg.evaluate(async () => {
+    const { G, put, steps, raf } = window.__rp;
+    for (const [bi, bj] of [
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [0, -1],
+      [2, 0],
+      [-2, 0],
+      [0, 2],
+      [0, -2],
+      [1, 1],
+      [-1, -1],
+      [1, -1],
+      [-1, 1],
+    ]) {
+      put(bi * 320, bj * 320);
+      steps(1);
+      for (let i = 0; i < 3; i++) await raf();
+      const p = G.office.plans().find((q) => q.bi === bi && q.bj === bj);
+      if (p && (p.zone === 'open' || p.zone === 'atrium')) return { bi, bj, zone: p.zone };
+    }
+    return null;
+  });
+  if (!open) throw new Error('açık ofis bloğu yok');
+  // 40 sn akış, sonra en çok 20 sn içinde ekranda mermi yoğun bir an (oyuncu + düşman mermisi ≥ 14)
+  const busy = await pg.evaluate(() => {
+    const { G, steps } = window.__rp,
+      n = () => G.shots.length + G.ebul.length;
+    steps(2400);
+    steps(1200, () => n() >= 14);
+    return { en: G.en.filter((e) => !e.dead).length, shots: G.shots.length, ebul: G.ebul.length };
+  });
+  await shot('2-acik-ofis');
+  console.log(`açık ofis ${JSON.stringify(open)} ${JSON.stringify(busy)}`);
   // 2–3: iki kapılı cam/duvar oda, kahraman ortada; ilk kapıdan giriş anı, sonra kalabalık dışarıda
   const room = await pg.evaluate(async () => {
     const { G, put, steps, raf } = window.__rp;
@@ -146,7 +189,7 @@ try {
       if (!e.dead && e.x > R.x && e.x < R.x + R.w && e.y > R.y && e.y < R.y + R.h) e.dead = true;
     steps(240);
   }, room);
-  await shot('2-odada');
+  await shot('4-odada');
   const st = await pg.evaluate(() => ({
     ...window.__rp.G.room.stat,
     en: window.__rp.G.en.filter((e) => !e.dead).length,

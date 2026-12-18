@@ -7,7 +7,9 @@ import {
   LOBBY,
   blockOf,
   col,
+  corridorOf,
   doorCells,
+  lobbyFloorOf,
   mapOf,
   openKey,
   planBlock,
@@ -85,8 +87,12 @@ export class Office {
     private map: string | null = null,
   ) {
     addOfficeArtTexture(scene); // F6N `office` dokusu (duvar, kapı, asansör, bölge eşyaları, zemin)
-    for (const z of [FLOOR.lobby, ...Object.values(FLOOR.zones), ...Object.values(mapOf(map)?.zones ?? {})])
-      if (z.floor.tile) this.floorTexture(z.floor.tile);
+    for (const f of [
+      lobbyFloorOf(map),
+      ...Object.values(FLOOR.zones).map((z) => z.floor),
+      ...Object.values(mapOf(map)?.zones ?? {}).map((z) => z.floor),
+    ])
+      if (f.tile) this.floorTexture(f.tile);
     scene.add.image(SIGN.x, SIGN.y, 'sp', 'psign_0').setDepth(-9e5);
     // FB6: tabela yazısı oyunun pixel fontunda, dünya pikseli ızgarasında (ui/pixel-label.ts: Tiny5 8 px = 1 dünya
     // pikseli, ikili piksel, 1 px düşen gölge), levhanın hemen ÜSTÜNDE iki satır.
@@ -236,8 +242,10 @@ export class Office {
       { x: B.x, y: Rm.y + Rm.h, w: B.w, h: c },
       { x: B.x, y: Rm.y, w: c, h: Rm.h },
       { x: Rm.x + Rm.w, y: Rm.y, w: c, h: Rm.h },
-    ])
-      this.pattern(g, r, FLOOR.corridor.pattern, col(FLOOR.corridor.a), col(FLOOR.corridor.b));
+    ]) {
+      const cr = corridorOf(this.map); // harita koridoru (modern kat), yoksa classic
+      this.pattern(g, r, cr.pattern, col(cr.a), col(cr.b));
+    }
     const tileKey = plan.floor.tile ? this.floorTexture(plan.floor.tile) : null;
     const tile = tileKey
       ? scene.add

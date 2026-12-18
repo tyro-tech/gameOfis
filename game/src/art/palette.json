@@ -73,6 +73,21 @@
     "f2a7ff",
     "ffa24d"
   ],
+  "floor": {
+    "_note": "Zemin tonları (Cenk 2026-12-18 seçenek 6, Mülakat modern katı: office-art floor_graphite / floor_oak_dark, office-rooms.json maps.modern koridoru). OFIS'e girmez: dış görsel indirgemesi (quantize) aynı kalır.",
+    "tones": [
+      "3e3c4a",
+      "45434f",
+      "32303c",
+      "55525f",
+      "634530",
+      "4f3626",
+      "7c5a3e",
+      "5c402c",
+      "2b2a33",
+      "2e2d36"
+    ]
+  },
   "opening": {
     "_note": "Açılış sahnesi iki paleti (art/opening.ts). Aynı indeks haritası: vitrin = parlak kurumsal broşür (güneşli plazalar arasında park), gri = yağmurlu sabah (aynı park). 8 haneli = saydamlık (00000000: vitrinde yok, gride çıkar).",
     "vitrin": {

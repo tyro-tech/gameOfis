@@ -1358,14 +1358,28 @@
         "areaMax": 0.04,
         "gapMin": 170
       },
+      "_floor": "Zemin (Cenk 2026-12-18, seçenek 6: grafit modüler halı + koyu meşe lobi): açık ofis ve atrium floor_graphite, lobi floor_oak_dark, koridor koyu grafit halı; diğer bölgeler aynı. Renkler art/palette.json floor (OFIS dışı: dış görsel indirgemesi aynı kalır). Yoksa üst düzey lobby.floor / corridor (classic, Hikâye bayt bayt aynı).",
+      "lobby": {
+        "floor": {
+          "tile": "floor_oak_dark",
+          "pattern": "parquet",
+          "a": "#6a4a32",
+          "b": "#634530"
+        }
+      },
+      "corridor": {
+        "pattern": "carpet",
+        "a": "#2b2a33",
+        "b": "#2e2d36"
+      },
       "zones": {
         "atrium": {
           "weight": 0,
           "floor": {
-            "tile": "floor_office",
+            "tile": "floor_graphite",
             "pattern": "carpet",
-            "a": "#2b2739",
-            "b": "#2f2a3e"
+            "a": "#3e3c4a",
+            "b": "#45434f"
           },
           "variants": [
             {
@@ -1385,10 +1399,10 @@
         "open": {
           "weight": 34,
           "floor": {
-            "tile": "floor_office",
+            "tile": "floor_graphite",
             "pattern": "carpet",
-            "a": "#2b2739",
-            "b": "#2f2a3e"
+            "a": "#3e3c4a",
+            "b": "#45434f"
           },
           "variants": [
             {

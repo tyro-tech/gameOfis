@@ -118,6 +118,10 @@ interface RawMap {
   solid: string[];
   /** engel yoğunluğu kapısı: telefon ekranı başına katı engel alanı payı tavanı */
   obstacle: { areaMax: number; gapMin: number };
+  /** haritanın lobi zemini (yoksa üst düzey `lobby.floor`) */
+  lobby?: { floor: FloorStyle };
+  /** haritanın koridor zemini (yoksa üst düzey `corridor`) */
+  corridor?: FloorStyle;
   zones: Record<string, RawZone>;
 }
 export const FLOOR = RAW as unknown as RawFloor;
@@ -149,6 +153,11 @@ const POOL: [ZoneId, number][] = Object.entries(FLOOR.zones)
   .map(([id, z]) => [id, z.weight]);
 /** harita profili (`maps.<id>`); bilinmeyen ya da yok → null (classic: `zones`, bugünkü kat) */
 export const mapOf = (map?: string | null): RawMap | null => (map && FLOOR.maps?.[map]) || null;
+/** koridor zemini: haritanınki, yoksa classic `corridor` (Hikâye bayt bayt aynı) */
+export const corridorOf = (map?: string | null): FloorStyle => mapOf(map)?.corridor ?? FLOOR.corridor;
+/** lobi zemini: haritanınki, yoksa classic `lobby.floor` */
+export const lobbyFloorOf = (map?: string | null): FloorStyle =>
+  mapOf(map)?.lobby?.floor ?? FLOOR.lobby.floor;
 const MAP_POOL = new Map<string, [ZoneId, number][]>();
 function poolOf(map?: string | null): [ZoneId, number][] {
   const m = mapOf(map);
@@ -369,7 +378,7 @@ export function planBlock(bi: number, bj: number, seed: number, map?: string | n
   let v: RawVariant, floor: FloorStyle, mirror: boolean;
   if (zone === LOBBY) {
     v = FLOOR.lobby.variant;
-    floor = FLOOR.lobby.floor;
+    floor = lobbyFloorOf(map);
     mirror = false;
   } else {
     const z = (mapOf(map)?.zones ?? FLOOR.zones)[zone],

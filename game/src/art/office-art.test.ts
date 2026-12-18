@@ -6,7 +6,7 @@ import {
   ZONE_ICON_FRAMES,
   officeArtPixels,
 } from './office-art';
-import { OFIS } from './palette';
+import { FLOOR_TONES, OFIS } from './palette';
 
 describe('office-art (F6N kat planı seti)', () => {
   it('kare adları <sprite>_<i> kalıbında ve her kare boş değil', () => {
@@ -20,9 +20,13 @@ describe('office-art (F6N kat planı seti)', () => {
 
   it('bütün renkler OF!İŞ paletinden (ya da outline); saydamlık yalnız alfa', () => {
     const ok = new Set([...OFIS.map((h) => '#' + h.toLowerCase()), OUTLINE]);
-    for (const n of OFFICE_ART_FRAMES)
+    const floorOk = new Set([...ok, ...FLOOR_TONES.map((h) => '#' + h.toLowerCase())]);
+    for (const n of OFFICE_ART_FRAMES) {
+      // zemin tonları (palette.json floor) yalnız zemin karolarında
+      const set = OFFICE_FLOOR_FRAMES.includes(n) ? floorOk : ok;
       for (const c of officeArtPixels(n)!.px)
-        if (c) expect(ok.has(c.slice(0, 7).toLowerCase()), `${n} ${c}`).toBe(true);
+        if (c) expect(set.has(c.slice(0, 7).toLowerCase()), `${n} ${c}`).toBe(true);
+    }
   });
 
   it('duvar ve cam: 15 kol birleşimi, 16×22; komşu parçalar kenarda kesintisiz bağlanır', () => {
@@ -39,7 +43,7 @@ describe('office-art (F6N kat planı seti)', () => {
   });
 
   it('zemin karoları 16×16, tamamen dolu ve çizgisiz; ikonlar 12×12', () => {
-    expect(OFFICE_FLOOR_FRAMES.length).toBe(6);
+    expect(OFFICE_FLOOR_FRAMES.length).toBe(8); // + modern kat: floor_graphite, floor_oak_dark
     for (const n of OFFICE_FLOOR_FRAMES) {
       const f = officeArtPixels(n)!;
       expect([f.w, f.h], n).toEqual([16, 16]);

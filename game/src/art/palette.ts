@@ -12,6 +12,8 @@ import PALETTE from './palette.json';
  * Kendi atlasımız palete indirilmez (zaten tek stil); hedef dışarıdan gelen paketler, AI taslakları, yeni çizimler.
  */
 export const OFIS: string[] = [...PALETTE.derived, ...PALETTE.accents];
+/** zemin tonları (`palette.json floor`, Mülakat modern katı): yalnız zemin karolarında; OFIS'e ve indirgemeye girmez */
+export const FLOOR_TONES: string[] = PALETTE.floor.tones;
 /** palet dışı korunan renkler (outline) */
 export const KEEP = ['15171c'];
 
