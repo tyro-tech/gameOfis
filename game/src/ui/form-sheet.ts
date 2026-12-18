@@ -15,7 +15,11 @@ import { COL, FONT_BODY, FONT_PIX, button } from './theme';
  * ≥ 44 px; telefon (402) tek sütun. Klavye: ↑/↓ seçer (kilitliyi atlar), Enter imzalar, Esc vazgeçer.
  */
 export interface FormProbe {
+  /** satır kutusu: `y` liste içeriğinde (ekran y = `top` + y − `scroll`) */
   rows: { k: number; locked: boolean; box: { x: number; y: number; w: number; h: number } }[];
+  /** liste alanının üstü ve kaydırma (her kare güncel) */
+  top: number;
+  scroll: number;
   sel: number;
   sign: { x: number; y: number; w: number; h: number } | null;
   panel: { x: number; y: number; w: number; h: number } | null;
@@ -46,9 +50,19 @@ export function formSheet(scene: Phaser.Scene, k: FormHooks) {
     S = sheet(scene, k.W, k.H, w, h),
     { root } = S,
     dy = Math.round((k.safe.top - k.safe.bottom) / 2),
-    probe: FormProbe = k.probe ?? { rows: [], sel: 0, sign: null, panel: null, stamped: false };
+    probe: FormProbe = k.probe ?? {
+      rows: [],
+      top: 0,
+      scroll: 0,
+      sel: 0,
+      sign: null,
+      panel: null,
+      stamped: false,
+    };
   root.list.slice(1).forEach((o) => ((o as unknown as { y: number }).y += dy));
   S.y += dy;
+  // panelin boş yerine dokunuş vazgeç sayılmaz (yalnız karartma vazgeçer)
+  root.add(scene.add.zone(S.x, S.y, w, h).setOrigin(0).setInteractive());
   const inner = w - 2 * PAD,
     x0 = S.x + PAD;
   probe.panel = { x: S.x, y: S.y, w, h };
@@ -93,7 +107,13 @@ export function formSheet(scene: Phaser.Scene, k: FormHooks) {
 
   const area = new ScrollArea(scene, x0, areaTop, inner, areaH);
   area.content.setDepth(DEPTH + 1);
-  root.once('destroy', () => area.destroy());
+  probe.top = areaTop;
+  const sync = () => (probe.scroll = area.scroll);
+  scene.events.on('update', sync);
+  root.once('destroy', () => {
+    scene.events.off('update', sync);
+    area.destroy();
+  });
   const marks: { k: number; bg: Phaser.GameObjects.Rectangle; box: Phaser.GameObjects.Graphics }[] = [];
   const paintSel = () => {
     for (const m of marks) {
@@ -172,7 +192,7 @@ export function formSheet(scene: Phaser.Scene, k: FormHooks) {
       .setAlpha(dim);
     area.content.add([bg, box, ...parts]);
     marks.push({ k: r.k, bg, box });
-    probe.rows.push({ k: r.k, locked: r.locked, box: { x: x0, y: areaTop + yy, w: inner, h: rh } });
+    probe.rows.push({ k: r.k, locked: r.locked, box: { x: x0, y: yy, w: inner, h: rh } });
     yy += rh + 6;
   }
   area.setContentHeight(yy);
@@ -180,7 +200,8 @@ export function formSheet(scene: Phaser.Scene, k: FormHooks) {
   paintSel();
   // seçili satır görünür olsun (K5 seçiliyken telefonda liste ortasında)
   const cur = probe.rows.find((r) => r.k === sel);
-  if (cur) area.scrollTo(Math.max(0, cur.box.y - areaTop - areaH / 3));
+  if (cur) area.scrollTo(Math.max(0, cur.box.y - areaH / 3));
+  sync();
 
   let stamped = false;
   const sign = () => {
@@ -212,7 +233,7 @@ export function formSheet(scene: Phaser.Scene, k: FormHooks) {
         .setOrigin(0.5, 0),
     ]);
     st.setAngle(-8).setScale(1.9).setAlpha(0);
-    root.add(st);
+    root.once('destroy', () => st.destroy());
     scene.tweens.add({ targets: st, scale: 1, alpha: 1, duration: 130, ease: 'Quad.easeIn' });
     probe.stamped = true;
     scene.time.delayedCall(STAMP_MS, () => {
@@ -220,8 +241,18 @@ export function formSheet(scene: Phaser.Scene, k: FormHooks) {
       k.signed(k0);
     });
   };
-  const btn = button(scene, Math.round(S.x + w / 2), Math.round(signY), inner, BTN_H, T.sign, sign, true);
-  root.add(btn);
+  // düğme ve damga listenin (DEPTH + 1..2) üstünde: kırpılan liste satırları girdide görünmez değil, düğmeyi örtüyordu
+  const btn = button(
+    scene,
+    Math.round(S.x + w / 2),
+    Math.round(signY),
+    inner,
+    BTN_H,
+    T.sign,
+    sign,
+    true,
+  ).setDepth(DEPTH + 3);
+  root.once('destroy', () => btn.destroy());
   probe.sign = boxOf(btn, inner, BTN_H);
   markModal(scene, root, btn.list[0] as Phaser.GameObjects.GameObject);
 
@@ -241,7 +272,7 @@ export function formSheet(scene: Phaser.Scene, k: FormHooks) {
         sel = open[Math.max(0, Math.min(open.length - 1, i + (e.key === 'ArrowDown' ? 1 : -1)))];
         paintSel();
         const r = probe.rows.find((x) => x.k === sel);
-        if (r) area.reveal(r.box.y - areaTop, r.box.y - areaTop + r.box.h, 120);
+        if (r) area.reveal(r.box.y, r.box.y + r.box.h, 120);
       } else if (e.key === 'Enter' || e.key === ' ') sign();
     };
   kb?.on('keydown', keys);

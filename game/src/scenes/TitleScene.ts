@@ -175,7 +175,7 @@ export class TitleScene extends Phaser.Scene {
     this.formOpen = true;
     const { width: W, height: H } = view(this),
       sa = insets();
-    this.formProbe = { rows: [], sel: 0, sign: null, panel: null, stamped: false };
+    this.formProbe = { rows: [], top: 0, scroll: 0, sel: 0, sign: null, panel: null, stamped: false };
     formSheet(this, {
       W,
       H,
