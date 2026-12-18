@@ -14,6 +14,7 @@ import {
   type PlanRect,
 } from './floor-plan';
 import type { GateDoor } from './waves';
+import { blockSeen } from './render-perf';
 
 /**
  * Ofis zemini ve dekoru (F6M kat planı): dünya 320 birimlik bloklar, her blok `floor-plan.ts planBlock` ile run
@@ -46,6 +47,8 @@ interface BlockView {
   imgs: Phaser.GameObjects.Image[];
   /** duvardaki kapı kareleri, hücre sol üstü `x,y` → Image (F6S: grup çıkarken `_1` açık kare) */
   doors: Map<string, Phaser.GameObjects.Image>;
+  /** görüş ayıklaması (perf, 2026-12-18): blok şu an çiziliyor mu */
+  shown: boolean;
 }
 
 /** renk karışımı (0 → a, 1 → b) */
@@ -127,6 +130,7 @@ export class Office {
       });
       this.anims = [...this.blocks.values()].flatMap((b) => b.imgs).filter((m) => m.getData('k'));
     }
+    this.cull(v);
     this.openDoors(open);
     const f = Math.floor(time / 400);
     this.anims.forEach((m, n) => {
@@ -162,6 +166,23 @@ export class Office {
         if (m.texture.has(k)) m.setFrame(k);
         this.opened.add(m);
       }
+  }
+
+  /**
+   * Görüş ayıklaması (docs/engineering/2026-12-18-survivor-density-perf.md): Phaser Graphics kamera dışında da her
+   * karede komut tamponunu baştan işler (kat zemini blok başına ~4,7 bin komut); payda tutulan ama görünmeyen bloğun
+   * Graphics, döşeme ve görüntüleri çizilmez. Yalnız çizim: blok kurma/silme, kapı ve animasyon aynı.
+   */
+  private cull(v: Phaser.Geom.Rectangle) {
+    for (const b of this.blocks.values()) {
+      const on = blockSeen(b.plan.block, v);
+      if (on === b.shown) continue;
+      b.shown = on;
+      b.gfx.setVisible(on);
+      b.top.setVisible(on);
+      b.tile?.setVisible(on);
+      for (const m of b.imgs) m.setVisible(on);
+    }
   }
 
   /** Kurulu blokların planı (test ve ölçüm). */
@@ -276,7 +297,7 @@ export class Office {
     }
     this.perf.built++;
     this.perf.buildMs += performance.now() - t0;
-    return { plan, gfx: g, tile, top, imgs, doors };
+    return { plan, gfx: g, tile, top, imgs, doors, shown: true };
   }
 
   /** F6N zemin karesinden döşenebilir tek doku (TileSprite kendi dokusuyla döşer, atlas karesiyle değil). */

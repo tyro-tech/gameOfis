@@ -121,6 +121,7 @@ import {
 import { pasMul } from '../systems/card-num';
 import { Shatter } from '../systems/shatter';
 import { Debris } from '../systems/debris';
+import { ShadowPool } from '../systems/shadow-pool';
 import { GlowPool } from '../systems/glow';
 import {
   codePool,
@@ -1104,6 +1105,8 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
   /** silah kimliği görselleri: dünyada (kaşe izi, Excel hücreleri, faks kâğıdı, lazer noktası) ve zeminde (Legacy) */
   private decoImg?: VfxImgPool;
   private groundImg?: VfxImgPool;
+  /** düşman ayak gölgeleri (systems/shadow-pool.ts; eskiden groundLayer fillEllipse) */
+  private shadows!: ShadowPool;
   /** T3 PixelLab efektleri (`pxfx` dokusu): isabet (latte/Venti/post) ve ölüm, ikisi de ayak sırasında */
   private pxTop?: VfxImgPool;
   private pxDeath?: VfxImgPool;
@@ -1491,6 +1494,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     }
     this.fxLayer = this.add.graphics().setDepth(1e6);
     this.groundLayer = this.add.graphics().setDepth(-8e5);
+    this.shadows = new ShadowPool(this, -8e5 - 0.5); // groundLayer'ın hemen altı: eski çizim sırası
     addVfxTexture(this);
     this.sparks.clear();
     this.pxSparks.clear();
@@ -3489,11 +3493,14 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     let g = gl;
     const F = this.fxUp;
     // gölgeler (prototip): her karakterin ayağında yarı saydam elips; oyuncunun altında sarı halka
+    const S = this.shadows;
+    S.begin();
     for (const e of this.en) {
       if (e.dead || !this.onScreen(e, 40)) continue;
       const sc = (ED[e.type].sc ?? 1) * (e.boss && !e.seg ? F : 1);
-      gl.fillStyle(0x000000, 0.28).fillEllipse(e.x, e.y, (e.r || 6) * sc * 1.8, 5 * sc);
+      S.add(e.x, e.y, (e.r || 6) * sc * 1.8, 5 * sc, 0.28);
     }
+    S.end();
     gl.fillStyle(0x000000, 0.28).fillEllipse(p.x, p.y, 12, 5);
     if (!this.dying) gl.lineStyle(1, 0xffd84d, 0.75).strokeEllipse(p.x, p.y, 16, 7);
     // boss zemin halkası (rengi `bossHex`), GM hazırlanırken kırmızı halka; Sizi Ararız da (`marked`)
@@ -3521,17 +3528,27 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     }
     drawBossTells(this, gl); // T8b: İK'nın not bantları da orada (PixelLab dama sütunu)
     // kıdemli alanı (kesikli halka, prototipteki gibi)
+    // kamera görüşü dışındaki halka çizilmez, renk bir kez (perf 2026-12-18: 14:00'te ~100 kıdemli × 14 nokta komut)
+    const kR = ED.kidemli.aura ?? 34,
+      kv = this.cameras.main.worldView,
+      kM = kR + 2;
+    let kOn = false;
     for (const e of this.en)
-      if (e.type === 'kidemli' && !e.dead) {
-        const R = ED.kidemli.aura ?? 34;
+      if (
+        e.type === 'kidemli' &&
+        !e.dead &&
+        e.x > kv.x - kM &&
+        e.x < kv.right + kM &&
+        e.y > kv.y - kM &&
+        e.y < kv.bottom + kM
+      ) {
+        if (!kOn) {
+          kOn = true;
+          gl.fillStyle(0xc8a06e, 0.45);
+        }
         for (let k = 0; k < 28; k += 2) {
           const a = (k / 28) * TAU;
-          gl.fillStyle(0xc8a06e, 0.45).fillRect(
-            Math.round(e.x + Math.cos(a) * R),
-            Math.round(e.y + (Math.sin(a) * R) / 1.4),
-            2,
-            1,
-          );
+          gl.fillRect(Math.round(e.x + Math.cos(a) * kR), Math.round(e.y + (Math.sin(a) * kR) / 1.4), 2, 1);
         }
       }
     // çay / semaver alanı
