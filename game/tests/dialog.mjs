@@ -18,7 +18,7 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import net from 'node:net';
 import { chromium } from 'playwright';
-import { createLoadProbe, scaled } from './load-scale.mjs';
+import { applyInject, createLoadProbe, scaled } from './load-scale.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const gameDir = path.resolve(here, '..');
@@ -62,6 +62,7 @@ const cutTimeout = () => scaled(CUT_BASE, CUT_FIXED, loadProbe.sample().scale('a
 const b = await chromium.launch({ args: ['--mute-audio', '--autoplay-policy=no-user-gesture-required'] });
 try {
   const pg = await b.newPage({ viewport: { width: 402, height: 874 }, deviceScaleFactor: 2 });
+  await applyInject(pg.context(), pg); // OFIS_INJECT=cpu:10 → yük benzetimi (kanıt: yükte kırmızı olan test)
   pg.setDefaultNavigationTimeout(T_NAV);
   pg.setDefaultTimeout(T_WAIT);
   pg.on('pageerror', (e) => errs.push('PAGE ' + e.message));
@@ -103,6 +104,16 @@ try {
     const f0 = await pg.evaluate(() => window.__ofis.loop.frame);
     await pg.waitForFunction((f) => window.__ofis.loop.frame >= f, f0 + n);
   };
+  /**
+   * Ara sahnenin saatini (`Cut.clk`) gerçek karelerden ayır: sahne saati yalnız testin `C.update(0, ms)` adımlarıyla
+   * ilerler. Yoksa yükte gerçek kareler (ve her CDP gidiş-dönüşü) cevap penceresini (3,5 sn + coyote) test araya girmeden
+   * tüketir: "B üstünde başlayan dokunuş B seçti" yerine süre dolar (Dinle/none). Girdi olayları (pointerdown/up) kare
+   * döngüsünden bağımsız işlenir, korumalar (`TapGuard`) aynı sanal saati okur.
+   */
+  const freezeCut = () =>
+    pg.evaluate(() => {
+      window.__ofis.scene.getScene('Cut').sys.sceneUpdate = () => {};
+    });
   const save = () => pg.evaluate(() => JSON.parse(localStorage.getItem('of_save_phaser_v1') || '{}'));
 
   // --- 1) B1 + B4 sırası: Murat önce görünür, sonra sahne; Lafı kes anlatıcı panelinde yok ---
@@ -201,6 +212,7 @@ try {
   await pg.mouse.down(); // joystick parmağı, Devam'ın çıkacağı yerde
   await jump(149.9);
   await cutOpen();
+  await freezeCut();
   await hookNext();
   r = await pg.evaluate(() => {
     const C = window.__ofis.scene.getScene('Cut');
@@ -209,7 +221,7 @@ try {
   });
   ok(r.y === 804 && r.vis, `Devam beklenen yerde (${JSON.stringify(r)})`);
   await pg.mouse.up();
-  await pg.waitForTimeout(300);
+  await frames(3); // kalkış girdisi işlendi (sabit bekleme yok)
   ok(
     (await pg.evaluate(() => window.__nexts)) === 0,
     'B2: önceden basılı parmak Devam üstünde kalkınca atlamadı',
@@ -224,6 +236,7 @@ try {
   await pg.mouse.down(); // parmak B'nin çıkacağı yerde basılı
   await jump(149.9);
   await cutOpen();
+  await freezeCut();
   r = await pg.evaluate(() => {
     const C = window.__ofis.scene.getScene('Cut');
     const o = {
@@ -247,7 +260,7 @@ try {
     };
   });
   await pg.mouse.up();
-  await pg.waitForTimeout(300);
+  await frames(3); // kalkış girdisi işlendi (sabit bekleme yok)
   const doneAfterLift = await pg.evaluate(() => window.__ofis.scene.getScene('Cut').chc.clock.done);
   ok(
     Math.round(r.by + r.bh / 2) === 840 &&

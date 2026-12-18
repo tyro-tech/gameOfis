@@ -13,6 +13,7 @@ import { mkdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import net from 'node:net';
 import { chromium } from 'playwright';
+import { applyInject, createLoadProbe, scaled } from './load-scale.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const gameDir = path.resolve(here, '..');
@@ -44,6 +45,17 @@ const ok = (cond, msg) => {
   console.log(`${cond ? 'OK  ' : 'FAIL'} ${msg}`);
   if (!cond) fails.push(msg);
 };
+// Bekleme koşulla (durum yoklaması); yük payı yalnız KIRMIZI tavanı (load-scale.mjs çarpanı), sabit süre uyumak yok.
+const LP = createLoadProbe(() => {});
+const CEIL = (ms) => scaled(ms, 0, LP.sample().scale('mülakat'));
+/** Sabit bekleme yerine: `n` çizilen kare geçene dek (rAF yoklaması; yavaş makinede de aynı kare sayısı). */
+const frames = async (pg, n = 3) => {
+  const f0 = await pg.evaluate(() => window.__ofis.getFrame());
+  await pg.waitForFunction(([f, k]) => window.__ofis.getFrame() >= f + k, [f0, n], {
+    polling: 'raf',
+    timeout: CEIL(60000),
+  });
+};
 const errs = [];
 const SAVE = { seenTut: true, seenProlog: true, seenOpening: true, day: 2, runs: 4, wins: 2 };
 const b = await chromium.launch({ args: ['--mute-audio'] });
@@ -52,11 +64,14 @@ const PHONE = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, has
 async function open(q, sv = SAVE) {
   const ctx = await b.newContext(PHONE);
   const pg = await ctx.newPage();
+  await applyInject(ctx, pg); // OFIS_INJECT=cpu:10 → yük benzetimi
   pg.setDefaultTimeout(120000);
   pg.on('pageerror', (e) => errs.push(`PAGE ${e.message}`));
   pg.on('console', (m) => m.type() === 'error' && errs.push(`CONSOLE ${m.text()}`));
   await pg.goto(`http://localhost:${PORT}/?test${q.includes('&modes') ? '' : '&modes=0'}${q}`);
-  await pg.waitForFunction(() => window.__ofis?.scene.getScenes(true).length > 0, null, { timeout: 30000 });
+  await pg.waitForFunction(() => window.__ofis?.scene.getScenes(true).length > 0, null, {
+    timeout: CEIL(60000),
+  });
   await pg.evaluate((s) => {
     localStorage.clear();
     localStorage.setItem('of_mute', '1');
@@ -66,7 +81,7 @@ async function open(q, sv = SAVE) {
   await pg.reload();
   const menu = q.includes('&modes');
   await pg.waitForFunction((m) => window.__ofis?.scene.isActive(m ? 'Modes' : 'Title'), menu, {
-    timeout: 30000,
+    timeout: CEIL(60000),
   });
   return { ctx, pg };
 }
@@ -116,8 +131,8 @@ try {
     const { ctx, pg } = await open(q, { ...SAVE, friWins: 1, ot: { open: true } });
     if (mode) {
       await pg.evaluate((m) => window.__ofis.scene.getScene('Modes').scene.start('Title', { mode: m }), mode);
-      await pg.waitForTimeout(300);
       await pg.waitForFunction(() => window.__ofis.scene.isActive('Title'));
+      await frames(pg, 3);
     }
     const p = await pg.evaluate(titleProbe);
     const aday = mode === 'survivor',
@@ -146,7 +161,7 @@ try {
     () => window.__ofis.scene.isActive('UI') && window.__ofis.scene.getScene('Game').p,
     null,
     {
-      timeout: 20000,
+      timeout: CEIL(60000),
     },
   );
   const card = await pg.evaluate(() => {
@@ -182,7 +197,9 @@ try {
   if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, 'run-card.png') });
   // dokununca geçer
   await pg.mouse.click(195, 700);
-  await pg.waitForFunction(() => window.__ofis.scene.getScene('Game').iv.card === 0, null, { timeout: 5000 });
+  await pg.waitForFunction(() => window.__ofis.scene.getScene('Game').iv.card === 0, null, {
+    timeout: CEIL(30000),
+  });
   ok(true, 'kart dokununca geçer');
 
   // Run tek döngü, üç durakta gerçek kareye bırakılır (UIScene dünya üstü katmanı GameScene postupdate'te çizer):
@@ -211,6 +228,27 @@ try {
     });
     G.events.on('bossintro', (m) => R.intros.push({ type: m.type, t: Math.round(G.t) }));
     G.events.on('over', (m) => (R.over = m));
+    // VS kartı gerçek saatle oynar (~1 sn): sim bitince sabit süre bekleyip bakmak yükte kartı kaçırır (kart süresi
+    // dolar). Mandal: kart AÇIK görüldüğü ilk an kaydedilir; ya oluştuğu an (olay eşzamanlı, kare gerekmez) ya da
+    // UI sahnesinin çizilen ilk karesi. Test kaydı yoklar (waitForFunction), sabit bekleme yok.
+    const UI = window.__ofis.scene.getScene('UI');
+    window.__vsSeen = null;
+    window.__vsLog = [];
+    const latch = (how) => {
+      const c = UI.intro;
+      window.__vsLog.push({
+        how,
+        c: !!c,
+        active: c?.active,
+        vis: c?.visible,
+        a: c?.alpha,
+        last: R.intros.at(-1)?.type,
+      });
+      if (!window.__vsSeen && c?.active && c.visible && c.alpha > 0 && R.intros.at(-1)?.type === 'sizi')
+        window.__vsSeen = { open: true, short: c.getData('short'), last: 'sizi', how };
+    };
+    G.events.on('bossintro', () => latch('event'));
+    UI.events.on('postupdate', () => window.__vsSeen || latch('frame'));
     const dt = 1 / 20;
     /** `stop(G)` doğruysa o adımdan sonra durur (true döner); run biterse false */
     window.__ivStep = (stop) => {
@@ -255,21 +293,25 @@ try {
   // 1) 18:00: VS kartı UIScene'de açık (manual kipte kart gerçek saatle oynar, ~1 sn)
   const atFin = await pg.evaluate(() => window.__ivStep((G) => !!G.iv.finale));
   ok(atFin, '18:00 finaline ulaşıldı');
-  await pg.waitForTimeout(120);
-  const vs = await pg.evaluate(() => {
-    const U = window.__ofis.scene.getScene('UI'),
-      c = U.intro;
-    return {
-      open: !!c?.active && c.visible && c.alpha > 0,
-      short: c?.getData('short'),
-      last: window.__ivR.intros.at(-1)?.type,
-    };
-  });
-  ok(vs.open && vs.last === 'sizi', `18:00: Sizi Ararız VS kartı ekranda (${JSON.stringify(vs)})`);
+  // yoklama (sabit bekleme yok): kart çizilen bir karede açık görülene dek; kart hiç açılmazsa zaman aşımı → FAIL
+  const vs = await pg
+    .waitForFunction(() => window.__vsSeen, null, { timeout: CEIL(60000) })
+    .then((h) => h.jsonValue())
+    .catch(async (e) => ({
+      open: false,
+      err: String(e).slice(0, 160),
+      log: await pg.evaluate(() => ({
+        seen: window.__vsSeen,
+        frame: window.__ofis.getFrame(),
+        log: window.__vsLog.slice(-6),
+        n: window.__vsLog.length,
+      })),
+    }));
+  ok(vs.open === true && vs.last === 'sizi', `18:00: Sizi Ararız VS kartı ekranda (${JSON.stringify(vs)})`);
   if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, 'run-1800-vs.png') });
   // 2) ve 3) Sizi Ararız her an fark edilir: kamerada (sprite görünür) ya da ekran kenarında ok + mesafe; HUD çubuğu
   const seen = async (tag) => {
-    await pg.waitForTimeout(120);
+    await frames(pg, 4);
     return pg.evaluate((tag) => {
       const G = window.__ofis.scene.getScene('Game'),
         U = window.__ofis.scene.getScene('UI'),
@@ -356,7 +398,22 @@ try {
   ok(run.forms >= 1, `formasyon (süpürme/kuşatma) çıktı (${run.forms})`);
   ok(!!run.msg?.iv && run.msg.iv.done, 'tutanak: mülakat tutanağı (msg.iv)');
   ok(run.msg?.text === T.sizi.end, 'tutanak: onaylı run sonu paneli');
-  await pg.waitForTimeout(600);
+  // tutanak çizilene dek yokla (sabit bekleme yok); gelmezse aşağıdaki ok() kırmızı olur
+  await pg
+    .waitForFunction(
+      (t) => {
+        const found = [];
+        const walk = (o) => {
+          if (o.type === 'Text' && o.visible) found.push(o.text);
+          if (o.list) o.list.forEach(walk);
+        };
+        window.__ofis.scene.getScene('UI').children.list.forEach(walk);
+        return found.includes(t);
+      },
+      T.aday.form,
+      { polling: 'raf', timeout: CEIL(60000) },
+    )
+    .catch(() => {});
   const form = await pg.evaluate(() => {
     const U = window.__ofis.scene.getScene('UI'),
       texts = [];
@@ -414,7 +471,22 @@ try {
     });
     ok(!r.first && Math.abs(r.card - SV.card.next) < 1e-6, `sonraki girişte kart ${SV.card.next} sn`);
     ok(r.hidden && r.over, 'Sizi Ararız devrildi → gizli son, run biter');
-    await pg.waitForTimeout(700);
+    await pg
+      .waitForFunction(
+        (t) => {
+          const c = window.__ofis.scene.getScene('UI').children.getByName('ivHidden'),
+            found = [];
+          const walk = (o) => {
+            if (o.type === 'Text') found.push(o.text);
+            if (o.list) o.list.forEach(walk);
+          };
+          if (c) walk(c);
+          return found.includes(t);
+        },
+        T.hidden.panel,
+        { polling: 'raf', timeout: CEIL(60000) },
+      )
+      .catch(() => {});
     const h = await pg.evaluate(() => {
       const U = window.__ofis.scene.getScene('UI'),
         c = U.children.getByName('ivHidden'),

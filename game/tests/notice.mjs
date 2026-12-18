@@ -12,6 +12,7 @@ import { mkdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import net from 'node:net';
 import { chromium } from 'playwright';
+import { applyInject, createLoadProbe, scaled } from './load-scale.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const gameDir = path.resolve(here, '..');
@@ -48,6 +49,40 @@ const ok = (cond, msg) => {
   if (!cond) fails.push(msg);
 };
 const errs = [];
+// Bekleme koşulla (durum yoklaması), yük payı yalnız KIRMIZI tavanı: sabit süre uyumak yok. Kart/tween süreleri Phaser
+// saatinde ilerler, yavaş makinede aynı kare sayısı daha uzun duvar süresi alır; tavan load-scale.mjs çarpanıyla genişler.
+const LP = createLoadProbe(() => {});
+const CEIL = (ms) => scaled(ms, 0, LP.sample().scale('bildirim'));
+/** n oyun karesi geçsin (UI/Game güncellemesi işlendi; yükte sabit bekleme yetmez) */
+const frames = async (pg, n = 3) => {
+  const f0 = await pg.evaluate(() => window.__ofis.getFrame());
+  await pg.waitForFunction(([f, k]) => window.__ofis.getFrame() >= f + k, [f0, n], {
+    polling: 'raf',
+    timeout: CEIL(60000),
+  });
+};
+/** görünen kart/toast ölçüsü art arda `n` karede değişmedi (giriş animasyonu bitti) */
+const steady = async (pg, n = 8) => {
+  await pg.evaluate(() => (window.__stab = null));
+  await pg.waitForFunction(
+    (k) => {
+      const U = window.__ofis.scene.getScene('UI'),
+        o = U.bannerBox?.active && U.bannerBox.visible ? U.bannerBox : U.toast?.t.visible ? U.toast.t : null,
+        q = o?.getBounds(),
+        key = q ? [q.x, q.y, q.width, q.height, o.alpha].join() : 'yok',
+        f = window.__ofis.getFrame(),
+        S = (window.__stab ??= { key: '', f0: f });
+      if (S.key !== key) {
+        S.key = key;
+        S.f0 = f;
+        return false;
+      }
+      return key !== 'yok' && f - S.f0 >= k;
+    },
+    n,
+    { polling: 'raf', timeout: CEIL(60000) },
+  );
+};
 const SAVE = { seenTut: true, seenProlog: true, seenOpening: true, day: 2, runs: 4, wins: 2 };
 const b = await chromium.launch({ args: ['--mute-audio'] });
 const VIEWS = [
@@ -111,7 +146,7 @@ const settle = (pg) =>
       return !bb?.active || (!U.heroOn && bb.alpha === 1 && U.tweens.getTweensOf(bb).length === 0);
     },
     null,
-    { timeout: 15000 },
+    { timeout: CEIL(30000) },
   );
 function check(tag, p) {
   ok(!!p.el, `${tag}: kart görünür (${p.title})`);
@@ -134,7 +169,8 @@ try {
   for (const [name, q, vp] of VIEWS) {
     const ctx = await b.newContext(vp);
     const pg = await ctx.newPage();
-    pg.setDefaultTimeout(60000);
+    await applyInject(ctx, pg); // OFIS_INJECT=cpu:10 → yük benzetimi
+    pg.setDefaultTimeout(CEIL(90000));
     pg.setDefaultNavigationTimeout(120000);
     pg.on('pageerror', (e) => errs.push(`${name} PAGE ${e.message}`));
     pg.on('console', (m) => m.type() === 'error' && errs.push(`${name} CONSOLE ${m.text()}`));
@@ -201,7 +237,7 @@ try {
     );
     // ön kartın süresi biter → yığına düşer (önde kart kalmaz, yığında 2)
     await pg.evaluate(() => window.__ofis.scene.getScene('UI').bannerTimer.remove(true));
-    await pg.waitForTimeout(100);
+    await frames(pg, 4);
     const p3b = await pg.evaluate(probe);
     ok(p3b.banners === 0 && p3b.stack === 2, `${name}: süresi biten kart yığına düştü (yığın ${p3b.stack})`);
     if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `f5g-sonra-${name}-gundem.png`) });
@@ -212,9 +248,9 @@ try {
       U.hq.push('agenda', tip);
     }, TIP);
     await pg.waitForFunction(() => window.__ofis.scene.getScene('UI').toast?.t.visible, null, {
-      timeout: 15000,
+      timeout: CEIL(30000),
     });
-    await pg.waitForTimeout(400);
+    await steady(pg); // toast yerine oturdu (sabit 400 ms bekleme yok)
     const p4 = await pg.evaluate(probe);
     check(`${name} ipucu`, p4);
     if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `f5g-sonra-${name}-ipucu.png`) });
@@ -257,7 +293,7 @@ try {
       window.__t21 = { before, introTips, introPlate, tipSeen };
     });
     // UI karesi: boss'u görünce (hushForBoss) ekrandaki kartı kaldırır; balon sınırı ve toast da UI karesinde
-    await pg.waitForTimeout(150);
+    await frames(pg, 4); // UI karesi işlendi (sabit bekleme yok)
     await pg.evaluate((n) => {
       const G = window.__ofis.scene.getScene('Game'),
         U = window.__ofis.scene.getScene('UI'),
@@ -297,7 +333,7 @@ try {
       window.__t21ring = () => rings;
       window.__t21gift = () => gifts;
     }, NOTE);
-    await pg.waitForTimeout(150);
+    await frames(pg, 4); // UI karesi işlendi (sabit bekleme yok)
     const hush = await pg.evaluate(() => {
       const G = window.__ofis.scene.getScene('Game'),
         U = window.__ofis.scene.getScene('UI'),
