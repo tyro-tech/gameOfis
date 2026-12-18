@@ -67,6 +67,7 @@ Harita ve adlandırma kuralları: [repo-structure.md](repo-structure.md). Roller
 | [faz-cd-ulti-promo.md](ux/faz-cd-ulti-promo.md) | Faz C/D şartnamesi: ulti hazır göstergesi (halka + alev + nabız + 20 sn hatırlatma), terfi ekranı redesign (nadirlik, departman rozeti, Tadil A/B ayrımı, Ortak Proje, ayrıntı, toplu terfi), Engineer/Artist/Narrative devri (önizleme: ux/playtests/2026-12-03-faz-cd/) | ux-designer | draft |
 | [2026-12-01-cenk-feedback.md](ux/2026-12-01-cenk-feedback.md) | Cenk geri bildirimi: etki rozetleri + kısa etki, terfi seçili hâli/ONAY, basılı tutarak seçme (varsayılan 0,8 sn), okunur font tablosu | ux-designer | draft |
 | [2026-12-17-survivor-camera.md](ux/2026-12-17-survivor-camera.md) | Survivor kamera, zoom ve ölçek: cihaz başına ölçüm, hedefler, zoom tablosu (iPhone z4 → z3), dinamik zoom kararı, önce/sonra kareleri | ux-designer | draft |
+| [2026-12-18-accessibility-settings.md](ux/2026-12-18-accessibility-settings.md) | Ekran sekmesi: hasar sayıları, yanıp sönmeyi azalt, efekt saydamlığı %100/70/40, kahraman hep üstte; varsayılan bugünkü görünüm, neyi değiştirir, kareler | ux-designer | draft |
 | [playtests/](ux/playtests/README.md) | Playtest ve önizleme kayıtları dizini (rapor + kare klasörleri) | qa-engineer | living |
 | [playtests/2026-11-30-revision-v1.md](ux/playtests/2026-11-30-revision-v1.md) | Baştan sona playtest + revizyon önerileri | qa-engineer | historical |
 | **Kalite** — `qa/` | | | |
