@@ -1,6 +1,7 @@
 // Survivor "A — Nişan" (modes.json aims, systems/aim-modes.ts) kare dizileri: Mülakat Günü'nde Ataş baktığı yöne seri,
 // Kartvizit gidiş-dönüş (bumerang), Ice Latte yay + buz. Telefon 402×874 (DPR 3, dokunmatik) ve PC 1920×1080. Her
-// silah için kahraman sağ üste yürür, durur (bakış korunur), silah atınca 4 kare; ayrıca 4 kareyi yan yana şerit.
+// silah için kahraman sağ üste yürür, durur (bakış korunur), silah atınca 4–5 kare; ayrıca kareleri yan yana şerit.
+// Bumerangda (`first`) yalnız ilk yelpaze: sonraki atış bekletilir, dönüş ve yakalanma anı ölçülür.
 // Önce `npm run game:build`. Sessiz (?test, --mute-audio, of_mute=1). Süre bütçesi yok: sabit adımla simülasyon.
 //   node game/tools/playtests/2026-12-18-survivor-aim-shots.mjs [klasör]   (DIST=<dist>, SEED=7, TAG=after)
 //   → <klasör>/<TAG>-<402|pc>-<silah>-<1..4>.png, <TAG>-<402|pc>-<silah>-strip.png, <TAG>-probe.json
@@ -40,9 +41,10 @@ const VIEWS = [
 /** silah, persona, kareler arası sim sn (atıştan sonra), bakış yönü (joystick) */
 const WEAPONS = [
   { id: 'atas', persona: 'pinar', at: [0.05, 0.2, 0.4, 0.6], dir: [1, -0.6] },
-  { id: 'kartvizit', persona: 'serkan', at: [0.15, 0.55, 0.95, 1.35], dir: [1, -0.4] },
+  // bumerang: yalnız ilk yelpaze (`first`: sonraki atış bekletilir), dönüş ve yakalanma ölçülür
+  { id: 'kartvizit', persona: 'serkan', at: [0.2, 0.8, 1.4, 2.0, 2.6], dir: [1, -0.4], first: true },
   { id: 'latte', persona: 'pinar', at: [0.1, 0.35, 0.6, 0.9], dir: [1, -0.4] },
-  { id: 'altinkv', persona: 'serkan', at: [0.15, 0.6, 1.05, 1.5], dir: [1, -0.4] },
+  { id: 'altinkv', persona: 'serkan', at: [0.2, 0.8, 1.4, 2.0, 2.6], dir: [1, -0.4], first: true },
   { id: 'venti', persona: 'pinar', at: [0.1, 0.4, 0.7, 1.0], dir: [1, -0.4] },
 ];
 const b = await chromium.launch({ args: ['--mute-audio'] });
@@ -79,7 +81,7 @@ for (const [name, ctxOpt] of VIEWS)
     await pg.waitForTimeout(300);
     // kart kapalı, yalnız bu silah (sv 3), 25 oyun sn düşman birikir; sonra baktığı yöne 1 sn yürü, dur
     const p0 = await pg.evaluate(
-      ({ id, dir }) => {
+      ({ id, dir, first }) => {
         const G = window.__ofis.scene.getScene('Game');
         G.iv.card = 0;
         // terfi kartı: profil yolu görünsün diye seçimden sonra yalnız bu silah, değiştiricisiz (Tadil/imza kendi
@@ -118,6 +120,29 @@ for (const [name, ctxOpt] of VIEWS)
           window.__pick();
         }
         G.__fireT = G.rt;
+        // ilk yelpaze: kimlikleri tut, dönüş (ilk `back`) ve son kartın kalkış anı (yakalandı mı, ömür mü)
+        const vol = G.shots.filter((s) => !s.__old && s.w === id);
+        G.__vol = { set: new Set(vol), backAt: null, goneAt: null, caught: 0, expired: 0, maxD: 0 };
+        window.__tick = () => {
+          G.step(1 / 60);
+          G.p.hp = G.p.maxHp;
+          window.__pick();
+          if (first) G.wt[id] = 99;
+          const V = G.__vol,
+            t = +(G.rt - G.__fireT).toFixed(3);
+          for (const s of V.set) {
+            const live = G.shots.includes(s) && !s.dead;
+            if (live) {
+              V.maxD = Math.max(V.maxD, Math.hypot(s.x - G.p.x, s.y - G.p.y));
+              if (s.back && V.backAt === null) V.backAt = t;
+            } else {
+              V.set.delete(s);
+              if (s.bo && s.bo.age < s.bo.maxLife - 1e-6) V.caught++;
+              else V.expired++;
+              if (!V.set.size) V.goneAt = t;
+            }
+          }
+        };
         return {
           n0,
           fired: G.shots.filter((s) => !s.__old).length,
@@ -127,7 +152,7 @@ for (const [name, ctxOpt] of VIEWS)
           aim: G.cfg.mode,
         };
       },
-      { id: W.id, dir: W.dir },
+      { id: W.id, dir: W.dir, first: !!W.first },
     );
     const seq = [];
     for (const [i, at] of W.at.entries()) {
@@ -135,11 +160,7 @@ for (const [name, ctxOpt] of VIEWS)
         await pg.evaluate(
           ({ at, id }) => {
             const G = window.__ofis.scene.getScene('Game');
-            while (G.rt - G.__fireT < at) {
-              G.step(1 / 60);
-              G.p.hp = G.p.maxHp;
-              window.__pick();
-            }
+            while (G.rt - G.__fireT < at) window.__tick();
             const mine = G.shots.filter((s) => s.w === id && !s.__old);
             return {
               t: +(G.rt - G.__fireT).toFixed(2),
@@ -149,6 +170,7 @@ for (const [name, ctxOpt] of VIEWS)
                   : [Math.round(s.x - G.p.x), Math.round(s.y - G.p.y), !!s.back],
               ),
               puddles: G.puddles.filter((q) => q.ice).length,
+              vol: { ...G.__vol, set: G.__vol.set.size, maxD: Math.round(G.__vol.maxD) },
             };
           },
           { at, id: W.id },
@@ -158,8 +180,14 @@ for (const [name, ctxOpt] of VIEWS)
       await pg.screenshot({ path: path.join(OUT, `${TAG}-${name}-${W.id}-${i + 1}.png`) });
     }
     probe[`${name}-${W.id}`] = { ...p0, seq };
+    const v = seq[seq.length - 1].vol;
+    if (W.first)
+      console.log(
+        `${name} ${W.id}: ateş ${p0.fired}, dönüş ${v.backAt ?? '-'} sn, son kart ${v.goneAt ?? 'havada'} sn,` +
+          ` yakalanan ${v.caught}, ömürden ${v.expired}, en uzak ${v.maxD} px`,
+      );
     await ctx.close();
-    // şerit: 4 kare yan yana (kahramanın çevresi, kare başına alt yazı t)
+    // şerit: kareler yan yana (kahramanın çevresi, kare başına alt yazı t)
     const imgs = W.at.map((_, i) =>
       readFileSync(path.join(OUT, `${TAG}-${name}-${W.id}-${i + 1}.png`)).toString('base64'),
     );
@@ -167,7 +195,7 @@ for (const [name, ctxOpt] of VIEWS)
       cw = pc ? 640 : 402,
       ch = pc ? 420 : 520;
     const sctx = await b.newContext({
-      viewport: { width: cw * 4 + 30, height: ch + 28 },
+      viewport: { width: cw * W.at.length + 10 * (W.at.length - 1), height: ch + 28 },
       deviceScaleFactor: 1,
     });
     const sp = await sctx.newPage();
