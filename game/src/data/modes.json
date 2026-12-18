@@ -46,16 +46,19 @@
       }
     }
   },
-  "_karneRules": "Run sonu karnesi rapor satırları (E, survivor gap §E; systems/karne-report.ts saf, UIScene çizer). Mod `karne` alanı birini seçer. none: bugünkü kart (satır yok). iv: yalnız Mülakat Günü run'ında (ivOnly; takvimli gün ?iv=0 Hikâye motorudur, bugünkü gibi kalır). top: hasar dökümündeki silah sayısı (ilki En verimli kalem). Hasar GameScene.stats'tan (silah başına toplam vuruş hasarı; evrim taban silahın hasarını devralır; pay tüm kaynakların toplamına göre, ulti ve pasifler dahil). Çıkış sebebi yalnız 18:00'den önce biten run'da (öldüren tip + oyun saati). text nötr sistem etiketi; quip Narrative yuvası (approved false iken çıkmaz).",
+  "_karneRules": "Run sonu karnesi rapor satırları (E, survivor gap §E; systems/karne-report.ts saf, UIScene çizer). Mod `karne` alanı birini seçer. none: bugünkü kart (satır yok). iv: yalnız Mülakat Günü run'ında (ivOnly; takvimli gün ?iv=0 Hikâye motorudur, bugünkü gibi kalır). top: hasar dökümündeki silah sayısı (ilki En verimli kalem). Hasar GameScene.stats'tan (silah başına toplam vuruş hasarı; evrim taban silahın hasarını devralır; pay tüm kaynakların toplamına göre, ulti ve pasifler dahil). Çıkış sebebi yalnız 18:00'den önce biten run'da (öldüren tip + oyun saati). layout: compact = sade tek ekran karne (ui/karne-compact.ts: söz, üç rakam, çıkış sebebi, en verimli silah, tek ipucu; kalan Ayrıntılar'da), yoksa bugünkü kart. text nötr sistem etiketi; quip Narrative yuvası (approved false iken çıkmaz).",
   "karneRules": {
     "none": null,
     "iv": {
       "ivOnly": true,
       "top": 3,
+      "layout": "compact",
       "text": {
         "best": "En verimli kalem",
         "cause": "Çıkış sebebi",
-        "unknown": "Belirsiz"
+        "unknown": "Belirsiz",
+        "details": "Ayrıntılar",
+        "summary": "Özet"
       },
       "quip": { "text": "Görüşme erken bitti. İyiye işaret değil.", "approved": true }
     }

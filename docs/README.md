@@ -68,6 +68,7 @@ Harita ve adlandırma kuralları: [repo-structure.md](repo-structure.md). Roller
 | [2026-12-01-cenk-feedback.md](ux/2026-12-01-cenk-feedback.md) | Cenk geri bildirimi: etki rozetleri + kısa etki, terfi seçili hâli/ONAY, basılı tutarak seçme (varsayılan 0,8 sn), okunur font tablosu | ux-designer | draft |
 | [2026-12-17-survivor-camera.md](ux/2026-12-17-survivor-camera.md) | Survivor kamera, zoom ve ölçek: cihaz başına ölçüm, hedefler, zoom tablosu (iPhone z4 → z3), dinamik zoom kararı, önce/sonra kareleri | ux-designer | draft |
 | [2026-12-18-accessibility-settings.md](ux/2026-12-18-accessibility-settings.md) | Ekran sekmesi: hasar sayıları, yanıp sönmeyi azalt, efekt saydamlığı %100/70/40, kahraman hep üstte; varsayılan bugünkü görünüm, neyi değiştirir, kareler | ux-designer | draft |
+| [survivor-karne-simple.md](ux/survivor-karne-simple.md) | Mülakat karnesi sadeleştirme: tek ekran, üç katman (söz + 3 rakam + çıkış sebebi + en verimli silah), Ayrıntılar gövdesi, önce/sonra kareleri | ux-designer | draft |
 | [playtests/](ux/playtests/README.md) | Playtest ve önizleme kayıtları dizini (rapor + kare klasörleri) | qa-engineer | living |
 | [playtests/2026-11-30-revision-v1.md](ux/playtests/2026-11-30-revision-v1.md) | Baştan sona playtest + revizyon önerileri | qa-engineer | historical |
 | **Kalite** — `qa/` | | | |

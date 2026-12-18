@@ -18,7 +18,9 @@ export interface KarneRule {
   ivOnly: boolean;
   /** hasar dökümündeki silah sayısı (ilki En verimli kalem) */
   top: number;
-  text: { best: string; cause: string; unknown: string };
+  /** `compact`: sade tek ekran karne (ui/karne-compact.ts); yoksa bugünkü uzun kart */
+  layout?: 'compact';
+  text: { best: string; cause: string; unknown: string; details?: string; summary?: string };
   /** Narrative yuvası (Çıkış sebebi altına tek satır); approved false iken çıkmaz */
   quip?: { text: string; approved: boolean };
 }
@@ -115,6 +117,7 @@ export function exitCause(
 }
 
 export interface KarneReport {
+  layout: KarneRule['layout'];
   text: KarneRule['text'];
   rows: DmgRow[];
   total: number;
@@ -138,6 +141,7 @@ export function karneReport(
     cause = exitCause(run.done, run.killer, run.t, rule.text.unknown),
     q = rule.quip;
   return {
+    layout: rule.layout,
     text: rule.text,
     rows,
     total,

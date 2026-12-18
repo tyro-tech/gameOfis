@@ -100,6 +100,21 @@ describe('Çıkış sebebi', () => {
   });
 });
 
+describe('sade karne yerleşimi (mod verisi)', () => {
+  it('Mülakat compact; Hikâye / Fazla Mesai / takvimli Survivor bugünkü uzun kart (kural yok)', () => {
+    const rule = karneRuleOf({ mode: 'survivor', iv: true })!;
+    expect(rule.layout).toBe('compact');
+    expect(rule.text.details).toBeTruthy();
+    expect(rule.text.summary).toBeTruthy();
+    expect(karneReport(rule, { stats: {}, w: {}, killer: 'zombie', t: 1, done: false }).layout).toBe(
+      'compact',
+    );
+    expect(karneRuleOf({ mode: 'story' })).toBeNull();
+    expect(karneRuleOf({ mode: 'overtime' })).toBeNull();
+    expect(karneRuleOf({ mode: 'survivor', iv: false })).toBeNull();
+  });
+});
+
 describe('karneReport', () => {
   const rule = karneRuleOf({ mode: 'survivor', iv: true })!;
   it('kazanınca Çıkış sebebi ve quip yok; ölünce var, quip onaysızken null', () => {

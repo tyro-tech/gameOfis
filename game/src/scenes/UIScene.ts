@@ -105,6 +105,8 @@ import { goalCtxOf, goalsOn, gt, lockedBInfo, nextGoal, recipes } from '../syste
 import { F3_GOALS, SURVIVOR } from '../data';
 import { doneRow, lockedStrip, tipBalloon } from '../ui/goals-ui';
 import { karneAchBand } from '../ui/ach-ui';
+import { karneCompact } from '../ui/karne-compact';
+import { achTitle, at as achAt } from '../systems/achievements';
 import { TAGS, tagsOf } from '../systems/tags';
 import { recipeIcons } from '../ui/recipe-row';
 import { STAMP_DROP, STAMP_MS, TapPick } from '../ui/tap-pick';
@@ -5175,10 +5177,278 @@ export class UIScene extends Phaser.Scene {
     c.add(menu);
   }
 
+  /**
+   * Sade karne (docs/ux/survivor-karne-simple.md; `ui/karne-compact.ts` kabuğu): tek ekran, üç katman, kaydırma yok.
+   * Burada yalnız içerik toplanır (söz, üç rakam, çıkış sebebi, en verimli silah, tek ipucu; kalan "Ayrıntılar"da).
+   */
+  private showOverCompact(r: OverMsg) {
+    const { width: W, height: H } = view(this),
+      cw = panelW(),
+      left = -cw / 2 + 18,
+      inner = cw - 36,
+      g = this.g,
+      rep = r.report!,
+      iv = r.iv!,
+      IV = SURVIVOR.text,
+      ink = COL.paperInk;
+    let armed = false;
+    const guard = (fn: () => void) => () => {
+      if (armed) fn();
+    };
+    const c = this.add
+      .container(W / 2, 0)
+      .setDepth(30)
+      .setName('karne');
+    c.add(
+      this.add
+        .rectangle(-W / 2, 0, W, H, 0x0e0c16, 0.86)
+        .setOrigin(0)
+        .setInteractive(),
+    );
+    const paras = (r.text ?? '').split('\n\n').filter((x) => x.trim());
+    const flavour = paras[0] ?? '';
+    const gOn = goalsOn(search()),
+      doneIds = gOn ? (r.goals ?? []) : [];
+    const defs = doneIds.map((id) => F3_GOALS.goals.find((x) => x.id === id)).filter((x) => !!x);
+
+    // tek ipucu: gizli son > karne ipucu (evrim çifti) > sonraki hedef (aynı bilgiyi iki satırda tekrar etmez)
+    // kayıt okumaları tek kapıdan (flow-ratchet mandalı: doğrudan okuma sayısı artmaz); salt okuma
+    const { goal, gold, bestKills } = Save.apply((sv) => ({
+      goal: nextGoal(
+        sv,
+        { persona: g.persona, w: g.w, pas: g.pas, kills: g.p.kills },
+        gOn ? goalCtxOf(search()) : null,
+      ),
+      gold: sv.gold,
+      bestKills: sv.bestKills ?? 0,
+    }));
+    const goalLine = `${faz1Text().goal(goal.kind, goal.label) ?? goal.label}${
+      goal.kind === 'evo' || !goal.count ? '' : ` · ${goal.count}`
+    }`;
+    const hint = iv.hidden ? `Sicil: ${IV.sys.badge}` : (iv.hint ?? goalLine);
+
+    // üç rakam: çıkış saati · prim · en iyi (kazanınca en iyi saat hep 18:00: rekor ticket)
+    const stats = [
+      { k: 'Çıkış saati', v: clockStr(g.t) },
+      {
+        k: 'Prim',
+        v: `+₺${r.pay.total}`,
+        color: '#1f8a4c',
+        count: { to: r.pay.total, fmt: (n: number) => `+₺${n}`, delay: 650 },
+      },
+      r.win
+        ? { k: 'Rekor ticket', v: String(Math.max(bestKills, g.p.kills)) }
+        : { k: 'En iyi', v: clockStr(r.best) },
+    ];
+    const best = rep.rows[0];
+
+    // ---- Ayrıntılar gövdesi ----
+    const det = this.add.container(0, 0);
+    let dy = 0;
+    const dput = (o: Phaser.GameObjects.Text | Phaser.GameObjects.Container, gap = 6) => {
+      o.setY(dy);
+      det.add(o);
+      dy += o.height + gap;
+      return o;
+    };
+    const rule = () => {
+      det.add(this.add.rectangle(left, dy, inner, 1, 0xcfc6ae).setOrigin(0));
+      dy += 10;
+    };
+    const dtxt = (s: string, size: number, color: string, weight = '700', extra: object = {}) =>
+      this.add.text(left, 0, s, {
+        fontFamily: FONT_BODY,
+        fontSize: `${size}px`,
+        fontStyle: weight,
+        color,
+        wordWrap: { width: inner },
+        ...extra,
+      });
+    // seviye · ticket · kasa
+    {
+      const cols: [string, string][] = [
+        ['Seviye', String(g.p.level)],
+        ['Ticket', String(g.p.kills)],
+        ['Kasa', `₺${gold.toLocaleString('tr')}`],
+      ];
+      const sw = inner / cols.length;
+      cols.forEach(([k, v], i) => {
+        det.add(
+          this.add.text(left + i * sw, dy, k, { fontFamily: FONT_BODY, fontSize: '12px', color: '#6b6480' }),
+        );
+        det.add(
+          this.add.text(left + i * sw, dy + 15, v, { fontFamily: FONT_PIX, fontSize: '16px', color: ink }),
+        );
+      });
+      dy += 44;
+    }
+    // hasar dökümü: ilk 3 silah, ikon + ad + hasar · pay + pay çubuğu
+    if (rep.rows.length) {
+      rule();
+      for (const w of rep.rows) {
+        const cell = 28,
+          tx = left + cell + 8,
+          cy = dy + cell / 2;
+        det.add(this.add.rectangle(left + cell / 2, cy, cell, cell, 0x29233a).setStrokeStyle(1, 0x4a4262));
+        det.add(iconImage(this, w.id, left + cell / 2, cy, 26, w.icon));
+        const val = this.add
+          .text(left + inner, dy + 1, `${dmgStr(w.dmg)} · ${shareStr(w.share)}`, {
+            fontFamily: FONT_BODY,
+            fontSize: '12px',
+            fontStyle: '700',
+            color: ink,
+          })
+          .setOrigin(1, 0);
+        const nm = this.add.text(tx, dy, w.name, {
+          fontFamily: FONT_BODY,
+          fontSize: '14px',
+          fontStyle: '800',
+          color: ink,
+        });
+        const room = inner - cell - 8 - val.width - 8;
+        if (nm.width > room && room > 0) nm.setScale(Math.max(0.7, room / nm.width));
+        const bw = inner - cell - 8;
+        det.add([
+          nm,
+          val,
+          this.add.rectangle(tx, dy + 23, bw, 4, 0xe4dcc6).setOrigin(0, 0.5),
+          this.add
+            .rectangle(tx, dy + 23, Math.max(2, Math.round(bw * Math.min(1, w.share))), 4, 0x1f8a4c)
+            .setOrigin(0, 0.5),
+        ]);
+        dy += cell + 6;
+      }
+    }
+    // kadro (silah + pasif ikonları)
+    rule();
+    const kit = this.kitGrid(left, inner);
+    kit.setY(dy);
+    det.add(kit);
+    dy += kit.height + 10;
+    // prim dökümü ve ilişki satırları
+    const pay: string[] = [];
+    if (r.pay.why.length) pay.push(`${r.pay.why.join(' · ')} (${mulText(r.pay.mult)})`);
+    const notes: Phaser.GameObjects.Text[] = [];
+    if (pay.length) notes.push(dtxt(pay[0], 12, '#a0642a', '400', { fontStyle: 'italic' }));
+    for (const l of r.pay.log ?? []) notes.push(dtxt(l, 12, '#5b4a8a', '700'));
+    if (iv.idle > 0) notes.push(dtxt(IV.sys.idle.replace('{n}', String(iv.idle)), 12, '#5b4a8a', '700'));
+    if (iv.hidden) notes.push(dtxt(`Sicil: ${IV.sys.badge}`, 12, '#5b4a8a', '700'));
+    if (rep.quip) notes.push(dtxt(rep.quip, 12, '#5b4a8a', '400', { fontStyle: 'italic' }));
+    for (const p of paras.slice(1)) notes.push(dtxt(p, 12, '#3c3650', '400'));
+    if (notes.length) {
+      rule();
+      for (const n of notes) dput(n, 4);
+      dy += 6;
+    }
+    // bu run'da biten hedefler (R16): en çok 2 + "+N daha"
+    if (defs.length) {
+      rule();
+      det.add(
+        this.add
+          .text(left + inner, dy, `${defs.length} ${gt('done.new')}`, {
+            fontFamily: FONT_BODY,
+            fontSize: '12px',
+            fontStyle: '800',
+            color: '#1d5c37',
+          })
+          .setOrigin(1, 0),
+      );
+      dput(dtxt(gt('done.title'), 12, '#6b6480', '800').setLetterSpacing(1), 6);
+      for (const d of defs.slice(0, 2)) {
+        const row = doneRow(this, left, dy, inner, d);
+        det.add(row.objs);
+        dy += row.h + 6;
+      }
+      if (defs.length > 2) dput(dtxt(`+${defs.length - 2} ${gt('done.more')}`, 12, '#1d5c37', '800'), 4);
+      dput(dtxt(gt('link'), 12, '#5f5873', '800').setName('goalsDone'), 8);
+    }
+    // Sicil'e işlenen başarımlar: tam bant ayrıntıda (kartta yalnız kısa bildirim)
+    if (r.ach?.shown.length) {
+      rule();
+      const band = karneAchBand(this, left, dy, inner, r.ach.shown, r.ach.more);
+      band.objs[0].setName('achBand');
+      det.add(band.objs);
+      dy += band.h + 6;
+    }
+    det.setSize(inner, Math.max(0, dy - 4));
+
+    // ---- kabuk ----
+    const out = karneCompact(this, c, {
+      W,
+      H,
+      cw,
+      left,
+      inner,
+      win: r.win,
+      label: IV.aday.form,
+      title: iv.done ? IV.sys.done : 'Yaka paça uğurlandınız',
+      flavour,
+      stats,
+      cause: rep.cause ? { label: rep.text.cause, name: rep.cause.name } : null,
+      best: best
+        ? {
+            caption: rep.text.best,
+            id: best.id,
+            icon: best.icon,
+            name: best.name,
+            share: shareStr(best.share),
+          }
+        : null,
+      hint,
+      badgeLine: r.ach?.shown.length
+        ? {
+            head: achAt('band'),
+            title: `${achTitle(r.ach.shown[0])}${r.ach.shown.length + r.ach.more > 1 ? ` +${r.ach.shown.length + r.ach.more - 1}` : ''}`,
+          }
+        : null,
+      tabs: { details: rep.text.details ?? 'Ayrıntılar', summary: rep.text.summary ?? 'Özet' },
+      details: det,
+      badge: defs.length,
+      fs: (n) => parseInt(Access.fs(n), 10),
+      count: (t, to, fmt, delay) => this.countUp(t, to, fmt, delay),
+    });
+    c.setData('toggle', out.toggle).setData('open', out.open).setData('probe', out.probe);
+    const { top, bh } = out;
+
+    // ---- düğmeler (kabuk son iki çocuk ister) ----
+    const arm = (first: Phaser.GameObjects.Container) => {
+      const btns = c.list.slice(-2) as Phaser.GameObjects.Container[];
+      btns.forEach((b) => b.setAlpha(0.6));
+      this.time.delayedCall(450, () => {
+        armed = true;
+        btns.forEach((b) => b.active && b.setAlpha(1));
+      });
+      focusScope(this, c, first, true);
+    };
+    const main = button(
+      this,
+      0,
+      top + bh - 98,
+      inner,
+      52,
+      IV.sys.retry.toLocaleUpperCase('tr'),
+      guard(() => Flow.send(this, { type: 'retry', data: { persona: g.persona, iv: true } })),
+      true,
+      'reroll',
+    );
+    main.setName('ivRetry');
+    const menu = guard(() => Flow.send(this, { type: 'quit' }));
+    c.add([main, button(this, 0, top + bh - 38, inner, 44, 'Ana menü', menu, false)]);
+    onBack(this, menu);
+    arm(main);
+
+    if (iv.hidden) ivHidden(this, () => undefined); // gizli son: önce telefon, altında form
+  }
+
   private showOver(r: OverMsg) {
     Flow.send(this, { type: 'shiftEnd' }); // tutanak: akış `result`
     if (r.daily) {
       dailyOver(this, r.daily, r.win, this.g.t, this.g.p.level);
+      return;
+    }
+    // sade karne: mod verisi (`modes.json karneRules.<profil>.layout`), mod adı dalı yok; yoksa bugünkü uzun kart
+    if (r.report?.layout === 'compact' && r.iv) {
+      this.showOverCompact(r);
       return;
     }
     const { width: W, height: H } = view(this),
