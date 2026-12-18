@@ -1,0 +1,172 @@
+import { describe, expect, it } from 'vitest';
+import MODES_ from '../data/modes.json';
+import { MODE_IDS, validateModes } from './mode';
+import {
+  LOOT,
+  LOOT_PICKS,
+  PROP_IDS,
+  blocked,
+  blocksNear,
+  canRespawn,
+  dropOf,
+  freezable,
+  lineOf,
+  lootRuleOf,
+  propsFor,
+  rollLoot,
+  spotOf,
+  swapPick,
+  sweepable,
+} from './loot';
+import { planBlock } from './floor-plan';
+import { LOOT_FRAMES } from '../art/loot-art';
+import { OUTLINE } from '../ui/pixelkit';
+import { PERSONA } from '../data';
+
+const IV = lootRuleOf({ mode: 'survivor', iv: true })!;
+
+describe('loot kuralı (mod verisi)', () => {
+  it('yalnız Mülakat Günü açık; diğer modlar ve takvimli Survivor kapalı', () => {
+    expect(IV).toBeTruthy();
+    expect(lootRuleOf({ mode: 'survivor', iv: false })).toBeNull();
+    for (const m of MODE_IDS.filter((m) => m !== 'survivor')) {
+      expect(lootRuleOf({ mode: m, iv: true })).toBeNull();
+      expect(lootRuleOf({ mode: m })).toBeNull();
+    }
+    expect(lootRuleOf(null)).toBeNull();
+  });
+  it('her modda loot alanı var, doğrulayıcı temiz', () => {
+    expect(validateModes(MODES_, Object.keys(PERSONA))).toEqual([]);
+    const bad = structuredClone(MODES_) as { modes: Record<string, unknown>[] };
+    bad.modes[0].loot = 'yok';
+    expect(validateModes(bad, Object.keys(PERSONA)).join()).toMatch(/loot/);
+  });
+  it('Mülakat: toplu mail yerine Ortak Klasör, diğerleri aynı', () => {
+    expect(swapPick(IV, 'mailpick')).toBe('klasor');
+    expect(swapPick(IV, 'simit')).toBe('simit');
+    expect(swapPick(null, 'mailpick')).toBe('mailpick');
+  });
+});
+
+describe('kırılabilir yeri (spotOf)', () => {
+  it('aynı tohum + blok = aynı sonuç; lobi boş', () => {
+    for (let i = -3; i <= 3; i++)
+      for (let j = -3; j <= 3; j++) expect(spotOf(i, j, 7, IV, 'acik')).toEqual(spotOf(i, j, 7, IV, 'acik'));
+    for (const seed of [1, 2, 3, 99]) expect(spotOf(0, 0, seed, IV, 'acik')).toBeNull();
+  });
+  it('yoğunluk ≈ p, yer oda içinde ve duvar/eşya dışında, Arşiv Kolisi yalnız Arşiv Bodrumu', () => {
+    let n = 0,
+      tot = 0;
+    const kinds = new Set<string>();
+    for (let i = -10; i <= 10; i++)
+      for (let j = -10; j <= 10; j++) {
+        if (!i && !j) continue;
+        tot++;
+        const plan = planBlock(i, j, 42),
+          s = spotOf(i, j, 42, IV, 'acik', plan);
+        if (!s) continue;
+        n++;
+        kinds.add(s.k);
+        expect(s.x).toBeGreaterThanOrEqual(plan.room.x);
+        expect(s.x).toBeLessThanOrEqual(plan.room.x + plan.room.w);
+        expect(s.y).toBeGreaterThanOrEqual(plan.room.y);
+        expect(s.y).toBeLessThanOrEqual(plan.room.y + plan.room.h);
+        expect(blocked(plan, s.x, s.y, IV.block.pad)).toBe(false);
+      }
+    expect(n / tot).toBeGreaterThan(IV.block.p * 0.6);
+    expect(n / tot).toBeLessThan(IV.block.p * 1.2);
+    expect([...kinds].sort()).toEqual(['sebil', 'yazici']);
+    expect(propsFor('acik')).not.toContain('koli');
+    expect(propsFor('arsiv')).toContain('koli');
+  });
+  it('blocksNear: (2n+1)² blok', () => {
+    expect(blocksNear(0, 0, 2)).toHaveLength(25);
+  });
+  it('dönüş: süre dolmadan ya da ekrandayken yok', () => {
+    expect(canRespawn(10, 50, 90, false)).toBe(false);
+    expect(canRespawn(10, 100, 90, true)).toBe(false);
+    expect(canRespawn(10, 100, 90, false)).toBe(true);
+  });
+});
+
+describe('düşüş', () => {
+  it('ağırlıklı seçim veriye uyar, sınırlar güvenli', () => {
+    const c: Record<string, number> = {};
+    for (let i = 0; i < 1000; i++) {
+      const k = rollLoot(IV.drops, (i + 0.5) / 1000)!;
+      c[k] = (c[k] ?? 0) + 1;
+    }
+    const sum = Object.values(IV.drops).reduce((a, b) => a + b!, 0);
+    for (const [k, w] of Object.entries(IV.drops))
+      expect(Math.abs(c[k] / 1000 - w! / sum)).toBeLessThan(0.01);
+    expect(rollLoot(IV.drops, 0)).toBeTruthy();
+    expect(rollLoot(IV.drops, 1)).toBeTruthy();
+    expect(rollLoot(IV.drops, NaN)).toBeNull();
+    expect(rollLoot({}, 0.5)).toBeNull();
+  });
+  it('boss ya da Sizi sahadayken yalnız can (simit)', () => {
+    for (let u = 0; u < 1; u += 0.05) expect(dropOf(IV, true, u)).toBe('simit');
+  });
+});
+
+describe('hedef süzgeci', () => {
+  it('Tümünü Sil: boss, segment, elit, Sizi, müttefik, kopya, ölü hariç', () => {
+    expect(sweepable({})).toBe(true);
+    for (const f of ['dead', 'boss', 'seg', 'elite', 'sizi', 'ally', 'decoy'])
+      expect(sweepable({ [f]: true })).toBe(false);
+  });
+  it('Sistem Bakımda: elit donar, boss ve Sizi donmaz', () => {
+    expect(freezable({ elite: true })).toBe(true);
+    for (const f of ['dead', 'boss', 'seg', 'sizi', 'ally', 'decoy'])
+      expect(freezable({ [f]: true })).toBe(false);
+  });
+});
+
+describe('metin kapısı (CEO onaylı, birebir)', () => {
+  it('onaylı sözler aynen; onaysız ya da satırsızda yalnız ad', () => {
+    expect(lineOf(LOOT.props.sebil)).toBe('Sebil arızalı.');
+    expect(lineOf(LOOT.props.yazici)).toBe('Çevrimdışı.');
+    expect(lineOf(LOOT.picks.sil)).toBe('Silindi. Geri alınamaz.');
+    expect(lineOf(LOOT.picks.klasor)).toBe('Herkesin emeği: sizde.');
+    expect(lineOf(LOOT.picks.bakim)).toBe('Planlı kesinti: 3 sn.');
+    expect(lineOf(LOOT.picks.simit)).toBeNull();
+    expect(lineOf(LOOT.props.koli)).toBeNull();
+    expect(lineOf({ line: 'x', approved: false })).toBeNull();
+    expect(LOOT.picks.simit.name).toBe('Simit');
+  });
+  it('Sistem Bakımda sözündeki süre T ile aynı', () => {
+    expect(LOOT.picks.bakim.line).toContain(`${LOOT.picks.bakim.T} sn`);
+  });
+});
+
+describe('geçici kareler (art/loot-art.ts)', () => {
+  it('her kırılabilirde _0/_1, her yeni eşyada _0; dış çizgi #15171c', () => {
+    for (const k of PROP_IDS)
+      expect(Object.keys(LOOT_FRAMES)).toEqual(expect.arrayContaining([`${k}_0`, `${k}_1`]));
+    for (const k of LOOT_PICKS.filter((k) => k !== 'simit')) expect(LOOT_FRAMES).toHaveProperty(`${k}_0`);
+    const ol = [0x15, 0x17, 0x1c];
+    for (const [name, f] of Object.entries(LOOT_FRAMES)) {
+      expect(name).toMatch(/^[a-z]+_\d$/);
+      const p = f(),
+        d = p.pixels();
+      let outline = 0,
+        filled = 0;
+      for (let i = 0; i < d.length; i += 4) {
+        if (!d[i + 3]) continue;
+        filled++;
+        if (d[i] === ol[0] && d[i + 1] === ol[1] && d[i + 2] === ol[2]) outline++;
+      }
+      expect(filled, name).toBeGreaterThan(20);
+      expect(outline, name).toBeGreaterThan(8);
+      // kenar sütun/satır boş değilse dış çizgi taşmıştır: kenarda yalnız dış çizgi ya da boşluk
+      for (let x = 0; x < p.w; x++)
+        for (const y of [0, p.h - 1]) {
+          const i = (y * p.w + x) * 4;
+          if (d[i + 3])
+            expect(
+              `#${[d[i], d[i + 1], d[i + 2]].map((v) => v.toString(16).padStart(2, '0')).join('')}`,
+            ).toBe(OUTLINE);
+        }
+    }
+  });
+});

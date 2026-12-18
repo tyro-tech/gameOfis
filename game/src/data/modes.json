@@ -79,7 +79,8 @@
       "result": "day",
       "camera": "classic",
       "evo": "card",
-      "aim": "auto"
+      "aim": "auto",
+      "loot": "none"
     },
     {
       "id": "survivor",
@@ -97,7 +98,8 @@
       "result": "day",
       "camera": "wide",
       "evo": "zarf",
-      "aim": "skill"
+      "aim": "skill",
+      "loot": "iv"
     },
     {
       "id": "overtime",
@@ -115,7 +117,8 @@
       "result": "overtime",
       "camera": "classic",
       "evo": "card",
-      "aim": "auto"
+      "aim": "auto",
+      "loot": "none"
     },
     {
       "id": "daily",
@@ -133,7 +136,8 @@
       "result": "daily",
       "camera": "classic",
       "evo": "card",
-      "aim": "auto"
+      "aim": "auto",
+      "loot": "none"
     },
     {
       "id": "tutorial",
@@ -151,7 +155,8 @@
       "result": "day",
       "camera": "classic",
       "evo": "card",
-      "aim": "auto"
+      "aim": "auto",
+      "loot": "none"
     }
   ]
 }

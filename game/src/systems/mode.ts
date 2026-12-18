@@ -1,4 +1,5 @@
 import MODES_ from '../data/modes.json';
+import LOOT_ from '../data/loot.json';
 import type { PersonaId } from '../data';
 
 /**
@@ -48,6 +49,11 @@ export interface ModeDef {
    * (en yakın / rastgele), `skill` profildeki silahlar baktığı yöne / bumerang / yay. Bir modu açmak tek satır.
    */
   aim: AimId;
+  /**
+   * Kırılabilir dekor + zemin eşyası profili (C, survivor gap §C; anahtar `data/loot.json rules`, `systems/loot.ts`):
+   * `none` kapalı (bugünkü), `iv` Mülakat Günü. Bir modu açmak tek satır.
+   */
+  loot: string;
 }
 
 export const CAMERA_IDS = ['classic', 'wide'] as const;
@@ -72,6 +78,7 @@ const KEYS: (keyof ModeDef)[] = [
   'camera',
   'evo',
   'aim',
+  'loot',
 ];
 const ONE_OF: Partial<Record<keyof ModeDef, readonly unknown[]>> = {
   clock: ['day', 'overtime'],
@@ -82,6 +89,7 @@ const ONE_OF: Partial<Record<keyof ModeDef, readonly unknown[]>> = {
   camera: CAMERA_IDS,
   evo: Object.keys(MODES_.evoRules),
   aim: AIM_IDS,
+  loot: Object.keys(LOOT_.rules),
 };
 
 /** `modes.json` doğrulama: bilinmeyen/eksik alan, bilinmeyen değer, eksik ya da çift mod, boş persona listesi. */

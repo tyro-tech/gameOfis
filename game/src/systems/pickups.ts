@@ -6,12 +6,16 @@ import type Phaser from 'phaser';
 import { Audio } from './audio';
 import type { GameScene } from '../scenes/GameScene';
 import { teaBase } from './lines/day-log';
+import { swapPick } from './loot';
+import { lootApply } from './loot-fx';
+import { LOOT_TEX } from '../art/loot-art';
 
 /**
  * Yerden toplanan eşyalar — prototipteki applyPick() (v2-game.js 406–410), toplama updGems() içinde,
  * düşüş kill() içinde (403). Çay: Murat Bey ve nadir düşüş; simit, toplu mail: nadir düşüş; zarf: boss ve onay zinciri.
  */
-export type PickKind = 'cay' | 'simit' | 'mailpick' | 'zarf';
+/** `sil` / `klasor` / `bakim`: C zemin eşyaları (yalnız loot profili açık modda; `loot-fx.ts lootApply`) */
+export type PickKind = 'cay' | 'simit' | 'mailpick' | 'zarf' | 'sil' | 'klasor' | 'bakim';
 export interface Pick {
   k: PickKind;
   x: number;
@@ -35,7 +39,11 @@ const DROP = { cay: 0.007, simit: 0.01, mailpick: 0.013 } as const;
 
 export function addPick(s: GameScene, k: PickKind, x: number, y: number, src?: ZarfSrc): Pick {
   const glow = s.add.ellipse(x, y, 16, 8, 0xffd84d, 0.2).setDepth(-500);
-  const spr = s.add.image(x, y, 'sp', `${k}_0`).setOrigin(0.5, 1).setDepth(y);
+  const f = `${k}_0`,
+    spr = s.add
+      .image(x, y, s.textures.get('sp').has(f) ? 'sp' : LOOT_TEX, f)
+      .setOrigin(0.5, 1)
+      .setDepth(y); // C: geçici çizim `art/loot-art.ts`
   const pk: Pick = { k, x, y, a: 0, spr, glow };
   if (src) pk.src = src;
   s.picks.push(pk);
@@ -48,7 +56,7 @@ export function rollDrop(s: GameScene, x: number, y: number) {
   const r = s.rng.next();
   if (r < DROP.cay) addPick(s, 'cay', x, y);
   else if (r < DROP.simit) addPick(s, 'simit', x, y);
-  else if (r < DROP.mailpick) addPick(s, 'mailpick', x, y);
+  else if (r < DROP.mailpick) addPick(s, swapPick(s.loot?.rule ?? null, 'mailpick') as PickKind, x, y); // C: Mülakat'ta Ortak Klasör
 }
 
 export function applyPick(s: GameScene, k: PickKind, byMurat = false, src?: ZarfSrc) {
@@ -78,6 +86,8 @@ export function applyPick(s: GameScene, k: PickKind, byMurat = false, src?: Zarf
     for (const g of s.gems) g.mag = true;
     s.floatText(p.x, p.y - 30, 'Toplu mail!', '#a9d8ff');
     s.speech.quip('mail', 0.2, 0.6);
+  } else if (lootApply(s, k)) {
+    // C: Tümünü Sil / Ortak Klasör / Sistem Bakımda (loot-fx.ts)
   } else if (k === 'zarf' && s.evoRule) {
     openZarf(s, src); // G + D: Survivor evrim kuralı (modes.json evo); kaşe + içerik, ekran açmaz
   } else if (k === 'zarf') {

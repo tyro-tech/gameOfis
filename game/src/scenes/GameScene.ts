@@ -144,6 +144,7 @@ import {
   makeBullion,
   type BullionSt,
 } from '../systems/bullion-fx';
+import { FREEZE_TINT, frozen, lootStep, lootSync, makeLoot, type LootRun } from '../systems/loot-fx';
 import { eventBeat, spawnMurat, updateNpcs, syncNpcs, type Npc } from '../systems/npcs';
 import {
   bossDown,
@@ -564,6 +565,8 @@ export interface Enemy {
   cap?: number;
   /** Sizi Ararız */
   sizi?: boolean;
+  /** C Sistem Bakımda: donma bitişi (`rt`); `stun` ile birlikte, yalnız çizim tonu (`loot-fx.ts frozen`) */
+  frz?: number;
 }
 export interface Player {
   x: number;
@@ -915,6 +918,8 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
   picks: Pick[] = [];
   /** F6W gram altın (systems/bullion-fx.ts); kapalıyken (Fazla Mesai, eğitim, Vaka, `?gold=0`) null */
   bullion: BullionSt | null = null;
+  /** C kırılabilir dekor + zemin eşyası (`systems/loot-fx.ts`); mod `loot` profili kapalıyken null */
+  loot: LootRun | null = null;
   picked: Record<string, number> = {};
   npcs: Npc[] = [];
   muratVisits = 0;
@@ -1467,6 +1472,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     this.cameras.main.setBackgroundColor(0x29233a);
     this.office = this.tutorial ? undefined : new Office(this, this.rng.seed); // F6M: kat planı run tohumundan
     this.walls = this.office && makeWalls(this.rng.seed, this.cfg.mode); // T5: Hikâye'de kapalı (collide.off)
+    this.loot = this.office ? makeLoot(this, this.cfg, SURVIVOR.venue) : null; // C: yalnız loot profili açık mod
     // F6S: grup (ve E2 rozeti) gerçek kat kapısından; seçim simülasyonda, kat planı run tohumundan
     if (this.waves)
       bindDoors(this.waves, this.rng.seed, () => this.p && { x: this.p.x, y: this.p.y, ...this.view() });
@@ -2832,6 +2838,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     )
       this.p.xp += ((BAL.xp.salary.frac * this.p.xpNext) / BAL.xp.salary.T) * dt;
     updatePicks(this, dt);
+    if (this.loot) lootStep(this, this.loot);
     bullionStep(this, dt);
     updateNpcs(this, wdt);
     this.cueMurat();
@@ -3368,6 +3375,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
           .setScale(k0 * 1.12, k0 * 0.88);
       else if (e.spr.scaleY !== k0) e.spr.clearTint().setScale(k0);
       else if (glow !== null) e.spr.setTint(glow).setTintMode(Phaser.TintModes.FILL);
+      else if (frozen(e, this.rt)) e.spr.setTint(FREEZE_TINT).setTintMode(Phaser.TintModes.MULTIPLY);
       else if (e.tint0)
         // Fazla Mesai kurul üyesi (Artist karesi yoksa). v4: setTint FILL kipinden çıkarmaz, kip açıkça çarpım
         e.spr.setTint(e.tint0).setTintMode(Phaser.TintModes.MULTIPLY);
@@ -3377,6 +3385,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     syncProjectiles(this);
     syncBossProjectiles(this);
     syncPicks(this);
+    if (this.loot) lootSync(this, this.loot);
     bullionSync(this, this.frameDt);
     syncNpcs(this);
     // post-it yörüngesi: sprite havuzu
@@ -3557,7 +3566,9 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
       if (e.dead) continue;
       if (inkMul(e, this.rt) > 1)
         g.fillStyle(0xd63a52, 1).fillRect(Math.round(e.x + 4), Math.round(e.y - 24), 2, 2); // damga işareti (Kaşe Tadil B)
-      if (e.stun > 0)
+      if (frozen(e, this.rt))
+        g.fillStyle(0xbfe6ff, 1).fillRect(Math.round(e.x - 1), Math.round(e.y - 26), 2, 2); // C: bakımda (sabit buz noktası)
+      else if (e.stun > 0)
         g.fillStyle(0xffd84d, 1).fillRect(
           Math.round(e.x - 3 + Math.sin(this.rt * 10) * 3),
           Math.round(e.y - 26),

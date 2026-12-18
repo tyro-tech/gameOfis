@@ -1,0 +1,35 @@
+{
+  "_": "C — kırılabilir dekor ve zemin eşyaları (docs/design/research/2026-12-17-survivor-mechanics-gap.md §C). Kod: systems/loot.ts (saf), systems/loot-fx.ts (sahne), art/loot-art.ts (geçici çizim, Artist değiştirir). Mod `loot` alanı (modes.json) rules'tan bir profil seçer: `none` kapalı (Hikâye, Fazla Mesai, Vaka, eğitim bugünkü gibi; durum yok, RNG çekilmez). Zar kendi akışından (streamRng 'loot'): ana simülasyon RNG'si kaymaz. Sayılar Engineer önerisi, Game Designer ayarlar. Metin CEO onaylı (approved: true; false iken oyuna yalnız ad çıkar).",
+  "rules": {
+    "none": null,
+    "iv": {
+      "_": "Mülakat Günü (ivOnly: takvimli Survivor ?iv=0 Hikâye motorudur, kapalı). Kat 320'lik bloklara bölünür (floor-plan.ts); her blok tohumdan p ihtimalle tek bir kırılabilir taşır, yeri bloğun içinde duvar/eşya dışında sabit nokta (tries deneme, pad pay). Telefonda görüş ~1,2 × 2,6 blok: p 0,3 → ekranda çoğu an 0–1 tane, VS ışık kaynağı sıklığı; nadir. skip0: başlangıç lobisinde yok (oyuncu ilk dakikada üstünde doğmasın). Kırılınca respawn gerçek sn sonra aynı yerde döner (yalnız görüş dışındayken). Kırma: kahraman değince ya da mermi üstünden geçince (silah simülasyonu değişmez). Düşüş ağırlıkları drops; boss ya da Sizi Ararız sahadayken bossDrops (gap §C: 'boss sahadayken yalnız can'). swap: düşmandan düşen eşya bu modda başkasıdır (Ortak Klasör toplu mailin yerine; eşik ve zar aynı).",
+      "ivOnly": true,
+      "near": 2,
+      "block": { "p": 0.3, "skip0": true, "tries": 8, "pad": 10 },
+      "respawn": 90,
+      "drops": { "simit": 4, "klasor": 2, "sil": 2, "bakim": 2 },
+      "bossDrops": { "simit": 1 },
+      "swap": { "mailpick": "klasor" }
+    }
+  },
+  "_props": "Kırılabilirler. r: kırma yarıçapı (dünya birimi). venues: yalnız bu mülakat mekânlarında (survivor.json venues); yoksa her mekânda. line: kırılınca yerinde çıkan söz (approved iken).",
+  "props": {
+    "sebil": { "name": "Su Sebili", "r": 8, "line": "Sebil arızalı.", "approved": true },
+    "yazici": { "name": "Yazıcı", "r": 10, "line": "Çevrimdışı.", "approved": true },
+    "koli": { "name": "Arşiv Kolisi", "r": 9, "venues": ["arsiv"] }
+  },
+  "_picks": "Zemin eşyaları (toplayınca ad + onaylı söz). simit: mevcut simit (pickups.ts, can +60 × iyileşme; söz yok, yalnız ad). sil: görüşteki sıradan düşmanlar devrilir (boss, elit, Sizi Ararız hariç; ödül normal, ulti çubuğu dolmaz). klasor: haritadaki tüm XP kahramana uçar (toplu mailin aynısı). bakim: tüm sıradan düşmanlar T sn donar (boss ve Sizi Ararız hariç; donukken dokunmaz). Not: bakim sözündeki '3 sn' T ile eşleşir; T değişirse söz Narrative'e döner.",
+  "picks": {
+    "simit": { "name": "Simit" },
+    "sil": { "name": "Tümünü Sil", "line": "Silindi. Geri alınamaz.", "approved": true, "c": "#ff7a7a" },
+    "klasor": { "name": "Ortak Klasör", "line": "Herkesin emeği: sizde.", "approved": true, "c": "#ffd86b" },
+    "bakim": {
+      "name": "Sistem Bakımda",
+      "line": "Planlı kesinti: 3 sn.",
+      "approved": true,
+      "c": "#9fd8ff",
+      "T": 3
+    }
+  }
+}
