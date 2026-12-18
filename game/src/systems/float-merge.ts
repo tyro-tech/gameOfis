@@ -54,3 +54,22 @@ export function mergeNum(old: NumFloat, f: NumFloat, life: number): NumFloat {
     n,
   };
 }
+
+/** Yazı satırlarının dikey aralığı (dünya px): bir satır yüksekliği + pay. */
+export const CLEAR_GAP = 14;
+/** Yazının yatay yarı genişliği (dünya px): "Sebil arızalı." gibi bir eşya satırı. */
+export const CLEAR_DX = 60;
+
+/**
+ * Yeni yazının (sayı değil) y'si: yakında duran bir yazı satırına (`k` yok) biniyorsa onun bir satır üstüne çıkar,
+ * gerekirse tekrar (Mülakat: kırılan eşyanın "+₺n"i "Sebil arızalı." satırının üstüne biniyordu). Saf; yoksa y aynen.
+ */
+export function clearY(list: readonly NumFloat[], x: number, y: number, gap = CLEAR_GAP, dx = CLEAR_DX) {
+  let out = y;
+  for (let pass = 0; pass <= list.length; pass++) {
+    const hit = list.find((o) => !o.k && Math.abs(o.x - x) < dx && Math.abs(o.y - out) < gap);
+    if (!hit) return out;
+    out = hit.y - gap;
+  }
+  return out;
+}

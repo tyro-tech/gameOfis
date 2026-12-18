@@ -27,6 +27,7 @@ import { addPick } from './pickups';
 import { ivDiff } from './interview';
 import { facingDir } from './aim';
 import { guaranteeSpot, propsFor } from './loot';
+import { clearY } from './float-merge';
 
 /**
  * C — kırılabilir dekor + zemin eşyası, sahne tarafı (saf kurallar `loot.ts`, veri `data/loot.json`).
@@ -161,7 +162,7 @@ export function lootLira(s: GameScene, n: number, x = s.p.x, y = s.p.y - 30) {
   if (!(n > 0)) return;
   s.bonusPay += n;
   if (s.loot) s.loot.stats.lira += n;
-  s.floatText(x, y, `+₺${n}`, '#ffd84d');
+  s.floatText(x, clearY(s.floats, x, y), `+₺${n}`, '#ffd84d'); // eşya satırının üstüne binmez
 }
 
 /**

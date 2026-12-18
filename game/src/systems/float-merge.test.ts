@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MERGE_AGE, mergeNum, mergeTarget, type NumFloat } from './float-merge';
+import { CLEAR_GAP, MERGE_AGE, clearY, mergeNum, mergeTarget, type NumFloat } from './float-merge';
 
 const N = (x: number, y: number, n: number, t = 0.7, k: 'num' | 'crit' = 'num', c = '#fff'): NumFloat => ({
   x,
@@ -38,5 +38,19 @@ describe('float-merge: hasar sayısı yığılmaz', () => {
     const a = N(0, 0, 20, 0.7, 'crit'),
       b = N(2, 1, 22, 0.7, 'crit');
     expect(mergeNum(a, b, 0.7).v).toBe('42!');
+  });
+});
+
+describe('yazı çakışması (Mülakat: +₺ eşya satırına binmez)', () => {
+  const T = (x: number, y: number, v = 'Sebil arızalı.'): NumFloat => ({ x, y, v, t: 1, c: '#e8e8e8' });
+  it('yakın satır varsa bir satır üstüne; zincir halinde de', () => {
+    expect(clearY([T(100, 74)], 100, 70)).toBe(74 - CLEAR_GAP);
+    expect(clearY([T(100, 74), T(110, 74 - CLEAR_GAP)], 100, 70)).toBe(74 - 2 * CLEAR_GAP);
+  });
+  it('uzak satır, hasar sayısı ya da boş liste: y aynen', () => {
+    expect(clearY([], 100, 70)).toBe(70);
+    expect(clearY([T(300, 70)], 100, 70)).toBe(70);
+    expect(clearY([T(100, 120)], 100, 70)).toBe(70);
+    expect(clearY([N(100, 70, 12)], 100, 70)).toBe(70);
   });
 });
