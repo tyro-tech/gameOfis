@@ -253,9 +253,12 @@ export function ivKilled(g: GameScene, iv: IvRun, e: Enemy) {
   }
 }
 
-/** 18:00 ('end' olayı): ekran temizlenir, kısa giriş kartı, Sizi Ararız sayacı başlar. Saat 18:00'de kalır. */
-export function ivFinaleStart(g: GameScene, iv: IvRun) {
-  if (iv.done) return;
+/**
+ * 18:00 ('end' olayı, "Kal?" kartında Git) ya da fazla mesainin son saati (`time`, Cenk 2026-12-18): ekran temizlenir,
+ * kısa giriş kartı, Sizi Ararız sayacı başlar. Saat 18:00'de kalır (fazla mesaide HUD saati son saatte).
+ */
+export function ivFinaleStart(g: GameScene, iv: IvRun, time = '18:00') {
+  if (iv.finale) return;
   iv.done = true;
   g.t = Math.max(g.t, 900);
   for (const e of g.en) if (!e.dead) g.kill(e, true);
@@ -272,7 +275,7 @@ export function ivFinaleStart(g: GameScene, iv: IvRun) {
   g.events.emit('bossintro', {
     type: 'sizi',
     name: SURVIVOR.text.sizi.name,
-    time: '18:00',
+    time,
     quote: SURVIVOR.text.sizi.intro,
     mod: null,
     reply: null,
@@ -349,6 +352,7 @@ export function ivTick(g: GameScene, iv: IvRun, raw: number, wdt: number) {
   iv.warns = iv.warns.filter((w) => now < w.until && (w.ang !== undefined || w.members.some((e) => !e.dead)));
   const F = iv.finale;
   if (!F) {
+    if (g.ot) return; // fazla mesai (18:00 "Kal"): doğuş saatin iş yükünden (overtime-fx), damla yok
     // damla doğuş (atılan düşman): tavan doluysa sayaç bekler
     const alive = (k: string) => {
       let n = 0;

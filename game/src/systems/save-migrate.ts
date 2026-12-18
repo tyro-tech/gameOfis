@@ -185,11 +185,12 @@ const pick = (d: RawSave, keys: readonly string[]) => Object.fromEntries(keys.ma
 
 /**
  * Kayıtlı mod kimliği (`prefs.mode`, schema 5): eski seçici değeri çevrilir ('quick' | 'full' → Survivor, tempo
- * `prefs.pace`; 'ot' → Fazla Mesai), bilinen mod kimliği kalır (Hikâye Faz 4'te), bilinmeyen → null.
+ * `prefs.pace`), bilinen mod kimliği kalır (Hikâye Faz 4'te), bilinmeyen → null. Cenk 2026-12-18: Fazla Mesai ayrı mod
+ * değil (18:00 "Kal?" uzantısı): eski 'overtime' / 'ot' tercihi → Survivor (normalize her yüklemede; şema artmaz,
+ * `ot.*` rekor ve başarım alanları aynen kalır).
  */
 export function prefMode(v: unknown): ModeId | null {
-  if (v === 'quick' || v === 'full') return 'survivor';
-  if (v === 'ot') return 'overtime';
+  if (v === 'quick' || v === 'full' || v === 'ot' || v === 'overtime') return 'survivor';
   return (MODE_IDS as readonly unknown[]).includes(v) ? (v as ModeId) : null;
 }
 

@@ -1,10 +1,9 @@
 #!/usr/bin/env node
 // Fazla Mesai headless testi (docs/design/overtime-mode.md §10). Önce: npm run game:build. Sessiz (?test, --mute-audio).
-// - Başlıktan giriş: 18:00 → 24:00 tam koşu (dayanıklı + güçlü bot; koşul + üst sınır, sabit süre bütçesi yok):
-//   6 saat, boss sırası, lanet birikimi, nefes kartında dünya donuk, saat iş yüküne bağlı, §8 tavanları, rekor kaydı,
-//   ana oyuna güç taşınmaz.
-// - Başlık mod seçicisi (T13, Cenk 2026-12-02): Fazla Mesai herkese açık; seçilince başlat düğmesi kırmızı "FAZLA
-//   MESAİYE BAŞLA" olur (F6B: tempo yok); 12+ uyarı kartı yalnız ilk girişte.
+// - Cenk 2026-12-18 (docs/design/2026-12-18-overtime-extension.md): Fazla Mesai ayrı mod değil, 18:00 "Kal?" uzantısı.
+//   Başlıkta FM girişi yok; eski `prefs.mode` 'overtime' göçer; 12+ uyarısı ilk "Kal?" kartında.
+// - "Kal" girişiyle tam koşu: 18:00 → 24:00 → Sabahla → 09:00 (dayanıklı + güçlü bot; koşul + üst sınır, sabit süre
+//   bütçesi yok): boss sırası, lanet birikimi, nefes kartında dünya donuk, saat iş yüküne bağlı, §8 tavanları, rekor.
 // - Kal? kartı (Cenk 2026-12-02): temiz kayıtta da her kazanılan gün sonrası çıkar; eğitim gününde çıkmaz.
 // - "Kal": gün kazanılmış ve primi ödenmişken fazla mesai; ölüm günü geri almaz, prim yarı.
 // Geçme şartı: tüm kontroller OK ve "ERR []".
@@ -107,57 +106,23 @@ try {
         pace: prefs ? 'pace' in prefs : null,
       };
     }, what);
-  const otCardUp = () =>
-    pg.evaluate(() =>
-      window.__ofis.scene
-        .getScene('Title')
-        .children.list.some((c) => c.list?.some?.((t) => String(t.text ?? '').startsWith('12+'))),
-    );
 
-  // --- mod seçici (T13): temiz kayıtta Fazla Mesai açık; seçim kırmızı düğme, tempo korunur, 12+ kartı ilk girişte ---
-  await fresh();
-  ok(await titleHasOt(), 'temiz kayıtta başlıkta Fazla Mesai segmenti var (herkese açık)');
+  // --- Cenk 2026-12-18: Fazla Mesai ayrı mod değil (18:00 "Kal?" uzantısı): başlıkta FM girişi yok; eski tercih göçer ---
+  await fresh({ prefs: { mode: 'overtime', persona: 'mahmut' }, ot: { warned: true, runs: 2 } });
   const m0 = await titleTap({});
   ok(
-    m0.segs === 2 && m0.start && !m0.ot,
-    `seçici 2 segment (Survivor, Fazla Mesai; F5X tempo yok), varsayılan Survivor: sarı düğme (${JSON.stringify(m0)})`,
+    !(await titleHasOt()) && m0.segs === 0 && m0.start && !m0.ot,
+    `başlıkta Fazla Mesai segmenti/düğmesi yok, tek MESAİYE BAŞLA (${JSON.stringify(m0)})`,
   );
-  const m2 = await titleTap({ seg: 'Fazla Mesai' });
-  ok(m2.mode === 'ot' && !m2.start && m2.ot, `Fazla Mesai seçildi: kırmızı düğme (${JSON.stringify(m2)})`);
-  await titleTap({ btn: 'FAZLA MESAİYE BAŞLA' });
-  ok(await otCardUp(), 'ilk girişte 12+ uyarı kartı çıktı');
-  // kart kilidi (tune.lock): düğmeler soluk başlar, kilit kalkınca tam görünür
-  await pg.waitForFunction(
-    () => {
-      const hit = [];
-      const walk = (l) =>
-        l.forEach((o) => {
-          if (o.list) {
-            if (o.list.some((t) => t.text === 'Başla')) hit.push(o);
-            walk(o.list);
-          }
-        });
-      walk(window.__ofis.scene.getScene('Title').children.list);
-      return hit.length === 1 && hit[0].alpha === 1;
-    },
-    null,
-    { timeout: 10000 },
+  const mig = await pg.evaluate(() => {
+    window.__ofis.scene.getScene('Title'); // kayıt açılışta normalize edildi; yazınca göç kalıcı
+    const S = JSON.parse(localStorage.getItem('of_save_phaser_v1') ?? '{}');
+    return { mode: S.prefs?.mode ?? null, runs: S.ot?.runs ?? null };
+  });
+  ok(
+    mig.mode !== 'overtime' && mig.runs === 2,
+    `eski overtime tercihi kalmadı, FM kaydı korundu (${JSON.stringify(mig)})`,
   );
-  await titleTap({ btn: 'Başla' });
-  await pg.waitForFunction(() => window.__ofis.scene.isActive('Game'), null, { timeout: 10000 });
-  const w1 = await pg.evaluate(
-    () => JSON.parse(localStorage.getItem('of_save_phaser_v1') ?? '{}').ot?.warned,
-  );
-  ok(w1 === true, 'uyarı onayı kayda yazıldı (ot.warned)');
-  // ikinci giriş: mod hatırlanır (kırmızı düğme), kart yok, doğrudan Game
-  await pg.goto(`http://localhost:${PORT}/?test&modes=0`);
-  await pg.waitForFunction(() => window.__ofis?.scene.isActive('Title'), null, { timeout: 15000 });
-  const m3 = await titleTap({});
-  ok(m3.mode === 'ot' && m3.ot && !m3.start, `mod hatırlandı: Fazla Mesai seçili (${JSON.stringify(m3)})`);
-  await titleTap({ btn: 'FAZLA MESAİYE BAŞLA' });
-  const second = await otCardUp();
-  await pg.waitForFunction(() => window.__ofis.scene.isActive('Game'), null, { timeout: 10000 });
-  ok(!second, 'ikinci girişte 12+ kartı yok, doğrudan Fazla Mesai');
 
   // --- Kal? kartı: openForAll iken temiz kayıtta da çıkar (Cuma beklemez); eğitim gününde çıkmaz ---
   const askOn = async (data) => {
@@ -177,7 +142,17 @@ try {
         if (g.scene.isActive('Cut')) g.scene.getScene('Cut').end();
         await new Promise((r) => setTimeout(r, 50));
       }
-      return { ask, over, open: JSON.parse(localStorage.getItem('of_save_phaser_v1')).ot?.open ?? false };
+      await new Promise((r) => setTimeout(r, 100));
+      const U = window.__ofis.scene.getScene('UI'),
+        texts = [],
+        walk = (l) => l.forEach((o) => (o.list ? walk(o.list) : o.text && texts.push(String(o.text))));
+      walk(U.children.list);
+      return {
+        ask,
+        over,
+        open: JSON.parse(localStorage.getItem('of_save_phaser_v1')).ot?.open ?? false,
+        warn: texts.some((t) => t.startsWith('12+')),
+      };
     });
   };
   const lk = await askOn({ persona: 'pinar', seed: 5, manual: true });
@@ -185,6 +160,7 @@ try {
     lk.ask === 1 && lk.over === 0 && !lk.open,
     `Cuma kazanılmadan da "Kal?" kartı çıktı (${JSON.stringify(lk)})`,
   );
+  ok(lk.warn, 'ilk "Kal?" kartında 12+ uyarısı var (eskiden başlık girişindeydi)');
   const tu = await askOn({ persona: 'pinar', seed: 5, manual: true, tutorial: true });
   ok(
     tu.ask === 0 && tu.over === 1,
@@ -211,7 +187,23 @@ try {
     for (let i = 0; i < 40 && !ask; i++) await new Promise((r) => setTimeout(r, 50));
     const after = S(),
       r = { ask, open: after.ot?.open, day: after.day, goldDay: after.gold, up: JSON.stringify(after.up) };
-    G.otStay();
+    // kartın "Kalıyorum" düğmesi (kilit kalkınca): ilk Kal 12+ onayını kayda yazar
+    const U = window.__ofis.scene.getScene('UI'),
+      kal = () => {
+        let hit = null;
+        const walk = (l) =>
+          l.forEach((o) => {
+            if (o.list) {
+              if (o.list.some((t) => t.text === 'Kalıyorum')) hit = o;
+              walk(o.list);
+            }
+          });
+        walk(U.children.list);
+        return hit;
+      };
+    for (let i = 0; i < 200 && !(kal()?.alpha === 1); i++) await new Promise((r) => setTimeout(r, 50));
+    kal()?.list[0].emit('pointerup');
+    r.warned = S().ot?.warned === true;
     r.started = !!G.ot && !G.over && G.ot.entry === 'stay' && G.w.latte === 5;
     G.p.hp = -100;
     G.p.revive = 0;
@@ -235,26 +227,25 @@ try {
     `Cuma kazancı kilidi yazdı, "Kal?" kartı çıktı (${JSON.stringify(st)})`,
   );
   ok(st.started, '"Kal": aynı build ile fazla mesai başladı');
+  ok(st.warned, 'ilk "Kal" 12+ onayını kayda yazdı (ot.warned)');
   ok(st.how === 'dead' && st.dayAfter === 5 && st.day === 5, 'fazla mesaide ölüm günü geri almadı (gün 5)');
   ok(st.up === st.upAfter && st.otRuns === 1, 'ana oyuna güç taşınmadı (Özlük aynı), koşu kayda yazıldı');
   ok(st.overBefore === 0 && st.overAfter === 1, 'fazla mesai bitince günün tutanağı geldi');
 
-  // --- başlıktan tam koşu (ölçüt 2, 5, 6, 7, 8, 11, 12) ---
+  // --- "Kal" girişiyle tam koşu (ölçüt 2, 5, 6, 7, 8, 11, 12; 2026-12-18: başlık girişi kalktı) ---
+  // ?test: Mülakat kapalı, Survivor gün motoru → "Kal" profili 'day' (6 saat + Sabahla; gerçek Survivor 3 saat + Sizi)
   await fresh({
     seenTut: true,
     seenProlog: true,
-    day: 5,
-    runs: 5,
-    wins: 5,
-    friWins: 1,
-    earned: 500,
+    day: 4,
+    runs: 4,
+    wins: 4,
+    earned: 400,
     gold: 0,
+    ot: { warned: true },
   });
-  ok(await titleHasOt(), 'Cuma sonrası başlıkta Fazla Mesai segmenti var');
   await pg.evaluate(() =>
-    window.__ofis.scene
-      .getScene('Title')
-      .scene.start('Game', { persona: 'mahmut', seed: 11, manual: true, ot: 'title' }),
+    window.__ofis.scene.getScene('Title').scene.start('Game', { persona: 'mahmut', seed: 11, manual: true }),
   );
   await pg.waitForFunction(() => window.__ofis.scene.isActive('UI'), null, { timeout: 10000 });
   // boss giriş balonu (UX 2026-12-02 P2-9): daktilo süreye bağlı, kart kapanmadan (3,8 sn) söz tam görünür
@@ -276,7 +267,14 @@ try {
   });
   ok(intro.full && intro.closed, `boss giriş balonu 2,6 sn'de dolu, kart kapandı (${JSON.stringify(intro)})`);
   const run = await pg.evaluate(async () => {
-    const G = window.__ofis.scene.getScene('Game'),
+    const G0 = window.__ofis.scene.getScene('Game');
+    let asked = 0;
+    G0.events.on('otAsk', () => asked++);
+    const tEnd = G0.t;
+    G0.end(true);
+    for (let i = 0; i < 100 && !asked; i++) await new Promise((x) => setTimeout(x, 50));
+    G0.otStay();
+    const G = G0,
       dt = 1 / 20,
       R = G.ot.run,
       r = { intros: [], clocks: [], maxEn: 0, maxBul: 0, maxGem: 0, frozen: true, clock25: null, banners: 0 };
@@ -308,6 +306,8 @@ try {
     r.entry = G.ot.entry;
     r.dark = G.dark;
     r.t0 = G.t;
+    r.tEnd = tEnd;
+    r.asked = asked;
     const orig = G.recompute.bind(G);
     G.recompute = () => {
       orig();
@@ -363,7 +363,10 @@ try {
     };
   });
   console.log('tam koşu', JSON.stringify({ ...run, clocks: run.clocks, res: run.res }));
-  ok(run.entry === 'title' && run.t0 === 800, 'başlıktan giriş: 17:00 havuzu (t=800), saat donuk');
+  ok(
+    run.asked === 1 && run.entry === 'stay' && run.t0 === 800,
+    `"Kal" girişi: kart çıktı, aynı koşuda fazla mesai, 17:00 havuzu (t ${run.tEnd} → ${run.t0})`,
+  );
   ok(
     run.res?.how === 'dawn' && run.res?.clock === '09:00' && run.hours === 16 && run.midnight === true,
     `24:00 kararı → Sabahla → 09:00 GM'ye dayandı: Sabahçı (${run.steps} adım)`,
@@ -406,7 +409,7 @@ try {
   );
   ok(
     run.day === 5 && JSON.stringify(run.up) === '{}' && run.gold > 0,
-    `ana oyun aynı (gün 5, Özlük boş), prim ₺${run.gold}`,
+    `gün primi + FM primi; gün 5 (Cuma kazanıldı, FM günü ilerletmez), Özlük boş, ₺${run.gold}`,
   );
 } catch (e) {
   fails.push(String(e));

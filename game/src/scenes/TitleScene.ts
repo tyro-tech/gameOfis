@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { resumeOffer } from '../ui/resume-panel';
 import { goalCtxOf, goalsOn, syncGoals, unseenGoals } from '../systems/goals';
 import { badge } from '../ui/goals-ui';
-import { focusable, horizontalFallback } from '../ui/keys';
+import { horizontalFallback } from '../ui/keys';
 import { backButton } from '../ui/back-button';
 import { keyCap, keyHints } from '../ui/key-hints';
 import { keyHintsShown } from '../ui/key-hint-pref';
@@ -22,7 +22,7 @@ import { makeScenes, type SceneFn } from '../art/cutscenes.js';
 import { storyScenes } from '../art/story-scenes';
 import { commuteScenes } from '../art/commute-scenes';
 import { Flow } from '../systems/flow-director';
-import { MetaSettings, PACE, weekScale, type RunMode } from '../systems/meta';
+import { weekScale } from '../systems/meta';
 import { Audio } from '../systems/audio';
 import { Save } from '../systems/save';
 import {
@@ -45,9 +45,6 @@ import { rubber, snapTarget, startIndex, velocity } from '../ui/carousel';
 import { titleSettings } from '../ui/title-settings';
 import { atlasEnv } from './CutScene';
 import { introLine, motto } from '../systems/intro-line';
-import { otUnlocked } from '../systems/overtime';
-import { otName } from '../systems/overtime-fx';
-import { OT_MIN, otEntryCard } from '../ui/overtime-ui';
 import { dossierOf } from '../systems/dossier';
 import { Funnel } from '../systems/funnel';
 import { dailyPlan, dailyRow, dailyVisible, todayKey } from '../systems/daily';
@@ -209,19 +206,6 @@ export class TitleScene extends Phaser.Scene {
   probe: { W: number; H: number; strip: Rect; info: Rect; start: Rect } | null = null;
   /** test (F6T): açılma töreni: yeni açılanlar, şeridi renge dönen, görünür "YENİ" rozeti, damgası çakılan sayısı */
   unlockProbe: { fresh: string[]; revealed: number; tags: number; stamped: number } | null = null;
-  /**
-   * Fazla Mesai: 12+ uyarı kartı (yalnız ilk girişte) → seçili persona ile doğrudan Game (sabah, gündem, kahraman
-   * cut-in'i yok). Tempo tek (F6B).
-   */
-  startOvertime() {
-    if (this.leaving || this.page?.locked) return;
-    otEntryCard(this, () => {
-      this.leaving = true;
-      savePick(this.persona);
-      Flow.send(this, { type: 'pickMode', mode: 'overtime', persona: this.persona });
-    });
-  }
-
   /** R21 Günün Vakası: tarihten plan → doğrudan Game (sabah, gündem kartı, kahraman cut-in'i yok). */
   startDaily() {
     if (this.leaving) return;
@@ -235,11 +219,9 @@ export class TitleScene extends Phaser.Scene {
     uiCamera(this);
     this.leaving = false;
     this.pages = [];
-    // F5A mod menüsü açıkken (`?modes`): mod ekranda seçildi (Survivor / Fazla Mesai); seçici yok (F6B tek tempo), sol üstte
-    // "Modlar" geri düğmesi (Esc). Kapalıyken (ya da mod verisi yoksa) ekran bugünküyle birebir.
-    const menu = menuOn(location.search),
-      fixed: 'survivor' | 'overtime' | null =
-        menu && (data?.mode === 'survivor' || data?.mode === 'overtime') ? data.mode : null;
+    // F5A mod menüsü açıkken (`?modes`): mod ekranda seçildi (Survivor); sol üstte "Modlar" geri düğmesi (Esc).
+    // Cenk 2026-12-18: Fazla Mesai ayrı mod değil (18:00 "Kal?" uzantısı): başlıkta mod seçici ve FM düğmesi yok.
+    const menu = menuOn(location.search);
     const { width: W, height: H } = view(this),
       sa = insets(),
       // düzen (docs/ux/layout-system.md §6.1): telefon/tablet tek kolon; masaüstünde iki sütun: solda sahne + kadro
@@ -319,8 +301,7 @@ export class TitleScene extends Phaser.Scene {
       })
       .setOrigin(1, 0);
     // ADR 0022 ek A: Survivor Mülakat Günü açıkken aday etiketleri (Aday Dosyası, ADAY: <ad>, İÇ İLAN); öteki modlar aynen
-    const aday = () =>
-      ivOn(location.search) && !(fixed ? fixed === 'overtime' : MetaSettings.mode(otOn) === 'ot');
+    const aday = () => ivOn(location.search);
     const head = () => (aday() ? SURVIVOR.text.aday.title.toLocaleUpperCase('tr') : OPENING.selectHead);
     const counter = this.add
       .text(cx, top + (menu && !split ? 42 : 36), '', {
@@ -335,10 +316,10 @@ export class TitleScene extends Phaser.Scene {
     // --- alt blok (aşağıdan yukarı): Özlük | Sicil | Ayarlar, [Günün Vakası], mod seçici (44: etiket + süre), başlat ---
     // R21: Vaka satırı yalnız madde açıkken ve ilk mesai bitince (UX karar 6); yoksa düzen bugünkü
     const vaka = dailyVisible(Save.data, location.search);
-    // F6T: mod ekranda seçildiyse (`fixed`) seçici çizilmez; yeri de kalmaz (başlat düğmesi Vaka/düğme satırına iner)
+    // F6T: seçici çizilmez; yeri de kalmaz (başlat düğmesi Vaka/düğme satırına iner). 2026-12-18: seçici hiç yok
     const ROWH = 44,
-      SEGH = fixed ? 0 : 44,
-      SEGGAP = fixed ? 0 : 8,
+      SEGH = 0,
+      SEGGAP = 0,
       keysH = TL.keys && !tight ? 20 + 12 : 0,
       VAKAH = 44,
       rowY = split ? H - Math.max(LT.m, sa.bottom + 10) - keysH - ROWH / 2 : H - sa.bottom - 10 - ROWH / 2,
@@ -791,16 +772,8 @@ export class TitleScene extends Phaser.Scene {
       });
 
     // --- düğmeler ---
-    // Mod seçici (T13, docs/ux/playtests/2026-12-02-mode-picker B/C; F6B tek tempo): Survivor | Fazla Mesai. Başlat düğmesi tek ve
-    // tam genişlik; Fazla Mesai seçiliyse koyu kırmızı "FAZLA MESAİYE BAŞLA" → startOvertime. Cenk 2026-12-02: Fazla
-    // Mesai herkese açık (overtime.json openForAll); bayrak kapalı ve kilitliyse seçici iki segmente döner.
-    // F5A: mod ekranda seçildiyse seçici yok (F6T: yeri de kalmaz), başlat düğmesi moda göre
-    const otOn = !fixed && otUnlocked(Save.data);
+    // Başlat düğmesi tek ve tam genişlik (Cenk 2026-12-18: Fazla Mesai 18:00 "Kal?" uzantısı; başlıkta FM düğmesi yok)
     const btn = button(this, ix, btnY, cw, START_H, 'MESAİYE BAŞLA', () => this.start());
-    const otBtn =
-      otOn || fixed === 'overtime'
-        ? button(this, ix, btnY, cw, START_H, 'FAZLA MESAİYE BAŞLA', () => this.startOvertime(), 'danger')
-        : null;
     // kilitli karakterde başlat yerine koyu düğme: dokununca koşul sallanır
     const lockBtn = button(
       this,
@@ -813,20 +786,10 @@ export class TitleScene extends Phaser.Scene {
       false,
     );
     const showStart = () => {
-      const locked = !!this.page?.locked,
-        ot = fixed ? fixed === 'overtime' : !!otBtn && MetaSettings.mode(otOn) === 'ot';
-      btn.setVisible(!locked && !ot);
-      otBtn?.setVisible(!locked && ot);
+      const locked = !!this.page?.locked;
+      btn.setVisible(!locked);
       lockBtn.setVisible(locked);
     };
-    // F5X: tempo seçimi yok; mod ekranda seçildiyse seçici hiç çizilmez
-    if (!fixed)
-      this.paceSwitch(ix, segY, cw, SEGH, otOn, () => {
-        showStart();
-        if (!ivOn(location.search)) return;
-        counter.setText(`${head()}  ·  ${this.cur + 1}/${N}`); // aday etiketi mod değişince
-        buildInfo();
-      });
     if (vaka) {
       const key = todayKey();
       dailyTitleRow(this, ix, vakaY, cw, VAKAH, dailyRow(Save.data, key), key, () => this.startDaily());
@@ -1126,66 +1089,5 @@ export class TitleScene extends Phaser.Scene {
       .setStrokeStyle(3, color)
       .setFillStyle(COL.paper, fill ? 1 : 0.82);
     return this.add.container(x, y, [box, txt]).setAngle(-9);
-  }
-
-  /**
-   * Mod seçici (run ayarı, başlat düğmesinin altında): Survivor · 5–6 dk | Fazla Mesai · 10 dk (F6B tek tempo).
-   * Her segment: etiket (14 px) + süre alt yazısı (11 px); dokunma alanı segmentin tamamı (yükseklik 44). Seçim
-   * `prefs.mode`'a yazılır. PC: `pace:<mod>` odakları (ad tarihî), oklarla gezilir.
-   */
-  private paceSwitch(cx: number, cy: number, w: number, h: number, otOn: boolean, onPick: () => void) {
-    const c = this.add.container(cx, cy);
-    const modes: RunMode[] = otOn ? ['quick', 'ot'] : ['quick'],
-      n = modes.length,
-      sw = w / n,
-      OT_RED = { on: 0x2a1219, edge: 0xe0364f, text: '#ff8d9c', label: '#c9667a', sub: '#b46a76' };
-    const cur = (): RunMode => MetaSettings.mode(otOn);
-    const frame = this.add.rectangle(0, 0, w, h).setStrokeStyle(2, 0x4a4262);
-    c.add(frame);
-    // ayraçlar: segment sınırlarında; seçili segmente değen gizlenir
-    const seps = modes.slice(1).map((_, i) => {
-      const r = this.add.rectangle(-w / 2 + sw * (i + 1), 0, 2, h - 14, 0x4a4262);
-      c.add(r);
-      return r;
-    });
-    const sides = modes.map((mode, i) => {
-      const x = -w / 2 + sw * (i + 0.5),
-        sub = mode === 'ot' ? `${OT_MIN} dk` : `${PACE.min} dk`,
-        label = mode === 'ot' ? otName() : PACE.label;
-      // çerçevenin içinde 2 px pay; dokunma alanı görsel alanın tamamı (h = 44)
-      const bg = this.add.rectangle(x, 0, sw - 4, h - 4, 0x000000, 0).setInteractive({ useHandCursor: true });
-      const t = this.add
-        .text(x, -7, label, { fontFamily: FONT_BODY, fontSize: '14px', fontStyle: '800', color: COL.muted })
-        .setOrigin(0.5);
-      const st = this.add
-        .text(x, 9, sub, { fontFamily: FONT_BODY, fontSize: '11px', fontStyle: '700', color: COL.muted })
-        .setOrigin(0.5);
-      const pick = () => {
-        if (cur() !== mode) Haptic.select();
-        MetaSettings.setMode(mode);
-        paint();
-        onPick();
-      };
-      bg.on('pointerup', pick);
-      focusable(this, bg, pick, { id: `pace:${mode}` });
-      c.add([bg, t, st]);
-      return { mode, bg, t, st };
-    });
-    const paint = () => {
-      const now = cur();
-      sides.forEach((sd) => {
-        const on = sd.mode === now,
-          ot = sd.mode === 'ot';
-        if (on && ot) sd.bg.setFillStyle(OT_RED.on, 1).setStrokeStyle(2, OT_RED.edge, 1);
-        else
-          sd.bg.setFillStyle(on ? 0x3a3352 : 0x000000, on ? 1 : 0).setStrokeStyle(2, COL.postitN, on ? 1 : 0);
-        sd.t.setColor(on ? (ot ? OT_RED.text : COL.postit) : ot ? OT_RED.label : COL.muted);
-        sd.st.setColor(on ? (ot ? OT_RED.text : COL.postit) : ot ? OT_RED.sub : COL.muted);
-      });
-      // ayraç i: segment i ile i+1 arasında; seçili segmente değen gizlenir
-      seps.forEach((sp, i) => sp.setVisible(sides[i].mode !== now && sides[i + 1].mode !== now));
-    };
-    paint();
-    return c;
   }
 }

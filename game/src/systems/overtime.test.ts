@@ -19,6 +19,8 @@ import {
   otScore,
   otUnlocked,
   stayOk,
+  stayRuleOf,
+  stayTune,
   payOt,
   recordOt,
   rushSpd,
@@ -78,12 +80,38 @@ describe('"Kal?" kartı (Cenk 2026-12-02: her kazanılan günde)', () => {
       expect(stayOk({ ...day, [k]: true }, sv()), k).toBe(false);
     expect(stayOk({ ...day, win: false }, sv())).toBe(false);
   });
+  it('mod "Kal" profili yoksa (off) çıkmaz', () => {
+    expect(stayOk({ ...day, off: true }, sv())).toBe(false);
+  });
   it('bayrak kapalıyken eski davranış: Cuma kilidi açılana dek yok', () => {
     const s = sv();
     expect(stayOk(day, s, LOCK)).toBe(false);
     s.friWins = 1;
     markOtUnlock(s);
     expect(stayOk(day, s, LOCK)).toBe(true);
+  });
+});
+
+describe('"Kal" mod profili (Cenk 2026-12-18: FM Hikâye/Survivor uzantısı, modes.json stay)', () => {
+  it('Hikâye 6 saat akşam sonu; Survivor Mülakat 3 saat sonra Sizi Ararız; Mülakatsız Survivor gün motoru; diğerleri yok', () => {
+    expect(stayRuleOf({ mode: 'story' })).toEqual({ hours: 6, end: 'evening' });
+    expect(stayRuleOf({ mode: 'survivor', iv: true })).toEqual({ hours: 3, end: 'sizi' });
+    expect(stayRuleOf({ mode: 'survivor', iv: false })).toEqual({ hours: 6, end: 'evening' });
+    for (const mode of ['daily', 'tutorial', 'overtime'] as const)
+      expect(stayRuleOf({ mode }), mode).toBeNull();
+  });
+  it('bozuk/eksik profil: null; saat tam sayıya iner; bilinmeyen son akşam', () => {
+    const R = { a: { hours: 2.7, end: 'x' }, b: { hours: 0, end: 'evening' }, c: null };
+    const tR = R as unknown as Parameters<typeof stayRuleOf>[1];
+    expect(stayRuleOf({ mode: 'story' }, tR)).toBeNull(); // story → 'day' anahtarı yok
+    expect(stayRuleOf({ mode: 'story' }, { day: R.a } as never)).toEqual({ hours: 2, end: 'evening' });
+    expect(stayRuleOf({ mode: 'story' }, { day: R.b } as never)).toBeNull();
+  });
+  it('stayTune yalnız saati değiştirir; aynıysa aynı nesne', () => {
+    const t = { ...OVERTIME.tune };
+    expect(stayTune(null, t)).toBe(t);
+    expect(stayTune({ hours: t.hours, end: 'evening' }, t)).toBe(t);
+    expect(stayTune({ hours: 3, end: 'sizi' }, t)).toEqual({ ...t, hours: 3 });
   });
 });
 

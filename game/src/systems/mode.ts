@@ -74,6 +74,11 @@ export interface ModeDef {
    * başlıkta "Devam et". Yalnız Mülakat Günü (`iv`) ve Vaka dışı run'da etkin; kapalı modda hiçbir şey yazılmaz.
    */
   resume: boolean;
+  /**
+   * 18:00 "Kal?" uzantısı profili (Cenk 2026-12-18; anahtar `modes.json stayRules`, `systems/overtime.ts stayRuleOf`):
+   * `none` Kal yok, `day` Hikâye (6 saat, 24:00 kararı), `iv` Mülakat Günü (3 saat, sonra Sizi Ararız). Tek satır.
+   */
+  stay: string;
 }
 
 export const CAMERA_IDS = ['classic', 'wide'] as const;
@@ -103,6 +108,7 @@ const KEYS: (keyof ModeDef)[] = [
   'ban',
   'form',
   'resume',
+  'stay',
 ];
 const ONE_OF: Partial<Record<keyof ModeDef, readonly unknown[]>> = {
   clock: ['day', 'overtime'],
@@ -117,6 +123,7 @@ const ONE_OF: Partial<Record<keyof ModeDef, readonly unknown[]>> = {
   karne: Object.keys(MODES_.karneRules),
   ban: Object.keys(MODES_.banRules),
   form: Object.keys(MODES_.formRules),
+  stay: Object.keys(MODES_.stayRules),
 };
 
 /** `modes.json` doğrulama: bilinmeyen/eksik alan, bilinmeyen değer, eksik ya da çift mod, boş persona listesi. */

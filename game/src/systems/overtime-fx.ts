@@ -27,9 +27,13 @@ import {
   otOf,
   otScore,
   stayOk,
+  stayRuleOf,
+  stayTune,
   type OtEnd,
   type OtEntry,
+  type StayRule,
 } from './overtime';
+import { ivFinaleStart, type IvRun } from './interview-fx';
 import type { Rng } from './rng';
 import { applyResult, type ResultFx } from './run-result';
 import { Save } from './save';
@@ -45,6 +49,8 @@ import { STREAM } from './lines/memory';
 export interface OtState {
   run: OtRun;
   entry: OtEntry;
+  /** "Kal" uzantısı profili (mod verisi `stay`); başlık girişinde (motor/bot) null */
+  rule: StayRule | null;
   /** metin seçimi (simülasyon RNG'sini etkilemez) */
   txt: Rng;
   /** başlangıç paketi: kalan arka arkaya terfi kartı */
@@ -128,17 +134,47 @@ export const stayOffer = (g: GameScene, win: boolean, finale: boolean, gmStory: 
       tutorial: g.tutorial,
       inOt: !!g.ot,
       daily: !!g.daily,
+      off: !stayRuleOf(g.cfg),
     },
     Save.data,
   );
 
+/**
+ * Mülakat Günü 18:00 ('end' olayı; Cenk 2026-12-18): Kal kartı çıkacaksa dünya donar (`over`), kart sorar; çıkmayacaksa
+ * bugünkü gibi Sizi Ararız. Git (`dayDone`): Sizi Ararız. Kal: fazla mesai; bittiğinde (`dayDone`) karne, son saatin
+ * boss'u düşerse Sizi Ararız (`bossDown`). Gün 18:00'de tamamlanmış sayılır (`iv.done`).
+ */
+export function ivDayEnd(g: GameScene, iv: IvRun) {
+  if (iv.finale || g.over) return;
+  if (!stayOffer(g, true, false, false)) return ivFinaleStart(g, iv);
+  iv.done = true;
+  g.t = Math.max(g.t, 900);
+  g.over = true;
+  g.joy = null;
+  g.dayDone = () => {
+    g.dayDone = null;
+    g.events.emit('otAskEnd'); // kart düğmesi dışından seçildiyse (bot, test) kart kapanır
+    if (g.ot) {
+      g.t = Math.max(g.t, 900); // fazla mesai bitti (Eve git / fesih): karne 18:00 olgusuyla
+      g.endInterview(true);
+      return;
+    }
+    g.over = false; // Git: Sizi Ararız
+    ivFinaleStart(g, iv);
+  };
+  g.events.emit('otAsk');
+}
+
 /** Fazla mesaiyi başlat (sahne GameScene.startOvertime özel alanları ayarladıktan sonra çağırır). */
 export function startOt(g: GameScene, entry: OtEntry) {
-  const run = new OtRun(entry),
+  if (entry === 'stay') g.events.emit('otAskEnd'); // "Kal?" kartı düğmesi dışından seçildiyse kapanır
+  const rule = entry === 'stay' ? stayRuleOf(g.cfg) : null,
+    run = new OtRun(entry, stayTune(rule)),
     sv = Save.data;
   g.ot = {
     run,
     entry,
+    rule,
     txt: layerRng('ot', g.persona, sv.day, (sv.ot?.runs ?? 0) + sv.runs),
     burst: entry === 'title' ? T().starter : 0,
     boardN: 0,
@@ -153,7 +189,7 @@ export function startOt(g: GameScene, entry: OtEntry) {
   g.hold = false;
   g.t = T().baseT;
   g.scale_ = 0;
-  g.ws = { ...weekScale(entry === 'title' ? 1 : Save.weekNo()), ease: false };
+  g.ws = { ...weekScale(entry === 'title' || g.iv ? 1 : Save.weekNo()), ease: false }; // Mülakat takvimsiz
   // alanı temizle (18:00 kazancından kalanlar; başlıktan girişte boş)
   for (const e of g.en) if (!e.dead) g.kill(e, true);
   g.en = [];
@@ -357,6 +393,11 @@ function bossDown(g: GameScene) {
     r = o.run;
   const midnight = r.bossDown(); // 24:00: nefes kartı "Eve git / Sabahla" kararı
   if (r.last) return void otFinish(g, 'dawn'); // 09:00'a dayandı: Sabahçı
+  // Mülakat Günü (stay `end: sizi`): son saatin boss'u düştü → fazla mesai tam primle biter, Sizi Ararız gelir
+  if (midnight && o.rule?.end === 'sizi' && g.iv) {
+    otFinish(g, 'won', true);
+    return void ivFinaleStart(g, g.iv, clockText(r.clockMin(), r.night));
+  }
   g.setOvertimeDark(true, darkLevel(r.hour + 1));
   g.banner(
     `${clockText(r.clockMin(), r.night)} · ${midnight ? NEUTRAL.won : NEUTRAL.bossKill}`,
@@ -415,8 +456,11 @@ export function otChosen(g: GameScene) {
 export const otHome = (g: GameScene) =>
   !!g.ot && g.ot.run.phase === 'breather' && otFinish(g, g.ot.run.final ? 'won' : 'home');
 
-/** Fazla mesai biter: puan, rekor, prim (ölüm %50), kayıt. Ana oyuna güç taşınmaz (terfi/evrim kayda yazılmaz). */
-export function otFinish(g: GameScene, how: OtEnd) {
+/**
+ * Fazla mesai biter: puan, rekor, prim (ölüm %50), kayıt. Ana oyuna güç taşınmaz (terfi/evrim kayda yazılmaz).
+ * `quiet`: run sürer (Mülakat son saatinden Sizi Ararız'a geçiş): `over` yok, sonuç kartı yok, sonuç karnede.
+ */
+export function otFinish(g: GameScene, how: OtEnd, quiet = false) {
   const o = g.ot;
   if (!o || !o.run.end(how)) return false;
   const r = o.run,
@@ -434,9 +478,11 @@ export function otFinish(g: GameScene, how: OtEnd) {
     week: Save.weekNo(),
   }) as Extract<ResultFx, { rule: 'overtime' }>;
   Save.write();
-  g.over = true;
-  g.joy = null;
-  Audio.sfx(how === 'dead' ? 'lose' : 'win');
+  if (!quiet) {
+    g.over = true;
+    g.joy = null;
+    Audio.sfx(how === 'dead' ? 'lose' : 'win');
+  }
   o.result = {
     how,
     entry: o.entry,
@@ -460,7 +506,7 @@ export function otFinish(g: GameScene, how: OtEnd) {
             : 'ot.death',
     ),
   };
-  g.events.emit('otOver', o.result);
+  if (!quiet) g.events.emit('otOver', o.result);
   return true;
 }
 

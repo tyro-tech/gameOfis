@@ -48,9 +48,10 @@ describe('bayrak', () => {
 });
 
 describe('seçim', () => {
-  it("üç mod, kilit yok; Hikâye Pınar ile sabaha, diğerleri Personel Dosyası'na", () => {
-    expect(MENU_MODES).toEqual(['story', 'survivor', 'overtime']);
-    expect(MODES.overtime.enabled).toBe(true);
+  it("iki mod, kilit yok; Hikâye Pınar ile sabaha, Survivor Personel Dosyası'na", () => {
+    expect(MENU_MODES).toEqual(['story', 'survivor', 'overtime']); // tip listesi; lobi veriden (menuLanes)
+    expect(menuLanes()).toEqual(['story', 'survivor']); // 2026-12-18: Fazla Mesai 18:00 "Kal?" uzantısı
+    expect(MODES.overtime.enabled).toBe(false);
     expect(menuEvent('story')).toEqual({ type: 'pickMode', mode: 'story', persona: 'pinar', hero: true });
     expect(menuEvent('survivor')).toEqual({ type: 'menu', mode: 'survivor' });
     expect(menuEvent('overtime')).toEqual({ type: 'menu', mode: 'overtime' });

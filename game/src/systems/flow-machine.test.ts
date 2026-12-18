@@ -115,12 +115,9 @@ describe('ana akış (bugünkü sahne sırası)', () => {
     expect(next('ending', { type: 'step', next: { scene: 'Shop', data: {} } }).state).toBe('shop');
     expect(next('ending', { type: 'step', next: { scene: 'Title' } }).state).toBe('menu');
   });
-  it('Fazla Mesai ve Vaka: menüden doğrudan mesai; Tekrar aynı mesai', () => {
+  it('Vaka: menüden doğrudan mesai; Tekrar aynı mesai; Fazla Mesai mod değil (2026-12-18, 18:00 Kal? uzantısı)', () => {
     const o = next('menu', { type: 'pickMode', mode: 'overtime', persona: 'serkan' });
-    expect(o).toEqual({
-      state: 'shift',
-      steps: [{ op: 'start', scene: 'Game', data: { persona: 'serkan', ot: 'title' } }],
-    });
+    expect(o).toMatchObject({ state: 'menu', steps: [] });
     const d = next('menu', { type: 'pickMode', mode: 'daily', persona: 'pinar', plan });
     expect(ops(d)).toEqual(['stopRun', 'start:Game']);
     expect(d.steps[1]).toMatchObject({ data: { persona: plan.persona, daily: plan } });
@@ -190,14 +187,12 @@ describe('F5A mod menüsü (ctx.modes)', () => {
     expect(rec.steps).toEqual([{ op: 'start', scene: 'Sicil', data: { lobby: true } }]);
     expect(ops(next('record', { type: 'back', lobby: true }, on))).toEqual(['start:Modes']);
   });
-  it('Survivor / Fazla Mesai → Personel Dosyası mod verisiyle; geri → mod ekranı', () => {
+  it('Survivor → Personel Dosyası mod verisiyle; geri → mod ekranı; Fazla Mesai yok', () => {
     expect(next('menu', { type: 'menu', mode: 'survivor' }, on)).toEqual({
       state: 'menu',
       steps: [{ op: 'start', scene: 'Title', data: { mode: 'survivor' } }],
     });
-    expect(next('menu', { type: 'menu', mode: 'overtime' }, on).steps).toEqual([
-      { op: 'start', scene: 'Title', data: { mode: 'overtime' } },
-    ]);
+    expect(next('menu', { type: 'menu', mode: 'overtime' }, on).steps).toEqual([]);
     expect(ops(next('menu', { type: 'menu' }, on))).toEqual(['start:Modes']);
     expect(next('menu', { type: 'menu', mode: 'daily' }, on).invalid).toBe(true);
     expect(next('shift', { type: 'menu' }, on).invalid).toBe(true);

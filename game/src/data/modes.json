@@ -1,6 +1,6 @@
 {
-  "_menu": "Ana menü (lobi, ModeScene). on: mod menüsü açık. lanes: lobideki turnikeler soldan sağa (mod id: story, survivor, overtime; T29: 2 ya da 3 turnike yalnız bu listeyle; bilinmeyen/yinelenen id atılır, boşsa üçü).",
-  "menu": { "on": true, "lanes": ["story", "survivor", "overtime"] },
+  "_menu": "Ana menü (lobi, ModeScene). on: mod menüsü açık. lanes: lobideki turnikeler soldan sağa (mod id: story, survivor, overtime; T29: 2 ya da 3 turnike yalnız bu listeyle; Cenk 2026-12-18: Fazla Mesai ayrı mod değil, 18:00 Kal? uzantısı (modların stay alanı), lobide 2 turnike; bilinmeyen/yinelenen id atılır, boşsa üçü).",
+  "menu": { "on": true, "lanes": ["story", "survivor"] },
   "cameras": {
     "classic": { "zoom": "area", "ring": "classic" },
     "wide": { "zoom": "char", "minCharPx": 30, "charH": 34, "halfView": 190, "ring": "edge" }
@@ -141,6 +141,12 @@
   },
   "_formRules": "Aday Beyan Formu profilleri (survivor-mode.md §8; systems/form.ts). Mod `form` alanı birini seçer. none: form yok (bugünkü; K0). iv: yalnız Mülakat Günü run'ında (ivOnly; takvimli gün ?iv=0 Hikâye motorudur, form yok); kademe tablosu ve metin survivor.json form. Bir modu açmak tek satır.",
   "formRules": { "none": null, "iv": { "ivOnly": true } },
+  "_stayRules": "18:00 Kal? uzantısı profilleri (Cenk 2026-12-18, docs/design/2026-12-18-overtime-extension.md; systems/overtime.ts stayRuleOf). Mod `stay` alanı birini seçer. none: Kal kartı yok (Vaka, eğitim, motor profili overtime). day: kazanılan günde Kal; hours saat (18:00 + hours), son saatte 24:00 kararı (Eve git / Sabahla), bitince akşam akışı. iv: yalnız Mülakat Günü run'ında (ivOnly; takvimli gün ?iv=0 else profilini kullanır): 18:00'de Kal kartı, hours saat, son saatin boss'u düşünce Sizi Ararız (end: sizi), sonra karne; Git: bugünkü gibi Sizi Ararız.",
+  "stayRules": {
+    "none": null,
+    "day": { "hours": 6, "end": "evening" },
+    "iv": { "ivOnly": true, "else": "day", "hours": 3, "end": "sizi" }
+  },
   "modes": [
     {
       "id": "story",
@@ -163,7 +169,8 @@
       "karne": "none",
       "ban": "none",
       "form": "none",
-      "resume": false
+      "resume": false,
+      "stay": "day"
     },
     {
       "id": "survivor",
@@ -186,11 +193,12 @@
       "karne": "iv",
       "ban": "iv",
       "form": "iv",
-      "resume": true
+      "resume": true,
+      "stay": "iv"
     },
     {
       "id": "overtime",
-      "enabled": true,
+      "enabled": false,
       "personas": "unlocked",
       "clock": "overtime",
       "calendar": null,
@@ -209,7 +217,8 @@
       "karne": "none",
       "ban": "none",
       "form": "none",
-      "resume": false
+      "resume": false,
+      "stay": "none"
     },
     {
       "id": "daily",
@@ -232,7 +241,8 @@
       "karne": "none",
       "ban": "none",
       "form": "none",
-      "resume": false
+      "resume": false,
+      "stay": "none"
     },
     {
       "id": "tutorial",
@@ -255,7 +265,8 @@
       "karne": "none",
       "ban": "none",
       "form": "none",
-      "resume": false
+      "resume": false,
+      "stay": "none"
     }
   ]
 }

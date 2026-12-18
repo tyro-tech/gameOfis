@@ -1,4 +1,6 @@
 import { OVERTIME, type OvertimeTune } from '../data';
+import MODES_ from '../data/modes.json';
+import { MODES, type ModeId } from './mode';
 import { CURSES, NO_FX, curseOf, mergeFx, type DayFx } from './agenda';
 import type { Rng } from './rng';
 import type { SaveData } from './save';
@@ -7,7 +9,8 @@ import type { SaveData } from './save';
  * Fazla Mesai modu (docs/design/overtime-mode.md): 18:00 → 24:00, 6 "saat". Her saat bir iş yükü (Q düşman) +
  * kapanış boss'u; saat duvar saati değil ilerlemedir. 24:00'te final (Yönetim Kurulu) ölünce mod BİTER (sonsuz yok).
  * Saf modül: Phaser yok, Math.random yok (overtime.test.ts). GameScene kancaları: startOvertime / otStep / otContinue /
- * otHome / otFinish; UIScene kartları ui/overtime-ui.ts; başlık girişi TitleScene.
+ * otHome / otFinish; UIScene kartları ui/overtime-ui.ts. Cenk 2026-12-18: ayrı mod değil, 18:00 "Kal?" uzantısı
+ * (`stayRuleOf`); 'title' girişi yalnız motor/bot yolu (lobide ve başlıkta düğmesi yok).
  */
 export const OT = OVERTIME;
 export type OtEntry = 'title' | 'stay';
@@ -92,7 +95,7 @@ export interface OtSave {
   open: boolean;
   /** ilk giriş ipucu görüldü (oyun içi kural kartı; ilk koşu bitince yazılır) */
   seen: boolean;
-  /** başlıktaki 12+ uyarı kartı onaylandı (Cenk 2026-12-02: yalnız ilk girişte çıkar) */
+  /** 12+ uyarısı onaylandı (Cenk 2026-12-02: yalnız ilk girişte; 2026-12-18'den beri ilk "Kal?" kartında) */
   warned?: boolean;
   /** genel rekor: ulaşılan dakika (18:00'den), puan, persona */
   best: { min: number; score: number; persona: string } | null;
@@ -139,12 +142,40 @@ export interface StayCtx {
   inOt: boolean;
   /** Vaka (günlük meydan okuma, R21): o kol GameScene'e `daily` alanını ekleyince stayOffer bunu doldurur */
   daily?: boolean;
+  /** modun verisinde Kal yok (`stayRuleOf` null) */
+  off?: boolean;
 }
 export const stayOk = (c: StayCtx, sv: SaveData, data: { openForAll?: boolean } = OT) =>
-  c.win && !c.finale && !c.gmStory && !c.tutorial && !c.inOt && !c.daily && otUnlocked(sv, data);
-/** Başlıktan girişte 12+ uyarı kartı gerekir mi: yalnız ilk giriş (onaylanana kadar). */
+  c.win && !c.finale && !c.gmStory && !c.tutorial && !c.inOt && !c.daily && !c.off && otUnlocked(sv, data);
+
+/**
+ * 18:00 "Kal?" uzantısı profili (Cenk 2026-12-18; `modes.json stayRules`, mod `stay` alanı). Fazla Mesai ayrı mod değil:
+ * Hikâye (`day`: 6 saat, 24:00 kararı, akşam akışı) ve Survivor Mülakat Günü (`iv`: 3 saat, son saatin boss'u düşünce
+ * Sizi Ararız) uzantısı. `ivOnly` profil Mülakat dışı run'da (takvimli gün `?iv=0`) `else` profiline döner.
+ */
+export interface StayRule {
+  /** fazla mesai saat sayısı (18:00 + hours) */
+  hours: number;
+  /** son saatten sonra: `evening` 24:00 kararı + akşam akışı, `sizi` Sizi Ararız + karne */
+  end: 'evening' | 'sizi';
+}
+type StayRaw = (StayRule & { ivOnly?: boolean; else?: string }) | null;
+export function stayRuleOf(
+  cfg: { mode: ModeId; iv?: boolean },
+  rules: Record<string, StayRaw> = MODES_.stayRules as unknown as Record<string, StayRaw>,
+): StayRule | null {
+  let r = rules[MODES[cfg.mode]?.stay ?? 'none'] ?? null;
+  if (r?.ivOnly && !cfg.iv) r = rules[r.else ?? 'none'] ?? null;
+  return r && r.hours >= 1
+    ? { hours: Math.floor(r.hours), end: r.end === 'sizi' ? 'sizi' : 'evening' }
+    : null;
+}
+/** Kal ile başlayan koşunun ayarı: saat sayısı profilden (aynı sayıysa ayar nesnesi aynen). */
+export const stayTune = (rule: StayRule | null, t: OvertimeTune = OT.tune): OvertimeTune =>
+  rule && rule.hours !== t.hours ? { ...t, hours: rule.hours } : t;
+/** İlk "Kal?" kartında 12+ uyarısı gerekir mi: yalnız ilk sefer (onaylanana kadar; eskiden başlık girişindeydi). */
 export const needsOtWarning = (sv: SaveData) => !sv.ot?.warned;
-/** 12+ uyarısı onaylandı (kart "Başla"). */
+/** 12+ uyarısı onaylandı (ilk "Kal"). */
 export const markOtWarned = (sv: SaveData) => {
   otOf(sv).warned = true;
 };

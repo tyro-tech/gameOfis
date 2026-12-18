@@ -209,8 +209,6 @@ const TABLE: Table = {
     if (s !== 'menu' || !m || !(m.enabled || story)) return null;
     if (m.hub && !story) return go('hub', start('Hub', { persona: e.persona }));
     switch (e.mode) {
-      case 'overtime':
-        return go('shift', start('Game', { persona: e.persona, ot: 'title' }));
       case 'daily':
         return e.plan
           ? go('shift', { op: 'stopRun' }, start('Game', { persona: e.plan.persona, daily: e.plan }))
@@ -304,7 +302,7 @@ const TABLE: Table = {
     s !== 'menu' || !c.modes
       ? null
       : e.mode
-        ? e.mode === 'survivor' || e.mode === 'overtime'
+        ? e.mode === 'survivor' // Cenk 2026-12-18: Fazla Mesai mod değil (18:00 "Kal?" uzantısı)
           ? go('menu', start('Title', { mode: e.mode }))
           : null
         : go('menu', start('Modes')),

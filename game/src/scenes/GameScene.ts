@@ -229,7 +229,6 @@ import {
   ivElite,
   ivEndure,
   ivEvent,
-  ivFinaleStart,
   ivGap,
   ivKilled,
   ivNeed,
@@ -398,6 +397,7 @@ import {
   otStep,
   startOt,
   stayOffer,
+  ivDayEnd,
   type OtState,
 } from '../systems/overtime-fx';
 
@@ -2098,7 +2098,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
         ivElite(this, ev);
         return;
       case 'end': {
-        if (this.iv) return ivFinaleStart(this, this.iv); // Mülakat Günü: 18:00 Sizi Ararız (§3)
+        if (this.iv) return ivDayEnd(this, this.iv); // Mülakat Günü: 18:00 "Kal?" ya da Sizi Ararız (§3)
         // "GM çıkmadan kimse çıkamaz": GM ayaktaysa saat 17:59'da donar, yen ya da 60 sn dayan
         const gm = this.bosses.find((b) => b.type === 'gm' && !b.dead);
         if (gm) {
@@ -2705,7 +2705,8 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
   /** Bir simülasyon adımı. Headless testler bunu doğrudan çağırır. */
   step(dt: number) {
     if (this.dying) return this.dyingTick(dt); // T24 ölüm anı: dünya, saat, hasar donuk; yalnız animasyon sayacı
-    if (this.ot && (this.ot.run.hold || this.ot.run.over)) return; // Fazla Mesai kartı: dünya donuk
+    // Fazla Mesai kartı ya da bitiş: dünya donuk (Mülakat son saatinden sonra Sizi Ararız akar)
+    if (this.ot && (this.ot.run.hold || (this.ot.run.over && !this.iv?.finale))) return;
     if (this.iv && this.iv.card > 0) {
       this.iv.card -= dt; // Mülakat kartı (§6): dünya donuk, dokunuş geçer (UIScene `card` = 0)
       return;
@@ -4455,7 +4456,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
    */
   end(win: boolean) {
     if (this.over || (win && this.dying)) return; // ölüm anı başladıysa mesai kazanılamaz
-    END_RULE[ruleOf(this.cfg, !!this.ot)](this, win);
+    END_RULE[ruleOf(this.cfg, !!this.ot && !this.ot.run.over)](this, win); // bitmiş fazla mesai: modun kuralı
   }
 
   /**
@@ -4664,6 +4665,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
         idle: this.pendingLv,
         hint,
         form: fx.form, // Aday Beyan Formu: kademe, ₺ çarpanı, ilk bitiş primi (karne satırları)
+        ot: this.ot?.result ?? null, // 18:00 "Kal" ile fazla mesai: karnede tek satır (saat, prim, rekor)
       },
       ach: fx.ach, // karne başarım bandı (UIScene)
       // E: rapor satırları (mod verisi `karne`; kapalı profilde alan yok). Sim bittikten sonra salt okuma, RNG yok

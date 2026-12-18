@@ -65,7 +65,7 @@ describe('lobi v2 sahnesi', () => {
     for (const side of ['glassL', 'glassR'] as const) {
       const g = LOBBY_V2_LAYOUT.pc[side],
         px = (f: ReturnType<typeof lobbyV2Art>) => hex(f.back, ((g.y + 20) * f.w + g.x + 40) * 4);
-      expect(new Set(LANE_MODES.map((m) => px(lobbyV2Art('pc', st(m))))).size, side).toBe(3);
+      expect(new Set(LANE_MODES.map((m) => px(lobbyV2Art('pc', st(m))))).size, side).toBe(LANE_MODES.length);
     }
   });
 
@@ -90,10 +90,10 @@ describe('lobi v2 sahnesi', () => {
       expect(L.desk.y).toBeGreaterThan(L.wallY);
       expect(L.desk.y + L.desk.h).toBeLessThan(L.gateY);
       expect(L.clerk.y).toBeLessThan(L.desk.y + L.desk.h); // bankonun arkasında
-      // turnikeler: soldan Hikâye, Survivor, Fazla Mesai; blok asansörün karşısında ortalı
+      // turnikeler: veriden (2026-12-18: Hikâye, Survivor; FM mod değil); blok asansörün karşısında ortalı
       expect(L.lanes.map((l) => l.mode)).toEqual([...LANE_MODES]);
       const g0 = L.lanes[0].gate,
-        g2 = L.lanes[2].gate;
+        g2 = L.lanes[L.lanes.length - 1].gate;
       expect(Math.abs((g0.x + g2.x + g2.w) / 2 - ex), kind).toBeLessThanOrEqual(1);
       for (const l of L.lanes) {
         expect(inside(l.plate, L.w, L.h)).toBe(true);

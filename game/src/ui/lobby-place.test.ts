@@ -411,11 +411,12 @@ describe('turnike sırası ekrana yayılır (T29)', () => {
 
   it('eskiye göre geniş: 390×664 (Safari) geçit ≥ 2 kat, yazı 8 px iki satır yerine tek satır sığar', () => {
     const old = LOBBY_V2_LAYOUT.phone.lanes[0].plate.w,
-      p = lobbyPlace(390, 664, 3, NO, { plateNeed: NEED, cardNeed: 80 });
+      p = lobbyPlace(390, 664, 3, NO, { modes: THREE, plateNeed: NEED, cardNeed: 80 }); // eski sıra 3 turnikeydi
     expect(p.u).toBe(2);
     expect(p.lanes[0].plate.w / p.u).toBeGreaterThanOrEqual(2 * old);
     // eski sıra 3 × 54 px; yeni ekranın ≥ %90'ı
-    expect(p.lanes[2].tap.x + p.lanes[2].tap.w - p.lanes[0].tap.x).toBeGreaterThanOrEqual(0.9 * 390);
+    const z = p.lanes[p.lanes.length - 1];
+    expect(z.tap.x + z.tap.w - p.lanes[0].tap.x).toBeGreaterThanOrEqual(0.9 * 390);
   });
 
   it('dolgu dahil çizim: sıra sanat kutusunun dışına taşsa da ön ve arka katman aynı tamponda', () => {
@@ -440,7 +441,7 @@ describe('turnike sırası ekrana yayılır (T29)', () => {
     // PC: sıra asansöre ortalı, danışmanın dokunma alanına binmez
     const ex = p.art.x + (L0.elevator.x + L0.elevator.w / 2) * p.u,
       a = p.lanes[0].tap.x,
-      b = p.lanes[2].tap.x + p.lanes[2].tap.w;
+      b = p.lanes[p.lanes.length - 1].tap.x + p.lanes[p.lanes.length - 1].tap.w;
     expect(Math.abs((a + b) / 2 - ex)).toBeLessThanOrEqual(p.u + 1e-6);
     expect(b).toBeLessThanOrEqual(p.desk.x + 1e-6);
   });

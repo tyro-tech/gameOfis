@@ -4,7 +4,7 @@
 // - Bayrak AÇIK (varsayılan `?test` PC'de, `?test&modes` telefonda), ilerlemesi olan eski kayıt: açılış mod ekranı (ilerleme kayıtta aynı), kutular
 //   ekranda ve ≥ 44 pt (telefon 402×874 DPR3 dokunma, PC 960×540 fare + klavye).
 //   PC klavye: oklar + Enter → Survivor → Personel Dosyası (yalnız Kısa/Tam) → Esc → mod ekranı.
-//   Telefon: Fazla Mesai → Personel Dosyası (FAZLA MESAİYE BAŞLA) → "‹ Modlar" → mod ekranı; Hikâye → sabah (Pınar),
+//   Telefon: Survivor → Personel Dosyası → "‹ Modlar" → mod ekranı (2026-12-18: lobide 2 sıra, FM yok); Hikâye → sabah (Pınar),
 //   gün mesaisi Hikâye modunda, kazanınca tutanak "ÇAY OCAĞI" (ocak bayrağı olmadan) → çay ocağı, Hikâye dilimi açık.
 //   F4H: Hikâye kendi takviminde (Pazartesi'den); Ana menüde Survivor'un günü yürümemiş.
 // Kareler: node game/tests/modes.mjs --shots <klasör> → f5a-phone-modes.png, f5a-pc-modes.png (+ Title, ocak).
@@ -414,12 +414,17 @@ const saved = (pg) => pg.evaluate(() => JSON.parse(localStorage.getItem('of_save
     ...window.__ofis.scene.getScene('Modes').probe,
     s: window.__layout.current.s,
   }));
-  const ot = q.lanes.find((l) => l.mode === 'overtime');
+  // 2026-12-18: lobide iki sıra (Hikâye, Survivor); Fazla Mesai 18:00 "Kal?" uzantısı
+  ok(
+    q.lanes.map((l) => l.mode).join() === 'story,survivor',
+    `pc: lobide iki sıra, Fazla Mesai yok (${q.lanes.map((l) => l.mode)})`,
+  );
+  const ot = q.lanes.find((l) => l.mode === 'survivor');
   await pg.mouse.click((ot.x + ot.w / 2) * q.s, (ot.y + ot.h / 2) * q.s);
   await pg.waitForTimeout(300);
   const qo = await pg.evaluate(() => window.__ofis.scene.getScene('Modes').probe);
   ok(
-    qo.sel === 'overtime' &&
+    qo.sel === 'survivor' &&
       qo.ctaText === 'BAŞLA' &&
       (await pg.evaluate(() => window.__ofis.scene.isActive('Modes'))),
     `pc: şerit tıklaması seçer, başlatmaz (${qo.sel})`,
@@ -459,18 +464,18 @@ const saved = (pg) => pg.evaluate(() => JSON.parse(localStorage.getItem('of_save
     .catch(() => null);
   ok((await probeOf(pg)).sel === 'story', 'pc: A sırayı sola alır');
   await pg.keyboard.press('d');
-  await pg.keyboard.press('d');
+  await pg.keyboard.press('d'); // son sıradan öteye geçmez
   await pg
-    .waitForFunction(() => window.__ofis.scene.getScene('Modes').probe.sel === 'overtime', null, {
+    .waitForFunction(() => window.__ofis.scene.getScene('Modes').probe.sel === 'survivor', null, {
       timeout: 5000,
     })
     .catch(() => null);
-  ok((await probeOf(pg)).sel === 'overtime', 'pc: D sırayı sağa alır');
+  ok((await probeOf(pg)).sel === 'survivor', 'pc: D sırayı sağa alır (son sıra Survivor)');
   {
     const c = (await probeOf(pg)).cast;
     ok(
-      c.overtime === 'ibo' && c.survivor.startsWith('lobby_crowd_') && c.story === 'pinar',
-      `pc: Fazla Mesai seçilince persona Fazla Mesai sırasına geçer, Survivor'da figüran (${Object.values(c).join(', ')})`,
+      c.survivor === 'ibo' && c.story === 'pinar',
+      `pc: Survivor seçiliyken persona Survivor sırasında, Hikâye'de Pınar (${Object.values(c).join(', ')})`,
     );
   }
   // danışma: H
@@ -489,7 +494,7 @@ const saved = (pg) => pg.evaluate(() => JSON.parse(localStorage.getItem('of_save
   ok(q.t === t1 && !q.hint.on, `pc: danışma açıkken lobi donuk (t ${t1} → ${q.t}), ipucu gizli`);
   await pg.keyboard.press('a');
   await pg.waitForTimeout(200);
-  ok((await probeOf(pg)).sel === 'overtime', 'pc: panel açıkken A sırayı değiştirmez');
+  ok((await probeOf(pg)).sel === 'survivor', 'pc: panel açıkken A sırayı değiştirmez');
   if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, 'live-desk-pc.png') });
   // El Kitabı: öğe satırı balonda, sonra panel
   const hb = q.desk.items.find((i) => i.id === 'handbook');
@@ -535,14 +540,14 @@ const saved = (pg) => pg.evaluate(() => JSON.parse(localStorage.getItem('of_save
   ok(await waitDesk(pg, null), 'pc: danışma kapanır');
   await pg.waitForTimeout(300);
   ok((await probeOf(pg)).t > q.t, 'pc: kapanınca lobi yeniden akar');
-  // BAŞLA: seçili kanat açık çizilir, sonra mevcut akış (Fazla Mesai → Personel Dosyası)
+  // BAŞLA: seçili kanat açık çizilir, sonra mevcut akış (Survivor → Personel Dosyası)
   await pg.keyboard.press('Enter');
   await pg.waitForTimeout(60);
   ok((await probeOf(pg)).opening === true, 'pc: BAŞLA → kanat açık (opening)');
   await active('Title');
   ok(
-    await pg.evaluate(() => window.__ofis.scene.getScene('Title').sys.settings.data?.mode === 'overtime'),
-    'pc: kanattan sonra Fazla Mesai → Personel Dosyası',
+    await pg.evaluate(() => window.__ofis.scene.getScene('Title').sys.settings.data?.mode === 'survivor'),
+    'pc: kanattan sonra Survivor → Personel Dosyası',
   );
   await ctx.close();
 }
@@ -764,12 +769,14 @@ for (const [name, vp] of [
   if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, 'f5a-phone-modes.png') });
   // F5X: tempo seçimi yok (tek gün süresi)
   ok(!(await textAt(pg, 'Modes', 'Tam Mesai').catch(() => null)), 'telefon: mod ekranında tempo seçici yok');
-  // Fazla Mesai → Personel Dosyası (Fazla Mesai başlat) → geri
-  await tap(await card('overtime'));
+  // Survivor → Personel Dosyası (FM girişi yok, 2026-12-18) → geri
+  await tap(await card('survivor'));
   await active('Title');
   await pg.waitForTimeout(500);
-  ok(!!(await textAt(pg, 'Title', 'FAZLA MESAİYE BAŞLA')), 'telefon: Fazla Mesai → FAZLA MESAİYE BAŞLA');
-  if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, 'f5a-phone-title-ot.png') });
+  ok(
+    !!(await textAt(pg, 'Title', 'MESAİYE BAŞLA')) && !(await textAt(pg, 'Title', 'FAZLA MESAİYE BAŞLA')),
+    'telefon: Survivor → MESAİYE BAŞLA, Fazla Mesai düğmesi yok',
+  );
   await tapUntil('Title', '‹ Modlar', 'Modes');
   ok(true, 'telefon: "‹ Modlar" → mod ekranı');
   await pg.waitForTimeout(400);

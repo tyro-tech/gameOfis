@@ -50,7 +50,13 @@ function six(raw: Record<string, unknown>) {
   return d;
 }
 /** 11 → 12 (Survivor 2. aşama) beklenen nesneye: eski fiyatla iade, `up` boş, `ach` (göçte açık personalar) */
-const twelve = <T extends object>(o: T): T => MIGRATIONS[10](structuredClone(o) as RawSave) as T;
+const twelve = <T extends object>(o: T): T => noOtMode(MIGRATIONS[10](structuredClone(o) as RawSave) as T);
+/** 2026-12-18 (FM uzantı, şemasız): normalize eski 'overtime' tercihini Survivor'a çevirir */
+function noOtMode<T extends object>(o: T): T {
+  const p = (o as { prefs?: { mode?: unknown } }).prefs;
+  if (p && p.mode === 'overtime') p.mode = 'survivor';
+  return o;
+}
 /** 10 → 11 (T20) beklenen nesneye: boş Gün Defteri (ardından 11 → 12) */
 const eleven = <T extends object>(o: T): T => twelve(MIGRATIONS[9](structuredClone(o) as RawSave) as T);
 /** 9 → 10 (F6B) beklenen nesneye: tempo ve tam mesai sayacı düşer (ardından 10 → 11) */
@@ -248,7 +254,7 @@ describe('eski 5 anahtar kayda taşınır (eski okumayla aynı anlam)', () => {
   it('v1 + anahtarlar → prefs, best, seen.hero', () => {
     const r = loadSave(text('v1-week1-friday.json'), null, lg);
     expect(r.legacy).toBe(true);
-    expect(r.data.prefs).toEqual({ mode: 'overtime', persona: 'mahmut' }); // schema 5: mod kimliği; F6B: of_quick yok sayılır
+    expect(r.data.prefs).toEqual({ mode: 'survivor', persona: 'mahmut' }); // schema 5: mod kimliği; F6B: of_quick yok sayılır; 2026-12-18: FM → Survivor
     expect(r.data.best).toBe(512.5);
     expect(r.data.seen.hero).toEqual(['pinar', 'ibo']);
   });
@@ -363,7 +369,8 @@ describe('4 → 5: mod ve tempo ayrı (F4, ADR 0016 §2)', () => {
     for (const [m, want] of [
       ['quick', 'survivor'],
       ['full', 'survivor'],
-      ['ot', 'overtime'],
+      ['ot', 'survivor'], // 2026-12-18: Fazla Mesai mod değil (18:00 Kal? uzantısı)
+      ['overtime', 'survivor'],
       [null, null],
       ['xyz', null],
       ['story', 'story'],
@@ -380,8 +387,26 @@ describe('4 → 5: mod ve tempo ayrı (F4, ADR 0016 §2)', () => {
   it('v5 fixture: 4 → 5 iki kez koşmak zararsız, mod kimliği kalır', () => {
     const r = loadSave(text('v5-prefs-mode.json'), null);
     expect(r.from).toBe(5);
-    expect(r.data.prefs.mode).toBe('overtime');
+    expect(r.data.prefs.mode).toBe('survivor'); // 2026-12-18: eski FM tercihi Survivor'a döner
     expect(MIGRATIONS[3](structuredClone(r.data) as never)).toEqual(r.data);
+  });
+  it('2026-12-18 FM uzantı: eski overtime tercihi Survivor, ot rekoru ve başarım aynen (şema artmaz)', () => {
+    const raw = {
+        schema: CURRENT,
+        prefs: { mode: 'overtime', persona: 'mahmut' },
+        ot: {
+          open: true,
+          seen: true,
+          warned: true,
+          best: { min: 300, score: 9, persona: 'mahmut' },
+          dawn: 1,
+        },
+      },
+      r = loadSave(JSON.stringify(raw), null);
+    expect(r.from).toBe(CURRENT);
+    expect(r.data.prefs.mode).toBe('survivor');
+    expect(r.data.ot).toEqual(raw.ot);
+    expect(normalize(structuredClone(r.data) as never)).toEqual(r.data); // iki kez zararsız
   });
 });
 

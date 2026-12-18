@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Survivor Mülakat Günü headless testi (ADR 0022). Önce: npm run game:build. Sessiz (?test, --mute-audio, of_mute=1).
-// 1) Aday etiketleri: Survivor + mülakat açıkken "ADAY DOSYASI", "ADAY: <ad>", İÇ İLAN; mülakat kapalıyken (?iv=0) ve
-//    Fazla Mesai'de bugünkü "PERSONEL DOSYASI" ve düz lakap.
+// 1) Aday etiketleri: Survivor + mülakat açıkken "ADAY DOSYASI", "ADAY: <ad>", İÇ İLAN; mülakat kapalıyken (?iv=0)
+//    bugünkü "PERSONEL DOSYASI" ve düz lakap.
 // 2) Tam run (gün bitene kadar simülasyon, süre bütçesi yok): mülakat kartı (dünya donuk, dokununca geçer) → 09:00–18:00
 //    saat senaryosu (imza olaylar, elitler, 4 boss + mülakatçı; saat boss için durmaz, m55 ≤ 20 gerçek sn) → 18:00
 //    ekran temizlenir + Sizi Ararız (VS girişi) → temas run'ı bitirir → "Aday Değerlendirme Formu".
@@ -122,10 +122,9 @@ try {
     if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, 'aday-title.png') });
     await ctx.close();
   }
-  // mülakat kapalı (?iv=0) ve Fazla Mesai (mod menüsünden overtime): bugünkü başlık ve düz lakap
+  // mülakat kapalı (?iv=0): bugünkü başlık ve düz lakap (2026-12-18: Fazla Mesai mod değil, menü satırı kalktı)
   for (const [tag, q, mode] of [
     ['mülakat kapalı', '&iv=0', null],
-    ['Fazla Mesai', '&iv=1&modes', 'overtime'],
     ['Survivor (menü)', '&iv=1&modes', 'survivor'],
   ]) {
     const { ctx, pg } = await open(q, { ...SAVE, friWins: 1, ot: { open: true } });
@@ -251,8 +250,15 @@ try {
     UI.events.on('postupdate', () => window.__vsSeen || latch('frame'));
     const dt = 1 / 20;
     /** `stop(G)` doğruysa o adımdan sonra durur (true döner); run biterse false */
+    /** 18:00 "Kal?" kartı (2026-12-18, FM uzantısı): bu test "Git" der → Sizi Ararız (FM: tests/overtime.mjs) */
+    window.__ivGit = (G) => {
+      if (!(G.over && G.iv && !G.iv.finale && !G.ot && G.dayDone)) return false;
+      window.__ivAsked = (window.__ivAsked ?? 0) + 1;
+      G.dayDone();
+      return true;
+    };
     window.__ivStep = (stop) => {
-      for (; R.f < 60000 && !G.over; R.f++) {
+      for (; R.f < 60000 && (!G.over || window.__ivGit(G)); R.f++) {
         const f = R.f;
         G.joy = { ox: 200, oy: 400, x: 200 + Math.cos(f / 90) * 50, y: 400 + Math.sin(f / 70) * 50 };
         G.step(dt);
@@ -360,6 +366,7 @@ try {
       rt900: R.rt900 && Math.round(R.rt900),
       rt: Math.round(G.rt),
       finale: !!G.iv.finale,
+      asked: window.__ivAsked ?? 0,
       done: G.iv.done,
       met: G.iv.met,
       clearAt: R.clearAt,
@@ -376,6 +383,7 @@ try {
   });
   console.log(JSON.stringify({ ...run, intros: run.intros.length, bosses: run.bosses }));
   ok(run.done && run.t >= 900, `18:00'e ulaşıldı (mülakat tamamlandı, t ${run.t})`);
+  ok(run.asked === 1, `18:00 "Kal?" kartı bir kez çıktı, "Git" → Sizi Ararız (${run.asked})`);
   ok(
     run.rt900 >= 420 && run.rt900 <= 500,
     `7,5 dk run: 18:00 gerçek ${run.rt900} sn (§2.1 hedef 450–510; ölçüm, kapı balance:gate)`,
@@ -453,7 +461,8 @@ try {
         card = G.iv.card;
       G.iv.card = 0;
       // 18:00 olayına kadar simüle et (ölüm yok), sonra ilk Sizi Ararız'ı devir
-      for (let f = 0; f < 60000 && !G.iv.finale && !G.over; f++) {
+      const git = () => G.over && !G.iv.finale && !G.ot && G.dayDone && (G.dayDone(), true); // 18:00 "Kal?" → Git
+      for (let f = 0; f < 60000 && !G.iv.finale && (!G.over || git()); f++) {
         G.joy = { ox: 200, oy: 400, x: 200 + Math.cos(f / 90) * 50, y: 400 + Math.sin(f / 70) * 50 };
         G.step(1 / 20);
         G.p.hp = G.p.maxHp;

@@ -3,7 +3,7 @@ import { view } from '../platform/screen';
 import { uiInsets as insets } from '../platform/screen';
 import { Haptic } from '../platform/haptics';
 import { Audio } from '../systems/audio';
-import { OT, clockText, markOtWarned, needsOtWarning, otLines } from '../systems/overtime';
+import { OT, clockText, markOtWarned, needsOtWarning, otLines, stayRuleOf } from '../systems/overtime';
 import {
   NEUTRAL,
   otCardDone,
@@ -28,8 +28,6 @@ import { COL, FONT_BODY, FONT_PIX, button } from './theme';
  */
 /** Kart alt notu rengi: kâğıt üstünde ≈ 6:1 (UX 2026-12-02 P2-6; eski #6b6480 12 px AA sınırındaydı). */
 const NOTE = '#5a5373';
-/** Mod süresi (dk): tasarım hedefi 6 saat ≈ 10 dk (`docs/design/overtime-mode.md` §1; F6B tek tempo). */
-export const OT_MIN = 10;
 const one = (k: string, fb: string) => otLines(k)?.[0] ?? fb;
 const pick = (k: string) => {
   const L = otLines(k);
@@ -175,7 +173,11 @@ export function installOt(s: Phaser.Scene, g: GameScene, hudY: number) {
     if (g.ot?.run.card) hintCard(s, g);
   };
   const onBreather = (m: OtBreatherMsg) => breatherCard(s, g, m);
-  const onOver = (r: OtResult) => s.time.delayedCall(Audio.silent ? 0 : 500, () => resultCard(s, g, r));
+  // Mülakat Günü (stay `end: sizi`): ayrı sonuç kartı yok, sonuç karnede tek satır (`otKarneRows`)
+  const onOver = (r: OtResult) =>
+    s.time.delayedCall(Audio.silent ? 0 : 500, () =>
+      r.entry === 'stay' && g.ot?.rule?.end === 'sizi' ? g.dayDone?.() : resultCard(s, g, r),
+    );
   const onAsk = () => askCard(s, g);
   g.events.on('otStart', onStart);
   g.events.on('otBreather', onBreather);
@@ -198,9 +200,13 @@ const teaText = (tea: boolean) => (tea ? NEUTRAL.tea : (pick('ot.tea.denied') ??
 /** Saat metni (HUD): fazla mesaide iş yüküne bağlı saat. */
 export const otClock = (g: GameScene) => (g.ot ? clockText(g.ot.run.clockMin(), g.ot.run.night) : null);
 
+/** Fazla mesainin bitiş saati (18:00 + saat sayısı; koşu yoksa modun "Kal" profili, o da yoksa ayar). */
+const endClock = (g: GameScene) =>
+  clockText(60 * (g.ot?.run.tune.hours ?? stayRuleOf(g.cfg)?.hours ?? OT.tune.hours));
+
 function hintCard(s: Phaser.Scene, g: GameScene) {
   const k = card(s, OT.tune.lock);
-  k.add(k.text(otName().toLocaleUpperCase('tr') + ' · 18:00–24:00', 13, NOTE));
+  k.add(k.text(`${otName().toLocaleUpperCase('tr')} · 18:00–${endClock(g)}`, 13, NOTE));
   k.add(k.text(one('ot.mode.tagline', '6 saat. Her saat bir iş yükü ve bir boss.'), 16), 12);
   for (const l of otLines('ot.hint.first') ?? [
     'Her saat bir iş yükü. Bitir, saatin boss’u gelir.',
@@ -215,15 +221,40 @@ function hintCard(s: Phaser.Scene, g: GameScene) {
   k.done();
 }
 
+/**
+ * 18:00 "Kal?" (Hikâye ve Survivor Mülakat Günü; Cenk 2026-12-18). İlk sefer 12+ uyarısı da burada (eskiden başlık
+ * girişindeydi; `ot.warned`). Mülakat'ta Git = Sizi Ararız, Kal = son saatten sonra Sizi Ararız.
+ */
 function askCard(s: Phaser.Scene, g: GameScene) {
-  const k = card(s, OT.tune.lock);
+  const k = card(s, OT.tune.lock),
+    rule = stayRuleOf(g.cfg),
+    end = endClock(g),
+    warn = needsOtWarning(Save.data),
+    close = () => k.c.active && k.c.destroy();
+  g.events.once('otAskEnd', close);
+  k.c.once('destroy', () => g.events.off('otAskEnd', close));
   k.add(k.text('18:00', 48, '#c0392b', true), 4);
-  k.add(k.text(otName().toLocaleUpperCase('tr'), 13, NOTE));
+  k.add(k.text(`${warn ? '12+ · ' : ''}${otName().toLocaleUpperCase('tr')}`, 13, NOTE));
   k.add(k.text(pick('ot.stay.ask') ?? 'Fazla mesaiye kalıyor musun?', 16), 6);
-  k.add(k.text('Prim ödendi. Kalırsan aynı build, aynı can; 24:00’e kadar.', 13, NOTE), 12);
+  if (warn)
+    k.add(k.text('Fazla mesai daha sert kara mizah içerir: para, kira, patron.', 13, COL.paperInk), 6);
+  k.add(
+    k.text(
+      rule?.end === 'sizi'
+        ? `Günün primi kesin. Kalırsan aynı build, aynı can; ${end}’e kadar, sonra Sizi Ararız.`
+        : `Prim ödendi. Kalırsan aynı build, aynı can; ${end}’e kadar.`,
+      13,
+      NOTE,
+    ),
+    12,
+  );
   const yes = k.btn(one('ot.stay.yes', 'Kal'), () => {
     k.c.destroy();
     Haptic.medium();
+    if (warn) {
+      markOtWarned(Save.data);
+      Save.write();
+    }
     g.otStay();
   });
   k.btn(
@@ -394,37 +425,16 @@ function resultCard(s: Phaser.Scene, g: GameScene, r: OtResult) {
 }
 
 /**
- * Başlıktan giriş: kısa 12+ uyarı kartı (mod daha sert kara mizah içerir) + süre + kural özeti; Başla / Vazgeç.
- * Metin: onaylı ad + tagline; uyarı ve kural satırları düz sistem metni.
- * Cenk 2026-12-02: kart yalnız ilk girişte; "Başla" onayı kayda yazılır (`ot.warned`), sonrakilerde doğrudan başlar.
+ * Mülakat karnesinde fazla mesai satırı (Cenk 2026-12-18, uzantı §2): ulaşılan saat, prim, rekor. Kalınmadıysa satır yok.
+ * Düz sistem metni (mizah değil).
  */
-export function otEntryCard(s: Phaser.Scene, onGo: () => void) {
-  if (!needsOtWarning(Save.data)) return onGo();
-  const k = card(s, OT.tune.lock, 200);
-  k.add(k.text(`12+ · ${otName().toLocaleUpperCase('tr')}`, 24, COL.paperInk, true), 4);
-  const tag = otLines('ot.mode.tagline')?.[0];
-  if (tag) k.add(k.text(tag, 16), 10);
-  k.add(
-    k.text(
-      'Bu mod daha sert kara mizah içerir: para, kira, patron. 18:00–24:00, 6 saat; her saat bir iş yükü ve bir boss.',
-      14,
-    ),
-    6,
-  );
-  k.add(
-    k.text(
-      `Fazla Mesai ≈ ${OT_MIN} dk (6 saat). Terfiler ana oyuna taşınmaz; prim haftada en çok bir günlük.`,
-      13,
-      NOTE,
-    ),
-    12,
-  );
-  const go = k.btn('Başla', () => {
-    k.c.destroy();
-    markOtWarned(Save.data);
-    Save.write();
-    onGo();
-  });
-  k.btn('Vazgeç', () => k.c.destroy(), false);
-  k.done(go);
+export function otKarneRows(r: OtResult | null | undefined): { label: string; value: string }[] {
+  if (!r) return [];
+  const tag = r.newBest ? ' · rekor' : r.newPer ? ' · kişisel rekor' : '';
+  return [
+    {
+      label: `${otName()} · ${r.clock}${tag}`,
+      value: `+₺${r.pay}${r.how === 'dead' ? ' (yarısı)' : ''}`,
+    },
+  ];
 }

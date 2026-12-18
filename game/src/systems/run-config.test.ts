@@ -44,7 +44,7 @@ describe('modes.json (ModeDef)', () => {
   it('Hikâye kodda ve veride var ama kapalı (Faz 4); merkez yalnız Hikâye', () => {
     expect(modeDef('story').enabled).toBe(false);
     expect(enabledModes()).not.toContain('story');
-    expect(enabledModes()).toEqual(['survivor', 'overtime', 'daily', 'tutorial']);
+    expect(enabledModes()).toEqual(['survivor', 'daily', 'tutorial']); // 2026-12-18: FM mod değil, uzantı
     expect(MODE_IDS.filter((id) => MODES[id].hub)).toEqual(['story']);
   });
   it('doğrulayıcı hataları yakalar', () => {

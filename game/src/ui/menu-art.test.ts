@@ -87,7 +87,9 @@ describe('menu-art kare', () => {
       });
   it('gökyüzü moda göre: üç mod üç farklı pencere, salon aynı', () => {
     const L = MENU_LAYOUT.pc,
-      f = LANE_MODES.map((m) => menuArt('pc', { sel: 'story', sky: skyAt(m, m, 1), t: 2 }).back);
+      f = (['story', 'survivor', 'overtime'] as const).map(
+        (m) => menuArt('pc', { sel: 'story', sky: skyAt(m, m, 1), t: 2 }).back,
+      );
     expect(px(f[0], L.w, 200, 14)).not.toEqual(px(f[1], L.w, 200, 14));
     expect(px(f[1], L.w, 200, 14)).not.toEqual(px(f[2], L.w, 200, 14));
     expect(px(f[0], L.w, 90, 100)).toEqual(px(f[2], L.w, 90, 100)); // asansör kapısı
