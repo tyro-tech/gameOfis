@@ -157,14 +157,23 @@ Aday Beyan Formu K0):** Yan Haklar'sız zayıf %5–15, orta %20–30, güçlü 
 `modes.json evoRules.zarf` `ivOnly`; Teklif Paketi `offerRun` yalnız Mülakat): Hikâye, Fazla Mesai ve mülakatsız
 Survivor bayt bayt aynı.
 
-| t (saat) | 0 (09) | 100 (10:00) | 250 (11:30) | 450 (13:30) | 600 (15:00) | 900 (18) |
-| --- | --- | --- | --- | --- | --- | --- |
-| temas × | 1 | 1,4 | 2,6 | 3,3 | ~3,6 | 4,2 |
-| can × | 1 | ~1,1 | ~1,5 | 2 | 3 | 6 |
-| hız × | 1 | ~1,03 | ~1,07 | ~1,14 | 1,2 | 1,35 |
-| XP × | 1 | ~1,03 | ~1,1 | 1,3 | 1,6 | 2,1 |
+| t (saat) | 0 (09) | 150 (10:30) | 300 (12:00) | 450 (13:30) | 600 (15:00) | 750 (16:30) | 900 (18) |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| temas × | 1 | 1,2 | 1,8 | 2,6 | 3,4 | 4,2 | 5 |
+| can × | 1 | 1,15 | ~1,6 | 2 | 3 | ~4,5 | 6 |
+| hız × | 1 | ~1,04 | 1,08 | ~1,17 | 1,25 | ~1,35 | 1,45 |
+| XP × | 1 | 1,05 | ~1,2 | 1,3 | 1,6 | ~1,85 | 2,1 |
 
 Boss canı ×3 (önce ×2,5). Diziliş sıkılığı (2026-12-17) aynı.
+
+**Temas tavanı (2026-12-18, Bedo; CEO: "0,05 sn'de 115 can bitmesi haksız ölüm").** Tavansız 17:30'da 39 temas
+~2300 hasar/sn yapıyordu: tam can bir adımda bitiyordu. `survivor.json touchCap.hpPct` 0,6: saniyelik toplam temas
+hasarı en çok azami canın %60'ı; zırh (`dtk`, Yan Haklar alınan hasar) tavandan sonra işler. Tamamen sarılan kahraman tam
+candan en erken ~1,7 sn'de düşer; boss saldırısı ayrı. Kod: saf `interview.ts ivTouchCap` / `capTouch` (+ vitest),
+`GameScene` temas adımı; Mülakat dışında `Infinity`, yani bugünkü davranış (bayt bayt aynı). Kabul: `interview.mjs`
+18:00'e kadar canı adım sonunda doldurarak ölmeden simüle eder (önceki `dtk = 0` hilesi kalktı); vitest 39 temasla
+tam candan ölümün ≥ 1/hpPct sn sürdüğünü denetler. Tavan kalabalıkta hasarı kestiği için temas katı artık sınırlı
+kol: tavanla temas ×4,2 → ×5,6 ulaşmayı değiştirmedi; hpPct 0,5 / 0,6 / 0,65 farkı gürültü içinde.
 
 **Kol seçimi (ölçümle, 20+ deneme, telefon z3):** iki hedef birbirine bağlı: orta K0 ile orta +YH arasında ~1,5σ fark
 gerekir. **Can (öldürme sınavı) bu farkı daraltır:** Yan Haklar'ın +hasarı can katını yer, iki satır birlikte düşer
@@ -173,13 +182,14 @@ gerekir. **Can (öldürme sınavı) bu farkı daraltır:** Yan Haklar'ın +hasar
 ×1,35 (kaçış payı daralır, ×2 değil: ×2'de bot temastan kaçamıyor, Yan Haklar da kurtaramıyordu). XP canla birlikte artar:
 terfi temposu korunur (pick60 2, ekranlar arası ≥ 20 sn, `ivRt900` ~625).
 
-Önce/sonra ve kesin tablo CEO raporunda (aynı tohum, telefon z3 ve DPR 1). Deneme ölçümü (iki tohum seti × 32 koşu):
-K0 zayıf %0 / orta %34–41 / güçlü %56–63; +YH zayıf %19 / orta %78–88 / güçlü %88–91. Ölüm medyanı K0 zayıf 351–367,
-orta 624–653 (iki tepeli: 13:00–15:00 ölür ya da 18:00'i görür), güçlü 900.
+Önce/sonra ve kesin tablo CEO raporunda (aynı tohum, telefon z3 ve DPR 1). Ölçüm (temas tavanı 0,6, iki tohum seti
+× 32 koşu): K0 zayıf %0 / orta %38–41 / güçlü %63–69; +YH zayıf %28–31 / orta %78–81 / güçlü %84–97. Ölüm medyanı K0
+zayıf 358–371, orta 633–718 (iki tepeli: 13:00–15:00 ölür ya da 18:00'i görür), güçlü 900.
 
-**Açık sorular:** (1) **Orta %34–41, hedef %20–30'un üstünde.** Daha sert eğri (deneme H/L/U) orta +YH'yi %66–72'ye
-indiriyor. Seçenek: Yan Haklar tavanını bir kez daha artırmak (hız/alınan hasar) ya da orta hedefini %30–40'a çekmek.
-(2) **Persona farkı büyük:** orta K0'da Demirbaş İbrahim %55–63, Hallederiz Serkan %25–63, Ice Latte Pınar ve EYT Mahmut
+**Açık sorular:** (1) **Orta %38–41, hedef %20–35'in üst kıyısında; zayıf %0, hedef %5–15'in altında.** Aynı eğri
+ikisini birlikte tutmuyor: bot zayıfı (alınan ×2, hasar ×0,8) 12:00 civarı düşüyor, orta iki tepeli. Daha sert eğri orta
++YH'yi %66–72'ye indiriyor. Seçenek: orta hedefini %30–40'a çekmek ya da zayıf bot profilini insan yeni oyuncusuna göre
+ölçmek (Playtest kaydı, T23). (2) **Persona farkı büyük:** orta K0'da Demirbaş İbrahim %55–63, Hallederiz Serkan %25–63, Ice Latte Pınar ve EYT Mahmut
 %13–37. Silah sayıları ortak (`wd.json`, Hikâye'yi de değiştirir); Survivor'a özel persona çarpanı ayrı iş. (3) Bot
 güçlüsü evrimde ~1,3 (hedef ~2): kart seçimi ortayla aynı, fark yalnız hasar ve zırh; akıllı kart seçimi bot işi.
 (4) Zayıf %0: hedef %5–15 altında; zayıf bot (alınan ×2, hasar ×0,8) insan yeni oyuncusundan zayıf olabilir, Yan Haklar
@@ -377,7 +387,7 @@ Kod ve veri kimlikleri (persona/hero anahtarları, kayıt, testler) değişmez; 
 
 ### 7.1 ₺
 
-- ₺ ölünce de kalır (bugünkü kural). Karne ödemesi: `payout` aynı formül, Survivor `pay` yeniden kalibre: **hedef orta profil, K0, 18:00 ≈ ₺100**; 13:00'te ölen ≈ ₺40. Dayanma primi + kademe çarpanı + ilk bitiş primi üstüne. **Taslak.**
+- ₺ ölünce de kalır (bugünkü kural). Karne ödemesi: `payout` aynı formül, Survivor `pay` yeniden kalibre: **hedef orta profil, K0, 18:00 ≈ ₺100**; 13:00'te ölen ≈ ₺40. Dayanma primi + kademe çarpanı + ilk bitiş primi üstüne. **Ölçüm (2026-12-18, Bedo):** zorluk + temas tavanı sonrası `pay.time` 64 → 68; K0 orta 18:00'e ulaşan run medyanı ₺100–102 (iki tohum seti × 32, dayanma dahil, Hisse yok), güçlü ₺103–104, tüm orta run'lar medyan ₺65–71.
 
 ### 7.2 Teklif Paketi (Yan Haklar)
 
