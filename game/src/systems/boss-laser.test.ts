@@ -1,3 +1,4 @@
+import { hintText } from './hints';
 import { describe, expect, it } from 'vitest';
 import ATK_ from '../data/boss-attacks.json';
 import ED_ from '../data/ed.json';
@@ -55,8 +56,9 @@ describe('T27 BEDO göz lazeri: veri', () => {
     for (const k of ['beam', 'w', 'len', 'turn', 'dmg', 'cd', 't0'] as const)
       expect(LASER[k]).toBeGreaterThan(0);
   });
-  it('ipucu metni yok (onay bekliyor), ses yok', () => {
-    expect(LASER.tip).toBeUndefined();
+  it('ipucu bedoLaser (T27c, CEO onaylı 2026-12-18), ses yok', () => {
+    expect(LASER.tip).toBe('bedoLaser');
+    expect(hintText('bedoLaser')).toBe('Konumunuz kaydedildi. Hattan yana çık.');
     expect(LASER.fx?.sfx).toBeUndefined();
   });
   it('doğrulayıcı temiz; kaçılabilir (uyarıda w/2, ışında uç hızı < oyuncu)', () => {

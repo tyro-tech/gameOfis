@@ -18,6 +18,7 @@ export const HINT_IDS = [
   'ultiReady',
   'choice',
   'kepce',
+  'bedoLaser',
 ] as const;
 /**
  * Faz 2 ilk-kez ipuçları (R8–R13: takaslı, departman, Tadil, boss maddesi, Kapsam Dışı; Öğle Arası F6B'de silindi). Metin

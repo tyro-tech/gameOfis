@@ -26,19 +26,21 @@ import {
 } from '../ui/vs-layout';
 
 describe('intro-tips (T21: boss ipucu giriş kartında)', () => {
-  it('saldırı ipuçları veriden: Bedo ve CEO halka, Hayro kepçe; ipucusuz boss boş', () => {
-    expect(bossAtkTips('bedo')).toContain('bossRing');
+  it('saldırı ipuçları veriden: Bedo lazer + halka, CEO halka, Hayro kepçe; ipucusuz boss boş', () => {
+    expect(bossAtkTips('bedo')).toEqual(['bedoLaser', 'bossRing']);
     expect(bossAtkTips('gm')).toContain('bossRing');
     expect(bossAtkTips('kuyruk')).toContain('kepce');
     expect(bossAtkTips('yok-boyle-boss')).toEqual([]);
   });
 
   it('önce saldırı ipucu, sonra gündem maddesi; görülmüş atlanır; kısa VS hiç', () => {
-    expect(introTips({ type: 'bedo', mod: true })).toEqual(['bossRing', 'bossmod']);
-    expect(introTips({ type: 'bedo', mod: false })).toEqual(['bossRing']);
-    expect(introTips({ type: 'bedo', mod: true, seen: ['bossmod'] })).toEqual(['bossRing']);
-    expect(introTips({ type: 'bedo', mod: true, seen: ['bossRing'] })).toEqual(['bossmod']);
-    expect(introTips({ type: 'bedo', mod: true, seen: ['bossmod', 'bossRing'] })).toEqual([]);
+    // Bedo ilk karşılaşma: lazer ipucu önce (T27c); INTRO_TIP_MAX = 2'de gündem maddesi sığmaz
+    expect(introTips({ type: 'bedo', mod: true })).toEqual(['bedoLaser', 'bossRing']);
+    expect(introTips({ type: 'bedo', mod: false })).toEqual(['bedoLaser', 'bossRing']);
+    expect(introTips({ type: 'bedo', mod: true, seen: ['bedoLaser'] })).toEqual(['bossRing', 'bossmod']);
+    expect(introTips({ type: 'bedo', mod: true, seen: ['bedoLaser', 'bossmod'] })).toEqual(['bossRing']);
+    expect(introTips({ type: 'bedo', mod: true, seen: ['bedoLaser', 'bossRing'] })).toEqual(['bossmod']);
+    expect(introTips({ type: 'bedo', mod: true, seen: ['bedoLaser', 'bossmod', 'bossRing'] })).toEqual([]);
     expect(introTips({ type: 'bedo', mod: true, short: true })).toEqual([]);
   });
 

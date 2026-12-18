@@ -15,7 +15,7 @@ import {
 
 /**
  * T21 düzeltme turu (CEO 2026-12-17): boss'a ait ilk-kez ipuçları (`bossmod` gündem maddesi, saldırı `tip`'i:
- * `bossRing`, `kepce`) dövüş sırasında toast olarak çıkmaz (boss varken bildirim yok), dövüş sonrasına da kalmaz
+ * `bossRing`, `kepce`, `bedoLaser`) dövüş sırasında toast olarak çıkmaz (boss varken bildirim yok), dövüş sonrasına da kalmaz
  * (anlamı kalmaz): boss'un ilk karşılaşmasında giriş kartına (VS) iliştirilir ve görüldü sayılır. Saf: sahne bilmez;
  * UIScene `showBossIntro` metni plakaya yazar, kayda bayrağı düşer.
  */

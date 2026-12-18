@@ -197,6 +197,7 @@
         "turn": 0.2,
         "trig": 150,
         "dmg": 9,
+        "tip": "bedoLaser",
         "fx": { "shake": [120, 2] },
         "color": "#2fd0ff"
       },
