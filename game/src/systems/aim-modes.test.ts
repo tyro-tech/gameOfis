@@ -18,7 +18,6 @@ import {
   lobLand,
   validateAims,
   type AimBoomerang,
-  type AimLob,
 } from './aim-modes';
 import { shotPose, syncProjectiles, updateShots, type Shot } from './projectiles';
 import { weaponFn } from './weapons';
@@ -31,9 +30,7 @@ import { weaponFn } from './weapons';
 
 const SKILL = AIMS.skill;
 const BOOM = SKILL.kartvizit as AimBoomerang;
-const LOB = SKILL.latte as AimLob;
 const GOLD = SKILL.altinkv as AimBoomerang;
-const VENTI = SKILL.venti as AimLob;
 
 describe('nişan profili (modes.json aims)', () => {
   it('veri geçerli; yalnız Survivor skill, kalan modlar auto (boş profil)', () => {
@@ -49,21 +46,13 @@ describe('nişan profili (modes.json aims)', () => {
     expect(aimFor({ mode: 'overtime', iv: true })).toBe(AIMS.auto);
     expect(aimFor(undefined)).toBe(AIMS.auto);
   });
-  it('üç temel silah + evrimleri (Cenk 2026-12-18): Altın Kartvizit büyük bumerang, Venti büyük yay + buz', () => {
-    expect(Object.keys(SKILL).sort()).toEqual(['altinkv', 'atas', 'kartvizit', 'latte', 'venti']);
+  it('Mülakat profili (Cenk 2026-12-18): Ataş yöne, Kartvizit/Altın Kartvizit bumerang; Latte/Venti güdümlü tek hedef (profilde yok)', () => {
+    expect(Object.keys(SKILL).sort()).toEqual(['altinkv', 'atas', 'kartvizit']);
     expect(SKILL.atas.by).toBe('facing');
     expect(BOOM.by).toBe('boomerang');
-    expect(LOB.by).toBe('lob');
-    // evrim temelinin yörünge tipini taşır ve ondan büyüktür (sayılar veride)
     expect(WD.altinkv.base).toBe('kartvizit');
-    expect(WD.venti.base).toBe('latte');
     expect(GOLD.by).toBe('boomerang');
     expect(GOLD.range).toBeGreaterThan(BOOM.range);
-    expect(VENTI.by).toBe('lob');
-    expect(VENTI.dist).toBeGreaterThan(LOB.dist);
-    expect(VENTI.arcH).toBeGreaterThan(LOB.arcH);
-    expect(VENTI.ice!.R * WD.venti.r![0]).toBeGreaterThan(LOB.ice!.R * WD.latte.r![WD.latte.r!.length - 1]);
-    expect(VENTI.ice!.slow).toBeGreaterThanOrEqual(LOB.ice!.slow);
   });
 });
 
@@ -242,23 +231,18 @@ describe('silah tarafı (Mülakat Günü)', () => {
     weaponFn('altinkv')!(G(o), 'altinkv', 0, 0.05);
     expect(o.shots.every((sh) => sh.boom && !sh.bo && sh.k === 'altinkv')).toBe(true);
   });
-  it('Latte: baktığı yöne yay (yüksek kavis), inişte buz birikintisi; hedef yoksa da atar', () => {
-    const s = scene(IV, [], { dx: -1, dy: 0 });
-    weaponFn('latte')!(G(s), 'latte', 2, 0.05);
-    expect(s.shots.length).toBe(WD.latte.n![2]);
-    const mid = s.shots[1];
-    expect(mid.tx!).toBeCloseTo(-LOB.dist);
-    expect(mid.ah).toBe(LOB.arcH);
-    expect(mid.sx).toBe(0);
-    expect(shotPose({ ...mid, t: LOB.T / 2 } as Shot, 50).y).toBe(
-      Math.round(mid.sy! + (mid.ty! - mid.sy!) / 2 - LOB.arcH),
-    );
-    for (let k = 0; k < 60 && s.shots.length; k++) updateShots(G(s), 1 / 60);
-    expect(s.puddles.length).toBe(WD.latte.n![2]);
-    expect(s.puddles.every((q) => q.ice && q.slow === LOB.ice!.slow)).toBe(true);
+  it('Latte (Mülakat): baktığı yöne değil, en yakın düşmana kilitlenir; hedef yoksa atmaz', () => {
+    const s = scene(IV, [{ x: 50, y: 0, r: 6, hp: 100 }], { dx: -1, dy: 0 });
+    weaponFn('latte')!(G(s), 'latte', 0, 0.05);
+    expect(s.shots.length).toBe(1);
+    expect(s.shots[0].tx!).toBeGreaterThan(0);
+    expect(s.shots[0].ah).toBeUndefined();
+    const e = scene(IV, []);
+    weaponFn('latte')!(G(e), 'latte', 0, 0.05);
+    expect(e.shots.length).toBe(0);
   });
   it('Latte Tadil A Buzlu Zemin kendi birikintisini koyar; Sıra Beklemem (c) ve m4 kendi nişanında', () => {
-    const a = scene(IV, []);
+    const a = scene(IV, [{ x: 40, y: 0, r: 6, hp: 100 }]);
     a.f2.mod.latte = 'a';
     weaponFn('latte')!(G(a), 'latte', 0, 0.05);
     expect(a.shots[0].pud?.R).toBe(WD.latte.mods!.a.fx!.puddleR);
@@ -272,19 +256,11 @@ describe('silah tarafı (Mülakat Günü)', () => {
       ).toBe(true);
     }
   });
-  it('Venti (evrim): baktığı yöne büyük yay + büyük buz, hedef yoksa da atar; diğer modlarda eski yol', () => {
-    const s = scene(IV, [], { dx: 1, dy: 0 });
+  it('Venti (Mülakat): Latte gibi en yakına kilitlenir, baktığı yöne atmaz', () => {
+    const s = scene(IV, [{ x: 60, y: 0, r: 6, hp: 100 }], { dx: -1, dy: 0 });
     weaponFn('venti')!(G(s), 'venti', 0, 0.05);
-    expect(s.shots.length).toBe(WD.venti.n![0]);
-    expect(s.shots.every((sh) => sh.ah === VENTI.arcH && sh.w === 'venti')).toBe(true);
-    expect(Math.max(...s.shots.map((sh) => sh.tx!))).toBeGreaterThan(LOB.dist);
-    for (let k = 0; k < 60 && s.shots.length; k++) updateShots(G(s), 1 / 60);
-    expect(s.puddles.length).toBe(WD.venti.n![0]);
-    expect(s.puddles.every((q) => q.ice && q.slow === VENTI.ice!.slow)).toBe(true);
-    expect(s.puddles[0].R).toBeCloseTo(WD.venti.r![0] * VENTI.ice!.R);
-    const o = scene(AUTO, []);
-    weaponFn('venti')!(G(o), 'venti', 0, 0.05);
-    expect(o.shots.length).toBe(0);
+    expect(s.shots.length).toBeGreaterThan(0);
+    expect(s.shots.every((sh) => sh.w === 'venti' && sh.tx! > 0 && sh.ah === undefined)).toBe(true);
   });
   it('profildeki silahlar her seviye ve Tadil dalında sonlu çizilir', () => {
     for (const id of Object.keys(SKILL))
