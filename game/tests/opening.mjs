@@ -2,9 +2,13 @@
 // Açılış testi v3 (kart FO2 → FO5 rev 2 → FO6 → FO8, Cenk 2026-12-03): #boot (boyalı kapak) → park güneşli broşür hâliyle
 // açılır (kart okutma yok) → bulutlar, yağmur → ilk yıldırım makineye → makine çalışır + gökte büyük 09:00 + Pınar kameraya koşar → kendiliğinden Personel
 // Dosyası → mesai. Önce: npm run game:build. Sessiz (?test, --mute-audio, of_mute=1).
-// Koşul + üst sınır; sabit süre bütçesi yok. Süre eşikleri yük payıyla ölçeklenir (game/tests/load-scale.mjs, T19):
-// makinenin aşırı yükü (yük ortalaması / çekirdek) [1, 5] çarpan olur; boş makinede 1. Kasıtlı gerileme kanıtı:
-// OFIS_INJECT=delay:<ms> | spin:<ms> | cpu:<N> node game/tests/opening.mjs → KIRMIZI beklenir.
+// Koşul + üst sınır; sabit süre bütçesi yok. #boot ve toplam bütçe yük payıyla ölçeklenir (game/tests/load-scale.mjs, T19):
+// makinenin aşırı yükü (yük ortalaması / çekirdek) [1, 5] çarpan olur; boş makinede 1. Sekans üst sınırları (park →
+// Personel Dosyası, atlama) yük ortalamasına değil sayfanın kendi karelerine bakar: duvar süresi = sekans saati + yavaş
+// kare fazlası (kare > 100 ms olanların fazlası, sekans saati kare başına en çok 100 ms ilerler); sınır = taban + fazla.
+// Yük ortalaması 1 dk gecikmeli: ani yükte çarpan düşük kalır, sınır haksız kırılırdı. Kasıtlı gerileme kanıtı:
+// OFIS_INJECT=delay:<ms> | spin:<ms> node game/tests/opening.mjs → KIRMIZI beklenir (cpu:<N> yavaş kare sayılır:
+// sekans sınırlarını kırmaz, yalnız toplam bütçeyi zorlar).
 // Kabul: her açılış → oyun ≤ 30 sn × yük payı (huni `of_funnel`).
 // - FO8 ("ya atlamasın kardeşim önbellekte var ise"): her açılış aynı. #boot en az 5 sn kalır, sonra dokunuşsuz
 //   parka geçer (FO4), kayıt / önbellek / tekrar açılış fark etmez
@@ -40,7 +44,7 @@ const PORT =
 const server = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort'], { cwd: gameDir });
 const stop = () => server.kill('SIGTERM');
 await new Promise((res, rej) => {
-  const to = setTimeout(() => rej(new Error('vite preview başlamadı')), 20000);
+  const to = setTimeout(() => rej(new Error('vite preview başlamadı')), 60000);
   server.stdout.on('data', (d) => {
     if (String(d).includes(String(PORT))) {
       clearTimeout(to);
@@ -50,6 +54,9 @@ await new Promise((res, rej) => {
   server.on('exit', (c) => rej(new Error('vite preview çıktı: ' + c)));
 });
 
+// yalnız takılma tavanı (durum yoklaması: koşul gelince hemen döner); hız denetimi değil, onlar yük payıyla/kare fazlasıyla
+// ayrıca ölçülür. Ağır yükte (kare 1 sn+) 20 sn'lik tavan sekansı bile kesiyordu.
+const HANG = 150000;
 const fails = [];
 const ok = (cond, msg) => {
   console.log(`${cond ? 'OK  ' : 'FAIL'} ${msg}`);
@@ -67,6 +74,8 @@ try {
     serviceWorkers: process.env.OFIS_INJECT ? 'block' : 'allow',
   });
   const pg = await ctx.newPage();
+  pg.setDefaultTimeout(HANG);
+  pg.setDefaultNavigationTimeout(HANG);
   const injected = await applyInject(ctx, pg);
   if (injected)
     console.log(`     ENJEKSİYON: ${injected} (kasıtlı gerileme; bu koşunun KIRMIZI çıkması beklenir)`);
@@ -74,8 +83,22 @@ try {
   pg.on('console', (m) => {
     if (m.type() === 'error') errs.push(m.text());
   });
+  // kare gecikmesi kaydı: sekans saati kare başına en çok STEP_MAX (opening-flow PARK.stepMaxMs) ilerler, geri kalan duvar
+  // süresi yavaş kareden gelir. Duvar eşiği bunu da sayar: yükü sayfanın kendi kareleri söyler (yük ortalaması 1 dk gecikmeli
+  // ve ani yükü kaçırır; T19'daki yük payı yalnız #boot ve toplam bütçede kalır). Her sayfa yüklemesinde yeniden kurulur.
+  await pg.addInitScript(() => {
+    window.__lag = []; // [kare anı, kare süresi] yalnız süre > 100 ms olanlar
+    let last = null;
+    const f = () => {
+      const t = performance.now();
+      if (last != null && t - last > 100) window.__lag.push([t, t - last]);
+      last = t;
+      requestAnimationFrame(f);
+    };
+    requestAnimationFrame(f);
+  });
   const probe = () => pg.evaluate(() => window.__ofis.scene.getScene('Cover').probe());
-  const waitState = (st, timeout = 20000) =>
+  const waitState = (st, timeout = HANG) =>
     pg.waitForFunction(
       (st) =>
         window.__ofis?.scene.isActive('Cover') && window.__ofis.scene.getScene('Cover').probe().st === st,
@@ -102,12 +125,12 @@ try {
         `${label}: #boot 3. sn'de hâlâ yükleniyor (en az 5 sn, dokunuş beklemez)`,
       );
     }
-    await pg.waitForFunction(() => window.__coverAt != null, null, { timeout: 30000, polling: 50 });
+    await pg.waitForFunction(() => window.__coverAt != null, null, { timeout: HANG, polling: 50 });
     return pg.evaluate(() => window.__coverAt);
   };
   /** Title → MESAİYE BAŞLA → (prolog/eğitim panelleri "Geç") → mesai */
   const toGame = async () => {
-    await pg.waitForFunction(() => window.__ofis?.scene.isActive('Title'), null, { timeout: 20000 });
+    await pg.waitForFunction(() => window.__ofis?.scene.isActive('Title'), null, { timeout: HANG });
     await pg.evaluate(() => window.__ofis.scene.getScene('Title').start());
     await pg.waitForFunction(
       () => {
@@ -116,7 +139,7 @@ try {
         return g.scene.isActive('Game');
       },
       null,
-      { timeout: 20000, polling: 100 },
+      { timeout: HANG, polling: 100 },
     );
   };
   const clean = async () => {
@@ -138,9 +161,16 @@ try {
       requestAnimationFrame(w);
     });
   const titleAt = async () => {
-    await pg.waitForFunction(() => window.__titleAt != null, null, { timeout: 20000 });
+    await pg.waitForFunction(() => window.__titleAt != null, null, { timeout: HANG });
     return pg.evaluate(() => window.__titleAt);
   };
+  const STEP_MAX = 100; // systems/opening-flow.ts PARK.stepMaxMs: sekans saatinin kare başına en çok ilerleyişi (ms)
+  /** (t0, t1] arasındaki yavaş kare fazlası: duvar süresi = sekans süresi + bu (takılma STALL dahil) */
+  const lagOver = (t0, t1) =>
+    pg.evaluate(
+      ([a, b, m]) => window.__lag.filter(([t]) => t > a && t <= b).reduce((s, [, d]) => s + d - m, 0),
+      [t0, t1, STEP_MAX],
+    );
   const STALL = 900; // H4: park açılınca ana iş parçacığı takılması (ms)
   const SUN_MIN = 2000; // H4: takılmaya rağmen güneşli gök en az bu kadar görünür (bulut 2,5 sn; adım en çok 100 ms)
   const END = 5850; // art/opening-v3.ts V3_T.end (FO6: güneşli park 2,5 sn → bulutlar → yıldırım makineye → koşu)
@@ -187,7 +217,7 @@ try {
   // BootScene #boot'u 250 ms sönümden sonra kaldırır (setTimeout); 'play' hemen gelir, yük altında yarış olmasın
   ok(
     await pg
-      .waitForFunction(() => !document.getElementById('boot'), null, { timeout: 3000, polling: 50 })
+      .waitForFunction(() => !document.getElementById('boot'), null, { timeout: HANG, polling: 50 })
       .then(() => true)
       .catch(() => false),
     '#boot kapakla birlikte kalkar',
@@ -202,11 +232,12 @@ try {
   {
     const at = await titleAt();
     F = await funnel();
-    const k = load.sample().scale('sekans → seçim');
-    const lim = scaled(END + 1500, END + 420, k);
+    // üst sınır: sekans (END) + sabit pay + yavaş karelerin fazlası (duvar = sekans saati + fazla)
+    const lag = Math.round(await lagOver(F.run.cover, at));
+    const lim = END + 1500 + lag;
     ok(
       at - F.run.cover >= END && at - F.run.cover <= lim,
-      `park → Personel Dosyası dokunuşsuz ${Math.round(at - F.run.cover)} ms (≥ ${END}, ≤ ${lim})`,
+      `park → Personel Dosyası dokunuşsuz ${Math.round(at - F.run.cover)} ms (≥ ${END}, ≤ ${lim}; yavaş kare fazlası ${lag})`,
     );
     const run = await pg.evaluate(() => ({
       m: window.__runM,
@@ -300,7 +331,7 @@ try {
   await watchTitle();
   await watchRun();
   {
-    await pg.waitForFunction(() => window.__early != null, null, { timeout: 10000, polling: 20 });
+    await pg.waitForFunction(() => window.__early != null, null, { timeout: HANG, polling: 20 });
     const r = await pg.evaluate(() => window.__early);
     if (r.ms1 < 500)
       ok(
@@ -315,7 +346,7 @@ try {
   // güneşli broşür karesi: çizelge 1,4 sn'yi geçince ekran görüntüsü (bulut 2,5 sn'de; yavaş makinede geç kalırsa atlanır)
   await pg.waitForFunction(() => window.__ofis.scene.getScene('Cover').probe().tl >= 1400, null, {
     polling: 20,
-    timeout: 15000,
+    timeout: HANG,
   });
   {
     const p = await probe();
@@ -329,12 +360,13 @@ try {
   {
     const at = await titleAt();
     F = await funnel();
-    const k = load.sample().scale('tekrar sekans');
-    // takılma (STALL) sekansı yemez, geciktirir: üst sınıra eklenir
-    const lim = scaled(END + 1500, END + 420, k) + STALL;
+    const k = load.sample().scale('tekrar sekans'); // yalnız aşağıdaki gök örneği eşiği için
+    // takılma (STALL) sekansı yemez, geciktirir: kare fazlasına zaten girer (900 ms'lik tek kare), ayrıca eklenmez
+    const lag = Math.round(await lagOver(F.run.cover, at));
+    const lim = END + 1500 + lag;
     ok(
       at - F.run.cover >= END && at - F.run.cover <= lim,
-      `tekrar açılış: park → Personel Dosyası ${Math.round(at - F.run.cover)} ms (≥ ${END}, ≤ ${lim}; ${STALL} ms takılma dahil)`,
+      `tekrar açılış: park → Personel Dosyası ${Math.round(at - F.run.cover)} ms (≥ ${END}, ≤ ${lim}; yavaş kare fazlası ${lag}, ${STALL} ms takılma dahil)`,
     );
     const sky = await pg.evaluate(() => window.__sky);
     const sunny = sky.filter(([tl]) => tl < CLOUD);
@@ -390,7 +422,7 @@ try {
   await waitState('play');
   await pg.waitForFunction(() => window.__ofis.scene.getScene('Cover').probe().ms > 800, null, {
     polling: 50,
-    timeout: 15000,
+    timeout: HANG,
   });
   {
     const p = await probe();
@@ -403,22 +435,30 @@ try {
     else console.log(`     (güneş denetimi atlandı: probe ${Math.round(p.ms)} ms'de, makine yavaş)`);
   }
   await watchTitle();
-  const tapAt = await pg.evaluate(() => performance.now());
+  // dört girdi (atlama + 3 fazla) tek karede işlensin: oyun döngüsü uyutulur, girdiler sıraya girer, uyandırınca aynı
+  // karede sırayla işlenir. Yoksa yükte CDP gidiş-dönüşü Personel Dosyası açıldıktan sonra geç gelen dokunuşu oraya
+  // düşürür (Title dokunuşu "başla" sayar; o başka bir davranış, tek tetik sınaması değil).
+  await pg.evaluate(() => window.__ofis.loop.sleep());
   await pg.mouse.click(402 - 30, 874 - 22); // sağ alttaki "Geç ›"
   await pg.mouse.click(201, 600);
   await pg.mouse.click(60, 200);
   await pg.keyboard.press('Enter');
+  const tapAt = await pg.evaluate(() => {
+    window.__ofis.loop.wake();
+    return performance.now();
+  });
   {
     const at = await titleAt();
     P = await probe();
     F = await funnel();
-    const k = load.sample().scale('atlama');
-    const lim = scaled(1500, 420, k);
+    const lag = Math.round(await lagOver(tapAt, at));
+    const lim = 1500 + lag;
     ok(
       at - tapAt <= lim,
-      `dokunuş sekansı atladı: ${Math.round(at - tapAt)} ms'de Personel Dosyası (≤ ${lim})`,
+      `dokunuş sekansı atladı: ${Math.round(at - tapAt)} ms'de Personel Dosyası (≤ ${lim}; yavaş kare fazlası ${lag})`,
     );
-    ok(at - F.run.cover < END, 'atlama sekansın sonunu beklemedi');
+    // sekans saati (ekranda gösterilen süre) atlama anında bitişe varmamış; duvar saati değil, yavaş makinede duvar END'i aşar
+    ok(P.ms < END, `atlama sekansın sonunu beklemedi (sekans saati ${Math.round(P.ms)} ms < ${END})`);
     ok(P.skips === 1 && P.ignored >= 2, `tek tetik: atlama ${P.skips}, yok sayılan ${P.ignored}`);
     ok(F.run.skip === true, 'huni: atlandı');
     ok(
@@ -426,10 +466,20 @@ try {
       'atlayınca da "gördüm" bayrağı kayıtta',
     );
   }
-  await pg.waitForTimeout(600);
+  // "tek geçiş": Title'a geçtikten sonra kapak geri gelmez; sabit 600 ms yerine 36 kare (rAF sayacı, yükte uzar)
+  await pg.evaluate(
+    (n) =>
+      new Promise((res) => {
+        let i = 0;
+        const f = () => (++i >= n ? res() : requestAnimationFrame(f));
+        requestAnimationFrame(f);
+      }),
+    36,
+  );
+  const act = await pg.evaluate(() => window.__ofis.scene.getScenes(true).map((x) => x.sys.settings.key));
   ok(
-    await pg.evaluate(() => window.__ofis.scene.isActive('Title') && !window.__ofis.scene.isActive('Cover')),
-    'tek geçiş: Title açık, kapak kapandı',
+    act.includes('Title') && !act.includes('Cover'),
+    `tek geçiş: Title açık, kapak kapandı (açık sahneler: ${act.join(', ')})`,
   );
 } finally {
   await b.close();
