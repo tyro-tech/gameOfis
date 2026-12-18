@@ -5684,7 +5684,7 @@ export class UIScene extends Phaser.Scene {
     if (!r.finale) {
       const goal = nextGoal(
         Save.data,
-        { persona: g.persona, w: g.w, pas: g.pas, kills: g.p.kills },
+        { persona: g.persona, w: g.w, pas: g.pas, kills: g.p.kills, ...(g.ban ? { ban: g.ban.w } : {}) },
         gOn ? goalCtxOf(search()) : null,
       );
       parts.push(this.add.rectangle(left, y, inner, 1, 0xcfc6ae).setOrigin(0));

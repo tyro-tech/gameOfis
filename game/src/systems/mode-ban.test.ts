@@ -1,0 +1,132 @@
+import { describe, expect, it } from 'vitest';
+import MODES_ from '../data/modes.json';
+import { EVOS, PERSONA, WD } from '../data';
+import { EVO_RULES, karneHint, readyEvos, recipeRows, zarfItems } from './evo-zarf';
+import { handbookView } from './handbook';
+import { kitOf } from './kits';
+import { MODE_IDS, MODES, validateModes } from './mode';
+import { BAN_RULES, banEvos, banKit, banLoadout, banOf, banSwap } from './mode-ban';
+import { nextGoal } from './goals';
+import { rollOptions, type Loadout } from './progression';
+import { Rng } from './rng';
+import { hm } from './interview';
+import { IMPLEMENTED } from './weapons';
+import type { SaveData } from './save';
+
+// Cenk 2026-12-18: Mülakat Günü'nde Sunum Lazeri ve evrimi PROJEKSİYON yok. Kanıt yasak listesine bağlı:
+// listedeki her silah ve evrimi için aynı denetimler (liste değişirse test kendiliğinden genişler).
+const IV = banOf({ mode: 'survivor', iv: true })!;
+const RULE = BAN_RULES[MODES.survivor.ban]!;
+const EVO_BANNED = EVOS.filter((v) => IV.w.has(v.w) || IV.w.has(v.to));
+const NOON = hm(EVO_RULES.zarf.after!);
+
+describe('mode-ban: kural moddan (modes.json ban)', () => {
+  it('Mülakat run’ı yasak listesi: lazer + PROJEKSİYON; veri doğrulanır', () => {
+    expect(RULE.w).toContain('lazer');
+    expect(IV.w.has('lazer')).toBe(true);
+    expect(IV.w.has('projeksiyon')).toBe(true);
+    for (const v of EVO_BANNED) expect(IV.w.has(v.to)).toBe(true);
+    expect(validateModes(MODES_, Object.keys(PERSONA))).toEqual([]);
+    const bad = structuredClone(MODES_) as { modes: { ban: string }[] };
+    bad.modes[0].ban = 'yok';
+    expect(validateModes(bad, Object.keys(PERSONA)).join()).toMatch(/ban/);
+  });
+  it('takvimli Survivor (?iv=0) ve diğer bütün modlar yasak listesiz (bayt bayt bugünkü)', () => {
+    expect(banOf({ mode: 'survivor', iv: false })).toBeNull();
+    for (const m of MODE_IDS.filter((x) => x !== 'survivor')) {
+      expect(banOf({ mode: m, iv: true })).toBeNull();
+      expect(banOf({ mode: m, iv: false })).toBeNull();
+    }
+    expect(banOf(null)).toBeNull();
+    expect(banLoadout(null)).toEqual({});
+    expect(banEvos(null)).toBe(EVOS);
+  });
+  it('yerine geçen silah var, yasak değil, uygulanmış ve tek kimlik', () => {
+    for (const id of RULE.w) {
+      const s = banSwap(id, IV);
+      expect(s).not.toBe(id);
+      expect(IV.w.has(s)).toBe(false);
+      expect(WD[s]).toBeTruthy();
+      expect(IMPLEMENTED.has(s)).toBe(true);
+    }
+    expect(banSwap('latte', IV)).toBe('latte');
+    expect(banSwap('lazer', null)).toBe('lazer');
+  });
+});
+
+describe('mode-ban: persona ve kit', () => {
+  it('hiçbir persona Mülakat’ta yasak silahla başlamaz (swap sonrası)', () => {
+    for (const [id, p] of Object.entries(PERSONA)) {
+      for (const w of [p.start, p.start2].filter(Boolean) as string[])
+        expect(IV.w.has(banSwap(w, IV)), id).toBe(false);
+    }
+  });
+  it('kit yakın listesinde yasak silah kalmaz; Erhan’ın lazer yakını excel olur', () => {
+    for (const id of Object.keys(PERSONA)) {
+      const k = banKit(kitOf(id), IV);
+      if (!k) continue;
+      for (const w of k.yakin) expect(IV.w.has(w), `${id} ${w}`).toBe(false);
+      expect(new Set(k.yakin).size).toBe(k.yakin.length);
+    }
+    const erhan = kitOf('erhan')!;
+    expect(erhan.yakin).toContain('lazer');
+    expect(banKit(erhan, IV)!.yakin).toContain('excel');
+    expect(banKit(erhan, null)).toBe(erhan);
+  });
+});
+
+describe('mode-ban: terfi kartı, zarf, karne ipucu, El Kitabı, hedef', () => {
+  it('terfi kartında yasak silah/evrim hiç çıkmaz (500 tohum × birkaç kadro, Erhan kiti dahil)', () => {
+    const kits = [undefined, banKit(kitOf('erhan'), IV)];
+    for (let s = 1; s <= 500; s++) {
+      const l: Loadout = {
+        w: s % 3 ? { latte: 1 } : { latte: 3, excel: 2 },
+        pas: s % 2 ? {} : { monitor: 1 },
+        kit: kits[s % 2],
+        ...banLoadout(IV),
+      };
+      for (const o of rollOptions(l, new Rng(s), IMPLEMENTED, 'erhan', { faz2: true }))
+        if ('id' in o) expect(IV.w.has(o.id), `tohum ${s}: ${o.id}`).toBe(false);
+    }
+  });
+  it('yasaksız kadroda lazer terfi kartında çıkabilir (kontrol: test gerçekten süzgeci ölçüyor)', () => {
+    let seen = false;
+    for (let s = 1; s <= 500 && !seen; s++)
+      for (const o of rollOptions({ w: { latte: 1 }, pas: {} }, new Rng(s), IMPLEMENTED, 'pinar', {
+        faz2: true,
+      }))
+        if ('id' in o && o.id === 'lazer') seen = true;
+    expect(seen).toBe(true);
+  });
+  it('zarf ve karne ipucu yasak evrimi vermez; tarif satırı ve El Kitabı göstermez', () => {
+    for (const v of EVO_BANNED) {
+      const l: Loadout = { w: { [v.w]: 3 }, pas: { [v.p]: 1 }, ...banLoadout(IV) };
+      expect(readyEvos(l).some((x) => x.to === v.to)).toBe(false);
+      const z = zarfItems(l, EVO_RULES.zarf, 'boss', NOON + 100, true);
+      expect(z.items.some((i) => i.kind === 'evo' && i.id === v.to)).toBe(false);
+      expect(karneHint({ w: { [v.w]: 3 } }, {}, IV.w)).toBeNull();
+      // kontrol: yasaksız aynı kadro evrimi verir
+      expect(readyEvos({ w: { [v.w]: 3 }, pas: { [v.p]: 1 } }).some((x) => x.to === v.to)).toBe(true);
+    }
+    const rows = recipeRows({}, IV.w);
+    expect(rows.length).toBe(EVOS.length - EVO_BANNED.length);
+    for (const r of rows) expect(IV.w.has(r.v.to) || IV.w.has(r.v.w)).toBe(false);
+    expect(recipeRows({}).length).toBe(EVOS.length);
+    const hb = handbookView({ unlocked: [], seen: 'all', recipes: {}, ban: IV.w });
+    const hbAll = handbookView({ unlocked: [], seen: 'all', recipes: {} });
+    expect(hbAll.tabs.weapons.length - hb.tabs.weapons.length).toBe(EVO_BANNED.length);
+  });
+  it('"Evrimler" hedefi Mülakat’ta yasak evrimi saymaz', () => {
+    // goals.test.ts `all()`: bütün personalar açık → hedef "Evrimler"
+    const sv = {
+      ...{ runs: 10, fesih: 3, wins: 3, friWins: 1, bestKills: 2000, bestPay: 300, earned: 0, kills: 0 },
+      seenUnlock: [],
+    } as unknown as SaveData;
+    const run = { persona: 'pinar' as const, w: {}, pas: {}, kills: 0 };
+    expect(nextGoal(sv, { ...run, ban: IV.w })).toMatchObject({
+      kind: 'evos',
+      need: EVOS.length - EVO_BANNED.length,
+    });
+    expect(nextGoal(sv, run)).toMatchObject({ kind: 'evos', need: EVOS.length });
+  });
+});

@@ -303,10 +303,29 @@ için bol hedef" dersi [R §1.1]). 15 dk mekânda dolu build ~4 dk sürer: dolu 
 | Tarif (çalışma adı) | Girdi | Şart | Etki türü |
 | --- | --- | --- | --- |
 | B1 "Resmî yazı" | Faks Makinesi + Kaşe Damgası | ikisi kademe 3 | ışın + damga patlaması |
-| B2 "Sunum" | Excel Makrosu + Sunum Lazeri | ikisi kademe 3 + Geniş Monitör | ekranı tarayan ışın |
+| B2 "Sunum" | Excel Makrosu + ~~Sunum Lazeri~~ → Legacy Kod (aday, §4.5) | ikisi kademe 3 + Geniş Monitör | ekranı tarayan ışın |
 | B3 "Network" | Kartvizit + Kariyer Postu | ikisi kademe 3 + Profesyonel Ağ | geri dönen, zincirleyen kart |
 
 Ad ve açıklama Narrative'in; kod ve sprite Engineer/Artist (L). **Kabul:** birleşimde yuva sayısı 1 azalır; birleşim yalnız zarftan gelir.
+
+**B2 notu (2026-12-18):** Sunum Lazeri Mülakat'ta yok (§4.5), B2 lazerle yazılamaz. Aday girdi Excel Makrosu + Legacy Kod
+(ikisi dijital; ışın teması korunur). P2'de uygulanırken ölçülür; ad Narrative'in.
+
+### 4.5 Mod yasak listesi (Cenk 2026-12-18: Mülakat'ta Sunum Lazeri yok)
+
+Veri `modes.json banRules` + her modda `ban` (`none` | `iv`), saf `systems/mode-ban.ts`; `if survivor` dalı yok. `iv`
+profili `ivOnly`: yalnız Mülakat Günü run'ı. Hikâye, Fazla Mesai, Vaka, eğitim ve takvimli Survivor (`?iv=0`, kapı gün
+satırları) bayt bayt aynı.
+
+| Kural | Mülakat'ta |
+| --- | --- |
+| `w: ["lazer"]` | Sunum Lazeri ve evrimi PROJEKSİYON (evos.json `to`, wd.json `base`) terfi kartında, zarfta (3'lü dahil), karne ipucunda, El Kitabı "Kurum İçi Tarifler"inde yok; "Evrimler" hedefi yasak evrimi saymaz |
+| `swap: { lazer: excel }` | Lodos Erhan'ın kit yakın listesi `[lazer, atas]` → `[excel, atas]` (ikisi dijital, tek hedefe odaklı, Erhan'ın yasağında değil). Hiçbir persona lazerle başlamaz; başlasa da aynı swap |
+| kit `yasak` | Mahmut ve Timur'un `yasak: [lazer]` satırı Mülakat'ta etkisiz (zaten yasak), veri değişmedi |
+
+Başarımlar lazere bağlı değil (`evos` sayacı: 1 / 5, 16 evrim kalıyor). **Kabul:** `mode-ban.test.ts` (yasak listesine
+bağlı: 500 tohum terfi kartı, zarf, karne ipucu, tarif satırı, El Kitabı, hedef sayısı, kit; kontrol: yasaksız kadroda
+lazer çıkar).
 
 ---
 

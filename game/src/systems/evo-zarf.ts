@@ -54,11 +54,18 @@ export function evoLoadout(r: EvoRule | null): Pick<Loadout, 'evoCard' | 'ownW' 
 }
 
 /** Evrime hazır tarifler (silah son kademede ya da üstünde, eş pasif elde, evrim yok), kadro sırasıyla. */
-export function readyEvos(l: Pick<Loadout, 'w' | 'pas'>): Evo[] {
+export function readyEvos(l: Pick<Loadout, 'w' | 'pas' | 'banW'>): Evo[] {
   const out: Evo[] = [];
   for (const id of Object.keys(l.w))
     for (const v of EVOS)
-      if (v.w === id && (l.w[id] ?? 0) >= BAL.promo.evoLv && (l.pas[v.p] ?? 0) > 0 && !l.w[v.to]) out.push(v);
+      if (
+        v.w === id &&
+        !l.banW?.has(v.to) &&
+        (l.w[id] ?? 0) >= BAL.promo.evoLv &&
+        (l.pas[v.p] ?? 0) > 0 &&
+        !l.w[v.to]
+      )
+        out.push(v);
   return out;
 }
 
@@ -180,28 +187,42 @@ export function markEvoHint(sv: RecipeSave, to: string): boolean {
  * Karne ipucu (CEO 2026-12-18): o run'da silahı son kademeye çıkmış ama evrimi açılmamış (bu run'da da, kayıtta da)
  * çift. Kadro sırasıyla ilki; yoksa null (satır yok). Pasifin elde olması gerekmez: ipucu eşini söyler.
  */
-export function karneHint(l: Pick<Loadout, 'w'>, sv: RecipeSave): Evo | null {
+export function karneHint(l: Pick<Loadout, 'w'>, sv: RecipeSave, ban?: ReadonlySet<string>): Evo | null {
   const open = new Set(list(sv.evoSeen));
   for (const id of Object.keys(l.w))
     for (const v of EVOS)
-      if (v.w === id && (l.w[id] ?? 0) >= BAL.promo.evoLv && !l.w[v.to] && !open.has(v.to)) return v;
+      if (
+        v.w === id &&
+        !ban?.has(v.to) &&
+        !ban?.has(v.w) &&
+        (l.w[id] ?? 0) >= BAL.promo.evoLv &&
+        !l.w[v.to] &&
+        !open.has(v.to)
+      )
+        return v;
   return null;
 }
 
 export type RecipeState = 'open' | 'seen' | 'locked';
 /** Kat Rehberi tarif listesi: önce açılanlar, sonra görülenler (ipucu), en sonda kilitliler; grup içinde evos.json sırası. */
-export function recipeRows(sv: RecipeSave): { v: Evo; st: RecipeState; name: string; body: string | null }[] {
+export function recipeRows(
+  sv: RecipeSave,
+  ban?: ReadonlySet<string>,
+): { v: Evo; st: RecipeState; name: string; body: string | null }[] {
   const open = new Set(list(sv.evoSeen)),
     seen = new Set(list(sv.evoHint));
   const rank: Record<RecipeState, number> = { open: 0, seen: 1, locked: 2 };
-  return EVOS.map((v) => {
-    const st: RecipeState = open.has(v.to) ? 'open' : seen.has(v.to) ? 'seen' : 'locked';
-    const vars = recipeVars(v);
-    return {
-      v,
-      st,
-      name: envText(st, vars),
-      body: st === 'open' ? v.txt : null,
-    };
-  }).sort((a, b) => rank[a.st] - rank[b.st]); // Array.sort kararlı: grup içinde veri sırası
+  // mod yasak listesi (Mülakat: Sunum Lazeri): yasak silahın ya da evrimin tarifi satır olmaz
+  return EVOS.filter((v) => !ban?.has(v.w) && !ban?.has(v.to))
+    .map((v) => {
+      const st: RecipeState = open.has(v.to) ? 'open' : seen.has(v.to) ? 'seen' : 'locked';
+      const vars = recipeVars(v);
+      return {
+        v,
+        st,
+        name: envText(st, vars),
+        body: st === 'open' ? v.txt : null,
+      };
+    })
+    .sort((a, b) => rank[a.st] - rank[b.st]); // Array.sort kararlı: grup içinde veri sırası
 }

@@ -98,6 +98,8 @@ export interface RunEnd {
   w: Record<string, number>;
   pas: Record<string, number>;
   kills: number;
+  /** mod yasak listesi (Mülakat: Sunum Lazeri): "Evrimler" hedefinde yasak evrimler sayılmaz */
+  ban?: ReadonlySet<string>;
 }
 
 /**
@@ -149,9 +151,10 @@ export function nextGoal(sv: SaveData, run: RunEnd, board?: GoalCtx | null): Goa
       count: progress(best.id, sv) || `${have}/${u.need}`,
     };
   }
-  const n = seenEvos(sv).length;
-  if (n < EVOS.length)
-    return { kind: 'evos', label: 'Evrimler', have: n, need: EVOS.length, count: `${n}/${EVOS.length}` };
+  const pool = run.ban ? EVOS.filter((v) => !run.ban!.has(v.to) && !run.ban!.has(v.w)) : EVOS,
+    n = run.ban ? pool.filter((v) => evoKnown(sv, v.to)).length : seenEvos(sv).length;
+  if (n < pool.length)
+    return { kind: 'evos', label: 'Evrimler', have: n, need: pool.length, count: `${n}/${pool.length}` };
   const rec = Math.max(sv.stats?.per[run.persona]?.bestKills ?? 0, run.kills, 1);
   return {
     kind: 'record',

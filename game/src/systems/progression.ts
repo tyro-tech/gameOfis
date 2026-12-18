@@ -55,6 +55,8 @@ export interface Loadout {
    * değiştiriciler (Faz2Run nesneleri).
    */
   kit?: Kit;
+  /** Mod yasak listesi (`systems/mode-ban.ts banOf`; yoksa bugünkü): bu silah ve evrimler havuza girmez */
+  banW?: ReadonlySet<string>;
   kmod?: Record<string, Branch[]>;
   kTaken?: Record<string, Branch[]>;
 }
@@ -194,6 +196,7 @@ function basePool(
       if (WD[id].evo || !implemented.has(id)) continue;
       if (WD[id].only && WD[id].only !== persona) continue;
       if (EVOS.some((v) => v.w === id && l.w[v.to])) continue;
+      if (l.banW?.has(id)) continue; // mod yasak listesi (Mülakat: Sunum Lazeri)
       if (!poolAllowed(K, id, !!l.w[id])) continue; // Faz D: yasak, başkasının imzası
       const lv = l.w[id] ?? 0;
       if (lv < MAX_LV && (lv || wc < (l.maxW ?? maxWeapons()))) {

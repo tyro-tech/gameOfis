@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { banKit, banOf, banSwap, type ModeBan } from '../systems/mode-ban';
 import {
   envText,
   evoRuleOf,
@@ -672,6 +673,8 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
   zarfRng!: Rng;
   /** G: run'ın evrim kuralı (`modes.json evo`); null = bugünkü (evrim terfi kartından) */
   evoRule: EvoRule | null = null;
+  /** mod yasak listesi (`systems/mode-ban.ts`); kural yoksa null (bugünkü) */
+  ban: ModeBan | null = null;
   /** Run'da alınan evrimler (kaynak: kart / zarf; bot ve karne ipucu okur) */
   evoLog: { id: string; t: number; src: 'card' | 'zarf' }[] = [];
   /** satır seçimi akışı (D2): diyalog run rng'sini tüketmez, aynı tohum → aynı satırlar */
@@ -1168,6 +1171,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     this.cardRng = streamRng(this.rng.seed, 'card');
     this.zarfRng = streamRng(this.rng.seed, 'zarf');
     this.evoRule = evoRuleOf(cfg);
+    this.ban = banOf(cfg); // mod yasak listesi (modes.json ban; Mülakat: Sunum Lazeri + PROJEKSİYON)
     this.evoLog = [];
     this.lineRng = streamRng(this.rng.seed, 'line');
     this.dropRng = streamRng(this.rng.seed, 'drop');
@@ -1292,7 +1296,9 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
       hold: false,
       gems: [],
       bank: 0,
-      w: P.start2 ? { [P.start]: 1, [P.start2]: 1 } : { [P.start]: 1 },
+      w: P.start2
+        ? { [banSwap(P.start, this.ban)]: 1, [banSwap(P.start2, this.ban)]: 1 }
+        : { [banSwap(P.start, this.ban)]: 1 },
       puddles: [],
       pas: this.ivRelic ?? zimmetPas(Save.data, this.f3), // R17 Başlangıç Zimmeti (Mülakat: başarımla)
       wt: {},
@@ -1453,7 +1459,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     };
     this.f2 = f2Start({ tutorial: this.tutorial, kapsam: this.ofx.fx.kapsam });
     // Faz D karakter kiti (systems/kits.ts): eğitimde yok; imza değiştiricileri Faz 2 kartıyla gelir
-    this.kit = this.tutorial ? undefined : kitOf(this.persona);
+    this.kit = this.tutorial ? undefined : banKit(kitOf(this.persona), this.ban);
     if (!this.gfx.revive) for (const id of REVIVE_PERKS) this.f2.banned.add(`perk:${id}`);
     this.recompute();
     this.p.hp = this.p.maxHp;
@@ -4540,7 +4546,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
         }) as Extract<ResultFx, { rule: 'interview' }>;
         // ölümde fesih metni (öldüren + kapanış satırları); 18:00 sonrası onaylı run sonu paneli
         // G: karne ipucu (CEO 2026-12-18): bu run'da son kademeye çıkmış, evrimi açılmamış çift; görülen tarif kayda
-        const hv = this.evoRule?.hidden ? karneHint({ w: this.w }, sv) : null;
+        const hv = this.evoRule?.hidden ? karneHint({ w: this.w }, sv, this.ban?.w) : null;
         if (hv) markEvoHint(sv, hv.to);
         hint = hv ? envText('hint', recipeVars(hv)) : null;
         const text = iv.done

@@ -63,6 +63,11 @@
       "quip": { "text": "Görüşme erken bitti. İyiye işaret değil.", "approved": true }
     }
   },
+  "_banRules": "Mod yasak listesi profilleri (Cenk 2026-12-18: Mülakat'ta Sunum Lazeri ve evrimi PROJEKSİYON yok; systems/mode-ban.ts). Mod `ban` alanı birini seçer. none: yasak yok (bugünkü). iv: yalnız Mülakat Günü run'ında (ivOnly; takvimli gün ?iv=0 Hikâye motorudur, bugünkü gibi kalır). w: yasak temel silahlar; evrimleri kendiliğinden yasak (terfi kartı, zarf, karne ipucu, El Kitabı tarif satırı, Evrimler hedef sayısı). swap: yasak silah persona başlangıcında ya da kit yakın listesindeyse yerine geçen (Lodos Erhan yakın: lazer → excel; ikisi de dijital, tek hedefe odaklı, Erhan'ın boss hasarı statıyla uyumlu).",
+  "banRules": {
+    "none": null,
+    "iv": { "ivOnly": true, "w": ["lazer"], "swap": { "lazer": "excel" } }
+  },
   "modes": [
     {
       "id": "story",
@@ -82,7 +87,8 @@
       "evo": "card",
       "aim": "auto",
       "loot": "none",
-      "karne": "none"
+      "karne": "none",
+      "ban": "none"
     },
     {
       "id": "survivor",
@@ -102,7 +108,8 @@
       "evo": "zarf",
       "aim": "skill",
       "loot": "iv",
-      "karne": "iv"
+      "karne": "iv",
+      "ban": "iv"
     },
     {
       "id": "overtime",
@@ -122,7 +129,8 @@
       "evo": "card",
       "aim": "auto",
       "loot": "none",
-      "karne": "none"
+      "karne": "none",
+      "ban": "none"
     },
     {
       "id": "daily",
@@ -142,7 +150,8 @@
       "evo": "card",
       "aim": "auto",
       "loot": "none",
-      "karne": "none"
+      "karne": "none",
+      "ban": "none"
     },
     {
       "id": "tutorial",
@@ -162,7 +171,8 @@
       "evo": "card",
       "aim": "auto",
       "loot": "none",
-      "karne": "none"
+      "karne": "none",
+      "ban": "none"
     }
   ]
 }

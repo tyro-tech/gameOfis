@@ -6,6 +6,7 @@
  * UI kartı için olay: `levelup` (CardOption[]; Kapsam Dışı sonrası yeniden). Eylemler: `GameScene.banCard(i)`,
  * `skipCard()`. (R12 Öğle Arası F6B'de silindi, Cenk 2026-12-10.)
  */
+import { banOf, banLoadout } from './mode-ban';
 import { evoLoadout, evoRuleOf } from './evo-zarf';
 import { AGENDA, BOSSMOD, DAYRULE, FAZ2, SURVIVOR, type DayEvent } from '../data';
 import { delayBosses, pickBossMods } from './bossmod';
@@ -70,6 +71,8 @@ export const f2Loadout = (
     ...(g.cfg?.iv ? { maxP: SURVIVOR.pasMax } : {}),
     // G: Survivor evrim kuralı (modes.json evo): evrim kartı yok, kademe kartı çarpanları; kural yoksa alan yok
     ...evoLoadout(evoRuleOf(g.cfg)),
+    // mod yasak listesi (modes.json ban; Mülakat: Sunum Lazeri + PROJEKSİYON); kural yoksa alan yok
+    ...banLoadout(banOf(g.cfg)),
     // R16: hedefi bitmemiş takaslı havuza girmez, kilitli B şerit olur (madde kapalıyken alan yok = bugünkü)
     ...(gates.goals ? goalLocks(Save.data) : {}),
   };

@@ -59,6 +59,11 @@ export interface ModeDef {
    * `none` bugünkü kart, `iv` Mülakat Günü (En verimli kalem, hasar dökümü, Çıkış sebebi). Bir modu açmak tek satır.
    */
   karne: string;
+  /**
+   * Yasak listesi profili (Cenk 2026-12-18; anahtar `modes.json banRules`, `systems/mode-ban.ts`): `none` bugünkü,
+   * `iv` Mülakat Günü (Sunum Lazeri ve evrimi yok). Bir modu çevirmek tek satır.
+   */
+  ban: string;
 }
 
 export const CAMERA_IDS = ['classic', 'wide'] as const;
@@ -85,6 +90,7 @@ const KEYS: (keyof ModeDef)[] = [
   'aim',
   'loot',
   'karne',
+  'ban',
 ];
 const ONE_OF: Partial<Record<keyof ModeDef, readonly unknown[]>> = {
   clock: ['day', 'overtime'],
@@ -97,6 +103,7 @@ const ONE_OF: Partial<Record<keyof ModeDef, readonly unknown[]>> = {
   aim: AIM_IDS,
   loot: Object.keys(LOOT_.rules),
   karne: Object.keys(MODES_.karneRules),
+  ban: Object.keys(MODES_.banRules),
 };
 
 /** `modes.json` doğrulama: bilinmeyen/eksik alan, bilinmeyen değer, eksik ya da çift mod, boş persona listesi. */

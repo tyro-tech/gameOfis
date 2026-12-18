@@ -57,6 +57,8 @@ export interface HandbookIn {
    * bölümü (açık: tarif + evos.json txt; karnede görülen: "→ ?"; kilitli). Yoksa sekme bugünkü.
    */
   recipes?: Parameters<typeof recipeRows>[0];
+  /** mod yasak listesi (Mülakat: `mode-ban.ts banOf(...).w`): tarif satırlarından düşer */
+  ban?: ReadonlySet<string>;
   /** Survivor 2 Mekânlar sekmesi (`achievements.ts stageRows`); yoksa sekme boş */
   stages?: readonly { name: string; open: boolean; live: boolean; hint: string | null }[];
   /** kilitli persona ipucu (Survivor başarım rejiminde `unlocks.ts unlockHint`); yoksa `UNLOCK.hint` */
@@ -92,8 +94,14 @@ function staff(unlocked: readonly string[], hint?: (id: AnyPersonaId) => string)
 }
 
 /** Tarif satırları: açık → tarif + açıklama, görülen → "→ ?" soluk değil, kilitli → soluk. */
-const recipes = (sv: NonNullable<HandbookIn['recipes']>): HandbookRow[] =>
-  recipeRows(sv).map((r) => ({ name: r.name, sub: null, body: r.body, stat: null, dim: r.st === 'locked' }));
+const recipes = (sv: NonNullable<HandbookIn['recipes']>, ban?: ReadonlySet<string>): HandbookRow[] =>
+  recipeRows(sv, ban).map((r) => ({
+    name: r.name,
+    sub: null,
+    body: r.body,
+    stat: null,
+    dim: r.st === 'locked',
+  }));
 
 export function handbookView(inp: HandbookIn): HandbookView {
   const v = catalogView(inp.seen),
@@ -148,7 +156,9 @@ export function handbookView(inp: HandbookIn): HandbookView {
     tabs: {
       staff: staffRows,
       enemies: [{ head: 'Boss' }, ...bosses, { head: 'Düşman' }, ...enemies],
-      weapons: inp.recipes ? [...weapons, { head: envText('head') }, ...recipes(inp.recipes)] : weapons,
+      weapons: inp.recipes
+        ? [...weapons, { head: envText('head') }, ...recipes(inp.recipes, inp.ban)]
+        : weapons,
       stages: inp.loot?.length
         ? [
             ...stageRows,

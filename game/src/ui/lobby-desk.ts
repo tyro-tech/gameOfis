@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { banOf } from '../systems/mode-ban';
 import { aboutSections } from '../systems/about';
 import { seenOf } from '../systems/catalog';
 import { recentOf, remember } from '../systems/gen';
@@ -352,7 +353,12 @@ export function handbookPanel(scene: Phaser.Scene, k: PageHooks, tab0: HandbookT
         recipes: sv,
         hint: unlockHint,
         ...(stagesOn
-          ? { stages: stageRows(sv), stageSub: { live: at('live'), soon: at('soon') }, loot: lootBook() }
+          ? {
+              stages: stageRows(sv),
+              stageSub: { live: at('live'), soon: at('soon') },
+              loot: lootBook(),
+              ban: banOf({ mode: 'survivor', iv: true })?.w,
+            }
           : {}),
       }),
     ),
