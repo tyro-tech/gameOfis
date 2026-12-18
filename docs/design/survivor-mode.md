@@ -320,6 +320,54 @@ orta %30–45 bandında kalan her ayar zayıfı %0–3'te bırakıyor. Zayıfın
 telafi Yan Haklar'da; (b) orta bandını %30–55'e aç ve `low` hp 0,5 / foe 0,1 / lv behind 2 aç (zayıf %6–19); (c) insan yeni
 oyuncu kaydıyla (T23) zayıf bot profilini yeniden ölç.
 
+### 2.3b S1 düşman ilerlemesi (Bedo 2026-12-18; işlev VS, kaplama OF!İŞ)
+
+Kaynak: `research/2026-12-18-vs-function-map.md` §4. Ölçek 1 VS dk ≈ 15 gerçek sn ≈ 18 oyun dk. Yalnız Mülakat
+(`survivor.json rows/events`); Hikâye/FM aynı. Yeni tip yok: mevcut sprite ve davranışlar yeniden kullanıldı.
+
+| Saat (VS dk) | Yeni tip | Davranış | Olay (VS işlevi) | Veri |
+| --- | --- | --- | --- | --- |
+| 09:00 (0) | Plaza Zombisi `zombie` | yavaş kovalar | – | aynı |
+| 09:30–09:40 (2) | Reply-All `mail` | hızlı | **garanti sürü**: süpürme mail ×20 | yeni `i0` 09:40 |
+| 10:00 (3) | Departman Grubu `wa` | orta | süpürme mail ×36, elit | aynı |
+| 10:30 (5) | Yalaka `yalaka` | hızlı, zayıf | **halka dipte**: en az 50 → 30, yalaka halkası ×40 | `i2` 11:30 → 10:30 |
+| 11:00 (6) | – | nefes | Boss 1 | aynı |
+| 11:30 (8–9) | Toplantı Daveti `cal` | yavaş, kalın | **sürü dakikası**: en az 70 → 90, halka yok | `i2` taşındı |
+| 12:00 (10) | Fikir Hırsızı `fikir` + atılan `dasher` | hızlı / atılma | akın wa ×40, elit + evrim kapısı | aynı |
+| 12:30 (11) | "Bir Dakikan Var mı?" `dakika` | dayanıklı | **tek tip sel**: yalnız dakika, en az 120 → 130 | `rows` |
+| 13:00 (12) | – | nefes | Boss 2 | aynı |
+| 13:30 (15) | Otomasyon Botu `bot`, Onay Zinciri `onay` | hızlı / orta | **halka**: onay ×44 (süpürme yerine) | `i4` |
+| 14:00 (16–17) | Torpilli, **Kıdemli** `kidemli` | tank girer | süpürme mail ×52, elit | aynı |
+| 14:30–14:45 (18) | – | nefes | Boss 3 | aynı |
+| 15:00 (20) | – | karışık | **sürü**: süpürme fikir ×60 (halka yerine) | `i5` |
+| 15:30 (21–22) | Hediye Parası `hediye` | kaçar | çift süpürme yalaka ×96 | aynı |
+| 16:00–16:15 (24) | – | nefes | Boss 4 | aynı |
+| 16:30 (25) | – | **tank/duvar karışımı** (kidemli, torpilli, onay) | **duvar halkası**: kıdemli ×40, 2 boşluk | `i10`, satır tipleri |
+| 17:00 (27) | – | hızlı karışım (bot, dakika, mail) | **garanti sürü** + halka (i7a/b) | satır tipleri |
+| 17:30 (29) | – | ağır karışım (kidemli, torpilli, fikir, cal) | Mülakatçı | satır tipleri |
+| 18:00 (30) | – | – | Sizi Ararız | aynı |
+
+Ölçüm (`balance:gate` Mülakat satırları, telefon z3, N=8 × 4 = 32 koşu, K0):
+
+| Satır | Bant | Önce (main da75da7, tohum 1) | Sonra tohum 1 | Sonra tohum 101 |
+| --- | --- | --- | --- | --- |
+| zayıf | – | %0 | %3 | %0 |
+| orta | %30–45 | %41 | **%34** | %31 |
+| güçlü (eski bot) | %50–70 | %84 | %78 | %75 |
+| orta +YH | %75–88 | %78 | %84 | %84 |
+| orta K5 / güçlü K10 (bilgi) | %25–40 / %30–50 (a) | %31 / %56 | %31 / %59 | %38 / %47 |
+| pick60Max / scrGapMin | ≤ 3 / ≥ 20 sn | 2 / 20,1 | 2 / 20,1 | 2 / 20,1 |
+| 18:00 taban prim (orta, medyan) | ≈ ₺100 (dayanma dahil) | ₺82 | ₺80 | – |
+
+Ara deneme (10:30 dip 20, halka ×32, 12:30 sel 150): orta %47, güçlü %84 (fazla kolay: sel ve dip XP verdi); dip 30,
+halka ×40, sel 130 ile bant içi. Güçlü (eski bot) değişiklikten önce de bandın üstündeydi; bu iş onu aşağı çekti ama
+banda sokmadı (bkz. §8 K10 kararı, bot ölçüsü).
+
+Engineer'a (yeni davranış, veriyle yapılamayan): (1) **sabit duvar**: VS dk 21–24 duvarı gibi görüş dışında kurulup
+hareket etmeyen, süre dolunca kaybolan formasyon (`form: wall`); bugün kıdemli halkası (hız 8) yaklaşığı. `kseg` uygun
+değil (`seg` bayrağı boss izinin parçası, canlı sayımına girmez). (2) Olay tipi için tanıtım bandı denetimi: olay tipi
+satırda ilk göründüğü saatten önce gelmemeli (bugün elle sağlandı; birim test önerisi).
+
 ### 2.4 Grup ve formasyon (mevcut kapı sistemine bağlı)
 
 Cenk'in kuralı korunur: gruplar dağınık değil, belli yerlerden gelir. Bugünkü `pack/spread/stream` biçimleri ve
