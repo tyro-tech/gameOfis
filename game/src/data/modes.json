@@ -66,7 +66,13 @@
   "_banRules": "Mod yasak listesi profilleri (Cenk 2026-12-18: Mülakat'ta Sunum Lazeri ve evrimi PROJEKSİYON yok; systems/mode-ban.ts). Mod `ban` alanı birini seçer. none: yasak yok (bugünkü). iv: yalnız Mülakat Günü run'ında (ivOnly; takvimli gün ?iv=0 Hikâye motorudur, bugünkü gibi kalır). w: yasak temel silahlar; evrimleri kendiliğinden yasak (terfi kartı, zarf, karne ipucu, El Kitabı tarif satırı, Evrimler hedef sayısı). swap: yasak silah persona başlangıcında ya da kit yakın listesindeyse yerine geçen (Lodos Erhan yakın: lazer → excel; ikisi de dijital, tek hedefe odaklı, Erhan'ın boss hasarı statıyla uyumlu).",
   "banRules": {
     "none": null,
-    "iv": { "ivOnly": true, "w": ["lazer"], "swap": { "lazer": "excel" } }
+    "iv": {
+      "ivOnly": true,
+      "w": ["lazer"],
+      "swap": { "lazer": "excel" },
+      "dmg": { "latte": 0.7, "venti": 0.7 },
+      "cd": { "latte": 2.5, "venti": 2.5 }
+    }
   },
   "modes": [
     {

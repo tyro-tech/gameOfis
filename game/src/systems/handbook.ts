@@ -57,7 +57,7 @@ export interface HandbookIn {
    * bölümü (açık: tarif + evos.json txt; karnede görülen: "→ ?"; kilitli). Yoksa sekme bugünkü.
    */
   recipes?: Parameters<typeof recipeRows>[0];
-  /** mod yasak listesi (Mülakat: `mode-ban.ts banOf(...).w`): tarif satırlarından düşer */
+  /** mod yasak listesi (Mülakat: `mode-ban.ts banOf(...).w`): silah ve tarif satırlarından düşer */
   ban?: ReadonlySet<string>;
   /** Survivor 2 Mekânlar sekmesi (`achievements.ts stageRows`); yoksa sekme boş */
   stages?: readonly { name: string; open: boolean; live: boolean; hint: string | null }[];
@@ -140,17 +140,20 @@ export function handbookView(inp: HandbookIn): HandbookView {
         }
       : unseen(e.name),
   );
-  const weapons = v.weapons.map((w): HandbookRow =>
-    w.seen
-      ? {
-          name: w.name,
-          sub: w.only ? w.only.name : null,
-          body: w.desc[0] ?? null,
-          stat: null,
-          dim: false,
-        }
-      : unseen(w.name),
-  );
+  // mod yasak listesi (Mülakat: Sunum Lazeri) silah satırından da düşer; ban yoksa liste aynı
+  const weapons = v.weapons
+    .filter((w) => !inp.ban?.has(w.id))
+    .map((w): HandbookRow =>
+      w.seen
+        ? {
+            name: w.name,
+            sub: w.only ? w.only.name : null,
+            body: w.desc[0] ?? null,
+            stat: null,
+            dim: false,
+          }
+        : unseen(w.name),
+    );
   const have = (L: HandbookRow[]) => L.filter((r) => !r.dim).length;
   return {
     tabs: {

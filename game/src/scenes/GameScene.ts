@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { banKit, banOf, banSwap, type ModeBan } from '../systems/mode-ban';
+import { banCd, banDmg, banKit, banOf, banSwap, type ModeBan } from '../systems/mode-ban';
 import {
   envText,
   evoRuleOf,
@@ -2268,6 +2268,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     if (crit) d *= 2;
     d *= perkHit(this, e, wid);
     d *= f2HitMul(this, e, wid); // Faz 2 departman bonusu (R9); kapalıyken 1, RNG yok
+    d *= banDmg(wid, this.ban); // mod silah hasarı (modes.json banRules dmg; Mülakat Latte/Venti), RNG yok
     // Faz D stat basamağı (Erhan boss'a, Timur dururken); kit yoksa 1
     if (e.boss) d *= this.kitBoss;
     if (!this.p.moving) d *= this.kitStand;
@@ -2832,7 +2833,9 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
       const fn = weaponFn(id);
       if (!fn) continue;
       // Fitne'nin laf sokması: Moral bozuk iken silah bekleme ×lafCd.cdMul
-      this.wt[id] = (this.wt[id] || 0) - (this.bug.moraleT > 0 ? dt / BED.fitne.lafCd!.cdMul : dt);
+      // mod atış aralığı (modes.json banRules cd; Mülakat Latte/Venti): kural yoksa ×1, sayı aynı
+      this.wt[id] =
+        (this.wt[id] || 0) - (this.bug.moraleT > 0 ? dt / BED.fitne.lafCd!.cdMul : dt) / banCd(id, this.ban);
       fn(this, id, Math.min(this.w[id], WD[id].dmg.length) - 1, dt);
     }
     updateShots(this, dt);

@@ -201,8 +201,23 @@ ardışık ekran 0; run başına seçim zayıf 5–6, orta 12, güçlü 15, orta
 süre medyanı 474–476 sn. Ortalama orta %37,5, +YH %76,5: iki tohum seti birlikte hedefte; zayıf %3–6 alt kıyıda.
 **Latte düzeltmesi (63f98a9) sonrası yeniden ölçüm (yalnız Pınar, tohum 1–16 ve 101–116, 32 koşu):** orta K0 %25 → %84,
 güçlü %50 → %100, zayıf %13 → %19, orta +YH %75 → %94; evrim orta 0,44 → 1,91. Öteki üç persona değişmeden alınırsa
-satırlar: orta %47–56, güçlü %72, zayıf %3–9, orta +YH %78–81. Pınar artık aykırı (açık iş: Latte/Venti `skill` sayıları,
-genel zorluğa dokunmadan).
+satırlar: orta %47–56, güçlü %72, zayıf %3–9, orta +YH %78–81. Pınar artık aykırı.
+
+**Pınar ayarı (Bedo 2026-12-18):** hedefli atış kalır (Cenk); güç yalnız Mülakat'ta, `modes.json banRules.iv` içinde:
+`dmg` latte/venti ×0,7 (hasar, `GameScene.hit`) ve `cd` latte/venti ×2,5 (atış aralığı, silah bekleme sayacı). Kural
+`ivOnly`: Hikâye, Fazla Mesai, Vaka ve eğitimde çarpan 1 (sayı aynı). Hedef: orta K0 %35–55, güçlü ≤ %75, orta +YH ≤ %90.
+Ölçüm (yalnız Pınar, telefon z3, tohum 1–16 ve 101–116, satır başı 32 koşu; gürültü payı ~±8 puan):
+
+| Kol | orta K0 | güçlü K0 | orta +YH |
+| --- | --- | --- | --- |
+| yok (63f98a9 sonrası) | %84 | %100 | %94 |
+| hasar ×0,75 / ×0,6 / ×0,5 | %72 / %72 / %66 | %94 / %91 / %88 | %100 / %94 / %88 |
+| aralık ×1,6 / ×2 / ×2,5 / ×3 | %75 / %63 / %56 / %47 | %88 / %75 / %81 / %78 | %94 / %88 / %78 / %81 |
+| ulti yavaşlatma 0,25 → 0,6 | %88 | %100 | %91 |
+| **hasar ×0,7 + aralık ×2,5 (seçilen)** | **%53** | **%72** | **%75** |
+
+Bulgu: Latte'nin değeri hasardan çok güvenilir isabetin kalabalığı dağıtması; hasar tek başına doymuş (×0,5'te bile
+%66). Ulti yavaşlatması etkisiz (ölçüm sınırında), kol olarak alınmadı. Evrim orta 1,25, güçlü 1,56 (hedef ~1 / ~2).
 Temas tavanı: 17:30 kalabalığında (63 düşman temas menzilinde) tam candan ölüm 2,3 sn (hedef ≥ ~1,5).
 
 **Açık sorular:** (1) **Orta %38–41, hedef %20–35'in üst kıyısında; zayıf %0, hedef %5–15'in altında.** Aynı eğri
