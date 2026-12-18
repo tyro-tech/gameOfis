@@ -191,6 +191,59 @@ Bölüm 2'deki tür payıyla doğrudan kıyaslanır.
 3. Ortak havuza hangi iki desen: zemin alanı + sekme önerim; delen hat Lodos'ta kalsın.
 4. Persona farkı için hedef bant: her persona 18:00'e %35–55 mi?
 
+## 8. Karakter–imza silahı kimlik bağı
+
+Cenk imzaları açtı (ad, tip, tasarım, çalışma şekli). Bu bölüm yalnız ilke ve uyum durumunu verir. Silah önerisi
+Designer'ın işi.
+
+### 8.1 Türden ilkeler
+
+| Oyun | Bağ nereden | Pasif/stat imzayla nasıl çalışıyor |
+| --- | --- | --- |
+| VS | gevşek: her karakterin "kendine özgü başlangıç silahı ve pasif bonusu" var [14] | bonus çoğu zaman silahtan bağımsız ekonomi: büyücü karakter: değnek + 5 seviyede bir +%10 XP, tavan +%30 [15] |
+| HoloCure | **kişilik/şöhret**: ana silah yalnız o karaktere ait, yanında 3 yetenek + özel saldırı [16] | tavanda silah "uyanır": yeni görünüm ve ek özellik [17]; yetenekler ana silahı destekler [18] |
+| DRG: Survivor | **meslek/sınıf**: sınıf silah havuzunu belirler, alt sınıf başlangıç silahını ve statı değiştirir (ör. +%10 hız, +20 can) [19] | stat sınıf rolüne bağlı: en çok canlı sınıf yavaş ve zırhlı başlar [19] |
+| Halls of Torment | **oynanış rolü**: silah = karakter, seviye atlama silah vermez [7] | silahın bir kuralı karakteri tanımlar: hiç kritik vurmaz, hasarı vurduklarına böler [7] |
+| Brotato | **kural**: karakter bir oyun kuralını bozar; yakın dövüş yasağı + menzilli hasar artışı [10]; 40+ karakter "farklı strateji" ister [20] | stat, yasak ve imza aynı yönü gösterir [10] |
+
+**İlkeler (karar için):**
+
+1. **Bağ üç katmanda kurulur:** nesne/meslek (ne taşır), kişilik (nasıl davranır), rol (sahada ne iş görür). Türde en
+   akılda kalanlar, silahın **çalışma kuralının** kişiliği anlattığı karakterler (HoT, Brotato) [7, 10]. Yalnız nesne
+   bağı (VS) yeterli ama sığ.
+2. **İmza yalnız ona ait olmalı** (HoloCure) [16]. Bizde `only` alanı var; dört imza ortak havuzla desen paylaşıyor (Bölüm 3.3).
+3. **Stat/pasif imzayla aynı yönü göstermeli** (DRG:S, Brotato) [10, 19]. VS'deki gibi bağımsız bonus işler ama
+   kimlik katmaz [15].
+4. **Kısıt kimlik yaratır:** yasak silah sınıfı (Brotato) [10]. Bizde `kits.json yasak` var, metni de mizah taşıyor.
+5. **Tavan anı karakterin "olgun" hali olmalı:** görünür dönüşüm + yeni özellik (HoloCure) [17]. Evrimlerimiz bunu
+   görselde yapıyor; kuralda çoğu yapmıyor (Bulgu 6).
+
+### 8.2 Persona × imza uyumu (mevcut durum)
+
+Kişilik: `story-bible.md` (Kim, İster/Korkar) ve `persona.json` (`txt`). Puan: **G** güçlü · **O** orta · **Z** zayıf.
+
+| Persona | Kişilik (kısa) | İmza deseni | Nesne/meslek | Kişilik | Desen özgünlüğü | Stat imzayla aynı yönde mi | Genel |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Ice Latte Pınar | yeni mezun; görünür olmak ister, sınırı korur, "story"siz günden korkar | yay + iniş buzu | G (elindeki latte) | O ("sınırı buzdan" var, görünürlük yok) | O | Z (hız/XP, silahla ilgisiz) | **O** |
+| EYT Mahmut | bilmiş, kaprisli; huzur ve "kimse dokunmasın" ister | kendinden itme halkası | G (kıdem, eski teknoloji) | G (itme = dokunma bana) | **Z** (Sessize Al ile aynı) | O (diriliş kişilikle uyumlu, silahla değil) | **O** |
+| Demirbaş İbrahim | demirbaş yazılımcı; sistem ayakta kalsın, kodu kimse ellemesin | ayak izi zemini, yavaşlatır | G | G (geride bırakılan borç herkesi yavaşlatır) | G (havuzda tek) | G (bekleme imzayı büyütür; fazla güçlü, Bölüm 4) | **G** |
+| Hallederiz Serkan | kopil danışman; kısa yol ister, iş yapmaktan korkar | en yakına balon, %20 boşa | G (söz, network) | G (söz tutulmaz: ıska kuralı) | **Z** (en yakına at) | O (mıknatıs network'le uyumlu) | **O** |
+| Neyse Hale | bıkkın; sessizlik ve 18:00 ister, "bir dakikan var mı"dan korkar | kendinden yavaşlatan dalga | G | G (bildirime ×2) | **Z** (Faks ile aynı) | G (bildirim bağışıklığı) | **O** |
+| Kurumsal Hüseyin | tutanak, görünürlük, zincirin son halkası olmak ister | büyüyen zincir | G | G (iletildikçe büyür) | **Z** (Excel ile ikiz) | O (dondurma bağışıklığı) | **O** |
+| Lodos Erhan | havaya fısıldar; Cuma deploy'undan korkar, sezer | delen rüzgâr hattı + savurma | G (lakap = silah) | O (sezgi statta, silahta değil) | O (T26 koniyle G) | O (boss +%20, olay sezgisi) | **O** |
+| Ajan Mehmet | kayıt ve gizlilik ister, kayıtsız olaydan korkar | geçici kopya auraları | O | O (dublör var, kayıt yok) | G (havuzda tek) | O (eğilip atlatma) | **O** |
+| Sensei Timur | acele etmez, sükûnet ister, telaştan korkar | en yakına darbe + sıçrama | O (usta) | **Z** (desen sükûneti anlatmıyor; statta ve Tadil C'de var) | **Z** (en yakına at) | G (dururken +%40) | **Z** |
+| Don Juan Nuri | hayranlık, sahne ister, fark edilmemekten korkar | en yakına gül + büyü | G | O (büyü var, "sahne" yok) | **Z** (en yakına at) | G (yalakalar onun için savaşır) | **O** |
+| Murat Bey | çaycı mentor; ölçer, görülmekten korkar | yörünge + itme | G (tepsi) | O (her yerde, görünmez: desende yok) | **Z** (Post-it ile ikiz) | G (çay ×2) | **O** |
+
+**Kişilikle bağı zayıf ya da deseni sırıtan imzalar:**
+- **Faks ve Sessize Al aynı desen** (kendinden halka). İkisi de kişiliğe uyuyor; sorun ayrışmamaları.
+- **Avuç İçi ve Gül sıradan "en yakına at".** Timur'un sükûneti silahta değil statta. Nuri'nin "sahne"si silahta yok. Hallederiz de aynı desende.
+- **Gruba Yaz ortak havuzdaki Excel'in ikizi.** Kişilik bağı güçlü, desen ödünç.
+- **Tepsi Turu, Post-it'in ikizi.** Murat'ın "görünmeden her yerde" kişiliği desende yok.
+- **Pınar'ın stat basamağı imzasıyla ilgisiz** (hız). Görünürlük ve "story" kişiliği silahta yok.
+- **İbrahim tek "üç katmanı da tutan" persona.** Aynı zamanda en güçlüsü (Bölüm 4). Kimlik bağı güçlü olunca güç bütçesi ayrıca denetlenmeli.
+
 ## Kaynaklar
 
 1. VS Wiki, Weapons (taban hasar, davranış): https://vampire.survivors.wiki/w/Weapons
@@ -206,3 +259,10 @@ Bölüm 2'deki tür payıyla doğrudan kıyaslanır.
 11. Steam, HoT yetenek yükseltmesi (oyuncu sesi, T3/T6): https://steamcommunity.com/app/2218750/discussions/0/4845401032850837651
 12. Steamah, VS başlangıç silahı rehberi: https://steamah.com/vampire-survivors-beginners-weapon-guide/
 13. Steam, VS silah tartışmaları (oyuncu sesi): https://steamcommunity.com/app/1794680/discussions/0/5287792084469997052 · https://steamcommunity.com/app/1794680/discussions/0/3768984079240981667
+14. VS Wiki, Characters: https://vampire.survivors.wiki/w/Characters
+15. VS Wiki, büyücü karakter sayfası (başlangıç + bonus sayıları): https://vampire.survivors.wiki/w/Imelda_Belpaese
+16. HoloCure Wiki, Weapon (ana silah yalnız o karaktere): https://holocure.wiki.gg/wiki/Weapon · Skill: https://holocure.wiki.gg/wiki/Skill
+17. HoloCure Wiki, Awakened: https://holocure.wiki.gg/wiki/Awakened
+18. Samurai Gamers, HoloCure karakter tier listesi (oyun tarzı grupları): https://samurai-gamers.com/holocure/best-character-tier-list/ · başlangıç silahı listesi: https://samurai-gamers.com/holocure/character-starter-weapon-list
+19. TechRaptor, DRG:S sınıf rehberi: https://techraptor.net/gaming/guides/deep-rock-galactic-survivor-classes-guide · DRG Wiki, Survivor ekipmanı: https://deeprockgalactic.wiki.gg/wiki/Survivor:Equipment · PCGamesN: https://www.pcgamesn.com/deep-rock-galactic-survivor/classes
+20. Gamespress, Brotato 1.0 basın bülteni: https://www.gamespress.com/Brotato-10-Release
