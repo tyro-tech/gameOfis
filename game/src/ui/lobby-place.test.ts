@@ -13,9 +13,9 @@ import {
   lobbyPersonas,
   lobbyPlace,
   PHONE_CARD_NEED,
+  PLATE_MIN,
   plateFit,
   plateLabel,
-  plateSplit,
 } from './lobby-place';
 import type { Box } from '../art/lobby-v2-art';
 import type { Insets } from './menu-place';
@@ -164,7 +164,7 @@ describe('lobbyPersonas', () => {
 });
 
 describe('plaka yazısı', () => {
-  it('her cihazda plaka iki satır 8 px yazıyı alır (alt renk şeridi hariç)', () => {
+  it('her cihazda plaka 12 px tek satır yazının boyunu alır (alt renk şeridi hariç)', () => {
     for (const [name, W, H, k, sa] of cases) {
       const p = lobbyPlace(W, H, k, sa);
       for (const l of p.lanes) expect(l.plate.h - p.u, name).toBeGreaterThanOrEqual(16);
@@ -175,32 +175,29 @@ describe('plaka yazısı', () => {
     expect(plateLabel('story', 'Hikâye')).toBe('HİKÂYE');
     expect(plateLabel('overtime', 'Fazla Mesai')).toBe('FAZLA MESAİ');
   });
-  it('iki satıra ortadaki boşluktan bölünür; tek kelime bölünmez', () => {
-    expect(plateSplit('FAZLA MESAİ')).toEqual(['FAZLA', 'MESAİ']);
-    expect(plateSplit('A B C D')).toEqual(['A B', 'C D']);
-    expect(plateSplit('SURVIVOR')).toBeNull();
-    expect(plateSplit(' X')).toBeNull();
-  });
   // eş genişlikli sahte ölçü: harf başına 0,6 × boy, satır yüksekliği = boy
   const mono = (lines: string[], px: number) => ({
     w: Math.max(...lines.map((l) => l.length)) * px * 0.6,
     h: lines.length * px,
   });
   const labels = ['HİKÂYE', 'SURVIVOR', 'FAZLA MESAİ'];
-  it('üçü aynı boyda, her biri kendi plakasına sığar; önce tek satır, sığmayan iki satır', () => {
+  it('hepsi aynı boyda, tek satır; FAZLA MESAİ iki satıra bölünmez (T29)', () => {
     const f = plateFit(
       labels,
-      [0, 1, 2].map(() => ({ w: 60, room: 24 })),
+      [0, 1, 2].map(() => ({ w: 90, room: 24 })),
       mono,
     )!;
     expect(f.size).toBe(12);
-    expect(f.lines).toEqual([['HİKÂYE'], ['SURVIVOR'], ['FAZLA', 'MESAİ']]);
-    for (const [i, l] of f.lines.entries()) {
-      const m = mono(l, f.size);
-      expect(m.w).toBeLessThanOrEqual(60 - 2 * PLATE_PAD);
-      expect(m.h).toBeLessThanOrEqual(24);
-      expect(l.join(' ')).toBe(labels[i]);
-    }
+    expect(f.lines).toEqual(labels.map((l) => [l]));
+    for (const l of f.lines) expect(mono(l, f.size).w).toBeLessThanOrEqual(90 - 2 * PLATE_PAD);
+    // dar plakada iki satıra düşmez: null (geçit genişlemeli)
+    expect(
+      plateFit(
+        labels,
+        [0, 1, 2].map(() => ({ w: 60, room: 24 })),
+        mono,
+      ),
+    ).toBeNull();
   });
   it('geniş plakada büyük boy tek satır', () => {
     expect(
@@ -214,7 +211,7 @@ describe('plaka yazısı', () => {
       lines: labels.map((l) => [l]),
     });
   });
-  it('8 px altına inmez: sığmıyorsa null; bozuk girdi null', () => {
+  it('12 px altına inmez: sığmıyorsa null; bozuk girdi null', () => {
     expect(
       plateFit(
         labels,
@@ -222,6 +219,8 @@ describe('plaka yazısı', () => {
         mono,
       ),
     ).toBeNull();
+    expect(plateFit(['X'], [{ w: 60, room: 24 }], mono, [10, 8])).toBeNull();
+    expect(PLATE_MIN).toBe(12);
     expect(plateFit([], [], mono)).toBeNull();
     expect(plateFit(labels, [{ w: 60, room: 24 }], mono)).toBeNull();
     expect(plateFit(['X'], [{ w: 60, room: 24 }], () => ({ w: NaN, h: 1 }))).toBeNull();
@@ -353,5 +352,96 @@ describe('kenar dolgusu (T28b): sanatın çevresi sahneyle dolar, siyah bant yok
   it('dolgusuz çağrı eskisiyle aynı boy (önizleme ve testler)', () => {
     const fr = lobbyV2Art('pc', { sel: 'story', sky: skyAt('story', 'story', 9), t: 0 });
     expect([fr.backW, fr.backH, fr.pad]).toEqual([320, 180, { l: 0, r: 0, t: 0, b: 0 }]);
+  });
+});
+
+// T29 (Cenk 2026-12-18: "turnikeler butonlar biraz ux olarak yayalım onlar dar kalmış onu da responsive uyarla"):
+// turnike sırası ekran genişliğine yayılır, plaka yazısı tek satır ≥ 12 px; turnike sayısı (2 ya da 3) veriden.
+describe('turnike sırası ekrana yayılır (T29)', () => {
+  // ModeScene'in ölçtüğü en uzun plaka yazısı ("FAZLA MESAİ", piksel kalın 12 px, 2026-12-18 derlemesi)
+  const NEED = 75;
+  const THREE = ['story', 'survivor', 'overtime'] as const,
+    TWO = ['story', 'survivor'] as const;
+  const SIZES: [string, number, number, number, Insets][] = [
+    ['390×664 Safari araç çubuğu', 390, 664, 3, NO],
+    ['390×844 çentik', 390, 844, 3, { top: 59, bottom: 34, left: 0, right: 0 }],
+    ['402×874', 402, 874, 3, { top: 62, bottom: 34, left: 0, right: 0 }],
+    ['430×932', 430, 932, 3, { top: 59, bottom: 34, left: 0, right: 0 }],
+    ['SE 375×667', 375, 667, 2, { top: 20, bottom: 0, left: 0, right: 0 }],
+    ['SE1 320×568', 320, 568, 2, NO],
+    ['Android 412×915', 412, 915, 2.625, NO],
+    ['tablet 768×1024', 768, 1024, 2, { top: 24, bottom: 20, left: 0, right: 0 }],
+    ['PC 1280×800', 1280, 800, 1, NO],
+    ['PC 1920×1080', 1920, 1080, 1, NO],
+    ['PC 1024×600', 1024, 600, 1, NO],
+    ['PC 960×540 (s = 2)', 960, 540, 2, NO],
+    ['yatay telefon 844×390', 844, 390, 3, { top: 0, bottom: 21, left: 47, right: 47 }],
+  ];
+  for (const modes of [THREE, TWO])
+    for (const [name, W, H, k, sa] of SIZES)
+      it(`${modes.length} turnike · ${name}`, () => {
+        const p = lobbyPlace(W, H, k, sa, { modes, plateNeed: NEED, cardNeed: 80 }),
+          L = p.lanes;
+        // ölçek tam sayı, yerleşim tutar (dokunma ≥ 44 pt, ekranda, çakışmasız; plakalar ekranda)
+        expect(Math.abs(p.u * k - Math.round(p.u * k))).toBeLessThan(1e-6);
+        expect(lobbyFits(p, W, H)).toEqual([]);
+        expect(L.map((l) => l.mode)).toEqual([...modes]);
+        expect(p.row.modes).toEqual([...modes]);
+        // plaka yazısı tek satır 12 px alır (iki yanda pay)
+        for (const l of L) expect(l.plate.w - 2 * PLATE_PAD).toBeGreaterThanOrEqual(NEED - 1e-6);
+        // perspektif: hepsi aynı zemin çizgisinde, ayak plakanın ortasında, eşit aralık
+        for (const l of L) {
+          expect(l.tap.y).toBeCloseTo(L[0].tap.y, 6);
+          expect(l.plate.y).toBeCloseTo(L[0].plate.y, 6);
+          expect(l.feet.y).toBeCloseTo(L[0].feet.y, 6);
+          expect(Math.abs(l.feet.x - (l.plate.x + l.plate.w / 2))).toBeLessThanOrEqual(p.u + 1e-6);
+          expect(Math.min(l.tap.w, l.tap.h)).toBeGreaterThanOrEqual(MIN_TAP);
+        }
+        const pitch = L[1].plate.x - L[0].plate.x;
+        for (let i = 1; i < L.length; i++) expect(L[i].plate.x - L[i - 1].plate.x).toBeCloseTo(pitch, 6);
+        // telefon: sıra ekran genişliğine yayılır (dokunma alanları ekranın ≥ %75'i), ortalı
+        if (p.kind === 'phone' && W < 700) {
+          const spread = L[L.length - 1].tap.x + L[L.length - 1].tap.w - L[0].tap.x;
+          expect(spread / W).toBeGreaterThanOrEqual(0.75);
+          const left = L[0].tap.x,
+            right = W - (L[L.length - 1].tap.x + L[L.length - 1].tap.w);
+          expect(Math.abs(left - right)).toBeLessThanOrEqual(2 * p.u + 1e-6);
+        }
+      });
+
+  it('eskiye göre geniş: 390×664 (Safari) geçit ≥ 2 kat, yazı 8 px iki satır yerine tek satır sığar', () => {
+    const old = LOBBY_V2_LAYOUT.phone.lanes[0].plate.w,
+      p = lobbyPlace(390, 664, 3, NO, { plateNeed: NEED, cardNeed: 80 });
+    expect(p.u).toBe(2);
+    expect(p.lanes[0].plate.w / p.u).toBeGreaterThanOrEqual(2 * old);
+    // eski sıra 3 × 54 px; yeni ekranın ≥ %90'ı
+    expect(p.lanes[2].tap.x + p.lanes[2].tap.w - p.lanes[0].tap.x).toBeGreaterThanOrEqual(0.9 * 390);
+  });
+
+  it('dolgu dahil çizim: sıra sanat kutusunun dışına taşsa da ön ve arka katman aynı tamponda', () => {
+    for (const modes of [THREE, TWO]) {
+      const p = lobbyPlace(390, 664, 3, NO, { modes, plateNeed: NEED, cardNeed: 80 }),
+        f = lobbyFill(p, 390, 664),
+        fr = lobbyV2Art(p.kind, { sel: 'story', sky: skyAt('story', 'story', 9), t: 1 }, p.artH, f, p.row);
+      expect(fr.layout.lanes.map((l) => l.mode)).toEqual([...modes]);
+      expect(fr.front.length).toBe(fr.back.length);
+      // turnike pikselleri dolgu bölgesinde de var (sıra sanatın 130 px'inden geniş)
+      let outside = 0;
+      for (let y = 0; y < fr.backH; y++)
+        for (let x = 0; x < f.l; x++) if (fr.front[(y * fr.backW + x) * 4 + 3]) outside++;
+      expect(outside).toBeGreaterThan(0);
+    }
+  });
+
+  it('yazı ölçüsü verilmezse yalnız genişlik; PC 1280 bugünkü yerleşimde', () => {
+    const p = lobbyPlace(1280, 800, 1, NO),
+      L0 = LOBBY_V2_LAYOUT.pc;
+    expect(lobbyFits(p, 1280, 800)).toEqual([]);
+    // PC: sıra asansöre ortalı, danışmanın dokunma alanına binmez
+    const ex = p.art.x + (L0.elevator.x + L0.elevator.w / 2) * p.u,
+      a = p.lanes[0].tap.x,
+      b = p.lanes[2].tap.x + p.lanes[2].tap.w;
+    expect(Math.abs((a + b) / 2 - ex)).toBeLessThanOrEqual(p.u + 1e-6);
+    expect(b).toBeLessThanOrEqual(p.desk.x + 1e-6);
   });
 });

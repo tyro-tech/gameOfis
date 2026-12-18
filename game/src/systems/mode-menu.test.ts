@@ -16,6 +16,7 @@ import {
   menuHook,
   MENU_TAGLINE,
   menuOn,
+  menuLanes,
 } from './mode-menu';
 import { CURRENT, loadSave, normalize } from './save-migrate';
 import { toRunConfig, type RunCtx } from './run-config';
@@ -56,11 +57,39 @@ describe('seçim', () => {
     expect(MODES.story.personas).toEqual(['pinar']);
   });
   it('odak: kayıtlı son mod; bozuk/eski değer Hikâye', () => {
-    expect(menuFocus('overtime')).toBe('overtime');
+    expect(menuFocus('overtime', MENU_MODES)).toBe('overtime');
     expect(menuFocus('story')).toBe('story');
     expect(menuFocus('daily')).toBe('story');
     expect(menuFocus(null)).toBe('story');
     expect(menuFocus(NaN)).toBe('story');
+    expect(menuLanes()).toContain(menuFocus('overtime'));
+  });
+});
+
+// T29: lobideki turnikeler veriden (`modes.json menu.lanes`); 2 ya da 3 turnikeye geçiş yalnız veri değişikliği
+describe('turnike listesi (T29)', () => {
+  it('veriden: geçerli liste soldan sağa aynen', () => {
+    expect(menuLanes({ lanes: ['story', 'survivor', 'overtime'] })).toEqual([
+      'story',
+      'survivor',
+      'overtime',
+    ]);
+    expect(menuLanes({ lanes: ['story', 'survivor'] })).toEqual(['story', 'survivor']);
+    expect(menuLanes(MENU)).toEqual(menuLanes());
+    expect(menuLanes().length).toBeGreaterThanOrEqual(2);
+    expect(menuLanes().length).toBeLessThanOrEqual(3);
+  });
+  it('bilinmeyen ve yinelenen id atılır; boş, bozuk ya da tek mod → üç mod', () => {
+    expect(menuLanes({ lanes: ['story', 'daily', 'story', 'survivor'] })).toEqual(['story', 'survivor']);
+    for (const bad of [undefined, null, 'story', [], ['story'], [1, 2], { a: 1 }])
+      expect(menuLanes({ lanes: bad })).toEqual(MENU_MODES);
+  });
+  it('turnikesi kalkan mod (Fazla Mesai) odakta kalmaz: Hikâye, Hikâye de yoksa ilk turnike', () => {
+    const two = menuLanes({ lanes: ['story', 'survivor'] });
+    expect(menuFocus('overtime', two)).toBe('story');
+    expect(menuFocus('survivor', two)).toBe('survivor');
+    expect(menuFocus('overtime', ['survivor', 'overtime'])).toBe('overtime');
+    expect(menuFocus('story', ['survivor', 'overtime'])).toBe('survivor');
   });
 });
 
@@ -80,7 +109,7 @@ describe('kayıt göçü: eski oyuncu menüye düşer, ilerleme kaybolmaz', () =
       expect(locked).toBe(false);
       expect(data.schema).toBe(CURRENT);
       // menü açılır (odak geçerli bir mod), ilerleme alanları aynı
-      expect(MENU_MODES).toContain(menuFocus(data.prefs.mode));
+      expect(menuLanes()).toContain(menuFocus(data.prefs.mode));
       for (const k of ['day', 'gold', 'runs', 'wins', 'fesih'] as const)
         if (Number.isFinite(before[k]) && !(k === 'gold' && data.offer?.refund && Number(before.schema) < 12))
           expect(data[k], `${f} ${k}`).toBe(before[k]);

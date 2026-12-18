@@ -225,7 +225,7 @@ async function fit(name, pg, opt = {}) {
   const L = p.art.x,
     R = p.W - (p.art.x + p.art.w);
   ok(Math.abs(L - R) <= 1, `${name}: lobi yatayda ortalı (sol ${L}, sağ ${R})`);
-  // plaka yazısı kendi plakasının içinde, kapı ortasında (CEO 2026-12-14: dikmeye binmez, komşuya itme yok); ≥ 8 px;
+  // plaka yazısı kendi plakasının içinde, kapı ortasında (CEO 2026-12-14: dikmeye binmez, komşuya itme yok); ≥ 12 px;
   // İngilizce Survivor noktasız I
   const inPlate = (pl) =>
     pl.text.x >= pl.x - 0.5 &&
@@ -242,9 +242,11 @@ async function fit(name, pg, opt = {}) {
       )
       .join(' · ')})`,
   );
+  // T29 (Cenk 2026-12-18): tek satır, ≥ 12 px ("FAZLA MESAİ" iki satıra sıkışmaz; dar geçit genişler)
   ok(
-    p.plates.every((pl) => pl.size >= 8) && new Set(p.plates.map((pl) => pl.size)).size === 1,
-    `${name}: plaka yazısı üçünde aynı boy, ≥ 8 px (${p.plates[0].size} px)`,
+    p.plates.every((pl) => pl.size >= 12 && pl.lines === 1) &&
+      new Set(p.plates.map((pl) => pl.size)).size === 1,
+    `${name}: plaka yazısı hepsinde aynı boy, tek satır, ≥ 12 px (${p.plates[0].size} px, ${p.plates.map((pl) => pl.lines).join('/')} satır)`,
   );
   ok(
     p.plates.some((pl) => pl.label === 'SURVIVOR') && !p.plates.some((pl) => pl.label.includes('İV')),

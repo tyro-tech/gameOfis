@@ -19,7 +19,7 @@
  * Birim testi: menu-art.test.ts.
  */
 import type { PersonaId } from '../data';
-import type { MenuMode } from '../systems/mode-menu';
+import { menuLanes, type MenuMode } from '../systems/mode-menu';
 
 export type MenuKind = 'pc' | 'phone';
 export type SkyMode = 'dawn' | 'noon' | 'night';
@@ -38,8 +38,8 @@ export interface ArtPoint {
   y: number;
 }
 
-/** Şerit sırası = menü sırası. */
-export const LANE_MODES: readonly MenuMode[] = ['story', 'survivor', 'overtime'];
+/** Şerit sırası = lobideki turnikeler soldan sağa: veriden (`modes.json menu.lanes`, T29; 2 ya da 3) */
+export const LANE_MODES: readonly MenuMode[] = menuLanes();
 /** Hikâye gün doğumu, Survivor öğle, Fazla Mesai gece (CEO kararı, B'deki ışık fikri). */
 export const MODE_SKY: Readonly<Record<MenuMode, SkyMode>> = {
   story: 'dawn',

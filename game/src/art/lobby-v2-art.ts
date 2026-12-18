@@ -100,7 +100,9 @@ const LED = {
   arrowOff: c('#1e4632'),
   screen: c('#100c0e'),
 };
-const LANE_COL = Object.fromEntries(LANE_MODES.map((m) => [m, c(MODE_COL[m])])) as Record<MenuMode, string>;
+const LANE_COL = Object.fromEntries(
+  (Object.keys(MODE_COL) as MenuMode[]).map((m) => [m, c(MODE_COL[m])]),
+) as Record<MenuMode, string>;
 const PLATE_OFF = c('#3c3846');
 
 interface StreetPal {
@@ -384,6 +386,8 @@ export interface LobbyV2Layout {
   plaque: Box;
   /** kapıların ön kenarı (zemin y'si): ayağı bunun kuzeyinde olan karakter `front`'tan önce çizilir */
   gateY: number;
+  /** turnike sırası (T29: sayı veriden, genişlik ekrana göre) */
+  row: GateRow;
   lanes: LaneLayout[];
   /** danışma bankosu (ekrandaki kutusu), danışman ayak noktası, "?" balonu, dokunma kutusu */
   desk: Box;
@@ -486,29 +490,87 @@ const CFG: Record<LobbyKind, Cfg> = {
     lamps: [30, 100],
   },
 };
-const pedX = (K: Cfg, i: number) => K.x0 + i * (K.ped + K.lw);
-const laneX = (K: Cfg, i: number) => pedX(K, i) + K.ped;
+/** geçit `i`nin sol x'i; pedestal `i`nin x'i ve genişliği (iç pedestallar `gap` kadar geniş: ortak kabin) */
+const laneX = (R: GateRow, i: number) => R.x0 + R.ped + i * (R.lw + R.ped + R.gap);
+const pedW = (R: GateRow, i: number) => R.ped + (i > 0 && i < R.modes.length ? R.gap : 0);
+const pedX = (R: GateRow, i: number) => (i === 0 ? R.x0 : laneX(R, i - 1) + R.lw);
+
+/**
+ * Turnike sırası (T29, Cenk 2026-12-18: "turnikeler butonlar biraz ux olarak yayalım onlar dar kalmış onu da responsive
+ * uyarla"): kaç turnike (`modes`, veriden; 2 ya da 3), ilk pedestalın x'i, pedestal ve geçit genişliği (sanat pikseli).
+ * Pedestal sayısı turnike + 1; sıra zemin çizgisinde (`gate.yF`) kalır, perspektif aynı.
+ */
+export interface GateRow {
+  modes: readonly MenuMode[];
+  x0: number;
+  ped: number;
+  lw: number;
+  /** geçit en geniş boydayken artan yer: iç pedestallar bu kadar genişler (ortak kabin; sıra yine yayılır) */
+  gap: number;
+}
+/**
+ * geçit en çok bu genişliğe yayılır (telefon ~3,3 m: geniş engelsiz geçit; PC'de sıra danışmanın dokunma alanına
+ * kadar, asansöre ortalı kalarak: 27)
+ */
+export const GATE_LW_MAX: Readonly<Record<LobbyKind, number>> = { phone: 56, pc: 27 };
+/** iç pedestal (kabin) en çok bu kadar genişler (sanat pikseli; 2 turnikede sıra yine ekrana yayılır) */
+export const GATE_GAP_MAX = 32;
+/** sıranın ekran kenarına en az uzaklığı (sanat pikseli; dokunma alanı geçitten 3 px taşar) */
+export const GATE_EDGE = 3;
+/**
+ * Turnike sırası yerleşimi (saf). `availW`: ekranın sanat pikseli cinsinden genişliği (sanat ortalı; dolgu dahil), yoksa
+ * sanat genişliği. Geçit genişliği kullanılabilir genişliğe yayılır (en az bugünkü `lw`, en çok `GATE_LW_MAX`; plaka
+ * yazısı isterse `lwNeed` kadar), sıra asansörün karşısında ortalı. PC'de sıra danışmanın dokunma alanına binmez
+ * (gerekirse sola kayar). `availW` verilmez, 3 turnike ve `lwNeed` küçükse bugünkü yerleşim birebir.
+ */
+export function gateRow(
+  kind: LobbyKind,
+  modes: readonly MenuMode[] = LANE_MODES,
+  availW?: number,
+  lwNeed = 0,
+): GateRow {
+  const K = CFG[kind],
+    n = Math.max(1, modes.length),
+    ped = K.ped,
+    cx = K.door.x + K.door.w / 2,
+    half = Number.isFinite(availW) && availW! > K.w ? availW! / 2 : K.w / 2,
+    a = K.w / 2 - half + GATE_EDGE,
+    // PC: son sıranın dokunma alanı (geçit + 3 = sıranın sağ ucu − pedestal + 3) danışmanın dokunma alanına (banko − 2) değmez
+    b = Math.min(K.w / 2 + half - GATE_EDGE, kind === 'pc' ? K.desk.x - 2 + ped - 3 : Infinity),
+    fill = Number.isFinite(availW) ? Math.floor((b - a - (n + 1) * ped) / n) : K.lw,
+    need = Number.isFinite(lwNeed) ? Math.ceil(lwNeed) : 0,
+    lw = Math.max(K.lw, Math.min(GATE_LW_MAX[kind], fill), need),
+    // geçit tavanda ve yer artıyorsa iç pedestallar genişler (yalnız telefon; PC'de sıra danışmaya kadar)
+    gap =
+      kind === 'phone' && n > 1 && Number.isFinite(availW) && lw >= GATE_LW_MAX[kind]
+        ? Math.max(0, Math.min(GATE_GAP_MAX, Math.floor((b - a - n * lw - (n + 1) * ped) / (n - 1))))
+        : 0,
+    R = n * lw + (n + 1) * ped + (n - 1) * gap,
+    mid = R > b - a ? (a + b) / 2 : Math.max(a + R / 2, Math.min(b - R / 2, cx));
+  return { modes, x0: Math.round(mid - R / 2), ped, lw, gap };
+}
 /** danışman bankonun arkasında: üst yüzün arka kenarı sprite'ın 23. satırına (bel) denk gelir */
 const clerkFeet = (K: Cfg) => K.desk.yF - K.desk.d - K.desk.h + (SPRITE_FOOT_Y - 23);
 const SPRITE_FOOT_Y = 31;
 
-function layoutOf(kind: LobbyKind, H?: number): LobbyV2Layout {
+function layoutOf(kind: LobbyKind, H?: number, row?: GateRow): LobbyV2Layout {
   const K = CFG[kind],
+    R = row ?? gateRow(kind),
     pc = kind === 'pc',
     h = H ?? K.h,
     G = K.gate,
     lintelTop = G.yF - G.postH - G.lintelH,
     gw = K.top + 0,
     glassH = K.wallY - gw;
-  const lanes: LaneLayout[] = LANE_MODES.map((mode, i) => {
-    const x = laneX(K, i);
+  const lanes: LaneLayout[] = R.modes.map((mode, i) => {
+    const x = laneX(R, i);
     return {
       mode,
-      tap: { x: x - 3, y: lintelTop, w: K.lw + 6, h: K.feetY + 4 - lintelTop },
-      plate: { x: x + 1, y: lintelTop + 1, w: K.lw - 2, h: G.lintelH - 2 },
-      gate: { x, y: lintelTop, w: K.lw, h: G.yF - lintelTop + 1 },
-      mat: { x: x - 1, y: G.yF + 3, w: K.lw + 2, h: K.feetY + 5 - (G.yF + 3) },
-      feet: [{ x: x + (K.lw >> 1), y: K.feetY }],
+      tap: { x: x - 3, y: lintelTop, w: R.lw + 6, h: K.feetY + 4 - lintelTop },
+      plate: { x: x + 1, y: lintelTop + 1, w: R.lw - 2, h: G.lintelH - 2 },
+      gate: { x, y: lintelTop, w: R.lw, h: G.yF - lintelTop + 1 },
+      mat: { x: x - 1, y: G.yF + 3, w: R.lw + 2, h: K.feetY + 5 - (G.yF + 3) },
+      feet: [{ x: x + (R.lw >> 1), y: K.feetY }],
     };
   });
   const D = K.desk,
@@ -528,6 +590,7 @@ function layoutOf(kind: LobbyKind, H?: number): LobbyV2Layout {
     sign: { ...K.sign },
     plaque: { ...K.plaque },
     gateY: G.yF,
+    row: R,
     lanes,
     desk: { x: D.x, y: D.yF - D.d - D.h, w: D.w, h: D.d + D.h + 1 },
     clerk: { x: cx, y: cf },
@@ -561,6 +624,12 @@ export const LOBBY_V2_LAYOUT: Readonly<Record<LobbyKind, LobbyV2Layout>> = {
   pc: layoutOf('pc'),
   phone: layoutOf('phone'),
 };
+/** Yerleşim (kare çizmeden): telefonda `h` alt uzatma, `row` turnike sırası (T29; yoksa bugünkü sıra). */
+export function lobbyV2Layout(kind: LobbyKind, h?: number, row?: GateRow): LobbyV2Layout {
+  const K = CFG[kind],
+    H = kind === 'phone' && h && h > K.h ? h : K.h;
+  return H === K.h && !row ? LOBBY_V2_LAYOUT[kind] : layoutOf(kind, H, row);
+}
 
 // ---------------------------------------------------------------- sprite'lar (pixelkit; 40×34, ayak (20,31))
 export const SPRITE_W = 40,
@@ -1326,19 +1395,21 @@ function gates(b: Buf, K: Cfg, L: LobbyV2Layout, selI: number, reader: string, o
     yFace = G.yF - G.hp + 1,
     yT = yFace - G.d,
     yGround = G.yF - (G.d >> 1),
+    R = L.row,
+    n = L.lanes.length,
     lintelTop = L.lanes[0].gate.y,
     lintelB = lintelTop + G.lintelH - 1,
-    lx0 = pedX(K, 0) + 1,
-    lx1 = pedX(K, 3) + K.ped - 2;
+    lx0 = pedX(R, 0) + 1,
+    lx1 = pedX(R, n) + pedW(R, n) - 2;
   // kanatlar (pedestallardan önce: iç kenarları pedestalın altında kalır)
   L.lanes.forEach((l, i) => {
     const on = i === selI,
       x0 = l.gate.x,
-      x1 = x0 + K.lw - 1,
-      cx = x0 + (K.lw >> 1),
+      x1 = x0 + R.lw - 1,
+      cx = x0 + (R.lw >> 1),
       top = yGround - G.wingH + 1;
     if (open && on) {
-      const back = yGround - (K.lw >> 2) - G.wingH;
+      const back = yGround - (R.lw >> 2) - G.wingH;
       for (const x of [x0, x1 - 1])
         for (let y = back; y <= yGround; y++) {
           b.dot(x, y, GLASS[2]);
@@ -1360,9 +1431,9 @@ function gates(b: Buf, K: Cfg, L: LobbyV2Layout, selI: number, reader: string, o
     for (const sx of [x0 + 2, cx + 3]) for (let k = 0; k < 4; k++) b.dot(sx + k, top + 3 + k, GLASS[3]);
   });
   // pedestallar
-  for (let i = 0; i < 4; i++) {
-    const x = pedX(K, i),
-      w = K.ped;
+  for (let i = 0; i <= n; i++) {
+    const x = pedX(R, i),
+      w = pedW(R, i);
     for (let y = yT; y < yFace; y++)
       for (let xx = x + 1; xx < x + w - 1; xx++)
         b.dot(xx, y, y === yT ? STEEL[3] : xx === x + 1 ? STEEL[3] : STEEL[2]);
@@ -1383,20 +1454,21 @@ function gates(b: Buf, K: Cfg, L: LobbyV2Layout, selI: number, reader: string, o
       b.dot(px + 1, y, STEEL[1]);
       b.dot(px + 2, y, OUT);
     }
-    // okuyucu (geçidin sağ pedestalında, üst yüzün önü)
+    // okuyucu (geçidin sağ pedestalında, üst yüzün önü; geniş kabinde geçide bakan ucunda, pedestal boyu)
     if (i > 0) {
-      const lit = i - 1 === selI;
-      b.rect(x + 1, yFace - 3, w - 2, 3, DARK[1]);
-      b.hline(x + 1, x + w - 2, yFace - 4, OUT);
-      b.hline(x + 2, x + w - 3, yFace - 2, lit ? reader : READER_OFF);
+      const lit = i - 1 === selI,
+        rw = R.ped;
+      b.rect(x + 1, yFace - 3, rw - 2, 3, DARK[1]);
+      b.hline(x + 1, x + rw - 2, yFace - 4, OUT);
+      b.hline(x + 2, x + rw - 3, yFace - 2, lit ? reader : READER_OFF);
     }
   }
   // lento: üç bölme, bölme başına plaka (mod adı sahnede); seçili bölmede mod renginde alt şerit
   b.rect(lx0, lintelTop, lx1 - lx0 + 1, G.lintelH, DARK[1]);
   b.hline(lx0, lx1, lintelTop, DARK[2]);
   frame(b, lx0 - 1, lintelTop - 1, lx1 - lx0 + 3, G.lintelH + 2, OUT);
-  for (let i = 1; i < 3; i++) {
-    const px = pedX(K, i) + (K.ped >> 1) - 1;
+  for (let i = 1; i < n; i++) {
+    const px = pedX(R, i) + (pedW(R, i) >> 1) - 1;
     b.vline(px, lintelTop, lintelB, STEEL[1]);
     b.vline(px + 1, lintelTop, lintelB, STEEL[0]);
   }
@@ -1424,7 +1496,10 @@ export interface LobbyV2Frame {
   back: Uint8ClampedArray;
   /** ön katman: yalnız turnike bloğu (şeffaf zemin); `gateY` kuralıyla karakterlerin arasına */
   front: Uint8ClampedArray;
-  /** T28b kenar dolgusu: `back` tamponu (w + l + r) × (h + t + b), sanat (0, 0) tamponda (l, t); `front` dolgusuz */
+  /**
+   * T28b kenar dolgusu: `back` ve `front` tamponu (w + l + r) × (h + t + b), sanat (0, 0) tamponda (l, t). T29: turnike
+   * sırası dolguya taşabildiği için ön katman da dolgulu (dolgusuz çağrıda w × h).
+   */
   pad: LobbyPad;
   backW: number;
   backH: number;
@@ -1432,17 +1507,24 @@ export interface LobbyV2Frame {
 
 /**
  * Bir kare (saf). `h` yalnız telefon için: SE (×2) alt uzatması (zemin aşağı uzar; sahne aynı, kart/CTA kayar).
- * Aynı (kind, state, h) → bayt bayt aynı kare.
+ * `row` turnike sırası (T29, `gateRow`; yoksa bugünkü üç turnike). Aynı (kind, state, h, pad, row) → bayt bayt aynı kare.
  */
-export function lobbyV2Art(kind: LobbyKind, st: LobbyV2State, h?: number, pad?: LobbyPad): LobbyV2Frame {
+export function lobbyV2Art(
+  kind: LobbyKind,
+  st: LobbyV2State,
+  h?: number,
+  pad?: LobbyPad,
+  row?: GateRow,
+): LobbyV2Frame {
   const K = CFG[kind],
     H = kind === 'phone' && h && h > K.h ? h : K.h,
-    L = H === K.h ? LOBBY_V2_LAYOUT[kind] : layoutOf(kind, H),
+    L = lobbyV2Layout(kind, H, row),
+    R = L.row,
     lo = menuLoops(st.t, kind),
     p = padOf(pad),
     b = new Buf(K.w + p.l + p.r, H + p.t + p.b, p.l, p.t),
-    f = new Buf(K.w, H),
-    selI = Math.max(0, LANE_MODES.indexOf(st.sel)),
+    f = new Buf(K.w + p.l + p.r, H + p.t + p.b, p.l, p.t),
+    selI = Math.max(0, R.modes.indexOf(st.sel)),
     mode = st.sky.mix >= 0.5 ? st.sky.to : st.sky.from,
     reader = GREEN[lo.reader],
     G = K.gate;
@@ -1459,17 +1541,17 @@ export function lobbyV2Art(kind: LobbyKind, st: LobbyV2State, h?: number, pad?: 
   L.lanes.forEach((l, i) =>
     chevron(
       b,
-      l.gate.x + (K.lw >> 1),
+      l.gate.x + (R.lw >> 1),
       G.yF - 2,
       i === selI ? YEL[1] : YEL_DIM[0],
       i === selI ? YEL[2] : YEL_DIM[1],
     ),
   );
   const sl = L.lanes[selI];
-  path(b, sl.gate.x + (K.lw >> 1) - 1, G.yF - G.d - 2, L.elevator.x + (L.elevator.w >> 1) - 1, K.wallY + 2);
+  path(b, sl.gate.x + (R.lw >> 1) - 1, G.yF - G.d - 2, L.elevator.x + (L.elevator.w >> 1) - 1, K.wallY + 2);
   sunlight(b, K, L, mode, p);
   // gölgeler: sağ alta (ışık sol üst)
-  for (let i = 0; i < 4; i++) shade(b, pedX(K, i) + K.ped, G.yF - G.d + 1, 3, G.d + 2);
+  for (let i = 0; i <= L.lanes.length; i++) shade(b, pedX(R, i) + pedW(R, i), G.yF - G.d + 1, 3, G.d + 2);
   shade(b, K.desk.x + K.desk.w, K.desk.yF - K.desk.d + 1, 4, K.desk.d + 2);
   shade(b, K.desk.x + 3, K.desk.yF + 2, K.desk.w, 2);
   shade(b, K.bench.x + K.bench.w, K.bench.yF - K.bench.d - 2, 3, K.bench.d + 4);

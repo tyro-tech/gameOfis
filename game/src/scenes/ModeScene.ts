@@ -37,9 +37,9 @@ import {
   lobbyFill,
   lobbyPersonas,
   lobbyPlace,
+  PLATE_MIN,
   plateFit,
   plateLabel,
-  plateSplit,
   type LaneWho,
   type LobbyPlace,
 } from '../ui/lobby-place';
@@ -121,6 +121,14 @@ const laneProbe = (c: Record<MenuMode, LaneWho>): Record<MenuMode, string> => ({
   survivor: 'persona' in c.survivor ? c.survivor.persona : c.survivor.crowd,
   overtime: 'persona' in c.overtime ? c.overtime.persona : c.overtime.crowd,
 });
+/** plaka yazısı (piksel, kalın, ortalı); ölçü ve çizim aynı stille */
+const PLATE_STYLE = (px: number) => ({
+  fontFamily: FONT_PIX,
+  fontSize: `${px}px`,
+  fontStyle: '700',
+  color: PLATE_OFF,
+  align: 'center',
+});
 /** kamera zemini; T28b'den beri arka katman ekranı kapladığı için görünmez (dolgu bir karede gecikirse koyu) */
 const BG = 0x0e0f16;
 
@@ -150,9 +158,14 @@ export class ModeScene extends Phaser.Scene {
     const gold = Save.apply((sv) => sv.gold),
       ruler = this.add.text(0, 0, '', { fontFamily: FONT_PIX, fontSize: '16px' }).setVisible(false),
       measure = (t: string, px: number) => ruler.setFontSize(px).setText(t).width;
+    // T29: plaka yazıları tek satır, en az `PLATE_MIN` px; geçit en uzun yazıyı alacak kadar genişler
+    const labels = LANE_MODES.map((m) => plateLabel(m, m === 'overtime' ? otName() : MODE_NAME[m]));
+    const plateRuler = this.add.text(0, 0, '', PLATE_STYLE(PLATE_MIN)).setVisible(false),
+      plateNeed = Math.max(0, ...labels.map((t) => plateRuler.setText(t).width));
+    plateRuler.destroy();
     const { width: W, height: H } = view(this),
       sa = insets(),
-      P0 = lobbyPlace(W, H, uiK(), sa, { badge: `₺${gold}`, measure }),
+      P0 = lobbyPlace(W, H, uiK(), sa, { badge: `₺${gold}`, measure, plateNeed }),
       kind = P0.kind,
       u = P0.u,
       root = this.add.container(0, 0).setDepth(10), // metin/UI sanatın ve personaların önünde
@@ -163,7 +176,12 @@ export class ModeScene extends Phaser.Scene {
       // yerleşimden, yükseklik ikinci yerleşimde
       P =
         kind === 'phone'
-          ? lobbyPlace(W, H, uiK(), sa, { badge: `₺${gold}`, measure, cardNeed: this.cardNeed(P0, who) })
+          ? lobbyPlace(W, H, uiK(), sa, {
+              badge: `₺${gold}`,
+              measure,
+              plateNeed,
+              cardNeed: this.cardNeed(P0, who),
+            })
           : P0,
       still = !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     ruler.destroy();
@@ -178,7 +196,8 @@ export class ModeScene extends Phaser.Scene {
     const modal = () => (this.data.get('modal') ?? 0) > 0;
 
     // --- 1–2: arka sanat ve turnike katmanı (iki tuval dokusu, tam sayı ölçek) ---
-    // T28b: arka katman ekranın tamamını kaplar (kenar dolgusu, tam sayı ölçek aynı); ön katman sanat boyunda
+    // T28b: arka katman ekranın tamamını kaplar (kenar dolgusu, tam sayı ölçek aynı); T29: ön katman da dolgulu (turnike
+    // sırası ekran genişliğine yayılır, sanat kutusunun dışına taşabilir)
     const fill = lobbyFill(P, W, H),
       artW = Math.round(P.art.w / u),
       tex = (layer: 'back' | 'front', w: number, h: number) => {
@@ -188,12 +207,12 @@ export class ModeScene extends Phaser.Scene {
           : this.textures.createCanvas(key, w, h)!;
       };
     const backT = tex('back', artW + fill.l + fill.r, P.artH + fill.t + fill.b),
-      frontT = tex('front', artW, P.artH);
-    this.add
-      .image(P.art.x - fill.l * u, P.art.y - fill.t * u, backT.key)
-      .setOrigin(0)
-      .setScale(u);
-    this.add.image(P.art.x, P.art.y, frontT.key).setOrigin(0).setScale(u);
+      frontT = tex('front', artW + fill.l + fill.r, P.artH + fill.t + fill.b);
+    for (const T of [backT, frontT])
+      this.add
+        .image(P.art.x - fill.l * u, P.art.y - fill.t * u, T.key)
+        .setOrigin(0)
+        .setScale(u);
 
     // --- 3: personalar (atlas idle; ayak noktası turnikenin önünde, her sırada tek karakter). Klon yok (CEO 2026-12-14):
     // seçili persona tek sırada (`laneCast`), öteki sırada figüran; her sıranın iki adayı hazır, seçimde görünürlük değişir
@@ -268,10 +287,7 @@ export class ModeScene extends Phaser.Scene {
     };
 
     // plakalar: mod adı (onaylı etiket), seçili mod renginde
-    const plates = this.plateTexts(
-      P.lanes.map((l) => plateLabel(l.mode, l.mode === 'overtime' ? otName() : MODE_NAME[l.mode])),
-      P,
-    );
+    const plates = this.plateTexts(labels, P);
     root.add(plates.map((p) => p.t));
 
     // üst küme (T14b, Cenk 2026-12-14): ₺ · Eve dön · Ayarlar aynı boy, aynı çerçeve dili, tek satır; yerleşim
@@ -554,10 +570,10 @@ export class ModeScene extends Phaser.Scene {
         key = `${sel}|${sky.from}>${sky.to}:${sky.mix}|${lo.floor}${+lo.arrow}${+lo.bang}${lo.reader}${+lo.fluoOff}|${+opening}`;
       if (key !== lastKey) {
         lastKey = key;
-        const fr = lobbyV2Art(kind, { sel, sky, t, open: opening }, P.artH, fill);
+        const fr = lobbyV2Art(kind, { sel, sky, t, open: opening }, P.artH, fill, P.row);
         for (const [Tx, px, w, h] of [
           [backT, fr.back, fr.backW, fr.backH],
-          [frontT, fr.front, fr.w, fr.h],
+          [frontT, fr.front, fr.backW, fr.backH],
         ] as const) {
           // sanat her karede yeni tampon döner (ArrayBuffer); ImageData ortak bellek kabul etmez
           Tx.context.putImageData(new ImageData(px as Uint8ClampedArray<ArrayBuffer>, w, h), 0, 0);
@@ -574,27 +590,18 @@ export class ModeScene extends Phaser.Scene {
 
   /**
    * Plaka yazıları (T15c düzeltme, CEO 2026-12-14): her yazı kendi kapısının plakasında, kapı ortasında, dikmeye binmez.
-   * Piksel yazı, üçü aynı boy (`plateFit`: 16 → 8, sığmayan iki satır); dikeyde plakanın alt renk şeridinin üstü.
-   * Etiket büyük harfi çağırandan gelir (`plateLabel`). Hiçbir boy sığmazsa en küçük boy iki satır (testler kırmızı yakar).
+   * Piksel yazı, hepsi aynı boy, tek satır (`plateFit`: 16 → 12; T29); dikeyde plakanın alt renk şeridinin üstü.
+   * Etiket büyük harfi çağırandan gelir (`plateLabel`). Hiçbir boy sığmazsa `PLATE_MIN` tek satır (testler kırmızı yakar).
    */
   private plateTexts(labels: string[], P: LobbyPlace): { t: Txt; label: string }[] {
-    const style = (px: number) => ({
-        fontFamily: FONT_PIX,
-        fontSize: `${px}px`,
-        fontStyle: '700',
-        color: PLATE_OFF,
-        align: 'center',
-      }),
+    const style = PLATE_STYLE,
       ruler = this.add.text(0, 0, '', style(16)).setVisible(false),
       measure = (lines: string[], px: number) => {
         ruler.setFontSize(px).setText(lines.join('\n'));
         return { w: ruler.width, h: ruler.height };
       },
       room = P.lanes.map((l) => ({ w: l.plate.w, room: l.plate.h - P.u })),
-      fit = plateFit(labels, room, measure) ?? {
-        size: 8,
-        lines: labels.map((l) => plateSplit(l) ?? [l]),
-      };
+      fit = plateFit(labels, room, measure) ?? { size: PLATE_MIN, lines: labels.map((l) => [l]) };
     ruler.destroy();
     return labels.map((label, i) => {
       const pl = P.lanes[i].plate,

@@ -13,20 +13,24 @@
  * - Telefon kartı (T17): yükseklik içerik kadar (`LobbyOpts.cardNeed`, ModeScene gerçek yazıyla ölçer); sığmazsa CTA ev
  *   çubuğu payına iner, sahne yukarı kayar, en son kart kısalır; kısalan kartın artan alanının üçte biri sahneyi aşağı
  *   kaydırır, kalanı ayak ile kart arasında zemin olur.
+ * - Turnike sırası (T29): turnike sayısı veriden (`modes.json menu.lanes`, 2 ya da 3), geçit genişliği ekran genişliğine
+ *   yayılır (`gateRow`: dolgu dahil, kenarda `GATE_EDGE` pay) ve plaka yazısını tek satır ≥ 12 px alır (`plateNeed`).
  */
 import type { PersonaId } from '../data';
 import {
   LOBBY_V2_LAYOUT,
   SPRITE_FOOT,
   SPRITE_H,
-  lobbyV2Art,
+  gateRow,
+  lobbyV2Layout,
   type Box,
+  type GateRow,
   type LobbyKind,
   type LobbyV2Layout,
   type Pt,
 } from '../art/lobby-v2-art';
 import { MIN_TAP, type MenuMode } from '../systems/mode-menu';
-import { menuFit, skyAt } from './menu-art';
+import { LANE_MODES, menuFit } from './menu-art';
 import { topFits, topRow, type Insets, type TopOpts, type TopRow } from './menu-place';
 
 export interface LobbyLane {
@@ -48,6 +52,8 @@ export interface LobbyPlace {
   /** telefon üst bandı (ekran genişliği; sanat bandıyla aynı renk); PC'de null */
   band: Box | null;
   lanes: LobbyLane[];
+  /** turnike sırası (T29; sanat çiziminde aynısı: `lobbyV2Art(.., row)`) */
+  row: GateRow;
   /** personaların (gölge dahil) en alt çizgisi; kart bunun altında */
   feetBot: number;
   /** danışma dokunma alanı (≥ 44 pt), sanattaki "?" balonu, danışmanın ayak noktası */
@@ -78,10 +84,9 @@ const BAND_PAD = 4;
 /** CTA'nın ekran (güvenli alan) altına en az uzaklığı */
 const EDGE = 4;
 
-/** Telefon tuvalinin alt uzatmasıyla düzen (yalnız sanat yerleşimi; kare çizimi atılır). */
-function layoutFor(kind: LobbyKind, artH: number): LobbyV2Layout {
-  if (kind === 'pc' || artH <= LOBBY_V2_LAYOUT.phone.h) return LOBBY_V2_LAYOUT[kind];
-  return lobbyV2Art('phone', { sel: 'story', sky: skyAt('story', 'story', 9), t: 0 }, artH).layout;
+/** Telefon tuvalinin alt uzatması ve turnike sırasıyla düzen (yalnız yerleşim; kare çizilmez). */
+function layoutFor(kind: LobbyKind, artH: number, row: GateRow): LobbyV2Layout {
+  return lobbyV2Layout(kind, artH, row);
 }
 
 /** Lobi yerleşim seçenekleri: üst küme (`TopOpts`) + persona kartının içerik yüksekliği. */
@@ -91,6 +96,13 @@ export interface LobbyOpts extends TopOpts {
    * kart zıplamaz). Verilirse kart buna göre boylanır (T17). Verilmezse sanat kutusu. PC'de yok sayılır.
    */
   cardNeed?: number;
+  /** turnikeler soldan sağa (T29; varsayılan veriden `LANE_MODES`, 2 ya da 3) */
+  modes?: readonly MenuMode[];
+  /**
+   * T29: en uzun plaka yazısının tek satır, `PLATE_MIN` boyda genişliği (mantıksal px; ModeScene gerçek fontla ölçer).
+   * Geçit en az bu yazıyı (iki yanda `PLATE_PAD`) alacak kadar geniş olur. Verilmezse yalnız ekran genişliği.
+   */
+  plateNeed?: number;
 }
 
 /** kartın üstü ile personaların alt çizgisi (gölge dahil) arasında en az pay (mantıksal px) */
@@ -142,15 +154,21 @@ function placeAt(
     up = (v: number) => Math.ceil(v * k - 1e-6) / k,
     down = (v: number) => Math.floor(v * k + 1e-6) / k,
     ox = snap((W - L0.w * u) / 2),
+    // T29: turnike sırası ekran genişliğine yayılır (sanat pikseli; sanat ortalı, dolgu dahil); plaka yazısı isterse
+    // geçit en az yazı + iki pay + plaka kenarı (2 sanat px)
+    pn = opt.plateNeed,
+    lwNeed =
+      pn !== undefined && Number.isFinite(pn) && pn > 0 ? Math.ceil((pn + 2 * PLATE_PAD) / u - 1e-6) + 2 : 0,
+    row = gateRow(kind, opt.modes?.length ? opt.modes : LANE_MODES, W / u, lwNeed),
     rowH = up(Math.max(MIN_TAP, L0.hud.gear.h * u)),
     // telefon bandı: çentik + satır + iki pay (+ dış çizgi); sanat bandı bundan uzunsa fazlası ekran üstünden taşabilir
     oyBand = snap(sa.top + rowH + 2 * BAND_PAD + u - L0.top * u);
   const build = (oy: number) => {
     const artH = kind === 'phone' ? Math.max(L0.h, Math.floor((H - oy) / u + 1e-6)) : L0.h,
-      L = layoutFor(kind, artH),
+      L = layoutFor(kind, artH, row),
       map = (b: Box): Box => ({ x: ox + b.x * u, y: oy + b.y * u, w: b.w * u, h: b.h * u }),
       pt = (p: Pt): Pt => ({ x: ox + p.x * u, y: oy + p.y * u }),
-      pitch = (L.lanes[1].plate.x - L.lanes[0].plate.x) * u;
+      pitch = L.lanes.length > 1 ? (L.lanes[1].plate.x - L.lanes[0].plate.x) * u : Infinity;
     // dokunma alanı komşu sıraya binmez (sanatın kutusu bir piksel geniş olabilir): en çok sıra aralığı, ortalı
     const lanes: LobbyLane[] = L.lanes.map((l) => ({
       mode: l.mode,
@@ -234,6 +252,7 @@ function placeAt(
     artH,
     band,
     lanes,
+    row,
     feetBot: A.feetBot,
     desk: grow(map(L.deskTap), MIN_TAP),
     bubble: map(L.bubble),
@@ -277,6 +296,9 @@ export function lobbyFits(p: LobbyPlace, W: number, H: number): string[] {
     ['ayarlar', p.gearHit],
     ['eve dön', p.quitHit],
   ];
+  // T29: plakalar ekranda (yazı plakaya ortalanır)
+  for (const [i, l] of p.lanes.entries())
+    if (l.plate.x < -0.5 || l.plate.x + l.plate.w > W + 0.5) err.push(`plaka${i} ekran dışı`);
   for (const [n, b] of all) {
     if (b.x < -0.5 || b.y < -0.5 || b.x + b.w > W + 0.5 || b.y + b.h > H + 0.5) err.push(`${n} ekran dışı`);
     if (Math.min(b.w, b.h) < MIN_TAP - 1e-6) err.push(`${n} < ${MIN_TAP} pt`);
@@ -306,31 +328,26 @@ export function plateLabel(mode: MenuMode, name: string): string {
   return PLATE_EN.has(mode) ? name.toUpperCase() : name.toLocaleUpperCase('tr-TR');
 }
 
-/** piksel yazı tasarım boyları, büyükten küçüğe (okunurluk sınırı 8) */
-export const PLATE_SIZES: readonly number[] = [16, 14, 12, 10, 8];
+/**
+ * piksel yazı tasarım boyları, büyükten küçüğe. T29 (Cenk 2026-12-18): okunurluk sınırı 12 (`PLATE_MIN`), yazı tek
+ * satır; sığmazsa yazı küçülmez, geçit genişler (`LobbyOpts.plateNeed`).
+ */
+export const PLATE_MIN = 12;
+export const PLATE_SIZES: readonly number[] = [16, 14, PLATE_MIN];
 /** yazı ile plaka kenarı arası en az (yatay, mantıksal px) */
 export const PLATE_PAD = 1;
 export interface PlateFit {
   size: number;
-  /** her plaka için satırlar (1 ya da 2) */
+  /** her plaka için satırlar (T29: hep tek satır) */
   lines: string[][];
-}
-
-/** İki satıra böl: ortaya en yakın boşluktan ("FAZLA MESAİ" → FAZLA / MESAİ). Tek kelime bölünmez (null). */
-export function plateSplit(text: string): [string, string] | null {
-  const mid = text.length / 2;
-  let best = -1;
-  for (let i = 0; i < text.length; i++)
-    if (text[i] === ' ' && (best < 0 || Math.abs(i - mid) < Math.abs(best - mid))) best = i;
-  if (best <= 0 || best >= text.length - 1) return null;
-  return [text.slice(0, best).trim(), text.slice(best + 1).trim()];
 }
 
 /**
  * Plaka yazılarını kendi plakasına sığdır (saf; CEO 2026-12-14: her yazı kendi kapısının plakasında, kapı ortasında,
- * dikmeye binmez; komşuya itme yok). Üçü aynı boy: büyükten küçüğe her boyda önce tek satır, sığmayan yazı iki satır
- * (boşluktan); üçü de plakaya (yatayda `PLATE_PAD` pay, dikeyde `room` yüksekliğine) sığan ilk boy. Hiçbiri sığmazsa
- * null (çağıran en küçük boyu iki satır kullanır; testler bunu kırmızı yakar). `measure(lines, px)` yazı kutusu.
+ * dikmeye binmez; komşuya itme yok). Hepsi aynı boy, TEK SATIR (T29, Cenk 2026-12-18: "FAZLA MESAİ" iki satıra
+ * sıkışmaz): büyükten küçüğe, hepsi plakaya (yatayda `PLATE_PAD` pay, dikeyde `room` yüksekliğine) sığan ilk boy.
+ * `PLATE_MIN` altına inmez: sığmazsa null (geçit dar; `LobbyOpts.plateNeed` ile genişler, testler kırmızı yakar).
+ * `measure(lines, px)` yazı kutusu.
  */
 export function plateFit(
   labels: readonly string[],
@@ -348,20 +365,9 @@ export function plateFit(
       m.h <= plates[i].room + 1e-6
     );
   };
-  for (const px of sizes) {
-    const lines: string[][] = [];
-    for (let i = 0; i < labels.length; i++) {
-      const one = [labels[i]];
-      if (fits(one, px, i)) {
-        lines.push(one);
-        continue;
-      }
-      const two = plateSplit(labels[i]);
-      if (two && fits(two, px, i)) lines.push(two);
-      else break;
-    }
-    if (lines.length === labels.length) return { size: px, lines };
-  }
+  for (const px of sizes)
+    if (px >= PLATE_MIN && labels.every((l, i) => fits([l], px, i)))
+      return { size: px, lines: labels.map((l) => [l]) };
   return null;
 }
 

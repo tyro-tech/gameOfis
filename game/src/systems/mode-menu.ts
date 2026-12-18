@@ -17,6 +17,8 @@ import type { ModeId } from './mode';
  */
 export interface MenuData {
   on: boolean;
+  /** lobideki turnikeler soldan sağa (T29; `menuLanes` doğrular) */
+  lanes?: readonly string[];
 }
 export const MENU = (MODES_ as unknown as { menu?: MenuData }).menu ?? { on: false };
 
@@ -32,6 +34,20 @@ export const menuOn = (search = '', d: MenuData = MENU) => menuHook(search) ?? d
 /** Menüdeki modlar (sıra = ekrandaki sıra). Vaka ve eğitim menüde değil (Vaka Personel Dosyası'nda kalır). */
 export const MENU_MODES = ['story', 'survivor', 'overtime'] as const satisfies readonly ModeId[];
 export type MenuMode = (typeof MENU_MODES)[number];
+
+/**
+ * Lobideki turnikeler (T29, soldan sağa): `modes.json menu.lanes`. Turnike sayısı (2 ya da 3) yalnız veriyle değişir
+ * (Ar-Ge: Fazla Mesai ayrı mod olmaktan çıkınca liste iki modlu olur). Bilinmeyen ve yinelenen id atılır; boş, bozuk ya
+ * da tek modlu liste → üç mod (lobi en az iki turnikeyle kurulur).
+ */
+export function menuLanes(d: { lanes?: unknown } = MENU): readonly MenuMode[] {
+  const raw = Array.isArray(d.lanes) ? (d.lanes as unknown[]) : [],
+    out: MenuMode[] = [];
+  for (const m of raw)
+    if ((MENU_MODES as readonly unknown[]).includes(m) && !out.includes(m as MenuMode))
+      out.push(m as MenuMode);
+  return out.length >= 2 ? out : MENU_MODES;
+}
 
 /**
  * Mod adları: TEK YER (ad kararı tek satırla değişir; ör. Survivor'un Türkçe adı). Fazla Mesai'nin oyundaki adı onaylı
@@ -106,9 +122,13 @@ export const BACK_LABEL = 'Modlar';
 /** Hikâye yalnız Pınar (modes.json `story.personas`). */
 export const STORY_PERSONA: PersonaId = 'pinar';
 
-/** Açılışta odaklı/vurgulu mod: kayıtlı son mod menüdeyse o, değilse Hikâye. Bozuk/eski değer → Hikâye. */
-export function menuFocus(prefMode: unknown): MenuMode {
-  return (MENU_MODES as readonly unknown[]).includes(prefMode) ? (prefMode as MenuMode) : 'story';
+/**
+ * Açılışta odaklı/vurgulu mod: kayıtlı son mod lobide turnikesi varsa o, değilse Hikâye (Hikâye turnikesi yoksa ilk
+ * turnike). Bozuk/eski değer ya da turnikesi kalkmış mod (T29: Fazla Mesai) → Hikâye.
+ */
+export function menuFocus(prefMode: unknown, lanes: readonly MenuMode[] = menuLanes()): MenuMode {
+  if ((lanes as readonly unknown[]).includes(prefMode)) return prefMode as MenuMode;
+  return lanes.includes('story') ? 'story' : (lanes[0] ?? 'story');
 }
 
 /**

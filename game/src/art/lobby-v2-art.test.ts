@@ -9,6 +9,9 @@ import {
   lobbyV2Art,
   lobbyV2Sprite,
   HERO_H,
+  GATE_EDGE,
+  GATE_LW_MAX,
+  gateRow,
   type Box,
   type LobbyKind,
 } from './lobby-v2-art';
@@ -127,6 +130,62 @@ describe('lobi v2 sahnesi', () => {
             expect(y, kind).toBeLessThanOrEqual(L.gateY + 1);
           }
       expect(n).toBeGreaterThan(200);
+    }
+  });
+});
+
+// T29: turnike sırası (sayı veriden, genişlik ekrandan); varsayılan çağrı bugünkü yerleşim
+describe('turnike sırası (T29)', () => {
+  it('ekran verilmezse bugünkü sıra birebir', () => {
+    expect(gateRow('phone', ['story', 'survivor', 'overtime'])).toMatchObject({
+      x0: 22,
+      ped: 5,
+      lw: 22,
+      gap: 0,
+    });
+    expect(gateRow('pc', ['story', 'survivor', 'overtime'])).toMatchObject({
+      x0: 112,
+      ped: 6,
+      lw: 24,
+      gap: 0,
+    });
+  });
+  it('geniş ekranda geçit tavana kadar, artan yer iç pedestala; sıra ekranda ve ortalı', () => {
+    for (const modes of [
+      ['story', 'survivor', 'overtime'],
+      ['story', 'survivor'],
+    ] as const)
+      for (const availW of [130, 134, 143, 187.5, 195, 260]) {
+        const R = gateRow('phone', modes, availW),
+          n = modes.length,
+          w = n * R.lw + (n + 1) * R.ped + (n - 1) * R.gap,
+          a = 65 - availW / 2,
+          tag = `${n}/${availW}`;
+        expect(R.lw, tag).toBeLessThanOrEqual(GATE_LW_MAX.phone);
+        expect(R.x0, tag).toBeGreaterThanOrEqual(a + GATE_EDGE - 1);
+        expect(R.x0 + w, tag).toBeLessThanOrEqual(a + availW - GATE_EDGE + 1);
+        expect(Math.abs(R.x0 + w / 2 - 65), tag).toBeLessThanOrEqual(1);
+        if (R.lw < GATE_LW_MAX.phone) expect(R.gap, tag).toBe(0);
+      }
+  });
+  it('plaka yazısı isterse geçit genişler (ekran dar olsa da)', () => {
+    expect(gateRow('phone', ['story', 'survivor', 'overtime'], 130, 40).lw).toBe(40);
+    expect(gateRow('pc', ['story', 'survivor', 'overtime'], 320, 41).lw).toBe(41);
+  });
+  it('2 turnike: paletten, ön katman yalnız turnike bloğu, tek seçili okuyucu', () => {
+    for (const kind of ['pc', 'phone'] as LobbyKind[]) {
+      const row = gateRow(kind, ['story', 'survivor'], kind === 'pc' ? 320 : 195),
+        f = lobbyV2Art(kind, { ...st('survivor'), open: true }, undefined, undefined, row),
+        L = f.layout;
+      expect(L.lanes.map((l) => l.mode)).toEqual(['story', 'survivor']);
+      expect(offPalette(f.back), kind).toEqual([]);
+      expect(offPalette(f.front), kind).toEqual([]);
+      for (let y = 0; y < f.h; y++)
+        for (let x = 0; x < f.w; x++)
+          if (f.front[(y * f.w + x) * 4 + 3]) {
+            expect(y, kind).toBeGreaterThanOrEqual(L.lanes[0].gate.y - 1);
+            expect(y, kind).toBeLessThanOrEqual(L.gateY + 1);
+          }
     }
   });
 });

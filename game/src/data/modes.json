@@ -1,5 +1,6 @@
 {
-  "menu": { "on": true },
+  "_menu": "Ana menü (lobi, ModeScene). on: mod menüsü açık. lanes: lobideki turnikeler soldan sağa (mod id: story, survivor, overtime; T29: 2 ya da 3 turnike yalnız bu listeyle; bilinmeyen/yinelenen id atılır, boşsa üçü).",
+  "menu": { "on": true, "lanes": ["story", "survivor", "overtime"] },
   "cameras": {
     "classic": { "zoom": "area", "ring": "classic" },
     "wide": { "zoom": "char", "minCharPx": 30, "charH": 34, "halfView": 190, "ring": "edge" }
