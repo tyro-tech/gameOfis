@@ -2,7 +2,17 @@ import { WD, type ModFx } from '../data';
 import type { GameScene } from '../scenes/GameScene';
 import { addShot } from './projectiles';
 import { facingDir } from './aim';
-import { aimDef, aimFor, boomOf, dirAngle, fanAngle, isCone, lobLand, type AimDef } from './aim-modes';
+import {
+  aimDef,
+  aimFor,
+  boomOf,
+  dirAngle,
+  fanAngle,
+  isCone,
+  lobLand,
+  ownPath,
+  type AimDef,
+} from './aim-modes';
 
 /**
  * Nişan profilinin sahne tarafı (Survivor "A — Nişan"; saf hesap `aim-modes.ts`). `weapons.ts` üç silahın başında
@@ -25,8 +35,8 @@ export const coneOn = (s: Pick<GameScene, 'cfg'>, id: string): boolean => isCone
 
 export function aimFire(s: GameScene, id: string, i: number, M: ModFx | undefined): boolean {
   const A: AimDef | null = aimDef(aimFor(s.cfg), id);
-  // koni (Lodos/Poyraz) kendi yolunda ateşler, yalnız yönü sorar (`coneOn`)
-  if (!A || A.by === 'cone' || modAims(M)) return false;
+  // koni (Lodos/Poyraz), karşı darbe ve seken tepsi (sig-fire.ts) kendi yolunda ateşler
+  if (!A || ownPath(A) || modAims(M)) return false;
   const W = WD[id],
     p = s.p,
     base = dirAngle(facingDir(p));

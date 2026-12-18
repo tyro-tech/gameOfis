@@ -7,6 +7,7 @@ import type { GameScene, Enemy } from '../scenes/GameScene';
 import { addPost, addPuddle, addShot } from './projectiles';
 import { slowBy } from './faz2';
 import { aimFire, coneOn } from './aim-fire';
+import { bounceFire, counterFire } from './sig-fire';
 import {
   faksRingPx,
   GUST_BEHIND_UY,
@@ -375,6 +376,7 @@ export const WEAPONS: Record<string, WeaponFn> = {
   // `push` px savrulur (boss ve kuyruk halkası hariç), aynı düşmana en sık 0,4 sn'de bir. Evrim `rings` halka
   // (ikincisi `ringR` kat dışarıda, ters yönde). Açı kendi sayacında (Post-it'le birlikte alınırsa hızı karışmaz).
   tepsitur(s, id, i, dt) {
+    if (bounceFire(s, id, i, dt)) return; // imza: Mülakat'ta seken tepsi (modes.json aims), diğer modlarda yörünge
     const W = WD[id],
       p = s.p,
       a0 = (TRAY_A.get(s) ?? 0) + num(W.sp, i) * dt;
@@ -835,10 +837,11 @@ export const WEAPONS: Record<string, WeaponFn> = {
   },
 
   // Avuç İçi (yalnızca Sensei Timur): en yakın hedefe (boss önce) tek, sert darbe; çevresine sıçrar, sersemletir
-  avuc(s, id, i) {
+  avuc(s, id, i, dt) {
     const W = WD[id],
       p = s.p,
       M = modFx(s, id);
+    if (counterFire(s, id, i, dt, M)) return; // imza: Mülakat'ta karşı darbe (modes.json aims), diğer modlarda eski
     if (s.wt[id] > 0) return;
     const ts = s.nearest(p.x, p.y, num(W.n, i) + (s.perks.ustalik ?? 0), 130);
     if (!ts.length) {

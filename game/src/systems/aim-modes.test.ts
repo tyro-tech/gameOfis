@@ -34,6 +34,8 @@ const IV = { mode: 'survivor', iv: true } as const;
 const AUTO = { mode: 'survivor', iv: false } as const;
 const BOOM = SKILL.kartvizit as AimBoomerang;
 const GOLD = SKILL.altinkv as AimBoomerang;
+/** Mermi atan desenler (`aimFire`); koni, karşı darbe ve seken tepsi silahın kendisinde (`sig-moves.test.ts`). */
+const MISSILE = new Set(['facing', 'boomerang', 'lob']);
 
 describe('nişan profili (modes.json aims)', () => {
   it('veri geçerli; yalnız Survivor skill, kalan modlar auto (boş profil)', () => {
@@ -52,7 +54,7 @@ describe('nişan profili (modes.json aims)', () => {
   it('Mülakat profili (Cenk 2026-12-18): Ataş yöne, Kartvizit/Altın Kartvizit bumerang; Latte/Venti güdümlü tek hedef (profilde yok); Lodos/Poyraz koni', () => {
     expect(
       Object.keys(SKILL)
-        .filter((id) => SKILL[id].by !== 'cone')
+        .filter((id) => MISSILE.has(SKILL[id].by))
         .sort(),
     ).toEqual(['altinkv', 'atas', 'kartvizit']);
     expect(SKILL.atas.by).toBe('facing');
@@ -324,7 +326,7 @@ describe('silah tarafı (Mülakat Günü)', () => {
     expect((iv.fx[0] as { rot: number }).rot).toBeCloseTo(Math.atan2(-0.8, 0.6));
   });
   it('profildeki silahlar her seviye ve Tadil dalında sonlu çizilir', () => {
-    for (const id of Object.keys(SKILL).filter((w) => SKILL[w].by !== 'cone'))
+    for (const id of Object.keys(SKILL).filter((w) => MISSILE.has(SKILL[w].by)))
       for (let i = 0; i < WD[id].dmg.length; i++)
         for (const br of [undefined, ...Object.keys(WD[WD[id].base ?? id].mods ?? {})]) {
           const s = scene(IV, [{ x: 30, y: 30, r: 6, hp: 1e9 }], { dx: 0.6, dy: 0.8 });

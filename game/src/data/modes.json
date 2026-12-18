@@ -48,6 +48,46 @@
         "catchR": 12,
         "maxLife": 3.4,
         "refill": true
+      },
+      "avuc": {
+        "by": "counter",
+        "reach": 110,
+        "spd": 380,
+        "fly": 0.45,
+        "hitR": 10,
+        "ratio": 1,
+        "pierce": 4,
+        "chain": 0,
+        "splash": 0.35
+      },
+      "tekders": {
+        "by": "counter",
+        "reach": 120,
+        "spd": 420,
+        "fly": 0.5,
+        "hitR": 12,
+        "ratio": 1,
+        "pierce": 6,
+        "chain": 1,
+        "splash": 0.4
+      },
+      "tepsitur": {
+        "by": "bounce",
+        "n": [3, 4, 5],
+        "spd": [230, 250, 270],
+        "hitR": 10,
+        "hitCd": 0.25,
+        "edge": 8,
+        "seek": 90
+      },
+      "cayocagi": {
+        "by": "bounce",
+        "n": [6],
+        "spd": [280],
+        "hitR": 12,
+        "hitCd": 0.25,
+        "edge": 8,
+        "seek": 110
       }
     }
   },
@@ -75,9 +115,28 @@
       "ivOnly": true,
       "w": ["lazer"],
       "swap": { "lazer": "excel" },
-      "dmg": { "latte": 0.7, "venti": 0.7, "legacy": 0.85, "monolit": 0.85, "faks": 1.8, "telgraf": 1.8 },
+      "dmg": {
+        "latte": 0.7,
+        "venti": 0.7,
+        "legacy": 0.85,
+        "monolit": 0.85,
+        "faks": 1.8,
+        "telgraf": 1.8,
+        "tepsitur": 4.5,
+        "cayocagi": 4.5
+      },
       "cd": { "latte": 2.5, "venti": 2.5, "faks": 0.7, "telgraf": 0.7 },
-      "desc": { "lodos": ["Baktığın yöne sert rüzgâr: hattı vurur, savurur. Arkası kapsam dışı."] }
+      "desc": {
+        "lodos": ["Baktığın yöne sert rüzgâr: hattı vurur, savurur. Arkası kapsam dışı."],
+        "avuc": ["Değen düşmana karşı darbe: geri fırlar, uçarken çarptığına vurur."],
+        "tekders": ["Dört hedefe ağır karşı darbe; fırlayan düşman çarptığını da fırlatır."],
+        "tepsitur": [
+          "Üç tepsi ekranda gider; düşmandan düşmana ve kenardan seker. Kırılmaz.",
+          "+1 tepsi. Daha hızlı seker.",
+          "+1 tepsi. En hızlı tur."
+        ],
+        "cayocagi": ["Altı tepsi düşmandan düşmana seker, değeni savurur. Kırılmaz."]
+      }
     }
   },
   "_formRules": "Aday Beyan Formu profilleri (survivor-mode.md §8; systems/form.ts). Mod `form` alanı birini seçer. none: form yok (bugünkü; K0). iv: yalnız Mülakat Günü run'ında (ivOnly; takvimli gün ?iv=0 Hikâye motorudur, form yok); kademe tablosu ve metin survivor.json form. Bir modu açmak tek satır.",

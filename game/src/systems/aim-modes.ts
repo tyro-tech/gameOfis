@@ -62,7 +62,40 @@ export interface AimLob {
 export interface AimCone {
   by: 'cone';
 }
-export type AimDef = AimFacing | AimBoomerang | AimLob | AimCone;
+/**
+ * Karşı darbe (imza ilk dalga, Timur Avuç İçi / Tek Ders; `systems/sig-fire.ts`): `reach` px içindeki en yakına
+ * (boss önce) vurur; sıradan düşman `spd` px/sn ile kahramandan uzağa fırlar, hız `fly` sn'de doğrusal sıfırlanır.
+ * Uçarken mermidir: `hitR` px içindeki düşmana silah hasarı × `ratio` vurur, en çok `pierce` kişi. `chain` > 0
+ * (evrim): çarpılan sıradan düşman da (bir kuşak, `chain` kuşağa dek) aynı yöne fırlar.
+ */
+export interface AimCounter {
+  by: 'counter';
+  reach: number;
+  spd: number;
+  fly: number;
+  hitR: number;
+  ratio: number;
+  pierce: number;
+  chain: number;
+  /** darbe sıçraması: hedef çevresindekilere hasar × splash (bugünkü Avuç İçi 0,4) */
+  splash: number;
+}
+/**
+ * Seken tepsi (imza ilk dalga, Murat Tepsi Turu / Çay Ocağı; `systems/sig-fire.ts`): yörünge yerine kahraman merkezli
+ * görüş kutusunda (`edge` px içeri) düz giden, kenardan ve değdiği düşmandan seken tepsi. Kırılmaz. Sayı ve hız
+ * kademe dizisi (`n`, `spd`; son eleman tekrarlanır). Aynı düşmana en sık `hitCd` sn'de bir vurur.
+ */
+export interface AimBounce {
+  by: 'bounce';
+  n: number | number[];
+  spd: number | number[];
+  hitR: number;
+  hitCd: number;
+  edge: number;
+  /** düşmandan düşmana: değdiği düşmandan sonra bu px içindeki sıradakine yönelir (0 = aynasal sekme) */
+  seek: number;
+}
+export type AimDef = AimFacing | AimBoomerang | AimLob | AimCone | AimCounter | AimBounce;
 export type AimProfile = Readonly<Record<string, AimDef>>;
 
 export const AIMS = MODES_.aims as unknown as Record<AimId, AimProfile>;
@@ -80,6 +113,15 @@ export const aimFor = (cfg: { mode: ModeId; iv?: boolean } | undefined): AimProf
 export const aimDef = (p: AimProfile, id: string): AimDef | null => p[id] ?? null;
 
 const pos = (v: unknown) => typeof v === 'number' && v > 0 && Number.isFinite(v);
+/** Pozitif sayı ya da boş olmayan pozitif sayı dizisi (kademe başına değer). */
+const posLv = (v: unknown) => (Array.isArray(v) ? v.length > 0 && v.every(pos) : pos(v));
+/** Kademe dizisinden değer (`i` taşarsa son eleman); tekil sayı da olur. */
+export const lvOf = (v: number | number[], i: number): number =>
+  Array.isArray(v) ? v[Math.max(0, Math.min(i, v.length - 1))] : v;
+
+/** Yörünge silahın kendisinde mi (koni, karşı darbe, seken tepsi): `aimFire` atlar, silah kendi yolunu sorar. */
+export const ownPath = (d: AimDef | null): d is AimCone | AimCounter | AimBounce =>
+  d?.by === 'cone' || d?.by === 'counter' || d?.by === 'bounce';
 
 /** Silah bu profilde koni nişanıyla mı (Lodos/Poyraz; `weapons.ts lodos`)? */
 export const isCone = (p: AimProfile, id: string): boolean => aimDef(p, id)?.by === 'cone';
@@ -100,6 +142,8 @@ export function validateAims(weapons: readonly string[], coneDeg?: (id: string) 
         boomerang: ['range', 'out', 'back', 'ramp', 'catchR', 'maxLife'],
         lob: ['dist', 'T', 'arcH'],
         cone: [],
+        counter: ['reach', 'spd', 'fly', 'hitR', 'ratio', 'pierce', 'splash'],
+        bounce: ['hitR', 'hitCd', 'edge'],
       };
       const need = nums[d.by];
       if (!need) {
@@ -110,6 +154,18 @@ export function validateAims(weapons: readonly string[], coneDeg?: (id: string) 
         if (!pos((d as unknown as Record<string, unknown>)[k])) err.push(`${at}.${k} > 0 değil`);
       if (d.by === 'cone') {
         if (coneDeg && !pos(coneDeg(w))) err.push(`${at}: wd.json coneDeg > 0 değil`);
+        continue;
+      }
+      if (d.by === 'counter') {
+        if (!(Number.isInteger(d.chain) && d.chain >= 0)) err.push(`${at}.chain ≥ 0 tam sayı değil`);
+        if (!Number.isInteger(d.pierce)) err.push(`${at}.pierce tam sayı değil`);
+        continue;
+      }
+      if (d.by === 'bounce') {
+        if (!posLv(d.n) || ![d.n].flat().every(Number.isInteger)) err.push(`${at}.n kademe dizisi geçersiz`);
+        if (!posLv(d.spd)) err.push(`${at}.spd kademe dizisi geçersiz`);
+        if (!(typeof d.seek === 'number' && d.seek >= 0 && Number.isFinite(d.seek)))
+          err.push(`${at}.seek ≥ 0 değil`);
         continue;
       }
       if (!(typeof d.fan === 'number' && d.fan >= 0)) err.push(`${at}.fan geçersiz`);
