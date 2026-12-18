@@ -139,7 +139,7 @@ describe('metin kapısı (CEO onaylı, birebir)', () => {
   });
 });
 
-describe('geçici kareler (art/loot-art.ts)', () => {
+describe('kareler (art/loot-art.ts)', () => {
   it('her kırılabilirde _0/_1, her yeni eşyada _0; dış çizgi #15171c', () => {
     for (const k of PROP_IDS)
       expect(Object.keys(LOOT_FRAMES)).toEqual(expect.arrayContaining([`${k}_0`, `${k}_1`]));

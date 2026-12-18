@@ -2,7 +2,7 @@
 // uyarı başı → uyarı sonu → atılma → yorgunluk dizisi ve ~12:45 kalabalığında uyarı hattı. Mülakat Günü (?iv=1).
 // Önce `npm run game:build`; sessiz (?test, --mute-audio, of_mute=1). Süre bütçesi yok: koşul sağlanana dek simülasyon.
 //   node game/tools/playtests/2026-12-18-survivor-dasher-shots.mjs [klasör]   (ONLY=phone|pc, SEED=7)
-//   → <klasör>/<phone|pc>-{1-tele,2-tele-end,3-dash,4-tired,crowd}.png, probe.json
+//   → <klasör>/<phone|pc>-{1-tele,2-tele-end,3-dash,4-tired,crowd}.png, *-art.png (yalnız izlenen düşman), probe.json (anim: evre ↔ dasher_<evre>)
 import { spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -121,13 +121,57 @@ for (const [name, ctxOpt] of VIEWS) {
     await noCard();
     await pg.waitForTimeout(150);
     await pg.screenshot({ path: path.join(OUT, `${name}-${k}.png`) });
+    // izlenen düşmanın evresi ve oynayan animasyon (art/dasher-art.ts dasher_<evre>)
+    (probe[name].anim ??= {})[k] = await pg.evaluate(() => {
+      const D = window.__dash,
+        cam = window.__ofis.scene.getScene('Game').cameras.main; // ekran px = (dünya − görüş) × zoom
+      return D
+        ? {
+            st: D.dsh.st,
+            anim: D.spr.anims?.currentAnim?.key ?? null,
+            frame: D.spr.frame?.name,
+            px: [
+              Math.round((D.x - cam.worldView.x) * cam.zoom),
+              Math.round((D.y - cam.worldView.y) * cam.zoom),
+            ],
+          }
+        : null;
+    });
+    // `-art` karesi: zemin + izlenen düşman; geri kalan çizim bir an gizli (yalnız görünürlük, simülasyon ve RNG
+    // değişmez; render() görünürlüğe dokunmaz); kalabalıkta evre karesi okunsun. Sonra geri açılır.
+    if (!probe[name].anim[k]) return;
+    const hid = await pg.evaluate(() => {
+      const G = window.__ofis.scene.getScene('Game'),
+        U = window.__ofis.scene.getScene('UI'),
+        off = [];
+      // ofis (≤ −9e5), yer işareti ve atılma şeridi kalır; kırıntı katmanı (−8e5) ve üstü (düşman, kahraman, efekt) + UI gizli
+      for (const o of G.children.list)
+        if (o !== window.__dash.spr && o !== G.dashG && o !== G.ivG && o.visible && o.depth > -8.5e5) {
+          o.setVisible(false);
+          off.push(o);
+        }
+      if (U.scene.isVisible()) {
+        U.scene.setVisible(false);
+        off.push(U.scene);
+      }
+      window.__hid = off;
+      return off.length;
+    });
+    await pg.waitForTimeout(120);
+    await pg.screenshot({ path: path.join(OUT, `${name}-${k}-art.png`) });
+    await pg.evaluate(() => {
+      for (const o of window.__hid) if (o.active ?? true) o.setVisible(true);
+      window.__hid = null;
+    });
+    probe[name].anim[k].hid = hid;
   };
   const p = (probe[name] = {});
   await pg.waitForTimeout(300);
   await pg.evaluate(() => (window.__ofis.scene.getScene('Game').iv.card = 0));
-  // 1) ilk atılan düşman ekranda uyarıya girene dek (12:00 sonrası damla doğuş); izlenen düşman window.__dash
+  // 1) ilk atılan düşman ekranda uyarıya girene dek (12:00 sonrası damla doğuş); izlenen düşman window.__dash.
+  // Boss sahada olabilir (2026-12-18 eğrisinde ilk uyarılar boss varken geliyor; boss'suz şart hiç tutmuyordu)
   const pick =
-    "(window.__dash = G.en.find((e) => e.dsh && !e.dead && e.dsh.st === 'tele' && e.dsh.t < 0.06 && G.onScreen(e, -30))) && G.bosses.every((b) => b.dead)";
+    "(window.__dash = G.en.find((e) => e.dsh && !e.dead && e.dsh.st === 'tele' && e.dsh.t < 0.06 && G.onScreen(e, -30)))";
   p.tele = await stepUntil(pg, pick);
   await shot('1-tele');
   // 2) uyarı sonu (parlama hızlı, hat dolu); kahraman durur ki hat kahramana dönük kalsın
@@ -146,7 +190,7 @@ for (const [name, ctxOpt] of VIEWS) {
   // 5) kalabalık (12:40 sonrası, yoğun satır) içinde uyarı
   p.crowd = await stepUntil(
     pg,
-    `G.t >= ${(12 * 60 + 40 - 540) * (900 / 540)} && G.en.length >= 60 && ${pick.replace(/&& G\.bosses.*$/, '')} && window.__dash.dsh.t > 0.02`,
+    `G.t >= ${(12 * 60 + 40 - 540) * (900 / 540)} && G.en.length >= 60 && ${pick} && window.__dash.dsh.t > 0.02`,
   );
   p.crowd2 = await stepUntil(pg, "D.dsh.st !== 'tele' || D.dsh.t > 0.45", { walk: false });
   await shot('crowd');

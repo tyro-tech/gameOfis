@@ -1,5 +1,5 @@
 {
-  "_": "C — kırılabilir dekor ve zemin eşyaları (docs/design/research/2026-12-17-survivor-mechanics-gap.md §C). Kod: systems/loot.ts (saf), systems/loot-fx.ts (sahne), art/loot-art.ts (geçici çizim, Artist değiştirir). Mod `loot` alanı (modes.json) rules'tan bir profil seçer: `none` kapalı (Hikâye, Fazla Mesai, Vaka, eğitim bugünkü gibi; durum yok, RNG çekilmez). Zar kendi akışından (streamRng 'loot'): ana simülasyon RNG'si kaymaz. Sayılar Engineer önerisi, Game Designer ayarlar. Metin CEO onaylı (approved: true; false iken oyuna yalnız ad çıkar).",
+  "_": "C — kırılabilir dekor ve zemin eşyaları (docs/design/research/2026-12-17-survivor-mechanics-gap.md §C). Kod: systems/loot.ts (saf), systems/loot-fx.ts (sahne), art/loot-art.ts (Artist çizimi). Mod `loot` alanı (modes.json) rules'tan bir profil seçer: `none` kapalı (Hikâye, Fazla Mesai, Vaka, eğitim bugünkü gibi; durum yok, RNG çekilmez). Zar kendi akışından (streamRng 'loot'): ana simülasyon RNG'si kaymaz. Sayılar Engineer önerisi, Game Designer ayarlar. Metin CEO onaylı (approved: true; false iken oyuna yalnız ad çıkar).",
   "rules": {
     "none": null,
     "iv": {
