@@ -98,9 +98,43 @@ export const CARD_FLOOR_MIN = 4;
 /** telefon: kart içeriğe göre kısalınca ayak ile kart arasında bırakılan zemin; fazlası sahneyi aşağı kaydırır */
 export const CARD_FLOOR_GAP = 24;
 
+/**
+ * Telefonda ölçek seçimi için varsayılan kart içeriği (mantıksal px): T17'de ölçülen en büyük `cardNeed` (320/SE 80).
+ * Seçim gerçek `cardNeed`'den bağımsızdır: ModeScene'in iki yerleşimi (`P0`, `P`) hep aynı `u`yu alır.
+ */
+export const PHONE_CARD_NEED = 80;
+
+/**
+ * T28 (Cenk 2026-12-18 "mod seçim ana ekranı küçülmüş, etrafı siyah"): `menuFit` telefonda ölçeği boydan da sınırlar
+ * (282 satır × ölçek ≤ H). Sanat aşağı uzadığı ve bandın fazlası ekran üstünden taşabildiği için bu gereksiz katı:
+ * Safari sekmesinde (araç çubuklu, H < 844) iPhone 402 genişlikte 3× yerine 2× seçiliyor, sanat 260 px kalıp iki
+ * yanda ~70 px siyah çerçeve bırakıyordu. Telefonda `menuFit` ölçeğinin bir üstü (genişlik izin veriyorsa) denenir;
+ * yerleşim (`lobbyFits`, kart ≥ `PHONE_CARD_NEED`) tutarsa o alınır, tutmazsa `menuFit`in ölçeği (bugünkü kural).
+ */
 export function lobbyPlace(W: number, H: number, k: number, sa: Insets, opt: LobbyOpts = {}): LobbyPlace {
-  const fit = menuFit(W, H),
-    kind: LobbyKind = fit.kind,
+  const fit = menuFit(W, H);
+  if (fit.kind === 'phone') {
+    const L0 = LOBBY_V2_LAYOUT.phone;
+    // en çok bir adım (tablet bugünkü ölçeğinde kalır); kart içeriği verilmediyse varsayılanla (ilk yerleşim de tutar)
+    for (let s = Math.min(fit.scale + 1, Math.floor(W / L0.w + 1e-6)); s > fit.scale; s--) {
+      const probe = placeAt(W, H, k, sa, { ...opt, cardNeed: PHONE_CARD_NEED }, 'phone', s);
+      if (lobbyFits(probe, W, H).length === 0 && probe.card.h >= PHONE_CARD_NEED - 1e-6)
+        return opt.cardNeed === undefined ? probe : placeAt(W, H, k, sa, opt, 'phone', s);
+    }
+  }
+  return placeAt(W, H, k, sa, opt, fit.kind, fit.scale);
+}
+
+function placeAt(
+  W: number,
+  H: number,
+  k: number,
+  sa: Insets,
+  opt: LobbyOpts,
+  kind: LobbyKind,
+  scale: number,
+): LobbyPlace {
+  const fit = { scale },
     L0 = LOBBY_V2_LAYOUT[kind],
     dev = Math.max(1, Math.floor(fit.scale * k + 1e-6)),
     u = dev / k,
@@ -143,7 +177,11 @@ export function lobbyPlace(W: number, H: number, k: number, sa: Insets, opt: Lob
   }
   const limit = H - sa.bottom - EDGE,
     over = cta.y + cta.h - limit,
-    lift = clamp(over, 0, Math.max(0, card.y - A.feetBot));
+    // telefon + içerik kartı (T28): kart aşağıda yeniden yerleşir, CTA ekranın altına sınırsız kalkar (sahne gerekirse
+    // yukarı kayar); öteki durumlarda kart personalara binmesin diye kaldırma sınırlı (bugünkü kural)
+    phoneCard =
+      kind === 'phone' && opt.cardNeed !== undefined && Number.isFinite(opt.cardNeed) && opt.cardNeed > 0,
+    lift = phoneCard ? Math.max(0, over) : clamp(over, 0, Math.max(0, card.y - A.feetBot));
   if (lift > 0) {
     const l = up(lift);
     card = { ...card, y: card.y - l };
@@ -154,9 +192,9 @@ export function lobbyPlace(W: number, H: number, k: number, sa: Insets, opt: Lob
   // payına iner, sahne yukarı kayar (bandın fazlası ekran üstünden taşar; üst küme yine bantta), en son kart kalan
   // yere kısalır (yazı küçülür, ModeScene). Kart kısalıp zemin artarsa fazlanın üçte biri sahneyi aşağı kaydırır (üst
   // bant uzar), kalanı ayak ile kart arasında zemin olur: boşluk tek yerde toplanmaz, sahne ekranın çoğunu tutar.
-  if (kind === 'phone' && opt.cardNeed !== undefined && Number.isFinite(opt.cardNeed) && opt.cardNeed > 0) {
+  if (phoneCard) {
     const gap = Math.max(EDGE, ctaArt.y - (cardArt.y + cardArt.h));
-    let need = up(opt.cardNeed),
+    let need = up(opt.cardNeed!),
       top = cta.y - gap - need;
     const short = () => A.feetBot + CARD_FLOOR_MIN - top;
     if (short() > 0) {
@@ -223,7 +261,10 @@ export function lobbyFits(p: LobbyPlace, W: number, H: number): string[] {
     if (b.x < -0.5 || b.y < -0.5 || b.x + b.w > W + 0.5 || b.y + b.h > H + 0.5) err.push(`${n} ekran dışı`);
     if (Math.min(b.w, b.h) < MIN_TAP - 1e-6) err.push(`${n} < ${MIN_TAP} pt`);
   }
-  const hit = (A: Box, C: Box) => A.x < C.x + C.w && C.x < A.x + A.w && A.y < C.y + C.h && C.y < A.y + A.h;
+  // kayan nokta payı: kenar kenara değen komşu kutular (sanat kaymasında 1/3 px artık) binmiş sayılmaz
+  const e = 1e-6,
+    hit = (A: Box, C: Box) =>
+      A.x < C.x + C.w - e && C.x < A.x + A.w - e && A.y < C.y + C.h - e && C.y < A.y + A.h - e;
   // sıralar komşu: yalnız birbirine binmemeli; kart CTA ile, üst küme sıralarla
   for (let i = 0; i < all.length; i++)
     for (let j = i + 1; j < all.length; j++)

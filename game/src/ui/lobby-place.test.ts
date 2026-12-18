@@ -10,6 +10,7 @@ import {
   lobbyFits,
   lobbyPersonas,
   lobbyPlace,
+  PHONE_CARD_NEED,
   plateFit,
   plateLabel,
   plateSplit,
@@ -256,5 +257,37 @@ describe('laneCast (klon persona yok)', () => {
     const c = laneCast('survivor', 'pinar');
     expect(crowd(c.story)).toBe('lobby_crowd_a_0');
     expect(crowd(c.overtime)).toBe('lobby_crowd_b_0');
+  });
+});
+
+// T28 (Cenk 2026-12-18 "mod seçim ana ekranı küçülmüş, etrafı siyah"): telefonda ölçek boydan değil genişlikten; Safari
+// sekmesinde (araç çubuklu, H < 844) iPhone 3× kalır, sanat ekran genişliğini doldurur (iki yanda ~70 px siyah yok).
+describe('telefon ölçeği genişlikten (T28)', () => {
+  const SAFARI: [string, number, number][] = [
+    ['iPhone 17 Safari 402×800', 402, 800],
+    ['iPhone 17 Safari 402×760', 402, 760],
+    ['iPhone 16 Safari 393×759', 393, 759],
+    ['iPhone 14 Safari 390×780', 390, 780],
+  ];
+  for (const [name, W, H] of SAFARI)
+    it(`${name}: 3×, sanat genişliği doldurur, yerleşim tutar`, () => {
+      for (const need of [undefined, 64, 71, PHONE_CARD_NEED]) {
+        const p = lobbyPlace(W, H, 3, NO, need === undefined ? {} : { cardNeed: need });
+        expect(p.u, `need ${need}`).toBe(3);
+        expect(W - p.art.w).toBeLessThanOrEqual(12 + 1e-6);
+        if (need !== undefined) {
+          expect(lobbyFits(p, W, H)).toEqual([]);
+          expect(p.card.h).toBeGreaterThanOrEqual(need - 1e-6);
+        }
+      }
+    });
+  it('sığmayan boyda eski ölçek (çerçeve kalır ama yerleşim tutar); bugünkü cihazlar değişmez', () => {
+    const short = lobbyPlace(390, 664, 3, NO, { cardNeed: PHONE_CARD_NEED });
+    expect(short.u).toBe(2);
+    expect(lobbyFits(short, 390, 664)).toEqual([]);
+    expect(lobbyPlace(402, 874, 3, { top: 62, bottom: 34, left: 0, right: 0 }).u).toBe(3);
+    expect(lobbyPlace(375, 667, 2, NO).u).toBe(2);
+    expect(lobbyPlace(320, 568, 2, NO).u).toBe(2);
+    expect(lobbyPlace(1280, 800, 1, NO).u).toBe(lobbyPlace(1280, 800, 1, NO, { cardNeed: 64 }).u);
   });
 });
