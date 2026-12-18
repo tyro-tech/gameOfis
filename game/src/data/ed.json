@@ -132,7 +132,7 @@
   },
   "sahmeran": { "hp": 10, "spd": 22, "dmg": 5, "r": 6, "xp": 1, "spr": "sahmeran" },
   "dasher": {
-    "_": "Atılan düşman (survivor gap §2.B, Cenk 2026-12-18 yalnız temas; systems/dasher.ts). Doğuş yalnız Mülakat Günü (survivor.json trickle). Ad/El Kitabı/balon CEO onaylı (approvals/2026-12-18-survivor-dodge-pickups.md). spr + tint yer tutucu (Artist çizene kadar).",
+    "_": "Atılan düşman (survivor gap §2.B, Cenk 2026-12-18 yalnız temas; systems/dasher.ts). Doğuş yalnız Mülakat Günü (survivor.json trickle). Ad/El Kitabı/balon CEO onaylı (approvals/2026-12-18-survivor-dodge-pickups.md). Kareler art/dasher-art.ts (doku bug_dasher; walk/tele/dash/tired).",
     "name": "Deadline Koşucusu",
     "line": "Durur, hedef alır, düz koşar. Teslimden sonra yorulur.",
     "hp": 60,
@@ -140,8 +140,7 @@
     "dmg": 6,
     "r": 6,
     "xp": 4,
-    "spr": "yalaka",
-    "tint": "#ffa45c",
+    "spr": "dasher",
     "dash": {
       "_": "trig tetik mesafesi (birim), tele uyarı (sn; yön bu anda kilitlenir), spd atılma hızı (birim/sn), len menzil (birim), hit atılırken ilk temasın hasarı (bir kez), tired yorgunluk (sn), tiredMul yorgunken yürüyüş hızı çarpanı, sayP balon en çok şansı",
       "trig": 85,

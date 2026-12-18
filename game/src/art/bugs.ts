@@ -1,5 +1,6 @@
 import type Phaser from 'phaser';
 import { Pix, type Ramp } from '../ui/pixelkit';
+import { buildDasher } from './dasher-art';
 
 /**
  * Ofis böcekleri (docs/design/content-plan-v3.md §5; görünüm kanonu docs/art/office-bugs.md): insansı ofis
@@ -576,4 +577,5 @@ export function buildBugs(scene: Phaser.Scene) {
       repeat: -1,
     });
   }
+  buildDasher(scene); // Deadline Koşucusu: aynı `bug_<id>` yolu (art/dasher-art.ts)
 }
