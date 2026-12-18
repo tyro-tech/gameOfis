@@ -249,6 +249,7 @@ export function bounceFire(s: GameScene, id: string, i: number, dt: number): boo
       y: t.y,
       f: (W.spr as string) || 'cay_0',
       px: 'cayocagi_tray',
+      sc: 2,
       tr: lineTrail(t, dt),
     });
   }

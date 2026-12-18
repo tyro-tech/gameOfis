@@ -997,6 +997,8 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     y: number;
     f?: string;
     px?: PxfxName;
+    /** tam sayı ölçek (seken tepsi 2: kalabalıkta seçilsin); yoksa 1 */
+    sc?: number;
     /** iz: açı, yarıçap, merkez, adım başı açı farkı (işaretli) */
     tr?: { a: number; R: number; cx: number; cy: number; da: number };
   }[] = [];
@@ -3490,16 +3492,17 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
         else if (s.frame.name !== f) s.setFrame(f);
         const [ox, oy] = pxOrigin(o.px);
         if (s.originX !== ox || s.originY !== oy) s.setOrigin(ox, oy);
-        if (s.scaleX !== 1) s.setScale(1);
+        const sc = o.sc ?? 1;
+        if (s.scaleX !== sc) s.setScale(sc);
         const tr = o.tr;
         if (tr && T9)
-          for (let j = 2; j <= 4; j += 2) {
+          for (let j = 2; j <= 4 * sc; j += 2) {
             const b = tr.a - tr.da * j;
             T9.add(
               TRAIL_FR,
               tr.cx + Math.cos(b) * tr.R,
               tr.cy + Math.sin(b) * tr.R * 0.8 + 4,
-              1,
+              sc,
               VA,
               false,
               TRAIL_ORG,
