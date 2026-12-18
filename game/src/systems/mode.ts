@@ -79,6 +79,7 @@ export interface ModeDef {
    * `none` Kal yok, `day` Hikâye (6 saat, 24:00 kararı), `iv` Mülakat Günü (3 saat, sonra Sizi Ararız). Tek satır.
    */
   stay: string;
+  /**
    * Oda fiziği profili (Cenk 2026-12-18; anahtar `modes.json wallRules`, `systems/walls.ts wallRuleOf`): `player`
    * bugünkü (yalnız oyuncu duvara çarpar), `solid` Mülakat Günü (düşman, mermi, alan etkisi duvar/camı geçmez; modern
    * kat). Bir modu çevirmek tek satır.
