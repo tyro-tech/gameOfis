@@ -34,6 +34,7 @@ import {
 import {
   CROWD_KEYS,
   laneCast,
+  lobbyFill,
   lobbyPersonas,
   lobbyPlace,
   plateFit,
@@ -65,6 +66,8 @@ export interface ModeProbe {
   feet: { x: number; y: number }[];
   art: Box;
   artH: number;
+  /** T28b: arka katmanın ekrandaki kutusu (kenar dolgusu dahil; ekranı kaplar) */
+  fill: Box;
   cta: Box;
   /** Ayarlar düğmesi (görünür kutu = dokunma alanı) */
   gear: Box;
@@ -118,7 +121,7 @@ const laneProbe = (c: Record<MenuMode, LaneWho>): Record<MenuMode, string> => ({
   survivor: 'persona' in c.survivor ? c.survivor.persona : c.survivor.crowd,
   overtime: 'persona' in c.overtime ? c.overtime.persona : c.overtime.crowd,
 });
-/** sanatın dışı (letterbox, telefon üst bandı): lobi sanatının üst bandıyla aynı koyu */
+/** kamera zemini; T28b'den beri arka katman ekranı kapladığı için görünmez (dolgu bir karede gecikirse koyu) */
 const BG = 0x0e0f16;
 
 /**
@@ -175,15 +178,21 @@ export class ModeScene extends Phaser.Scene {
     const modal = () => (this.data.get('modal') ?? 0) > 0;
 
     // --- 1–2: arka sanat ve turnike katmanı (iki tuval dokusu, tam sayı ölçek) ---
-    const tex = (layer: 'back' | 'front') => {
-      const key = `lobbyv2_${layer}_${kind}_${P.artH}`;
-      return this.textures.exists(key)
-        ? (this.textures.get(key) as Phaser.Textures.CanvasTexture)
-        : this.textures.createCanvas(key, Math.round(P.art.w / u), P.artH)!;
-    };
-    const backT = tex('back'),
-      frontT = tex('front');
-    this.add.image(P.art.x, P.art.y, backT.key).setOrigin(0).setScale(u);
+    // T28b: arka katman ekranın tamamını kaplar (kenar dolgusu, tam sayı ölçek aynı); ön katman sanat boyunda
+    const fill = lobbyFill(P, W, H),
+      artW = Math.round(P.art.w / u),
+      tex = (layer: 'back' | 'front', w: number, h: number) => {
+        const key = `lobbyv2_${layer}_${kind}_${w}x${h}`;
+        return this.textures.exists(key)
+          ? (this.textures.get(key) as Phaser.Textures.CanvasTexture)
+          : this.textures.createCanvas(key, w, h)!;
+      };
+    const backT = tex('back', artW + fill.l + fill.r, P.artH + fill.t + fill.b),
+      frontT = tex('front', artW, P.artH);
+    this.add
+      .image(P.art.x - fill.l * u, P.art.y - fill.t * u, backT.key)
+      .setOrigin(0)
+      .setScale(u);
     this.add.image(P.art.x, P.art.y, frontT.key).setOrigin(0).setScale(u);
 
     // --- 3: personalar (atlas idle; ayak noktası turnikenin önünde, her sırada tek karakter). Klon yok (CEO 2026-12-14):
@@ -483,6 +492,12 @@ export class ModeScene extends Phaser.Scene {
       feet: P.lanes.map((l) => ({ x: l.feet.x, y: l.feet.y })),
       art: { ...P.art },
       artH: P.artH,
+      fill: {
+        x: P.art.x - fill.l * u,
+        y: P.art.y - fill.t * u,
+        w: P.art.w + (fill.l + fill.r) * u,
+        h: P.art.h + (fill.t + fill.b) * u,
+      },
       cta: { ...P.cta },
       gear: { ...P.gearHit },
       quit: { ...P.quitHit },
@@ -539,13 +554,13 @@ export class ModeScene extends Phaser.Scene {
         key = `${sel}|${sky.from}>${sky.to}:${sky.mix}|${lo.floor}${+lo.arrow}${+lo.bang}${lo.reader}${+lo.fluoOff}|${+opening}`;
       if (key !== lastKey) {
         lastKey = key;
-        const fr = lobbyV2Art(kind, { sel, sky, t, open: opening }, P.artH);
-        for (const [Tx, px] of [
-          [backT, fr.back],
-          [frontT, fr.front],
+        const fr = lobbyV2Art(kind, { sel, sky, t, open: opening }, P.artH, fill);
+        for (const [Tx, px, w, h] of [
+          [backT, fr.back, fr.backW, fr.backH],
+          [frontT, fr.front, fr.w, fr.h],
         ] as const) {
           // sanat her karede yeni tampon döner (ArrayBuffer); ImageData ortak bellek kabul etmez
-          Tx.context.putImageData(new ImageData(px as Uint8ClampedArray<ArrayBuffer>, fr.w, fr.h), 0, 0);
+          Tx.context.putImageData(new ImageData(px as Uint8ClampedArray<ArrayBuffer>, w, h), 0, 0);
           Tx.refresh();
         }
         if (this.probe) this.probe.redraws++;

@@ -247,6 +247,26 @@ function placeAt(
   };
 }
 
+/**
+ * T28b kenar dolgusu (Cenk 2026-12-18: "çevresi siyah ekran kalın pencere gibi"): sanat tam sayı ölçekte ortalı kalır,
+ * arka katman her yöne bu kadar sanat pikseli uzar (cam bant, tavan, zemin karosu yatayda sürer; üstte asma tavan,
+ * altta zemin). Yerleşim ve perspektif değişmez; dolgu ekranı (0..W, 0..H) tamamen kaplar. Çıktı tam sayı, ≥ 0.
+ */
+export function lobbyFill(
+  p: LobbyPlace,
+  W: number,
+  H: number,
+): { l: number; r: number; t: number; b: number } {
+  const u = p.u,
+    span = (gap: number) => Math.max(0, Math.ceil(gap / u - 1e-6));
+  return {
+    l: span(p.art.x),
+    r: span(W - p.art.x - p.art.w),
+    t: span(p.art.y),
+    b: span(H - p.art.y - p.art.h),
+  };
+}
+
 /** Dokunma hedefleri ekranda mı, ≥ 44 pt mi, birbirine biniyor mu; kart CTA'ya, üst küme sanata binmiyor mu. */
 export function lobbyFits(p: LobbyPlace, W: number, H: number): string[] {
   const err: string[] = [];

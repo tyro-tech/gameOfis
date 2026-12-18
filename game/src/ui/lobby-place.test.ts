@@ -1,12 +1,14 @@
 // T15c lobi v2 yerleşimi (saf): tam sayı cihaz ölçeği, yatayda ortalı, dokunma ≥ 44 pt, ekranda, çakışmasız.
 import { describe, expect, it } from 'vitest';
-import { LOBBY_V2_LAYOUT, SPRITE_FOOT, SPRITE_H } from '../art/lobby-v2-art';
+import { LOBBY_V2_LAYOUT, SPRITE_FOOT, SPRITE_H, lobbyV2Art } from '../art/lobby-v2-art';
+import { skyAt } from './menu-art';
 import { MIN_TAP } from '../systems/mode-menu';
 import {
   CARD_FLOOR_GAP,
   CARD_FLOOR_MIN,
   PLATE_PAD,
   laneCast,
+  lobbyFill,
   lobbyFits,
   lobbyPersonas,
   lobbyPlace,
@@ -289,5 +291,67 @@ describe('telefon ölçeği genişlikten (T28)', () => {
     expect(lobbyPlace(375, 667, 2, NO).u).toBe(2);
     expect(lobbyPlace(320, 568, 2, NO).u).toBe(2);
     expect(lobbyPlace(1280, 800, 1, NO).u).toBe(lobbyPlace(1280, 800, 1, NO, { cardNeed: 64 }).u);
+  });
+});
+
+describe('kenar dolgusu (T28b): sanatın çevresi sahneyle dolar, siyah bant yok', () => {
+  // Cenk 2026-12-18: "çevresi siyah ekran kalın pencere gibi". Ölçek tam sayı kalır; arka katman ekranı kaplar.
+  const SIZES: [string, number, number, number, Insets][] = [
+    ['390×664 Safari araç çubuğu', 390, 664, 3, NO],
+    ['390×844', 390, 844, 3, { top: 59, bottom: 34, left: 0, right: 0 }],
+    ['402×874', 402, 874, 3, { top: 62, bottom: 34, left: 0, right: 0 }],
+    ['SE 375×667', 375, 667, 2, NO],
+    ['430×932', 430, 932, 3, { top: 59, bottom: 34, left: 0, right: 0 }],
+    ['PWA 402×874 tam boy', 402, 874, 3, { top: 62, bottom: 34, left: 0, right: 0 }],
+    ['PC 1280×800', 1280, 800, 1, NO],
+    ['PC 1920×1080', 1920, 1080, 1, NO],
+    ['PC 1366×768', 1366, 768, 1, NO],
+    ['yatay telefon 844×390', 844, 390, 3, { top: 0, bottom: 21, left: 47, right: 47 }],
+  ];
+  const BLACK = new Set(['0,0,0', '14,15,22', '41,35,58']); // #000, sahne BG, gövde
+  for (const [name, W, H, k, sa] of SIZES)
+    it(name, () => {
+      const p = lobbyPlace(W, H, k, sa),
+        f = lobbyFill(p, W, H),
+        x0 = p.art.x - f.l * p.u,
+        y0 = p.art.y - f.t * p.u;
+      // yerleşim aynı: ölçek tam sayı, dolgu tam sayı sanat pikseli
+      expect(Math.abs(p.u * k - Math.round(p.u * k))).toBeLessThan(1e-6);
+      for (const v of Object.values(f)) expect(Number.isInteger(v) && v >= 0).toBe(true);
+      // arka katman ekranı kaplar (≤ 2 px boşluk kuralı; burada 0)
+      expect(x0).toBeLessThanOrEqual(1e-6);
+      expect(y0).toBeLessThanOrEqual(1e-6);
+      expect(p.art.x + p.art.w + f.r * p.u).toBeGreaterThanOrEqual(W - 1e-6);
+      expect(p.art.y + p.art.h + f.b * p.u).toBeGreaterThanOrEqual(H - 1e-6);
+      // dolgulu kare: tamponun hiçbir pikseli saydam, siyah ya da sahne zemini değil; ekranın kenar satır/sütunları dahil
+      const fr = lobbyV2Art(
+        p.kind,
+        { sel: 'survivor', sky: skyAt('survivor', 'survivor', 9), t: 1 },
+        p.artH,
+        f,
+      );
+      expect(fr.backW).toBe(fr.w + f.l + f.r);
+      expect(fr.backH).toBe(fr.h + f.t + f.b);
+      const bad = (x: number, y: number) => {
+        const i = (y * fr.backW + x) * 4,
+          d = fr.back;
+        return d[i + 3] !== 255 || BLACK.has(`${d[i]},${d[i + 1]},${d[i + 2]}`);
+      };
+      // ekranın kenarına düşen sanat pikselleri (sol/sağ sütun, üst/alt satır)
+      const cols = [Math.floor(-x0 / p.u), Math.min(fr.backW - 1, Math.floor((W - 1e-6 - x0) / p.u))],
+        rows = [Math.floor(-y0 / p.u), Math.min(fr.backH - 1, Math.floor((H - 1e-6 - y0) / p.u))];
+      let edge = 0;
+      for (const x of cols) for (let y = rows[0]; y <= rows[1]; y++) if (bad(x, y)) edge++;
+      for (const y of rows) for (let x = cols[0]; x <= cols[1]; x++) if (bad(x, y)) edge++;
+      // tek tük koyu derz pikseli olabilir (asma tavan derzi #0e0f16); bant değil: kenarın %20'sinden az
+      const n = 2 * (rows[1] - rows[0] + 1) + 2 * (cols[1] - cols[0] + 1);
+      expect(edge / n).toBeLessThan(0.2);
+      // saydam piksel hiç yok
+      for (let i = 3; i < fr.back.length; i += 4)
+        if (fr.back[i] !== 255) throw new Error(`saydam piksel ${i >> 2}`);
+    });
+  it('dolgusuz çağrı eskisiyle aynı boy (önizleme ve testler)', () => {
+    const fr = lobbyV2Art('pc', { sel: 'story', sky: skyAt('story', 'story', 9), t: 0 });
+    expect([fr.backW, fr.backH, fr.pad]).toEqual([320, 180, { l: 0, r: 0, t: 0, b: 0 }]);
   });
 });

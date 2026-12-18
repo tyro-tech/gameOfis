@@ -254,15 +254,23 @@ function h01(a: number, b = 0, cc = 0): number {
   return (t >>> 0) / 4294967296;
 }
 
+/**
+ * RGBA tampon. `ox`/`oy` (T28b kenar dolgusu): sanat koordinatı (0, 0) tamponun (ox, oy) pikselinde; çizim çağrıları
+ * sanat koordinatıyla yapılır, tampon sanatın solunda/üstünde de piksel tutar. Varsayılan 0: eski tampon.
+ */
 class Buf {
   readonly d: Uint8ClampedArray;
   constructor(
     readonly w: number,
     readonly h: number,
+    readonly ox = 0,
+    readonly oy = 0,
   ) {
     this.d = new Uint8ClampedArray(w * h * 4);
   }
   dot(x: number, y: number, col: string) {
+    x += this.ox;
+    y += this.oy;
     if (x < 0 || y < 0 || x >= this.w || y >= this.h) return;
     const i = (y * this.w + x) * 4,
       v = rgb(col);
@@ -272,6 +280,8 @@ class Buf {
     this.d[i + 3] = 255;
   }
   get(x: number, y: number): string | null {
+    x += this.ox;
+    y += this.oy;
     if (x < 0 || y < 0 || x >= this.w || y >= this.h) return null;
     const i = (y * this.w + x) * 4;
     return this.d[i + 3] ? toHex(this.d[i], this.d[i + 1], this.d[i + 2]) : null;
@@ -303,8 +313,8 @@ class Buf {
       for (let x = 0; x < sw; x++) {
         const si = (y * sw + (flip ? sw - 1 - x : x)) * 4;
         if (!src[si + 3]) continue;
-        const X = dx + x,
-          Y = dy + y;
+        const X = dx + x + this.ox,
+          Y = dy + y + this.oy;
         if (X < 0 || Y < 0 || X >= this.w || Y >= this.h) continue;
         const di = (Y * this.w + X) * 4;
         this.d[di] = src[si];
@@ -318,6 +328,28 @@ class Buf {
 // ---------------------------------------------------------------- yerleşim
 /** zemin derinliği: yatay 1 birim = dikey 0,5 (bütün üst yüzler ve karolar aynı eğimle) */
 export const DEPTH = 0.5;
+/**
+ * T28b kenar dolgusu (Cenk 2026-12-18: "çevresi siyah ekran kalın pencere gibi"), sanat pikseli: arka katman sanatın
+ * solunda/sağında/üstünde/altında bu kadar uzar. Yerleşim ve perspektif aynı; yalnız arka plan sürer: cam bant (sokak,
+ * kayıtlar), tavan şeridi, zemin karosu ve güneş lekesi yatayda, zemin aşağı, tavanın üstü asma tavan bandı.
+ */
+export interface LobbyPad {
+  l: number;
+  r: number;
+  t: number;
+  b: number;
+}
+const NO_PAD: LobbyPad = { l: 0, r: 0, t: 0, b: 0 };
+/** dolgu tam sayı ve ≥ 0 (NaN/negatif → 0) */
+const padOf = (p?: LobbyPad): LobbyPad =>
+  p
+    ? {
+        l: Math.max(0, Math.floor(p.l) || 0),
+        r: Math.max(0, Math.floor(p.r) || 0),
+        t: Math.max(0, Math.floor(p.t) || 0),
+        b: Math.max(0, Math.floor(p.b) || 0),
+      }
+    : NO_PAD;
 /** kahramanın sanat pikseli boyu (40×34 karede ayaktan tepeye); ölçek bunun üstüne kurulu */
 export const HERO_H = 29;
 
@@ -765,17 +797,19 @@ const STREETS = new Map<string, Buf>();
  * kaldırım, yol, bu taraf kaldırım (ağaç + lamba). Bütün tuval genişliğinde çizilir; sol ve sağ cam aynı
  * tamponun kendi x aralığını gösterir, bu yüzden ufuk ve yol çizgisi iki camda aynı yükseklikte.
  */
-function street(mode: SkyMode, K: Cfg, h: number): Buf {
-  const key = `${mode}:${K.w}x${h}`,
+function street(mode: SkyMode, K: Cfg, h: number, p: LobbyPad = NO_PAD): Buf {
+  const key = `${mode}:${K.w}x${h}:${p.l},${p.r}`,
     hit = STREETS.get(key);
   if (hit) return hit;
+  // w: sağ uç (dolguyla); x0: sol uç (dolguda negatif). Dolgusuz tampon eskisiyle bayt bayt aynı.
   const P = STREET[mode],
-    w = K.w,
-    b = new Buf(w, h),
+    w = K.w + p.r,
+    x0 = -p.l,
+    b = new Buf(K.w + p.l + p.r, h, p.l),
     G = h - 22,
     seed = K.w === 320 ? 3 : 7;
   for (let y = 0; y < G; y++)
-    for (let x = 0; x < w; x++) {
+    for (let x = x0; x < w; x++) {
       const t = (y / (G * 0.95)) * P.sky.length,
         bi = Math.min(P.sky.length - 1, Math.floor(t));
       const col = bi < P.sky.length - 1 && (x + y) % 2 === 0 && t - bi > 0.6 ? P.sky[bi + 1] : P.sky[bi];
@@ -802,26 +836,39 @@ function street(mode: SkyMode, K: Cfg, h: number): Buf {
   };
   for (let cx = 12, k = 0; cx < w; cx += 52 + Math.floor(h01(seed, k, 9) * 40), k++)
     cloud(cx, 6 + Math.floor(h01(seed, k, 3) * 10), 5 + Math.floor(h01(seed, k, 4) * 4));
+  // dolgu: sola doğru aynı kuralla (negatif k), ortadaki gök değişmez
+  for (let cx = 12, k = -1; cx > x0 - 10; k--) {
+    cx -= 52 + Math.floor(h01(seed, k, 9) * 40);
+    cloud(cx, 6 + Math.floor(h01(seed, k, 3) * 10), 5 + Math.floor(h01(seed, k, 4) * 4));
+  }
   // uzak siluet (pus tonu, düz; ayrıntısız = uzak)
-  for (let x = 0, k = 0; x < w; k++) {
-    const bw = 8 + Math.floor(h01(seed, k, 21) * 14),
-      top = Math.round(G * (0.3 + h01(seed, k, 22) * 0.22));
+  const far = (x: number, k: number, bw: number) => {
+    const top = Math.round(G * (0.3 + h01(seed, k, 22) * 0.22));
     for (let i = x; i < Math.min(w, x + bw); i++)
       for (let y = top; y < G; y++) b.dot(i, y, i === x ? FAR[mode][1] : FAR[mode][0]);
+  };
+  for (let x = 0, k = 0; x < w; k++) {
+    const bw = 8 + Math.floor(h01(seed, k, 21) * 14);
+    far(x, k, bw);
     x += bw + (h01(seed, k, 23) < 0.3 ? 3 : 0);
+  }
+  for (let x = 0, k = -1; x > x0; k--) {
+    const bw = 8 + Math.floor(h01(seed, k, 21) * 14);
+    x -= bw + (h01(seed, k, 23) < 0.3 ? 3 : 0);
+    far(x, k, bw);
   }
   // karşı binalar: alçak, iki ton, küçük pencere ızgarası (2×2, adım 4×5), zemin katta tente + vitrin
   const shopTop = G - 7;
-  for (let x = -2, k = 0; x < w; k++) {
-    const bw = 18 + Math.floor(h01(seed, k, 31) * 22),
-      top = Math.round(G * (0.5 + h01(seed, k, 32) * 0.22)),
-      tone = (k % 2) as 0 | 1,
+  const bwOf = (k: number) => 18 + Math.floor(h01(seed, k, 31) * 22);
+  const building = (x: number, k: number, bw: number) => {
+    const top = Math.round(G * (0.5 + h01(seed, k, 32) * 0.22)),
+      tone = (((k % 2) + 2) % 2) as 0 | 1,
       f = P.fac,
       x1 = Math.min(w - 1, x + bw - 1);
     for (let y = top; y < G; y++)
-      for (let i = Math.max(0, x); i <= x1; i++)
+      for (let i = Math.max(x0, x); i <= x1; i++)
         b.dot(i, y, i === x ? f[3 - tone] : i >= x1 ? f[1 - tone] : f[2 - tone]);
-    b.hline(Math.max(0, x), x1, top, f[3]);
+    b.hline(Math.max(x0, x), x1, top, f[3]);
     for (let y = top + 3; y + 2 < shopTop - 1; y += 5)
       for (let i = x + 2; i + 1 <= x1 - 2; i += 4) {
         const lit = P.lit > 0 && h01(seed + k, i, y) < P.lit;
@@ -830,8 +877,8 @@ function street(mode: SkyMode, K: Cfg, h: number): Buf {
       }
     // gece: dükkânların yarısı açık (vitrin ışığı), kapalılar karanlık cam
     const shopLit = h01(seed, k, 40) < 0.5;
-    for (let i = Math.max(0, x); i <= x1; i++) {
-      b.dot(i, shopTop, P.awn[(i >> 1) % 2]);
+    for (let i = Math.max(x0, x); i <= x1; i++) {
+      b.dot(i, shopTop, P.awn[(i >> 1) & 1]);
       b.dot(i, shopTop + 1, f[0]);
       for (let y = shopTop + 2; y < G; y++)
         b.dot(
@@ -840,14 +887,23 @@ function street(mode: SkyMode, K: Cfg, h: number): Buf {
           mode === 'night' && shopLit ? WIN_LIT[(i + y) % 5 === 0 ? 1 : 0] : P.win[(i + y) % 6 === 0 ? 1 : 0],
         );
     }
+  };
+  for (let x = -2, k = 0; x < w; k++) {
+    const bw = bwOf(k);
+    building(x, k, bw);
     x += bw;
   }
+  for (let x = -2, k = -1; x > x0; k--) {
+    const bw = bwOf(k);
+    x -= bw;
+    building(x, k, bw);
+  }
   // karşı kaldırım, yol (kesik orta çizgi), bordür, bu taraf kaldırım
-  for (let x = 0; x < w; x++) {
+  for (let x = x0; x < w; x++) {
     b.dot(x, G, P.walk[1]);
     b.dot(x, G + 1, P.walk[0]);
     for (let y = G + 2; y < G + 11; y++) b.dot(x, y, y === G + 2 ? P.road[0] : P.road[1]);
-    if (x % 10 < 5) b.dot(x, G + 6, P.mark);
+    if (((x % 10) + 10) % 10 < 5) b.dot(x, G + 6, P.mark);
     b.dot(x, G + 11, STEEL[2]);
     for (let y = G + 12; y < h; y++)
       b.dot(x, y, (y - G) % 4 === 0 || (x + y * 3) % 11 === 0 ? P.walk[0] : P.walk[1]);
@@ -947,36 +1003,59 @@ function shade(b: Buf, x: number, y: number, w: number, h: number, round = false
 }
 
 /** tavan şeridi + gömme spotlar (biri `fluoOff` döngüsünde söner) */
-function ceiling(b: Buf, K: Cfg, off: boolean) {
+function ceiling(b: Buf, K: Cfg, off: boolean, p: LobbyPad = NO_PAD) {
   const y = K.top;
-  b.hline(0, K.w - 1, y, DARK[1]);
-  b.hline(0, K.w - 1, y + 1, STEEL[0]);
+  b.hline(-p.l, K.w - 1 + p.r, y, DARK[1]);
+  b.hline(-p.l, K.w - 1 + p.r, y + 1, STEEL[0]);
   const step = K.w === 320 ? 40 : 26;
-  for (let x = step >> 1, i = 0; x < K.w; x += step, i++) {
+  // spot sırası sanatın x'ine bağlı (i = 1 söner); dolguda iki yana aynı adımla sürer
+  for (let i = -Math.ceil((p.l + (step >> 1)) / step); ; i++) {
+    const x = (step >> 1) + i * step;
+    if (x >= K.w + p.r) break;
+    if (x < -p.l - 2) continue;
     const dead = off && i === 1;
     b.hline(x - 2, x + 2, y + 1, dead ? TUBE[2] : TUBE[1]);
     b.hline(x - 1, x + 1, y + 1, dead ? TUBE[2] : TUBE[0]);
   }
 }
 
+/**
+ * T28b: tavanın üstü (telefonda HUD bandı + dolgu, PC'de dolgu) asma tavan karosu: 16 px adımlı derz, aşağıdan
+ * bakış (×0,5 derinlik) 8 px satır, dörtte bir panelde sönük armatür. Siyah (#0e0f16) yok: çevre "pencere çerçevesi"
+ * gibi durmasın. Yalnız dolgulu çağrıda; dolgusuz kare bayt bayt eski (koyu bant).
+ */
+function soffit(b: Buf, K: Cfg, p: LobbyPad) {
+  for (let y = -p.t; y < K.top; y++)
+    for (let x = -p.l; x < K.w + p.r; x++) {
+      const u = ((x % 16) + 16) % 16,
+        v = (((K.top - 1 - y) % 8) + 8) % 8;
+      // derz koyu, panel orta koyu, her ikinci panelin ortasında sönük armatür (ışık sol üst: üst/sol kenar açık)
+      const lamp =
+        ((x >> 4) & 1) === 0 && (((K.top - 1 - y) >> 3) & 1) === 1 && u >= 5 && u <= 10 && v >= 3 && v <= 4;
+      b.dot(x, y, u === 0 || v === 7 ? DARK[1] : lamp ? TUBE[2] : u === 1 || v === 0 ? STEEL[0] : DARK[2]);
+    }
+}
+
 /** tam boy cam: sokak tamponu (iki gök arasında sıralı dither), kayıtlar, parıltı "\" (ışık sol üst) */
-function glass(b: Buf, K: Cfg, G: Box, sky: SkyState, side: 'L' | 'R') {
+function glass(b: Buf, K: Cfg, G0: Box, sky: SkyState, side: 'L' | 'R', p: LobbyPad = NO_PAD) {
+  // dolgu: sol cam sola, sağ cam sağa uzar (kayıt adımı ve sokak aynı kuralla sürer)
+  const G = side === 'L' ? { ...G0, x: G0.x - p.l, w: G0.w + p.l } : { ...G0, w: G0.w + p.r };
   const y0 = G.y + 2,
     h = G.y + G.h - y0,
-    from = street(sky.from, K, h),
-    to = street(sky.to, K, h);
+    from = street(sky.from, K, h, p),
+    to = street(sky.to, K, h, p);
   for (let y = 0; y < h; y++)
     for (let x = G.x; x < G.x + G.w; x++) {
       const src = sky.mix >= 1 || bayer(x, y0 + y) < sky.mix ? to : from,
-        i = (y * K.w + x) * 4,
-        di = ((y0 + y) * b.w + x) * 4;
+        i = (y * src.w + x + src.ox) * 4,
+        di = ((y0 + y + b.oy) * b.w + x + b.ox) * 4;
       b.d[di] = src.d[i];
       b.d[di + 1] = src.d[i + 1];
       b.d[di + 2] = src.d[i + 2];
       b.d[di + 3] = 255;
     }
   // kayıtlar: çekirdekten dışa eşit aralık; çekirdek yanında kalın kasa
-  const jamb = side === 'L' ? G.x + G.w - 3 : G.x,
+  const jamb = side === 'L' ? G0.x + G0.w - 3 : G0.x,
     mulls: number[] = [];
   if (side === 'L') for (let x = jamb - K.mullion; x > G.x + 4; x -= K.mullion) mulls.push(x);
   else for (let x = jamb + K.mullion; x < G.x + G.w - 4; x += K.mullion) mulls.push(x);
@@ -1064,16 +1143,16 @@ function sign(b: Buf, K: Cfg, L: LobbyV2Layout, bang: boolean, floorS: string, a
 }
 
 /** zemin: 16 × 8 karo (yatay 1 : derinlik 0,5), derz koyu, karo sol üst köşesi parlak; duvar dibinde yansıma */
-function floorTiles(b: Buf, K: Cfg, L: LobbyV2Layout) {
-  for (let y = K.wallY; y < L.h; y++)
-    for (let x = 0; x < K.w; x++) {
-      const u = x % 16,
+function floorTiles(b: Buf, K: Cfg, L: LobbyV2Layout, p: LobbyPad = NO_PAD) {
+  for (let y = K.wallY; y < L.h + p.b; y++)
+    for (let x = -p.l; x < K.w + p.r; x++) {
+      const u = ((x % 16) + 16) % 16,
         v = (y - K.wallY) % 8;
       b.dot(x, y, u === 0 || v === 7 ? FLOOR[0] : u === 1 && v === 0 ? FLOOR[2] : FLOOR[1]);
     }
   // cilalı taş: cam ve çekirdek dibinde iki satır yansıma
-  b.hline(0, K.w - 1, K.wallY, FLOOR[2]);
-  for (let x = 0; x < K.w; x += 2) b.dot(x, K.wallY + 2, FLOOR[2]);
+  b.hline(-p.l, K.w - 1 + p.r, K.wallY, FLOOR[2]);
+  for (let x = -(p.l + (p.l & 1)); x < K.w + p.r; x += 2) b.dot(x, K.wallY + 2, FLOOR[2]);
 }
 
 /**
@@ -1081,7 +1160,7 @@ function floorTiles(b: Buf, K: Cfg, L: LobbyV2Layout) {
  * kaynak çekirdeğe ya da kayda denk gelirse gölge. Böylece kayıt gölgeleri ve çekirdeğin gölge bandı aynı
  * açıyla sağa kayar; leke mod uzunluğunda biter, ucu sıralı dither.
  */
-function sunlight(b: Buf, K: Cfg, L: LobbyV2Layout, mode: SkyMode) {
+function sunlight(b: Buf, K: Cfg, L: LobbyV2Layout, mode: SkyMode, p: LobbyPad = NO_PAD) {
   const P = STREET[mode],
     map = SUNMAP[mode],
     pc = K.w === 320,
@@ -1093,12 +1172,12 @@ function sunlight(b: Buf, K: Cfg, L: LobbyV2Layout, mode: SkyMode) {
     const rel = sx < C.x ? C.x - 3 - sx : sx - (C.x + C.w + 3);
     return rel >= 0 && rel % K.mullion > K.mullion - 3;
   };
-  for (let y = K.wallY + 1; y < L.h; y++) {
+  for (let y = K.wallY + 1; y < L.h + p.b; y++) {
     const dy = y - K.wallY;
     if (dy > len) break;
-    for (let x = 0; x < K.w; x++) {
+    for (let x = -p.l; x < K.w + p.r; x++) {
       const sx = Math.round(x - dy * slope);
-      if (sx < 0 || blocked(sx)) continue;
+      if (sx < -p.l || blocked(sx)) continue;
       if (dy > len - 8 && bayer(x, y) < (dy - (len - 8)) / 8) continue;
       const col = b.get(x, y),
         lit = col && map.get(col);
@@ -1345,30 +1424,36 @@ export interface LobbyV2Frame {
   back: Uint8ClampedArray;
   /** ön katman: yalnız turnike bloğu (şeffaf zemin); `gateY` kuralıyla karakterlerin arasına */
   front: Uint8ClampedArray;
+  /** T28b kenar dolgusu: `back` tamponu (w + l + r) × (h + t + b), sanat (0, 0) tamponda (l, t); `front` dolgusuz */
+  pad: LobbyPad;
+  backW: number;
+  backH: number;
 }
 
 /**
  * Bir kare (saf). `h` yalnız telefon için: SE (×2) alt uzatması (zemin aşağı uzar; sahne aynı, kart/CTA kayar).
  * Aynı (kind, state, h) → bayt bayt aynı kare.
  */
-export function lobbyV2Art(kind: LobbyKind, st: LobbyV2State, h?: number): LobbyV2Frame {
+export function lobbyV2Art(kind: LobbyKind, st: LobbyV2State, h?: number, pad?: LobbyPad): LobbyV2Frame {
   const K = CFG[kind],
     H = kind === 'phone' && h && h > K.h ? h : K.h,
     L = H === K.h ? LOBBY_V2_LAYOUT[kind] : layoutOf(kind, H),
     lo = menuLoops(st.t, kind),
-    b = new Buf(K.w, H),
+    p = padOf(pad),
+    b = new Buf(K.w + p.l + p.r, H + p.t + p.b, p.l, p.t),
     f = new Buf(K.w, H),
     selI = Math.max(0, LANE_MODES.indexOf(st.sel)),
     mode = st.sky.mix >= 0.5 ? st.sky.to : st.sky.from,
     reader = GREEN[lo.reader],
     G = K.gate;
-  if (K.top > 0) b.rect(0, 0, K.w, K.top, DARK[0]);
-  glass(b, K, L.glassL, st.sky, 'L');
-  glass(b, K, L.glassR, st.sky, 'R');
+  if (pad) soffit(b, K, p);
+  else if (K.top > 0) b.rect(0, 0, K.w, K.top, DARK[0]);
+  glass(b, K, L.glassL, st.sky, 'L', p);
+  glass(b, K, L.glassR, st.sky, 'R', p);
   core(b, K, L, lo.arrow);
-  ceiling(b, K, lo.fluoOff);
+  ceiling(b, K, lo.fluoOff, p);
   sign(b, K, L, lo.bang, lo.floor, lo.arrow);
-  floorTiles(b, K, L);
+  floorTiles(b, K, L, p);
   // sıralar: paspas, ok, yol (zemin boyası) → güneş → gölgeler → nesneler
   L.lanes.forEach((l, i) => mat(b, l.mat, i === selI));
   L.lanes.forEach((l, i) =>
@@ -1382,7 +1467,7 @@ export function lobbyV2Art(kind: LobbyKind, st: LobbyV2State, h?: number): Lobby
   );
   const sl = L.lanes[selI];
   path(b, sl.gate.x + (K.lw >> 1) - 1, G.yF - G.d - 2, L.elevator.x + (L.elevator.w >> 1) - 1, K.wallY + 2);
-  sunlight(b, K, L, mode);
+  sunlight(b, K, L, mode, p);
   // gölgeler: sağ alta (ışık sol üst)
   for (let i = 0; i < 4; i++) shade(b, pedX(K, i) + K.ped, G.yF - G.d + 1, 3, G.d + 2);
   shade(b, K.desk.x + K.desk.w, K.desk.yF - K.desk.d + 1, 4, K.desk.d + 2);
@@ -1395,7 +1480,7 @@ export function lobbyV2Art(kind: LobbyKind, st: LobbyV2State, h?: number): Lobby
   for (const p of K.plants) plant(b, p.x, p.y);
   desk(b, K, L);
   for (const t of [b, f]) gates(t, K, L, selI, reader, !!st.open);
-  return { w: K.w, h: H, layout: L, back: b.d, front: f.d };
+  return { w: K.w, h: H, layout: L, back: b.d, front: f.d, pad: p, backW: b.w, backH: b.h };
 }
 
 /** Palet: bu modülün çizebileceği tüm renkler (küçük harf `#rrggbb`). Sprite'lar ve sahne bundan çıkmaz. */
