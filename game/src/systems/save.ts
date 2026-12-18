@@ -1,5 +1,6 @@
 // Kalıcı kayıt: gün, prim, Özlük Hakları. Prototipteki şemadan doğdu (of_save_v1); ADR 0016 §3 ile sürümlü:
 // şema + göç zinciri + normalize `save-migrate.ts` (saf), burada disk (ana kayıt, yedek, bozuk kopya) ve yazma kilidi.
+import type { RunSnap } from './run-snap';
 import type { IvSave } from './interview-result';
 import type { FormSave } from './form';
 import { notePaid, type OfferSave } from './offer';
@@ -137,6 +138,11 @@ export interface SaveData {
    * isteğe bağlı alan, şema artışı gerekmez.
    */
   iv?: IvSave;
+  /**
+   * Yarıda bırakılan Mülakat run'ının saat başı anlık görüntüsü (tek slot; `systems/run-snap.ts`). İsteğe bağlı ek
+   * alan (`iv` emsali): okuyucu `readSnap` bozuk değeri yok sayar, biçim `SNAP_V` ile; şema artmaz. Eski kayıtta yok.
+   */
+  run?: RunSnap;
   /**
    * Survivor Aday Beyan Formu (survivor-mode.md §8, schema 13; systems/form.ts `formOf`, bozuk değer düşer): mekân başına
    * seçili ve açık en yüksek kademe, persona başına ilk bitiş primi alınmış kademeler. Eski kayıtta yok → K0.

@@ -288,6 +288,7 @@ export const SLICES = {
     'seenOpening',
     'ot',
     'iv',
+    'run',
     'form',
     'grade',
     'zimmet',

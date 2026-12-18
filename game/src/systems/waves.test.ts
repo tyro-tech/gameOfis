@@ -275,6 +275,14 @@ describe('grup doğuşu: tohum', () => {
     expect(d.feed(NaN, false, 0)).toBe(0);
     expect(d.step(NaN, { bossOn: false })).toEqual([]);
   });
+  it('skipTo (devam et): geçmiş pencereler dökülmez, saat planı o saatten; geri/NaN yok sayılır', () => {
+    const d = new WaveDirector(1);
+    d.skipTo(150);
+    d.skipTo(NaN);
+    d.skipTo(50);
+    // ilk adım 09:00'dan bu yana birikmiş grubu basmaz (kasa boş)
+    expect(d.step(151, { bossOn: false })).toEqual([]);
+  });
 });
 
 describe('grup uyarısı (E2)', () => {

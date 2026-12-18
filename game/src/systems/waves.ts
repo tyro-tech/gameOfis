@@ -259,6 +259,17 @@ export class WaveDirector {
    * Oyun saati `t`'ye ilerle (sahne her adımda, `t` arttıktan sonra çağırır). Dönüş: bu adımda dökülecekler
    * (çoğu adım boş). Saat değişince önceki saatin kapanmamış penceresi boşaltılır.
    */
+  /**
+   * Devam edilen run (yarıda bırak, `systems/resume-fx.ts`): saat `t`'den başlar; geçmiş pencereler dökülmez (yoksa ilk
+   * adım 09:00'dan bu yana birikmiş bütün grupları birden basardı). Bu saatin planı aynı akıştan çekilir.
+   */
+  skipTo(t: number) {
+    if (!Number.isFinite(t) || t <= this.lastT) return;
+    this.lastT = t;
+    this.hour = Math.floor(t / this.cfg.hourT);
+    this.prev = [];
+    this.wins = this.plan(this.hour);
+  }
   step(t: number, ctx: StepCtx): Pour[] {
     const out: Pour[] = [];
     if (!Number.isFinite(t)) return out;

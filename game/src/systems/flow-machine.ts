@@ -65,7 +65,15 @@ export type FlowEvent =
   /** Ayarlar: "Açılışı yeniden izle" */
   | { type: 'replayCover' }
   /** menüden mod seçildi (MESAİYE BAŞLA, Fazla Mesai, Vaka, eğitim); `hero`: kahraman cut-in'i oynar */
-  | { type: 'pickMode'; mode: ModeId; persona: PersonaId; hero?: boolean; plan?: DailyPlan }
+  | {
+      type: 'pickMode';
+      mode: ModeId;
+      persona: PersonaId;
+      hero?: boolean;
+      plan?: DailyPlan;
+      /** devam et (`systems/run-snap.ts`): yarıda bırakılan run'ın tohumuyla, kahraman girişi olmadan */
+      resume?: { seed: number };
+    }
   /**
    * sabah adımları (cut-in bitti, hafta sonundan Pazartesi'ye, merkezden çıkış). `short`: ocaktan gelindi (F3C;
    * bayrak kapalıyken alan hiç yok)
@@ -210,6 +218,12 @@ const TABLE: Table = {
       case 'tutorial':
         return go('shift', start('Game', { persona: e.persona, tutorial: true }));
       default:
+        if (c.iv && e.mode === 'survivor' && e.resume)
+          return go(
+            'shift',
+            { op: 'stopRun' },
+            start('Game', { persona: e.persona, iv: true, resume: true, seed: e.resume.seed }),
+          );
         if (c.iv && e.mode === 'survivor')
           return e.hero
             ? go('prep', start('HeroIntro', { persona: e.persona, iv: true }))

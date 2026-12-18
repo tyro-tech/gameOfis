@@ -38,6 +38,8 @@ export interface RunConfig {
    * `survivor`; yoksa false (eski takvimli gün, Hikâye ve testlerin bugünkü yolu).
    */
   readonly iv?: boolean;
+  /** yarıda bırakılan Mülakat run'ını kayıttaki anlık görüntüden sürdür (`systems/run-snap.ts`); yalnız `iv` ile */
+  readonly resume?: boolean;
   readonly debug: Readonly<RunDebug>;
 }
 
@@ -58,6 +60,8 @@ export interface LegacyRunData {
   ptlog?: boolean;
   /** Survivor Mülakat Günü (ADR 0022) */
   iv?: boolean;
+  /** devam et (`systems/run-snap.ts`) */
+  resume?: boolean;
 }
 
 /** Adaptörün okuduğu oturum bağlamı (sahne doldurur): URL tohumu, kayıt günü, çay. (F6B: tempo yok; eski `quick` yok sayılır.) */
@@ -101,6 +105,7 @@ export function toRunConfig(d: LegacyRunData | RunConfig | undefined, ctx: RunCt
     daily,
     ride: mode === 'tutorial' && x.ride ? { sc: x.ride, after: x.after ?? [] } : null,
     iv: mode === 'survivor' && !!x.iv,
+    resume: mode === 'survivor' && !!x.iv && !!x.resume, // iv ile aynı koşul (Mülakat yalnız Survivor)
     debug: {
       manual: !!x.manual,
       agenda: x.agenda,

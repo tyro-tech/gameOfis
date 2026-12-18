@@ -69,6 +69,11 @@ export interface ModeDef {
    * (bugünkü, K0), `iv` Mülakat Günü (kademe tablosu `survivor.json form`). Bir modu açmak tek satır.
    */
   form: string;
+  /**
+   * Yarıda bırak / devam et (survivor-mode §9.7; `systems/run-snap.ts`): saat başı anlık görüntü yerel kayda yazılır,
+   * başlıkta "Devam et". Yalnız Mülakat Günü (`iv`) ve Vaka dışı run'da etkin; kapalı modda hiçbir şey yazılmaz.
+   */
+  resume: boolean;
 }
 
 export const CAMERA_IDS = ['classic', 'wide'] as const;
@@ -97,6 +102,7 @@ const KEYS: (keyof ModeDef)[] = [
   'karne',
   'ban',
   'form',
+  'resume',
 ];
 const ONE_OF: Partial<Record<keyof ModeDef, readonly unknown[]>> = {
   clock: ['day', 'overtime'],
@@ -131,6 +137,7 @@ export function validateModes(raw: unknown, personas: readonly string[]): string
       if (k in m && !vals.includes(m[k])) err.push(`${id}.${k}: geçersiz ${JSON.stringify(m[k])}`);
     if (typeof m.enabled !== 'boolean' || typeof m.hub !== 'boolean')
       err.push(`${id}: enabled/hub boolean değil`);
+    if (typeof m.resume !== 'boolean') err.push(`${id}: resume boolean değil`);
     const ps = m.personas;
     if (ps !== 'unlocked') {
       if (!Array.isArray(ps) || !ps.length) err.push(`${id}: persona listesi boş`);

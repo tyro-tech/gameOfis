@@ -103,7 +103,8 @@
       "loot": "none",
       "karne": "none",
       "ban": "none",
-      "form": "none"
+      "form": "none",
+      "resume": false
     },
     {
       "id": "survivor",
@@ -125,7 +126,8 @@
       "loot": "iv",
       "karne": "iv",
       "ban": "iv",
-      "form": "iv"
+      "form": "iv",
+      "resume": true
     },
     {
       "id": "overtime",
@@ -147,7 +149,8 @@
       "loot": "none",
       "karne": "none",
       "ban": "none",
-      "form": "none"
+      "form": "none",
+      "resume": false
     },
     {
       "id": "daily",
@@ -169,7 +172,8 @@
       "loot": "none",
       "karne": "none",
       "ban": "none",
-      "form": "none"
+      "form": "none",
+      "resume": false
     },
     {
       "id": "tutorial",
@@ -191,7 +195,8 @@
       "loot": "none",
       "karne": "none",
       "ban": "none",
-      "form": "none"
+      "form": "none",
+      "resume": false
     }
   ]
 }
