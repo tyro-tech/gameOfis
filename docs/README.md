@@ -79,6 +79,7 @@ Harita ve adlandırma kuralları: [repo-structure.md](repo-structure.md). Roller
 | [2026-12-03-faz-e.md](engineering/2026-12-03-faz-e.md) | Faz E uygulama notu: etkili seçimler, öfkeli boss, boss zaafı, ilişki sayacı ve hediyeler (kareler klasörde) | engineer | living |
 | [2026-12-04-skills-survey.md](engineering/2026-12-04-skills-survey.md) | Skill ve araç taraması: kurulu 6 skill notu, başka kurulum yok, 3.90 kural önerileri, 3 proje skill taslağı | research-analyst | draft |
 | [2026-12-04-phaser4-migration.md](engineering/2026-12-04-phaser4-migration.md) | Phaser 3.90 → 4.2.1 geçiş planı ve sonucu (P4b): API envanteri, adımlar, piksel keskinliği, kırpma, headless ölçüm, geri dönüş (ADR 0020) | engineer | living |
+| [2026-12-18-survivor-density-perf.md](engineering/2026-12-18-survivor-density-perf.md) | Survivor yoğunluk ölçümü (madde F): 4×/6× CPU kısmalı FPS tablosu, Graphics sıcak noktaları, gölge havuzu + ofis/kıdemli ayıklama (17:30 iş 14,4 → 6,8 ms), kapı birebir, yoğunluk kararı telefona kaldı | engineer | living |
 | **Prodüksiyon** — `production/` | | | |
 | [team-charter.md](production/team-charter.md) | Roller, sahiplik, devir akışı | producer | living |
 | [history/claude-code-kickoff.md](production/history/claude-code-kickoff.md) | İlk Claude Code oturumunun görev listesi | producer | historical |
