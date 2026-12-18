@@ -515,6 +515,14 @@ Nöbetçi gürültüyü değil "kapı unutuldu" durumunu yakalar: bant ya da den
 [survivor-mode.md §2.3 "Kapı hedefleri"](survivor-mode.md). Yukarıdaki eski gün satırları (Pzt h1, Cum h1/h3) Hikâye
 takvim motorunu (`?iv=0`) ölçer: nöbetçi onları koşar, hızlı/tam kapıya yalnız `GATE_DAYS=1` ile girer.
 
+**Güçlü satırı eski botla ölçülür (Cenk 2026-12-18, "ölçüm eski botla").** Mülakat güçlü satırı (K0 ve +YH) kapıda eski
+güçlü botla koşar ve %50–70 bandına o tabi olur; zayıf ve orta satırlar zaten eski botla, bayt bayt aynı. Usta bot
+(`balance.mjs` `SKILL=1`: kıstırma, evrim farkında kart, yer eşyası arama) ayrı **"Mülakat güçlü usta"** (ve `+YH`)
+satırıdır: yalnız bilgi verir, durumu hep `BİLGİ`, `KIRMIZI`/`UYARI` üretmez, çıkış koduna ve "Aralık dışı" listesine
+girmez (altyapı hatası da yargılamaz, satırda yazılır). Tablo hedef sütununu yine gösterir; usta botun bandın ne kadar
+üstünde kaldığı oradan okunur. `GATE_SKILL=0` usta satırlarını atlar (~1,5 dk kazandırır). Nöbetçi usta satırlarını
+koşmaz.
+
 ## 8. Kimlik ve terfi: Cenk'in maddeleri (1), (2), (7) için öneri
 
 Bugün personayı ayıran: başlangıç silahı, ulti, 1–2 stat (hız, can, `xpMul`, `dmgTaken`, `cdMul`, mıknatıs) ve 3

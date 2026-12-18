@@ -29,7 +29,8 @@
 // ve en güvenli yönü seçer; (2) evrim farkında kart: elindeki silahın eş pasifini ve silah kademesini önceler (evrim
 // yalnız zarftan: 12:00 sonrası elit/boss); (3) yer eşyası ve kırılabilir arama: daha geniş yarıçap, hedef çevresi
 // kalabalık değilse baskı altında da gider (zarf > sebil/yazıcı eşyası > simit (can azsa) > kırılabilir > gem).
-// Kapı: balance-gate.mjs Mülakat satırlarında güçlü profile SKILL=1 ekler (`GATE_SKILL=0` kapatır).
+// Kapı: balance-gate.mjs ayrı "Mülakat güçlü usta" satırlarına SKILL=1 ekler (yalnız BİLGİ, yargı dışı; `GATE_SKILL=0`
+// atlar). Yargılı güçlü satırı eski botla koşar (Cenk 2026-12-18).
 // Her koşu of_mute=1 ile başlar (ses yok).
 // MODE=overtime (docs/design/overtime-mode.md §9): Fazla Mesai. ENTRY=title (başlıktan, yeni build) | stay (1. hafta
 // Cuma'sını oyna, kazanınca "Kal"). Bot eve hiç gitmez, nefeste lanet adaylarından seed'li rastgele seçer; koşu 24:00'e

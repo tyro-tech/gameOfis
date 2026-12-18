@@ -20,8 +20,9 @@
 // ilk tohumu; önce/sonra karşılaştırmasında aynı tohum, ör. 1 ve 101) · GATE_PHONE=1|0 (Mülakat satırları telefon
 // görünümünde: 402×874 DPR 3, geniş kamera z3; varsayılan balance.json targets.survivor.phone; açıkken zoom ≠
 // phoneZoom satırı KIRMIZI yapar, DPR 1 karşılaştırması için GATE_PHONE=0) · GATE_YH=0 (Mülakat "+YH" satırlarını,
-// Yan Haklar tam dolu benzetimini, atla; varsayılan targets.survivor.yh varsa koşar) · GATE_SKILL=0 (Mülakat güçlü
-// satırı usta bot yerine eski botla: önce/sonra kıyası; varsayılan güçlüye SKILL=1, balance.mjs başlığı) ·
+// Yan Haklar tam dolu benzetimini, atla; varsayılan targets.survivor.yh varsa koşar) · GATE_SKILL=0 (Mülakat "güçlü usta"
+// bilgi satırlarını, SKILL=1 usta bot, atla; varsayılan koşar. Yargılı "Mülakat güçlü" satırı HEP eski botla, Cenk
+// 2026-12-18; usta satırı yalnız BİLGİ, KIRMIZI/UYARI/çıkış koduna girmez; balance-spec.md §7) ·
 // GATE_N=<n> (Mülakat satırlarında tohum sayısı; varsayılan hızlı kapı N, kıyas için 8 = 32 koşu/satır).
 // Rapor: docs/generated/balance-gate-<tarih>.md + .json (gitignore). Ses yok (balance.mjs ?test + --mute-audio).
 // Belirlenimci: balance.mjs sabit adım + tohum (manual step, süre sınırı simülasyon sn), aynı build aynı sonuç; yük
@@ -72,31 +73,35 @@ const IV_ZOOM = SV.phoneZoom ?? 3; // telefon görünümünde beklenen zoom (sur
 // kalem tavanları kayıtta, etki oyunun offerRun'ından, `cap` dahil); bant `yh.metrics` (yoksa Mülakat bandı).
 const YH = SV.yh && process.env.GATE_YH !== '0' ? SV.yh : null;
 const DAYS = SENT || process.env.GATE_DAYS === '1';
+// Cenk 2026-12-18 ("ölçüm eski botla"): yargılı güçlü satırı eski güçlü botla koşar, %50–70 bandına o tabi olur. Usta
+// bot (balance.mjs SKILL=1: kıstırma + evrim farkında kart + yer eşyası arama) ayrı "güçlü usta" satırıdır: yalnız bilgi
+// (durum BİLGİ; KIRMIZI/UYARI üretmez, çıkış koduna girmez). Zayıf ve orta satırlar bayt bayt aynı.
+const SKILL_ROWS = process.env.GATE_SKILL !== '0';
 if (!SENT)
   for (const yh of YH ? [false, true] : [false])
     for (const pk of SV.profiles)
-      rows.push({
-        name: `Mülakat ${PROF_NAME[pk] ?? pk}${yh ? ' +YH' : ''}`,
-        prof: pk,
-        tempo: 'quick',
-        day: 'iv',
-        iv: true,
-        yh,
-        env: {
-          ...TG.profiles[pk],
-          ...SV.env?.[pk], // Mülakat'a özel profil farkı (targets.survivor.env; gün satırlarının profili aynı kalır)
-          IV: '1',
-          // güçlü profil usta oyuncu vekili: kıstırma + evrim farkında kart + yer eşyası arama (balance.mjs SKILL=1);
-          // zayıf ve orta satırlar bayt bayt aynı kalır. GATE_SKILL=0 eski güçlü botu koşar (önce/sonra kıyası)
-          ...(pk === 'guclu' && process.env.GATE_SKILL !== '0' ? { SKILL: '1' } : {}),
-          PHONE: IV_PHONE,
-          N: String(process.env.GATE_N || MODE.n),
-          S0: String(process.env.GATE_S0 || MODE.s0),
-          ...(yh ? YH.env : {}),
-          ...IV_XENV['*'],
-          ...IV_XENV[pk],
-        },
-      });
+      for (const usta of pk === 'guclu' && SKILL_ROWS ? [false, true] : [false])
+        rows.push({
+          name: `Mülakat ${PROF_NAME[pk] ?? pk}${usta ? ' usta' : ''}${yh ? ' +YH' : ''}`,
+          prof: pk,
+          tempo: 'quick',
+          day: 'iv',
+          iv: true,
+          yh,
+          info: usta, // bilgi satırı: yargı dışı
+          env: {
+            ...TG.profiles[pk],
+            ...SV.env?.[pk], // Mülakat'a özel profil farkı (targets.survivor.env; gün satırlarının profili aynı kalır)
+            IV: '1',
+            ...(usta ? { SKILL: '1' } : {}),
+            PHONE: IV_PHONE,
+            N: String(process.env.GATE_N || MODE.n),
+            S0: String(process.env.GATE_S0 || MODE.s0),
+            ...(yh ? YH.env : {}),
+            ...IV_XENV['*'],
+            ...IV_XENV[pk],
+          },
+        });
 // F6B: tek tempo (ölçü kipi `quick`); satır adı önekleri ("kısa …") GATE_ROWS süzgeçleri bozulmasın diye kalır
 for (const [dk, day] of Object.entries(DAYS ? TG.days : {}))
   for (const [pk, env] of Object.entries(TG.profiles)) {
@@ -312,6 +317,7 @@ for (const row of todo) {
     const rg = rangeOf(id, row);
     if (!rg) continue;
     let st = judge(id, row.m[id], rg, row);
+    if (row.info) st = 'BİLGİ'; // usta bot satırı: bant dışı olsa da yargıya girmez
     // nöbetçide ölçünün hiç verisi yoksa (ör. 8 koşunun hiçbirinde 12:00 boss'u devrilmedi) bu da büyük kayma
     if (SENT && st === 'VERİ YOK') st = 'KIRMIZI';
     row.checks.push({ id, v: row.m[id], rg, st });
@@ -323,7 +329,7 @@ for (const row of todo) {
     row.err = `telefon görünümü bekleniyordu, zoom ${row.m.ivZoom ?? '–'} (z${IV_ZOOM} değil)`;
   // nöbetçi: eksik koşu (DUMP yarım) = altyapı ya da oyun hatası
   if (SENT && !row.err && row.runs.length !== MODE.n * 4) row.err = `${row.runs.length}/${MODE.n * 4} koşu`;
-  if (row.err) reds++;
+  if (row.err && !row.info) reds++;
 }
 // persona yayılımı profil havuzunda (F2E, balance-spec §15): satır başı N=8/persona kazanma oranı 12,5 puan adımlı ve
 // ±%17 gürültülü, 4 personanın farkı eşit güçte bile ~%35 çıkar; yargı profilin tüm gün × tempo satırlarında (N=48)
@@ -391,7 +397,7 @@ out.push(
 );
 out.push(`**Sonuç: ${reds ? `KIRMIZI (${reds})` : 'YEŞİL'} · UYARI ${warns}**`, '');
 for (const row of todo) {
-  out.push(`## ${row.name}`, '');
+  out.push(`## ${row.name}${row.info ? ' (bilgi; yargı dışı)' : ''}`, '');
   out.push(
     `${row.runs.length} koşu · ${row.secs} sn${row.iv ? ` · zoom ${row.m.ivZoom ?? '–'}` : ''} · boss sayımı 12:00 öldü / ös öldü / ös kaldı / ös çekildi: ${row.m.bossCount ?? '–'}` +
       (row.m.bossShareKey ? ` · en büyük hasar kaynağı \`${row.m.bossShareKey}\`` : '') +
@@ -470,7 +476,7 @@ console.log('');
 for (const row of todo) {
   const nb = row.checks.filter((c) => c.st === 'KIRMIZI' || c.st === 'UYARI');
   console.log(
-    `${nb.some((c) => c.st === 'KIRMIZI') || row.err ? 'KIRMIZI' : nb.length ? 'UYARI  ' : 'OK     '} ${row.name.padEnd(22)}` +
+    `${row.info ? 'BİLGİ  ' : nb.some((c) => c.st === 'KIRMIZI') || row.err ? 'KIRMIZI' : nb.length ? 'UYARI  ' : 'OK     '} ${row.name.padEnd(24)}` +
       (row.iv
         ? `z${row.m.ivZoom ?? '?'} · 18:00 ${fmt('ivRt900', row.m.ivRt900)} sn · ulaşma ${fmt('ivReach', row.m.ivReach)} · ölüm ${fmt('ivDeathMed', row.m.ivDeathMed)} · sapma ${fmt('ivEvDev', row.m.ivEvDev)} · `
         : '') +
