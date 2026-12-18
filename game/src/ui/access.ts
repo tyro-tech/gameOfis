@@ -20,8 +20,27 @@ const write = (k: string, v: string) => {
   }
 };
 
+/** Efekt saydamlığı basamakları (en yüksek = bugünkü görünüm); oyun her karede sorar. */
+export const VFX_ALPHA_STEPS = [1, 0.7, 0.4] as const;
+export const parseVfxAlpha = (v: string | null): number => {
+  const n = v === null ? 1 : parseInt(v, 10);
+  return VFX_ALPHA_STEPS.find((s) => Math.round(s * 100) === n) ?? 1;
+};
+/** Efekt saydamlığı etiketi: "%100" / "%70" / "%40" (en yüksek = bugünkü görünüm). */
+export const vfxAlphaLabel = (a: number) => `%${Math.round(a * 100)}`;
+/** Basamak listesinde `dir` kadar ilerle (−1 daha opak, +1 daha saydam; uçlarda durur). */
+export function stepVfxAlpha(cur: number, dir: 1 | -1) {
+  const i = VFX_ALPHA_STEPS.findIndex((s) => s === cur);
+  return VFX_ALPHA_STEPS[Math.max(0, Math.min(VFX_ALPHA_STEPS.length - 1, (i < 0 ? 0 : i) + dir))];
+}
+
 let ultiAutoC: boolean | undefined;
 let ultiSideC: UltiSide | undefined;
+let dmgNumsC: boolean | undefined;
+let noFlashC: boolean | undefined;
+let vfxAlphaC: number | undefined;
+let heroTopC: boolean | undefined;
+
 export const Access = {
   /** kamera sarsıntısı (platform/screen.ts shakeCss) */
   get shake() {
@@ -62,6 +81,49 @@ export const Access = {
   },
   set keyHints(v: KeyHintMode) {
     write('of_keyhints', v);
+  },
+  /**
+   * Hasar sayıları (Erişim/Ekran): açık = bugünkü görünüm (varsayılan). Kapalıyken yalnız vuruş sayıları gizlenir
+   * (GameScene.floatText); altın, "TORPİL" gibi bilgi yazıları kalır. Oyun her vuruşta sorar: önbellekli.
+   */
+  get dmgNums() {
+    return (dmgNumsC ??= read('of_dmgnum') !== '0');
+  },
+  set dmgNums(v: boolean) {
+    dmgNumsC = v;
+    write('of_dmgnum', v ? '1' : '0');
+  },
+  /**
+   * Yanıp sönmeyi azalt (varsayılan kapalı): beyaz vuruş parlaması, atılan düşman uyarısı, kahraman hasar titremesi,
+   * tam ekran renk flaşı, boss girişi şimşeği ve kritik sayı yanıp sönmesi sakinleşir; bilgi kalır (ezilme, sabit renk,
+   * zemin şeridi). Her karede sorulur: önbellekli.
+   */
+  get noFlash() {
+    return (noFlashC ??= read('of_noflash') === '1');
+  },
+  set noFlash(v: boolean) {
+    noFlashC = v;
+    write('of_noflash', v ? '1' : '0');
+  },
+  /** Hareket ya da flaş azaltma istendi (sarsıntı kapalı ya da yanıp sönmeyi azalt): sakin kipli görünümler. */
+  get calm() {
+    return !this.shake || this.noFlash;
+  },
+  /** Silah efektleri saydamlığı: 1 (varsayılan) / 0,7 / 0,4. Yalnız kahramanın silah efektleri; düşman uyarıları değil. */
+  get vfxAlpha() {
+    return (vfxAlphaC ??= parseVfxAlpha(read('of_vfxa')));
+  },
+  set vfxAlpha(v: number) {
+    vfxAlphaC = parseVfxAlpha(String(Math.round(v * 100)));
+    write('of_vfxa', String(Math.round(vfxAlphaC * 100)));
+  },
+  /** Kahraman hep üstte (varsayılan kapalı): kahraman efektlerin ve düşmanların üstünde çizilir. */
+  get heroTop() {
+    return (heroTopC ??= read('of_herotop') === '1');
+  },
+  set heroTop(v: boolean) {
+    heroTopC = v;
+    write('of_herotop', v ? '1' : '0');
   },
   /** yazı boyutu (px), büyük yazı açıksa ölçekli */
   fs(px: number) {

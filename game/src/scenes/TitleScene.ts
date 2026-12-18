@@ -164,7 +164,7 @@ export class TitleScene extends Phaser.Scene {
     Audio.sfx('lvl');
     Haptic.medium();
     this.tweens.add({ targets: this.page.bust, y: this.page.bust.y - 12, duration: 90, yoyo: true });
-    this.cameras.main.flash(260, (n >> 16) & 255, (n >> 8) & 255, n & 255);
+    if (!Access.noFlash) this.cameras.main.flash(260, (n >> 16) & 255, (n >> 8) & 255, n & 255);
     this.time.delayedCall(240, () =>
       Flow.send(this, { type: 'pickMode', mode: 'survivor', persona: this.persona, hero: true }),
     );

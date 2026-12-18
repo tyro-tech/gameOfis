@@ -219,7 +219,7 @@ import {
 } from '../ui/agenda-art';
 import { Access } from '../ui/access';
 import { openSettings } from '../ui/settings-panel';
-import { perfRow, screenRows, soundRows, ultiAutoRow, ultiSideRow } from '../ui/title-settings';
+import { perfRow, screenRows, soundRows, ultiAutoRow, ultiSideRow, visualRows } from '../ui/title-settings';
 import { keyHintsShown } from '../ui/key-hint-pref';
 import { ultiPlace, type UltiSide } from '../ui/ulti-place';
 import { keyCap, keyHints, type KeyItem } from '../ui/key-hints';
@@ -534,8 +534,10 @@ export class UIScene extends Phaser.Scene {
       .setBlendMode(Phaser.BlendModes.ADD);
     const onFlash = (c: string) => {
       this.tweens.killTweensOf(flashR);
-      flashR.setFillStyle(parseInt(c.slice(1), 16), 1).setAlpha(0.32);
-      this.tweens.add({ targets: flashR, alpha: 0, duration: 260, ease: 'Quad.Out' });
+      // yanıp sönmeyi azalt: aynı renk ipucu, ama soluk (%10) ve yumuşak sönüş (bilgi kalır, parlama kalkar)
+      const calm = Access.noFlash;
+      flashR.setFillStyle(parseInt(c.slice(1), 16), 1).setAlpha(calm ? 0.1 : 0.32);
+      this.tweens.add({ targets: flashR, alpha: 0, duration: calm ? 520 : 260, ease: 'Quad.Out' });
     };
     // T30f: terfi formunda onay zinciri oynadıysa dünyada ikinci damga yok (H'de tek damga)
     // G/D: zarf kaşesi son 1,5 sn'de basıldıysa ONAYLANDI da yok (CEO 2026-12-18: iki damga üst üste gelmez)
@@ -2316,7 +2318,7 @@ export class UIScene extends Phaser.Scene {
       }
       if (f.k === 'crit' && f.c === CRIT_COL) {
         // ilk 0,3 sn: 50 ms'de bir beyaz ↔ sarı, sonra sarı
-        const on = f.t > 0.4 && Math.floor((0.7 - f.t) / 0.05) % 2 === 1;
+        const on = !Access.noFlash && f.t > 0.4 && Math.floor((0.7 - f.t) / 0.05) % 2 === 1; // sakin kipte sabit sarı
         t.setTint(on ? 0xffffff : 0xffd84d);
       } else if (t.isTinted) t.clearTint();
       // büyük sayılar büyük; ilk anda kısa "pop" (0,7 → 0,6 sn arası şişip oturur)
@@ -5129,9 +5131,10 @@ export class UIScene extends Phaser.Scene {
               perfRow(this, 'Erişim'),
               ultiAutoRow('Erişim'),
               ultiSideRow('Erişim'),
-              ...screenRows('Ekran'), // masaüstü: tam ekran + tuş ipuçları (telefonda sekme yok)
+              ...visualRows('Ekran'),
+              ...screenRows('Ekran'), // masaüstü: tam ekran + tuş ipuçları da burada
             ],
-            screenRows('Ekran').length ? ['Ses', 'Erişim', 'Ekran'] : ['Ses', 'Erişim'],
+            ['Ses', 'Erişim', 'Ekran'],
           );
         },
         false,
@@ -5144,7 +5147,7 @@ export class UIScene extends Phaser.Scene {
         anchor: () => boundsOf(tit),
         text: () => ({
           title: 'Ayarlar',
-          body: (screenRows('Ekran').length ? ['Ses', 'Erişim', 'Ekran'] : ['Ses', 'Erişim']).join(' · '),
+          body: ['Ses', 'Erişim', 'Ekran'].join(' · '),
         }),
         hold: false, // dokunmada basış düğmenin kendi işi (panel açılır)
       });

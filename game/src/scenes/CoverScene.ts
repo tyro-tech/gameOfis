@@ -132,7 +132,7 @@ export class CoverScene extends Phaser.Scene {
     this.seq = 0;
     this.last = -1;
     this.calm =
-      !Access.shake ||
+      Access.calm ||
       (typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches);
     if (!this.replay) {
       Funnel.mark('cover');

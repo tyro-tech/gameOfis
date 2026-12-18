@@ -5,6 +5,7 @@ import type { GameScene, Enemy } from '../scenes/GameScene';
 import { slowBy } from './faz2';
 import { shotPasses } from './boss-lead';
 import { boomStep, type Boom } from './aim-modes';
+import { Access } from '../ui/access';
 import { KV_TRAIL_DT, PXFX_TEX, pxAt, pxDur, pxFrame, pxOrigin, type PxfxName } from '../art/pxfx';
 
 /**
@@ -522,8 +523,10 @@ export function shotPose(sh: Shot, px: number): ShotPose {
 /** Çizim: sprite konumları (simülasyondan sonra, her karede bir kez). */
 export function syncProjectiles(s: GameScene) {
   const p = s.p,
-    F = s.fxUp; // FB7: mermi görseli bir basamak iri (isabet yarıçapı değişmez)
+    F = s.fxUp, // FB7: mermi görseli bir basamak iri (isabet yarıçapı değişmez)
+    VA = Access.vfxAlpha; // Ayarlar → Efekt saydamlığı (1 = bugünkü görünüm)
   for (const sh of s.shots) {
+    if ((VA !== 1 || sh.spr.alpha < 1) && sh.spr.alpha !== VA) sh.spr.setAlpha(VA); // varsayılanda dokunmaz
     const q = shotPose(sh, p.x),
       px = shotPx(sh),
       k = px ? 1 : F; // T3: PixelLab karesi karakterlerle aynı ölçekte (fxUp yok)
@@ -539,6 +542,8 @@ export function syncProjectiles(s: GameScene) {
   }
   // T3: post kartı / viral mini kart PixelLab karesi, karakterlerle aynı ölçek (fxUp yok); iniş noktasının ayak
   // sırasında (kahramanın arkasına inen kart onu örtmez)
-  for (const q of s.posts)
+  for (const q of s.posts) {
+    if (q.spr && (VA !== 1 || q.spr.alpha < 1) && q.spr.alpha !== VA) q.spr.setAlpha(VA);
     q.spr?.setPosition(Math.round(q.x), Math.round(q.y - 4 - 40 * (1 - q.t / q.T))).setDepth(q.y);
+  }
 }

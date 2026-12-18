@@ -123,7 +123,7 @@ export function buildVsIntro(scene: Phaser.Scene, m: VsIntroMsg, o: VsIntroOpts)
     bcN = hexN(bc, '#ff5d73'),
     hcS = HERO_COL[o.persona] ?? '#ff8fb1',
     hcN = hexN(hcS, '#ff8fb1'),
-    reduce = vsReduced(Access.shake);
+    reduce = vsReduced(Access.shake && !Access.noFlash);
   // söz: tırnak içi = boss'un repliği, kalanı = oyuncuya ipucu; kahramanın cevabı ayrı (m.reply)
   const qm = /^\s*"([^"]+)"\s*(.*)$/s.exec(m.quote),
     tip = qm ? qm[2].trim() : '',

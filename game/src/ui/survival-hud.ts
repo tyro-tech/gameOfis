@@ -12,6 +12,7 @@
 import Phaser from 'phaser';
 import { survOf, survView, type SurvHost } from '../systems/survival';
 import { FONT_BODY, FONT_PIX } from './theme';
+import { Access } from './access';
 
 /** ikon / sayı yuvası: 6 boşluk + 20 içerik */
 export const SLOT_W = 26;
@@ -59,7 +60,7 @@ export function buildSurvHud(scene: Phaser.Scene, g: SurvHost, bar: Bar): (() =>
       if (last > 0 && v.f <= 0) flashUntil = scene.time.now + 220; // kırıldı
       last = v.f;
       fill.width = Math.round(bar.w * v.f);
-      bg.setFillStyle(scene.time.now < flashUntil ? 0xffffff : 0x0b1a24, 0.9);
+      bg.setFillStyle(scene.time.now < flashUntil ? (Access.noFlash ? 0x8fa3bd : 0xffffff) : 0x0b1a24, 0.9);
     };
   }
   if (v0.k === 'defer') {

@@ -60,12 +60,20 @@ export function drawDashTells(g: Phaser.GameObjects.Graphics, en: readonly Enemy
   }
 }
 
-/** Uyarı parlaması: uyarıdayken yanıp sönen beyaz FILL; sıklık uyarı ilerledikçe artar (null = parlama yok). */
-export function dashGlow(e: Enemy): number | null {
+/** Sakin kipte (yanıp sönmeyi azalt) uyarı: sabit sıcak aydınlanma (ADD tint), yanıp sönme yok. */
+export const DASH_CALM_GLOW = 0x45280e;
+
+/**
+ * Uyarı parlaması: uyarıdayken yanıp sönen beyaz FILL; sıklık uyarı ilerledikçe artar (null = parlama yok).
+ * `calm` (Ayarlar → yanıp sönmeyi azalt): uyarı boyunca sabit `DASH_CALM_GLOW` (çağıran ADD kipiyle uygular); zemin şeridi
+ * (`drawDashTells`) zaten uyarıyı taşır, bilgi kaybolmaz.
+ */
+export function dashGlow(e: Enemy, calm = false): number | null {
   const s = e.dsh;
   if (!s || s.st !== 'tele') return null;
   const D = ED[e.type]?.dash;
   if (!D) return null;
+  if (calm) return DASH_CALM_GLOW;
   const u = teleK(s, D);
   return Math.floor(s.t * (8 + 14 * u)) % 2 === 0 ? 0xfff1d6 : null;
 }

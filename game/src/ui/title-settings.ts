@@ -6,7 +6,7 @@ import { RideSettings } from '../systems/flow';
 import { Audio } from '../systems/audio';
 import { Save } from '../systems/save';
 import { openSettings } from './settings-panel';
-import { Access, exportSave, importSave } from './access';
+import { Access, VFX_ALPHA_STEPS, exportSave, importSave, stepVfxAlpha, vfxAlphaLabel } from './access';
 import { Perf, applyFps } from '../platform/perf';
 import { sideSetting } from './ulti-place';
 import type { SettingRow } from './settings-panel';
@@ -130,19 +130,60 @@ export function fullscreenRow(tab: string): SettingRow {
   };
 }
 
-/** Oyun içi Ayarlar "Ekran" sekmesi: yalnız masaüstü düzeninde (telefonda sekme hiç yok, düzen bugünkü gibi). */
+/**
+ * "Ekran" sekmesi (Cenk 2026-12-18, VS kıyası öneri 6; tüm modlarda, hepsi varsayılanda bugünkü görünüm):
+ * Hasar sayıları (açık), Yanıp sönmeyi azalt (kapalı), Efekt saydamlığı (%100), Kahraman hep üstte (kapalı).
+ * Anında etkili: oyun değerleri her karede önbellekten okur (`ui/access.ts`).
+ */
+export function visualRows(tab: string): SettingRow[] {
+  return [
+    {
+      tab,
+      label: 'Hasar sayıları',
+      on: () => Access.dmgNums,
+      onTap: () => (Access.dmgNums = !Access.dmgNums),
+    },
+    {
+      tab,
+      label: 'Yanıp sönmeyi azalt',
+      hint: 'flaş ve titreme yumuşar',
+      on: () => Access.noFlash,
+      onTap: () => (Access.noFlash = !Access.noFlash),
+    },
+    {
+      tab,
+      label: 'Efekt saydamlığı',
+      hint: 'silah efektleri',
+      step: {
+        get: () => vfxAlphaLabel(Access.vfxAlpha),
+        prev: () => (Access.vfxAlpha = stepVfxAlpha(Access.vfxAlpha, -1)), // ◀ daha opak
+        next: () => (Access.vfxAlpha = stepVfxAlpha(Access.vfxAlpha, 1)), // ▶ daha saydam
+        values: VFX_ALPHA_STEPS.map(vfxAlphaLabel),
+      },
+    },
+    {
+      tab,
+      label: 'Kahraman hep üstte',
+      on: () => Access.heroTop,
+      onTap: () => (Access.heroTop = !Access.heroTop),
+    },
+  ];
+}
+
+/** Oyun içi Ayarlar "Ekran" satırları (tam ekran, tuş ipuçları): yalnız masaüstü düzeninde (telefonda yok). */
 export function screenRows(tab: string): SettingRow[] {
   if (layout.current.profile !== 'DESKTOP') return [];
   return [...(canFullscreen() ? [fullscreenRow(tab)] : []), keyHintRow(tab)];
 }
 
 /**
- * Başlıktaki Ayarlar paneli, dört sekme (Cenk 2026-12-01: "çok kalabalık"; ses düzeyleri ayrı sekmede):
+ * Başlıktaki Ayarlar paneli, beş sekme (Cenk 2026-12-01: "çok kalabalık"; ses düzeyleri ayrı sekmede):
  * - Oyun: gün içi ara sahneler, yolda oyna, otomatik ulti, ulti düğmesi (sol/sağ), pil tasarrufu, tuş ipuçları
  *   (yalnız masaüstü)
  * - Ses: aç/kapa, müzik ve efekt düzeyi, titreşim
  * - Erişim: büyük yazı, ekran sarsıntısı, metrobüs eğitimi, prolog, tek dokunuşla okut, açılışı yeniden izle
  *   (kart seçimi tek dokunuş; eski `of_hold` yok sayılır)
+ * - Ekran: hasar sayıları, yanıp sönmeyi azalt, efekt saydamlığı, kahraman hep üstte (`visualRows`)
  * - Kayıt: yedekle, geri yükle, yeni oyun (kırmızı, iki dokunuş)
  */
 export function titleSettings(scene: Phaser.Scene, W: number, H: number, persona: () => PersonaId) {
@@ -189,6 +230,7 @@ export function titleSettings(scene: Phaser.Scene, W: number, H: number, persona
         on: () => Access.shake,
         onTap: () => (Access.shake = !Access.shake),
       },
+      ...visualRows('Ekran'),
       {
         tab: 'Erişim',
         icon: 'yol',
@@ -262,6 +304,6 @@ export function titleSettings(scene: Phaser.Scene, W: number, H: number, persona
         },
       },
     ],
-    ['Oyun', 'Ses', 'Erişim', 'Kayıt'],
+    ['Oyun', 'Ses', 'Erişim', 'Ekran', 'Kayıt'],
   );
 }

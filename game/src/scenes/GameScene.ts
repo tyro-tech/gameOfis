@@ -410,6 +410,11 @@ const DARK_D = 1e6 + 1.5,
   /** Faz C vuruş kıvılcımları: efektlerin ve lash'in üstünde, ton/karanlığın altında */
   SPARK_D = 1e6 + 1.1,
   GLOW_D = 1e6 + 2,
+  /** Kahraman hep üstte (Ayarlar → Ekran): fxLayer, lash ve kıvılcımların üstünde, ton/karanlığın altında */
+  HERO_TOP_D = 1e6 + 1.12,
+  /** Yanıp sönmeyi azalt: vuruş parlaması beyaz dolgu yerine hafif aydınlatma (ADD), kırmızı dolgu yerine çarpım */
+  CALM_HIT = 0x3a3a3a,
+  CALM_HURT = 0xff7a7a,
   /** R22 ortam tonu: efektlerin üstünde, karanlığın altında */
   TONE_D = 1e6 + 1.25,
   /** R22 persona tepkisi: sistem satırından en az bu kadar sonra (sn, rt; satır önce okunsun) */
@@ -2305,6 +2310,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
    * hasar sayısı (`k`: 'num' / 'crit'; kritik UIScene'de kontur + beyaz-sarı yanıp sönme).
    */
   floatText(x: number, y: number, v: string, color = '#fff', s = 1, k?: 'num' | 'crit', life?: number) {
+    if (k && !Access.dmgNums) return; // Ayarlar → Hasar sayıları kapalı: yalnız vuruş sayıları; RNG çağıranda tüketilmiş, simülasyon aynı
     if (this.floats.length >= 60) return;
     const L = life && life > 0 ? life : undefined,
       f = { x, y, v, t: L ?? FLOAT_LIFE, c: color, s, k, n: k ? parseFloat(v) : undefined, L };
@@ -3351,6 +3357,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
       drawDashTells((this.dashG ??= this.add.graphics().setDepth(-898)), this.en);
     const z = this.cameras.main.zoom; // canlılar 1 cihaz pikseli ızgarasında (systems/pixel-cam.ts)
     this.fxUp = upScale(z);
+    const calmFx = Access.noFlash; // önbellekli okuma, kare başı tahsis yok
     for (const e of this.en) {
       // Ölen düşman bu adımın süzgecinden sonra öldüyse (Sınır dalgası, Nuri'nin yalakaları, vuruş donması
       // sırasında) dizide kalır ama sprite'ı yok edilmiştir: anims undefined. Öfkeli Bedo'da currentAnim okuması
@@ -3377,14 +3384,16 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
       // vuruş: beyaz parlama + hafif ezilme (squash), sonra eski ölçek. FB7: boss bir basamak iri (yalnız çizim);
       // Sizi Ararız boss listesinde değil ama boss karesiyle (56×56, sc 1) aynı basamakta çizilir
       const k0 = (e.sc0 ??= e.spr.scaleX) * ((e.boss || e.sizi) && !e.seg ? this.fxUp : 1),
-        glow = e.dsh ? dashGlow(e) : null; // atılan düşman uyarısı: yanıp sönen parlama
+        glow = e.dsh ? dashGlow(e, calmFx) : null; // atılan düşman uyarısı: yanıp sönen parlama (sakin kipte sabit)
       if (e.flash > 0)
-        e.spr
-          .setTint(0xffffff)
-          .setTintMode(Phaser.TintModes.FILL)
-          .setScale(k0 * 1.12, k0 * 0.88);
+        // yanıp sönmeyi azalt: beyaz dolgu yok, ezilme (bilgi) kalır + hafif aydınlanma
+        (calmFx
+          ? e.spr.setTint(CALM_HIT).setTintMode(Phaser.TintModes.ADD)
+          : e.spr.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL)
+        ).setScale(k0 * 1.12, k0 * 0.88);
       else if (e.spr.scaleY !== k0) e.spr.clearTint().setScale(k0);
-      else if (glow !== null) e.spr.setTint(glow).setTintMode(Phaser.TintModes.FILL);
+      else if (glow !== null)
+        e.spr.setTint(glow).setTintMode(calmFx ? Phaser.TintModes.ADD : Phaser.TintModes.FILL);
       else if (frozen(e, this.rt)) e.spr.setTint(FREEZE_TINT).setTintMode(Phaser.TintModes.MULTIPLY);
       else if (e.tint0)
         // Fazla Mesai kurul üyesi (Artist karesi yoksa). v4: setTint FILL kipinden çıkarmaz, kip açıkça çarpım
@@ -3403,10 +3412,12 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
       this.orbitSpr.push(this.add.image(0, 0, 'sp', 'postit_0').setDepth(1e5));
     const T9 = this.pxTrail;
     T9?.begin();
+    const VA = Access.vfxAlpha; // silah efekti saydamlığı (1 = bugünkü görünüm)
     this.orbitSpr.forEach((s, i) => {
       const o = this.orbit[i];
       s.setVisible(!!o);
       if (!o) return;
+      if (s.alpha !== VA) s.setAlpha(VA);
       if (o.px) {
         // T9b: Tepsi Turu bardağı / Çay Ocağı tepsisi PixelLab karesinde, karakterlerle aynı ölçek (fxUp yok)
         const f = pxAt(o.px, this.rt);
@@ -3424,7 +3435,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
               tr.cx + Math.cos(b) * tr.R,
               tr.cy + Math.sin(b) * tr.R * 0.8 + 4,
               1,
-              1,
+              VA,
               false,
               TRAIL_ORG,
             );
@@ -3440,6 +3451,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     });
     T9?.end();
     // oyuncu
+    const heroTop = Access.heroTop;
     const P = PERSONA[this.persona];
     const want = `${P.spr}_${p.moving ? 'walk' : 'idle'}`,
       dy = this.dying;
@@ -3456,9 +3468,10 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
       // kamera bunu izler: 1 cihaz pikseli ızgarası (systems/pixel-cam.ts), kahraman ekranda sabit
       .setPosition(snapDev(p.x, z), snapDev(p.y, z))
       .setFlipX(p.face < 0)
-      .setDepth(p.y)
+      .setDepth(heroTop ? HERO_TOP_D : p.y)
       .setAlpha(
-        (p.hurt > 0 && !dy && Math.floor(this.rt * 30) % 2 === 0 ? 0.5 : 1) *
+        // hasar sonrası dokunulmazlık: 15 Hz titreme; yanıp sönmeyi azalta açıkken sabit yarı saydam
+        (p.hurt > 0 && !dy && (calmFx || Math.floor(this.rt * 30) % 2 === 0) ? (calmFx ? 0.6 : 0.5) : 1) *
           (this.ultiSt.decoys ? num(ultiDef('mehmet'), 'alpha', 0.35) : 1), // Mehmet'in ultisi: görünmez
       );
     const ol = this.psOl,
@@ -3475,7 +3488,11 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     const red = this.feel.hurt.frame() && !dy;
     if (red !== this.psRed) {
       this.psRed = red;
-      if (red) this.ps.setTint(HURT_RED).setTintMode(Phaser.TintModes.FILL);
+      if (red)
+        // sakin kipte kırmızı dolgu yerine kırmızıya çarpım (silüet ve doku okunur)
+        this.ps
+          .setTint(calmFx ? CALM_HURT : HURT_RED)
+          .setTintMode(calmFx ? Phaser.TintModes.MULTIPLY : Phaser.TintModes.FILL);
       else this.ps.clearTint();
     }
     this.feel.tickPops(this.time.now);
@@ -3491,7 +3508,8 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
       gl = this.groundLayer;
     gl.clear();
     let g = gl;
-    const F = this.fxUp;
+    const F = this.fxUp,
+      VA = Access.vfxAlpha; // silah efekti saydamlığı: 1 (bugünkü) / 0,7 / 0,4; yalnız kahramanın silahları
     // gölgeler (prototip): her karakterin ayağında yarı saydam elips; oyuncunun altında sarı halka
     const S = this.shadows;
     S.begin();
@@ -3556,28 +3574,28 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     if (aura) {
       const r = WD[aura].r as number[],
         R = r[Math.min(this.w[aura] - 1, r.length - 1)] * p.areaMul * (modFx(this, aura)?.rMul ?? 1);
-      g.fillStyle(0xc0392b, aura === 'semaver' ? 0.16 : 0.1);
+      g.fillStyle(0xc0392b, (aura === 'semaver' ? 0.16 : 0.1) * VA);
       g.fillEllipse(p.x, p.y - 8, R * 2, R * 1.6);
       // halka kenarında dönen çay buharı (prototipteki gibi): alan silahı açıkça görünsün
       const n = aura === 'semaver' ? 26 : 16,
         sp = aura === 'semaver' ? 1.6 : 1.1;
       for (let k = 0; k < n; k++) {
         const a = this.rt * sp + (k * Math.PI * 2) / n;
-        g.fillStyle(k % 3 ? 0xc0392b : 0xff9a7a, 1).fillRect(
+        g.fillStyle(k % 3 ? 0xc0392b : 0xff9a7a, VA).fillRect(
           Math.round(p.x + Math.cos(a) * R),
           Math.round(p.y - 8 + Math.sin(a) * R * 0.8),
           F,
           F,
         );
       }
-      g.lineStyle(F, 0xc0392b, 0.35).strokeEllipse(p.x, p.y - 8, R * 2, R * 1.6);
+      g.lineStyle(F, 0xc0392b, 0.35 * VA).strokeEllipse(p.x, p.y - 8, R * 2, R * 1.6);
     }
     // Legacy Kod birikintileri
     for (const c of this.puddles) {
       if (codePool(c)) continue; // T9b: Legacy/Monolit PixelLab çukuru (drawVfx); buzlu zemin ve kâğıt yığını burada
       const a = Math.min(1, (c.life - c.t) / 0.6);
-      g.fillStyle(0x5be0a3, 0.16 * a).fillEllipse(c.x, c.y, c.R * 2, c.R * 1.4);
-      for (const [dx, dy, col] of c.dots) g.fillStyle(col, 0.85 * a).fillRect(c.x + dx, c.y + dy, F, F);
+      g.fillStyle(0x5be0a3, 0.16 * a * VA).fillEllipse(c.x, c.y, c.R * 2, c.R * 1.4);
+      for (const [dx, dy, col] of c.dots) g.fillStyle(col, 0.85 * a * VA).fillRect(c.x + dx, c.y + dy, F, F);
     }
     // yerde kalan kâğıt/leke (en altta), sonra ölen düşmanların pikselleri: saçılır, yere düşer, söner
     this.debris.draw(g, this.manual ? 1 / 60 : this.frameDt);
@@ -3623,24 +3641,24 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
         ex = ox + Math.cos(b.a) * b.len,
         ey = oy + Math.sin(b.a) * b.len,
         al = 1 - b.t / b.T;
-      g.lineStyle(Math.max(1, b.w) * F, b.big ? 0xffb3c0 : 0xff5d73, 0.35 * al + 0.2);
+      g.lineStyle(Math.max(1, b.w) * F, b.big ? 0xffb3c0 : 0xff5d73, (0.35 * al + 0.2) * VA);
       g.lineBetween(ox, oy, ex, ey);
-      g.lineStyle(F, 0xffffff, 1);
+      g.lineStyle(F, 0xffffff, VA);
       g.lineBetween(ox, oy, ex, ey);
-      g.fillStyle(0xff2d55, 1).fillRect(Math.round(ex) - 1.5 * F, Math.round(ey) - 1.5 * F, 3 * F, 3 * F);
+      g.fillStyle(0xff2d55, VA).fillRect(Math.round(ex) - 1.5 * F, Math.round(ey) - 1.5 * F, 3 * F, 3 * F);
     }
     // postlar: T3'ten beri hedef halkası yok (PixelLab kartı ve patlaması kendi halkasını taşır; çift halka olmasın)
     for (const f of this.fx) {
-      const a = 1 - f.t / f.T,
+      const a = (1 - f.t / f.T) * VA,
         R = f.R ?? 0;
       if (f.k === 'ring') {
         g.lineStyle(F, f.c ?? 0xdff4ff, a);
         g.strokeEllipse(f.x, f.y, R * 2 * (0.3 + f.t / f.T), R * 1.4 * (0.3 + f.t / f.T));
       } else if (f.k === 'fring') {
         const u = Math.min(1, f.t / f.T);
-        g.fillStyle(0x9fd8b0, (1 - u) * 0.25).fillEllipse(f.x, f.y, R * 2 * u, R * 1.6 * u);
-        g.lineStyle(2 * F, 0x9fd8b0, 1 - u).strokeEllipse(f.x, f.y, R * 2 * u, R * 1.6 * u);
-        g.lineStyle(F, 0xe9f5ec, 1 - u).strokeEllipse(f.x, f.y, R * 2 * u * 0.82, R * 1.6 * u * 0.82);
+        g.fillStyle(0x9fd8b0, (1 - u) * 0.25 * VA).fillEllipse(f.x, f.y, R * 2 * u, R * 1.6 * u);
+        g.lineStyle(2 * F, 0x9fd8b0, (1 - u) * VA).strokeEllipse(f.x, f.y, R * 2 * u, R * 1.6 * u);
+        g.lineStyle(F, 0xe9f5ec, (1 - u) * VA).strokeEllipse(f.x, f.y, R * 2 * u * 0.82, R * 1.6 * u * 0.82);
       } else if (f.k === 'pop') {
         // devirme patlaması: dışa saçılan pikseller (boss'ta daha çok, altın)
         const u = Math.min(1, f.t / f.T),
@@ -3648,7 +3666,10 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
         for (let k = 0; k < n; k++) {
           const ang = (k / n) * Math.PI * 2 + (k % 2) * 0.3,
             rr = R * (0.3 + 0.7 * u) * (k % 2 ? 0.75 : 1);
-          g.fillStyle(R > 20 ? (k % 3 ? 0xffd84d : 0xffffff) : k % 3 ? 0xe9f5ec : 0xffd84d, 1 - u).fillRect(
+          g.fillStyle(
+            R > 20 ? (k % 3 ? 0xffd84d : 0xffffff) : k % 3 ? 0xe9f5ec : 0xffd84d,
+            (1 - u) * VA,
+          ).fillRect(
             Math.round(f.x + Math.cos(ang) * rr),
             Math.round(f.y + Math.sin(ang) * rr * 0.8),
             (R > 20 ? 2 : 1) * F,
@@ -3657,7 +3678,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
         }
       } else if (f.k === 'stamp') {
         // Faz C: kaşe izi ve aleti vfx dokusundan (drawVfx); burada yalnız alanı gösteren ince mor çerçeve
-        g.lineStyle(1, 0x7b4bd6, 0.5 * a);
+        g.lineStyle(1, 0x7b4bd6, 0.5 * a); // a zaten VA ile çarpılı
         g.strokeRect(f.x - R, f.y - R * 0.7, R * 2, R * 1.4);
       } else if (f.k === 'chain') {
         g.lineStyle(F, 0x5be0a3, a);
@@ -3687,7 +3708,8 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
       G = this.groundImg,
       S = this.sparkImg;
     if (!D || !G || !S) return;
-    const F = this.fxUp;
+    const F = this.fxUp,
+      VA = Access.vfxAlpha;
     D.begin();
     for (const f of this.fx) {
       const u = Math.min(1, f.t / f.T),
@@ -3696,12 +3718,12 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
       if (f.k === 'stamp') {
         // damga: alet 0–%35'te iner, iz ıslak → kuruyan (3 kare), son %30'da söner
         const sc = intScale(R / 10) * F;
-        D.add(`vfx_kase_stamp_${Math.min(2, Math.floor(u * 3))}`, f.x, f.y, sc, Math.min(1, a / 0.3));
-        if (u < 0.35) D.add('vfx_kase_tool_0', f.x, f.y - 10 * sc * (1 - u / 0.35) - 6 * sc, sc, 1);
+        D.add(`vfx_kase_stamp_${Math.min(2, Math.floor(u * 3))}`, f.x, f.y, sc, Math.min(1, a / 0.3) * VA);
+        if (u < 0.35) D.add('vfx_kase_tool_0', f.x, f.y - 10 * sc * (1 - u / 0.35) - 6 * sc, sc, VA);
       } else if (f.k === 'chain' && f.spr === 'excel') {
         // Excel: her atlama noktasında seçili hücre bloğu
         for (const [x, y] of f.pts ?? [])
-          D.add(u < 0.5 ? 'vfx_excel_cell_1' : 'vfx_excel_cell_0', x, y, F, a);
+          D.add(u < 0.5 ? 'vfx_excel_cell_1' : 'vfx_excel_cell_0', x, y, F, a * VA);
       }
     }
     // lazer: ışının ucunda kırmızı nokta (3 kare nabız)
@@ -3709,7 +3731,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     for (const b of this.beams) {
       const ex = p.x + Math.cos(b.a) * b.len,
         ey = p.y - 12 + Math.sin(b.a) * b.len;
-      D.add(`vfx_lazer_dot_${Math.floor(b.t / 0.08) % 3}`, ex, ey, F, 1 - b.t / b.T);
+      D.add(`vfx_lazer_dot_${Math.floor(b.t / 0.08) % 3}`, ex, ey, F, (1 - b.t / b.T) * VA);
     }
     D.end();
     // T9b Legacy/Monolit: PixelLab kod çukuru (doğuş → döngü → sönüş), ×1; Monolit levhası y sırasında (düşman
@@ -3727,7 +3749,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
           c.x,
           c.y,
           1,
-          1,
+          VA,
           false,
           pxOrigin(n),
           n === 'monolit_pool' ? Math.min(c.y, heroD) : undefined,
@@ -3736,13 +3758,13 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
       PG.end();
     }
     S.begin();
-    for (const s of this.sparks.slots) if (s.live) S.add(SparkPool.frame(s), s.x, s.y, s.sc * F, 1, s.flip);
+    for (const s of this.sparks.slots) if (s.live) S.add(SparkPool.frame(s), s.x, s.y, s.sc * F, VA, s.flip);
     S.end();
     const H = this.pxHitImg;
     if (H) {
       H.begin();
       for (const s of this.pxSparks.slots)
-        if (s.live) H.add(SparkPool.frame(s), s.x, s.y, 1, 1, s.flip, s.org, s.d);
+        if (s.live) H.add(SparkPool.frame(s), s.x, s.y, 1, VA, s.flip, s.org, s.d);
       H.end();
     }
     this.drawPx();
@@ -3756,6 +3778,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     const T = this.pxTop,
       D = this.pxDeath;
     if (!T || !D) return;
+    const VA = Access.vfxAlpha;
     T.begin();
     D.begin();
     for (const f of this.fx) {
@@ -3765,7 +3788,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
         sc = f.sc ?? 1;
       if (f.layer === 'y') D.add(fr, f.x, f.y, sc, 1, !!f.flip, o, f.y);
       // isabet (latte/Venti/post/viral): hedefin ayak sırasında, vurulan düşmanın hemen önünde (kahramanı örtmez)
-      else T.add(fr, f.x, f.y, sc, 1, !!f.flip, o, (f.feet ?? f.y) + 0.5, f.rot ?? 0);
+      else T.add(fr, f.x, f.y, sc, VA, !!f.flip, o, (f.feet ?? f.y) + 0.5, f.rot ?? 0);
     }
     T.end();
     D.end();
@@ -3780,7 +3803,8 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
       gp = this.glow,
       d = this.dark;
     if (!gp) return;
-    const F = this.fxUp;
+    const F = this.fxUp,
+      VA = Access.vfxAlpha; // silah parıltıları da aynı saydamlıkta (hero/boss/ulti ışıkları değişmez)
     // karanlık: dünya görüş alanını kaplayan koyu lacivert; ışıklar (havuz + monitörler) üstünde kalır
     if (d > 0.01) {
       const wv = this.cameras.main.worldView;
@@ -3811,7 +3835,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     const U = this.ultiBar,
       gu = this.glowUnder;
     gu.begin();
-    gu.setDepth(p.y - 0.5);
+    gu.setDepth((Access.heroTop ? HERO_TOP_D : p.y) - 0.5);
     const sg = survGlow(this); // hayatta kalma aracı: kalkan doluluğu / tutanak hazır / iyileşme
     if (sg) gu.add(p.x, p.y - 10, sg[0], sg[1], sg[2]);
     if (U && U.active > 0) {
@@ -3839,12 +3863,13 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
       const u = Math.min(1, f.t / f.T),
         a = 1 - u,
         R = f.R ?? 0;
-      if (f.k === 'ring') gp.add(f.x, f.y, R * 2.6, f.c ?? 0xdff4ff, 0.45 * a);
-      else if (f.k === 'fring') gp.add(f.x, f.y, R * 2.4 * u, 0x9fd8b0, 0.4 * a);
+      if (f.k === 'ring') gp.add(f.x, f.y, R * 2.6, f.c ?? 0xdff4ff, 0.45 * a * VA);
+      else if (f.k === 'fring') gp.add(f.x, f.y, R * 2.4 * u, 0x9fd8b0, 0.4 * a * VA);
       else if (f.k === 'stamp')
-        gp.add(f.x, f.y, R * 3, 0xb48cff, 0.35 * a); // Faz C: mor ıstampa
-      else if (f.k === 'pop' && R > 20) gp.add(f.x, f.y, R * 3, 0xffd84d, 0.6 * a);
-      else if (f.k === 'chain') for (const [x, y] of f.pts ?? []) gp.add(x, y, 16 * F, 0x5be0a3, 0.4 * a);
+        gp.add(f.x, f.y, R * 3, 0xb48cff, 0.35 * a * VA); // Faz C: mor ıstampa
+      else if (f.k === 'pop' && R > 20) gp.add(f.x, f.y, R * 3, 0xffd84d, 0.6 * a * VA);
+      else if (f.k === 'chain')
+        for (const [x, y] of f.pts ?? []) gp.add(x, y, 16 * F, 0x5be0a3, 0.4 * a * VA);
     }
     // ışınlar (lazer/projeksiyon): uç ve namlu
     for (const b of this.beams) {
@@ -3856,14 +3881,14 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
         oy + Math.sin(b.a) * b.len,
         (b.big ? 30 : 20) * F,
         0xff5d73,
-        0.7 * al,
+        0.7 * al * VA,
       );
-      gp.add(ox, oy, 14 * F, 0xff8a9a, 0.4 * al);
+      gp.add(ox, oy, 14 * F, 0xff8a9a, 0.4 * al * VA);
     }
     // mermiler: küçük parıltı (havuz dolarsa bunlar düşer). T3: PixelLab bardağı/post kartı parıltısız (iz/hale yok)
     for (const sh of this.shots)
       if (sh.spr?.active && sh.spr.texture.key !== PXFX_TEX)
-        gp.add(sh.spr.x, sh.spr.y, 12 * F, 0xfff3b0, 0.22);
+        gp.add(sh.spr.x, sh.spr.y, 12 * F, 0xfff3b0, 0.22 * VA);
     gp.end();
   }
 

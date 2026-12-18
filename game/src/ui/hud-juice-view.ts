@@ -119,7 +119,7 @@ export class HudJuice {
     // az can kenarı (hareketi azalt: saniyede bir bakılır, localStorage her kare okunmaz)
     if (now - this.calmAt > 1000) {
       this.calmAt = now;
-      this.calm = vsReduced(Access.shake);
+      this.calm = vsReduced(Access.shake && !Access.noFlash);
     }
     const ea = hideEdge ? 0 : lowEdge(hpRatio, now, this.calm);
     this.edge.setVisible(ea > 0).setAlpha(ea);

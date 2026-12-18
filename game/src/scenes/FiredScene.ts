@@ -304,7 +304,7 @@ export class FiredScene extends Phaser.Scene {
       hero: { idle: animFrames(this, `${spr}_idle`), walk: animFrames(this, `${spr}_walk`) },
       heroId: persona,
       hour,
-      reduce: vsReduced(Access.shake),
+      reduce: vsReduced(Access.shake && !Access.noFlash),
     };
   }
 }

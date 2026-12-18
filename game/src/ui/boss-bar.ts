@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import type { Rect } from './layout';
 import { BOSS_BAR_H, BOSS_PAD } from './hud-v2';
 import { FONT_BODY, FONT_PIX } from './theme';
+import { Access } from './access';
 import {
   FLASH_COL,
   GHOST_COL,
@@ -237,7 +238,7 @@ export class BossBar {
     this.fill.width = fw;
     this.hi.width = fw;
     this.sh.width = fw;
-    this.flash.width = barPx(W, v.flash);
+    this.flash.width = barPx(W, Access.noFlash ? v.fill : v.flash); // yanıp sönmeyi azalt: beyaz vuruş parlaması yok (kayıp can izi kalır)
     this.ghost.width = barPx(W, v.ghost);
     // çentik: dolgunun içinde mürekkep, boşlukta soluk çizgi (iz/boşluk üstünde de seçilir)
     this.notches.forEach((n, i) => n.setFillStyle(this.notchAt[i] < fw ? INK : DIM));

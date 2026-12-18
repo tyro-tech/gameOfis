@@ -20,7 +20,7 @@ export const ULTI_FILL = 0x8fb8ff;
 /** Hareketi azalt: ayarlardaki sarsıntı kapalıysa ya da sistem tercihi. */
 export function reducedMotion() {
   return (
-    !Access.shake ||
+    Access.calm ||
     (typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches)
   );
 }
