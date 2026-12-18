@@ -627,11 +627,18 @@ for (const K of STRESS)
                 vy += (dx / d) * 0.006;
               }
             }
-            // IV (G, survivor-mode §4.2): oyuncu gibi parlayan zarfa gider (evrim yalnız zarftan); baskı yokken puandan önce
+            // IV (G, survivor-mode §4.2): oyuncu gibi parlayan zarfa gider (evrim yalnız zarftan); baskı yokken puandan önce.
+            // C (loot profili açıkken, G.loot): yerdeki Tümünü Sil / Ortak Klasör / Sistem Bakımda, can < %70 iken simit
+            // ve sağlam kırılabilir de hedef (oyuncunun üst sınırı: gördüğünü kırar, düşeni alır)
+            const lootK = G.loot
+              ? ['zarf', 'sil', 'klasor', 'bakim', ...(p.hp < p.maxHp * 0.7 ? ['simit'] : [])]
+              : ['zarf'];
             const zarf =
               G.iv && Math.hypot(vx, vy) < 0.004
-                ? G.picks
-                    ?.filter((k) => k.k === 'zarf' && !k.got)
+                ? [
+                    ...(G.picks ?? []).filter((k) => lootK.includes(k.k) && !k.got),
+                    ...(G.loot ? [...G.loot.props.values()].filter((q) => q.broke === null) : []),
+                  ]
                     .map((k) => [k, Math.hypot(k.x - p.x, k.y - p.y)])
                     .filter(([, d]) => d < 260)
                     .sort((a, b) => a[1] - b[1])[0]?.[0]
@@ -897,6 +904,7 @@ for (const K of STRESS)
             evo: (noteEvo(), Math.max(evoTaken, evoSeenRun.size)),
             evoCard: evoTaken,
             evoZarf: (G.evoLog ?? []).filter((x) => x.src === 'zarf').length,
+            loot: G.loot ? structuredClone(G.loot.stats) : null, // C kırılabilir/eşya sayacı (yalnız loot profili açık mod)
             evoAt,
             evoRt, // T30g: ilk evrimin gerçek sn'si
             pickT, // T30g: seçilen kartların gerçek sn'si (playtest-metrics pick60, picks)
