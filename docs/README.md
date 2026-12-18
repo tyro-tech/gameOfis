@@ -35,6 +35,7 @@ Harita ve adlandırma kuralları: [repo-structure.md](repo-structure.md). Roller
 | [research/2026-12-12-dynamic-dialogue.md](design/research/2026-12-12-dynamic-dialogue.md) | Dinamik diyalog (T12): her gün farklı muhabbet; literatür, envanter, fact sözlüğü, plan (ADR 0021 taslağı) | research-analyst | draft |
 | [research/2026-12-12-xp-and-level-pacing.md](design/research/2026-12-12-xp-and-level-pacing.md) | XP eğrisi, terfi temposu, silah kademesi, drop oranı (T30a): rakip tablosu, 5 çıkarım, terfi ekranı tema konseptleri | research-analyst | draft |
 | [research/2026-12-12-main-menu.md](design/research/2026-12-12-main-menu.md) | Ana menü ve mod seçim ekranı (T33a): 9 oyun × tek ders tablosu, 5 çıkarım (canlı mekân, logo = nesne, karakter yere basar, hiyerarşi, PC/mobil düzen), 2 konsept yönü | research-analyst | draft |
+| [research/2026-12-18-survivor-weapon-roles.md](design/research/2026-12-18-survivor-weapon-roles.md) | Survivor silah rolleri: 12 desenli tür taksonomisi, başlangıç silahı rolü (VS/Brotato/HoT/20MTD), bizim set matrisi (DPS, evrim eşi, ikizler, boşluklar), İbrahim farkı hipotezi, 8 bulgu | research-analyst | draft |
 | **Anlatı** — `narrative/` | | | |
 | [story-bible.md](narrative/story-bible.md) | Dünya, karakterler, hikâye yayı (kanon) | narrative-designer | living |
 | [2026-12-04-line-volume-plan.md](narrative/2026-12-04-line-volume-plan.md) | Satır hacim planı: kanal ve persona başına hedef, iki katman (hikâye / dolgu), onay partisi, Faz 4 öncesi tavan | narrative-designer | draft |
