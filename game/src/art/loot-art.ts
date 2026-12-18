@@ -1,11 +1,13 @@
 import type Phaser from 'phaser';
 import { Pix, type Ramp } from '../ui/pixelkit';
+import { PICK_FRAMES, type Frame } from './pickup-art';
 
 /**
  * C — kırılabilir dekor ve zemin eşyası (Artist çizimi, Hale 2026-12-18; Engineer yer tutucusunun yerine).
  * pixelkit: 1 px `#15171c` dış çizgi, ışık sol üst, tam sayı ölçek. Kare adları `<sprite>_<i>`: kırılabilirde `_0`
- * sağlam, `_1` kırık; eşyada `_0`. Atlas `sp`'de aynı adla kare varsa oyun onu kullanır (`loot-fx.ts texOf`,
- * `pickups.ts addPick`). Kırılabilir dili: normal dekordan ayrılsın diye her biri sarı-siyah arıza bandı + görünür
+ * sağlam, `_1` kırık. Kırılabilirde atlas `sp`'de aynı adla kare varsa oyun onu kullanır (`loot-fx.ts texOf`); yere
+ * düşen eşyalar (`pickup-art.ts`, `_0..3`) bu dokudan önce gelir (`pickups.ts addPick`; atlastaki eski `simit_0`
+ * yerine). Kırılabilir dili: normal dekordan ayrılsın diye her biri sarı-siyah arıza bandı + görünür
  * hasar (çatlak, sıkışmış kâğıt, kırmızı ışık) taşır; yerde soğuk mavi parıltı (kod). Zemin eşyaları 18×18, kalın
  * siluet + tek beyaz simge (PC'de de okunur); boyut karenin kendisinden okunur, kod sabit boy tutmaz.
  */
@@ -17,7 +19,6 @@ const GREY: Ramp = ['#3a3f4a', '#5c6372', '#8a93a3', '#b9c1cd'];
 const PAPER: Ramp = ['#9aa0aa', '#c9ced6', '#eef1f5', '#ffffff'];
 const CARD: Ramp = ['#5a3a1c', '#8a5a2c', '#b98547', '#dcae6e'];
 const RED: Ramp = ['#6e1420', '#a82434', '#e04654', '#ff8a92'];
-const FOLDER: Ramp = ['#7a5310', '#b8821e', '#e8b443', '#ffd97a'];
 const BLUE: Ramp = ['#163a66', '#2a64a8', '#4c95d8', '#9fd0ff'];
 const INK = '#15171c',
   YEL = '#ffd23f';
@@ -27,8 +28,7 @@ function band(p: Pix, x: number, y: number, w: number, rows = 1) {
   for (let r = 0; r < rows; r++) for (let i = 0; i < w; i++) p.dot(x + i, y + r, (i + y + r) % 3 ? YEL : INK);
 }
 
-const WHITE = '#ffffff',
-  CRACK = '#15171c';
+const CRACK = '#15171c';
 
 /**
  * Su Sebili (22×30): ters damacana + beyaz dolap, kırmızı/mavi musluk, damlalık; gövdede çapraz arıza bandı ve
@@ -187,87 +187,15 @@ function koli(broken: boolean) {
   return p;
 }
 
-/** Tümünü Sil (18×18): kırmızı klavye tuşu (3/4: üst yüz + koyu etek), üstünde beyaz kalın çarpı. */
-function sil() {
-  const p = new Pix(18, 18);
-  p.rect(p.region(['#4a0c14', '#6e1420', '#8e1c2a', '#a82434'], { flat: true }), 2, 5, 14, 11);
-  const top = p.region(RED);
-  p.rect(top, 3, 2, 12, 11);
-  for (let i = 0; i < 6; i++) {
-    p.dot(6 + i, 4 + i, WHITE).dot(7 + i, 4 + i, WHITE);
-    p.dot(11 - i, 4 + i, WHITE).dot(12 - i, 4 + i, WHITE);
-  }
-  return p;
-}
-
-/** Ortak Klasör (18×18): sarı klasör (sekme + önde açık kapak), kapakta beyaz paylaşım düğümü (üç nokta). */
-function klasor() {
-  const p = new Pix(18, 18);
-  const back = p.region(['#5e3f0c', '#7a5310', '#9a6a14', '#b8821e']);
-  p.rect(back, 1, 3, 7, 3).rect(back, 1, 5, 16, 10);
-  const front = p.region(FOLDER);
-  p.poly(front, [
-    [1, 7],
-    [17, 7],
-    [16, 15],
-    [1, 15],
-  ]);
-  // paylaşım düğümü: üç beyaz düğüm (2×2) + koyu mavi bağlar
-  const n = '#163a66';
-  p.line(n, 7, 11, 12, 8).line(n, 7, 11, 12, 13);
-  p.line(n, 8, 11, 12, 9).line(n, 8, 11, 12, 12);
-  for (const [x, y] of [
-    [5, 10],
-    [12, 7],
-    [12, 12],
-  ] as const)
-    p.dots(WHITE, [
-      [x, y],
-      [x + 1, y],
-      [x, y + 1],
-      [x + 1, y + 1],
-    ]);
-  return p;
-}
-
-/** Sistem Bakımda (18×18): ayaklı uyarı levhası; mavi pano üstünde beyaz anahtar, altta sarı-siyah bant. */
-function bakim() {
-  const p = new Pix(18, 18);
-  p.line('#8a93a3', 4, 14, 3, 16).line('#5c6372', 13, 14, 14, 16); // ayaklar
-  const b = p.region(['#163a66', '#24578f', '#2f6fb0', '#4c8ccc']); // simge seçilsin diye açık ton kısık
-  p.rect(b, 3, 1, 12, 11);
-  band(p, 3, 12, 12, 2);
-  // anahtar: sağ üstte açık ağızlı baş, sol alta kalın sap
-  p.dots(WHITE, [
-    [9, 2],
-    [13, 2],
-    [9, 3],
-    [13, 3],
-    [9, 4],
-    [10, 4],
-    [11, 4],
-    [12, 4],
-    [13, 4],
-    [10, 5],
-    [11, 5],
-    [12, 5],
-  ]);
-  for (let i = 0; i < 5; i++) p.dot(10 - i, 6 + i, WHITE).dot(11 - i, 6 + i, WHITE);
-  p.dot(5, 10, '#9fd0ff');
-  return p;
-}
-
 /** Kare adı → çizim (saf; DOM yok, `pixels()` testte okunur). */
-export const LOOT_FRAMES: Record<string, () => Pix> = {
+export const LOOT_FRAMES: Record<string, () => Pix | Frame> = {
   sebil_0: () => sebil(false),
   sebil_1: () => sebil(true),
   yazici_0: () => yazici(false),
   yazici_1: () => yazici(true),
   koli_0: () => koli(false),
   koli_1: () => koli(true),
-  sil_0: sil,
-  klasor_0: klasor,
-  bakim_0: bakim,
+  ...PICK_FRAMES, // yere düşen eşyalar (`pickup-art.ts`): ₺, simit, Tümünü Sil, Ortak Klasör, Sistem Bakımda
 };
 
 /** Boot: geçici kareleri tek CanvasTexture'a diz (Artist karesi `sp`'de varsa o kullanılır; doku yine kurulur). */

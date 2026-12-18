@@ -326,6 +326,7 @@ import type { DailyPlan } from '../systems/daily';
 import { ptAttach, ptEnd } from '../systems/playtest-fx';
 import type { PtRecorder } from '../systems/playtest-log';
 import { addVfxTexture } from '../art/vfx-art';
+import { gemCanvas } from '../art/pickup-art';
 import {
   PXFX_TEX,
   heroHit,
@@ -2559,20 +2560,16 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
   }
   addGem(x: number, y: number, v: number, big = false) {
     if (otMergeGem(this, x, y, v)) return; // Fazla Mesai: yerde en çok 150 kâğıt, üstü en yakınla birleşir
-    // prototipteki gem: 5×5 artı biçimi + parlak nokta; değere göre küçük mavi / orta yeşil / büyük altın
-    // (systems/gem-drop.ts gemTier). Kasa gem'i altın ve tam sayı boyda ayrı doku (ölçek yok: pixel art)
-    const tier = gemTier(v, big, BAL.drop);
+    // kristal gem (`art/pickup-art.ts`): değere göre küçük mavi / orta yeşil / büyük altın, boy da kademeli
+    // (systems/gem-drop.ts gemTier). Kasa gem'i büyük boy; kırılabilirden düşen (loot `halo`) bir kademe daha büyük
+    const tier = gemTier(v, big, BAL.drop),
+      halo = big && !!this.loot?.rule.halo;
     const o = this.add
-      .image(
-        x,
-        y,
-        gemTexture(this, GEM_COLOR[tier], big ? Math.max(5, Math.round(5 * BAL.drop.bigScale)) : 5),
-      )
+      .image(x, y, gemTexture(this, GEM_COLOR[tier], halo ? 3 : tier === 'big' ? 2 : tier === 'mid' ? 1 : 0))
       .setDepth(-1000);
     const gem = { x, y, v, o, gold: tier === 'big' };
     this.gems.push(gem);
-    if (big && this.loot?.rule.halo) o.setScale(o.scaleX * 1.25); // loot paketi: büyük gem okunur
-    if (big && this.loot?.rule.halo)
+    if (halo)
       this.gemHalo.set(
         gem,
         this.add.ellipse(x, y, 30, 12, 0xffd84d, 0.4).setStrokeStyle(1, 0xfff3b0, 0.8).setDepth(-1001),
@@ -4779,21 +4776,11 @@ const END_RULE: Record<ResultRule, (g: GameScene, win: boolean) => void> = {
 export type { Option };
 
 /**
- * Gem dokusu (renk ve boy başına bir kez üretilir): prototipteki gibi artı biçimi ve sol üstte parlak nokta. `n` kenar
- * (px; 5 normal, T30g büyük gem 8): kol kalınlığı ve parıltı boyla büyür, kenarlar tam piksel.
+ * Gem dokusu (renk ve boy başına bir kez): kristal çizimi `art/pickup-art.ts gemPix` (dış çizgili, ışık sol üst).
+ * `size` 0 küçük, 1 orta, 2 büyük (kasa/altın), 3 kırılabilirden düşen büyük (loot `halo`). Ölçek yok: pixel art.
  */
-function gemTexture(scene: Phaser.Scene, color: number, n = 5) {
-  const key = n === 5 ? `gem_${color.toString(16)}` : `gem_${color.toString(16)}_${n}`;
-  if (!scene.textures.exists(key)) {
-    const g = scene.make.graphics({}, false),
-      a = Math.max(1, Math.round(n / 5)),
-      hl = Math.max(1, Math.round(n / 5));
-    g.fillStyle(color)
-      .fillRect(a, 0, n - 2 * a, n)
-      .fillRect(0, a, n, n - 2 * a);
-    g.fillStyle(0xffffff, 0.7).fillRect(a, a, hl, hl);
-    g.generateTexture(key, n, n);
-    g.destroy();
-  }
+function gemTexture(scene: Phaser.Scene, color: number, size = 0) {
+  const key = `gem_${color.toString(16)}_${size}`;
+  if (!scene.textures.exists(key)) scene.textures.addCanvas(key, gemCanvas(color, size));
   return key;
 }

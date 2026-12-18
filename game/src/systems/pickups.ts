@@ -7,9 +7,9 @@ import { Audio } from './audio';
 import type { GameScene } from '../scenes/GameScene';
 import { teaBase } from './lines/day-log';
 import { foeDrops, lowFoe, swapPick } from './loot';
-import { addGoldTexture } from '../art/gold-art';
 import { lootApply } from './loot-fx';
 import { LOOT_TEX } from '../art/loot-art';
+import { PICK_GLOW, pickFrameAt } from '../art/pickup-art';
 
 /**
  * Yerden toplanan eşyalar — prototipteki applyPick() (v2-game.js 406–410), toplama updGems() içinde,
@@ -28,6 +28,8 @@ export interface Pick {
   byMurat?: boolean;
   /** zarf kaynağı (G, `systems/evo-zarf.ts`): elit, boss ya da onay zinciri; evrim kuralı yalnız elit/boss zarfına bakar */
   src?: ZarfSrc;
+  /** `_0..3` kareli çizim (`pickup-art.ts pickFrameAt`): ₺ döner, diğerleri parlar */
+  anim?: boolean;
   spr: Phaser.GameObjects.Image;
   glow: Phaser.GameObjects.Ellipse;
 }
@@ -39,17 +41,16 @@ export const MAX_DROPS = 12;
 const DROP = { cay: 0.007, simit: 0.01, mailpick: 0.013 } as const;
 
 export function addPick(s: GameScene, k: PickKind, x: number, y: number, src?: ZarfSrc): Pick {
-  const glow = s.add.ellipse(x, y, 16, 8, 0xffd84d, 0.2).setDepth(-500);
-  if (k === 'lira') addGoldTexture(s); // loot paketi ₺: mevcut gram altın karesi (Mülakat'ta altın kapalı, doku yine kurulur)
+  const glow = s.add.ellipse(x, y - 1, 14, 5, PICK_GLOW[k] ?? 0xffd84d, 0.2).setDepth(-500);
+  // yere düşen eşya çizimi `art/pickup-art.ts` (loot dokusu, `_0..3`) önce; yoksa atlas `sp` (çay, toplu mail, zarf)
   const f = `${k}_0`,
-    spr = (
-      k === 'lira'
-        ? s.add.image(x, y, 'gold', 'gold_gram_0').setScale(1.5)
-        : s.add.image(x, y, s.textures.get('sp').has(f) ? 'sp' : LOOT_TEX, f)
-    )
+    own = s.textures.exists(LOOT_TEX) && s.textures.get(LOOT_TEX).has(f),
+    spr = s.add
+      .image(x, y, own ? LOOT_TEX : s.textures.get('sp').has(f) ? 'sp' : LOOT_TEX, f)
       .setOrigin(0.5, 1)
-      .setDepth(y); // C: geçici çizim `art/loot-art.ts`
+      .setDepth(y);
   const pk: Pick = { k, x, y, a: 0, spr, glow };
+  if (own && s.textures.get(LOOT_TEX).has(`${k}_1`)) pk.anim = true;
   if (src) pk.src = src;
   s.picks.push(pk);
   return pk;
@@ -135,7 +136,9 @@ export function updatePicks(s: GameScene, dt: number) {
   }
   for (const k of s.picks)
     if (k.got) {
-      k.spr.destroy();
+      // toplama anı: gem gibi kısa pop (×2 → ×1 söner, `feel.ts`) + küçük yıldız; sprite pop bitince silinir
+      s.feel.pop(k.spr.setDepth(p.y + 1), s.time.now);
+      s.sparks.star(k.x, k.y - 6);
       k.glow.destroy();
     }
   s.picks = s.picks.filter((k) => !k.got);
@@ -143,7 +146,13 @@ export function updatePicks(s: GameScene, dt: number) {
 
 export function syncPicks(s: GameScene) {
   for (const k of s.picks) {
-    k.glow.setFillStyle(0xffd84d, 0.15 + 0.1 * Math.sin(k.a * 5));
-    k.spr.setPosition(Math.round(k.x), Math.round(k.y - Math.abs(Math.sin(k.a * 3)) * 3));
+    const lift = Math.abs(Math.sin(k.a * 3));
+    // zemin parıltısı eşya yükseldikçe daralır (gölge gibi; zeminden ayrılır), rengi eşyanınki
+    k.glow
+      .setFillStyle(PICK_GLOW[k.k] ?? 0xffd84d, 0.2 + 0.12 * Math.sin(k.a * 5))
+      .setPosition(Math.round(k.x), Math.round(k.y) - 1)
+      .setSize(14 - Math.round(lift * 4), 5);
+    k.spr.setPosition(Math.round(k.x), Math.round(k.y - 1 - lift * 3));
+    if (k.anim) k.spr.setFrame(`${k.k}_${pickFrameAt(k.k, k.a, k.x)}`);
   }
 }
