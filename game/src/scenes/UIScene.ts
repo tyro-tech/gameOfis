@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { banDesc } from '../systems/mode-ban';
 import { leadTag } from '../systems/boss-lead-fx';
 import { DPR, uiCamera, uiK, view, shakeCss } from '../platform/screen';
 import { Haptic } from '../platform/haptics';
@@ -3324,7 +3325,7 @@ export class UIScene extends Phaser.Scene {
         icon: WD[o.id].icon,
         name: 'EVRİM: ' + WD[o.id].name,
         tag: 'ALTIN',
-        desc: `${WD[v.w].name} + ${PD[v.p].name}: ${WD[o.id].desc[0]}`,
+        desc: `${WD[v.w].name} + ${PD[v.p].name}: ${banDesc(o.id, 0, this.g.ban, WD[o.id].desc[0])}`,
         color: 0xffa24d,
       };
     }
@@ -3334,7 +3335,7 @@ export class UIScene extends Phaser.Scene {
         icon: d.icon,
         name: d.name,
         tag: o.lv ? `SV ${o.lv + 1}` : 'YENİ',
-        desc: d.desc[o.lv],
+        desc: banDesc(o.id, o.lv, this.g.ban, d.desc[o.lv]),
         color: 0xffd84d,
       };
     }

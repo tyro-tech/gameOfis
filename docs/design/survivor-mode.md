@@ -268,6 +268,25 @@ Mahmut ×1,8 ile ×1,9 arasında %34'ten %59'a sıçrıyor (deterministik bot, t
 %84'ten en çok %75'e indirdi, orta +YH'yi %63–69'a düşürdü (usta kayıpları 16:00'dan önce).
 Temas tavanı: 17:30 kalabalığında (63 düşman temas menzilinde) tam candan ölüm 2,3 sn (hedef ≥ ~1,5).
 
+**Lodos konisi (Bedo 2026-12-18, Cenk koni onaylı):** Mülakat'ta Lodos/Poyraz baktığı yöndeki konide en yakına
+eser (`aims.skill`); koni açısı `wd.json coneDeg` yalnız koni modunda okunur, Hikâye ve FM aynı. Koni Erhan'ı
+zayıflattı (konisiz orta %56); telafi açıyla: 90° → 130°. Kart açıklaması mod başına: `banRules.iv.desc`
+(onaylı satır, approvals/2026-12-18-lodos-desc.md). Erhan, eski bot, 16 koşu:
+
+| Kademe | orta K0 tohum 1/101 | orta K0 tohum 1–301 (32) | güçlü K0 1/101 |
+| --- | --- | --- | --- |
+| 90° (bugün) | %31 | %25 | %50 |
+| 90° + hasar ×1,25 | %19 | – | %56 |
+| 90° + hasar ×1,25 + aralık ×0,85 | %19 | – | %63 |
+| **130° (alındı)** | **%44** | %28 | %56 |
+| 130° + hasar ×1,2 | %25 | – | %63 |
+| 130° + aralık ×0,85 | %25 | %28 | %56 |
+| 150° | %31 | %25 | %75 |
+| 180° | %38 | – | %88 |
+
+Hasar ve sıklık orta Erhan'ı artırmadı (hedefe değmiyor; isabet sorunu). 130° tohum 1/101'de hedefte, 201/301
+tohumlarında zayıf (%13; 90°'de %19): Erhan bandın alt kıyısında, telefon denemesi bekler.
+
 **Açık sorular:** (1) **Orta %38–41, hedef %20–35'in üst kıyısında; zayıf %0, hedef %5–15'in altında.** Aynı eğri
 ikisini birlikte tutmuyor: bot zayıfı (alınan ×2, hasar ×0,8) 12:00 civarı düşüyor, orta iki tepeli. Daha sert eğri orta
 +YH'yi %66–72'ye indiriyor. Seçenek: orta hedefini %30–40'a çekmek ya da zayıf bot profilini insan yeni oyuncusuna göre

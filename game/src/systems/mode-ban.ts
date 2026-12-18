@@ -15,6 +15,8 @@ import { MODES } from './mode';
  *   kalır: yasak zaten teklif edilmez).
  * - `dmg`: silah id'si başına hasar çarpanı (evrim kendi id'siyle ayrı yazılır; yoksa 1). `GameScene.hit` uygular, RNG
  *   çekmez.
+ * - `desc`: silah id'si başına kart açıklaması (seviye sırası, null = wd.json); Bedo 2026-12-18: Lodos konisi yalnız
+ *   Mülakat'ta, açıklama da yalnız orada değişir. Kart ve mola balonu (UIScene.cardInfo) okur; codex/el kitabı wd.json.
  * - `cd`: silah id'si başına atış aralığı çarpanı (bekleme sayacı dt / cd azalır; yoksa 1). `GameScene` silah döngüsü
  *   uygular (Bedo 2026-12-18: Latte hotfix'i sonrası Pınar Mülakat'ta aşırı güçlü).
  */
@@ -24,6 +26,7 @@ export interface BanRule {
   swap?: Record<string, string>;
   dmg?: Record<string, number>;
   cd?: Record<string, number>;
+  desc?: Record<string, (string | null)[]>;
 }
 export interface ModeBan {
   /** yasak silah ve evrim id'leri */
@@ -31,6 +34,7 @@ export interface ModeBan {
   swap: Readonly<Record<string, string>>;
   dmg: Readonly<Record<string, number>>;
   cd: Readonly<Record<string, number>>;
+  desc: Readonly<Record<string, readonly (string | null)[]>>;
 }
 export const BAN_RULES = MODES_.banRules as Record<string, BanRule | null>;
 
@@ -42,7 +46,7 @@ export function banSet(r: BanRule): ModeBan {
   const w = new Set(r.w);
   for (const v of EVOS) if (w.has(v.w)) w.add(v.to);
   for (const [id, d] of Object.entries(WD)) if (d.base && w.has(d.base)) w.add(id);
-  b = { w, swap: { ...r.swap }, dmg: { ...r.dmg }, cd: { ...r.cd } };
+  b = { w, swap: { ...r.swap }, dmg: { ...r.dmg }, cd: { ...r.cd }, desc: { ...r.desc } };
   memo.set(r, b);
   return b;
 }
@@ -51,7 +55,7 @@ export function banSet(r: BanRule): ModeBan {
 export function banOf(cfg: { mode: ModeId; iv?: boolean } | null | undefined): ModeBan | null {
   if (!cfg) return null;
   const r = BAN_RULES[MODES[cfg.mode]?.ban ?? 'none'];
-  if (!r || (!r.w?.length && !r.dmg && !r.cd)) return null;
+  if (!r || (!r.w?.length && !r.dmg && !r.cd && !r.desc)) return null;
   if (r.ivOnly && !cfg.iv) return null;
   return banSet(r);
 }
@@ -61,6 +65,10 @@ export const banDmg = (wid: string, b: ModeBan | null | undefined): number => b?
 
 /** Mod atış aralığı çarpanı (`cd`); kural ya da silah yoksa 1. */
 export const banCd = (wid: string, b: ModeBan | null | undefined): number => b?.cd[wid] ?? 1;
+
+/** Mod kart açıklaması (`desc`, seviye sırası; null ya da eksik = wd.json satırı). Mekaniği modda değişen silah için. */
+export const banDesc = (wid: string, lv: number, b: ModeBan | null | undefined, base: string): string =>
+  b?.desc[wid]?.[lv] ?? base;
 
 /** Yasak silahın yerine geçen (yasak değilse kendisi). */
 export const banSwap = (id: string, b: ModeBan | null | undefined): string =>

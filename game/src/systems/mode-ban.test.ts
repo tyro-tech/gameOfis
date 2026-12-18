@@ -5,7 +5,7 @@ import { EVO_RULES, karneHint, readyEvos, recipeRows, zarfItems } from './evo-za
 import { handbookView } from './handbook';
 import { kitOf } from './kits';
 import { MODE_IDS, MODES, validateModes } from './mode';
-import { BAN_RULES, banCd, banDmg, banEvos, banKit, banLoadout, banOf, banSwap } from './mode-ban';
+import { BAN_RULES, banCd, banDesc, banDmg, banEvos, banKit, banLoadout, banOf, banSwap } from './mode-ban';
 import { catalogView } from './catalog';
 import { nextGoal } from './goals';
 import { rollOptions, type Loadout } from './progression';
@@ -159,5 +159,16 @@ describe('mode-ban dmg/cd: Mülakat Latte/Venti çarpanları (Pınar)', () => {
     expect(banCd('latte', banOf({ mode: 'story' }))).toBe(1);
     expect(banCd('latte', banOf({ mode: 'overtime' }))).toBe(1);
     expect(banCd('latte', null)).toBe(1);
+  });
+});
+
+describe('mode-ban desc: modda değişen mekaniğin kart açıklaması (Lodos konisi)', () => {
+  it('Mülakat run’ında Lodos 1. seviye açıklaması moddan, diğer seviye ve modlarda wd.json', () => {
+    expect(RULE.desc?.lodos?.[0]).toBeTruthy();
+    expect(banDesc('lodos', 0, IV, 'wd')).toBe(RULE.desc!.lodos[0]);
+    expect(banDesc('lodos', 1, IV, 'wd')).toBe('wd');
+    expect(banDesc('atas', 0, IV, 'wd')).toBe('wd');
+    expect(banDesc('lodos', 0, banOf({ mode: 'story' }), 'wd')).toBe('wd');
+    expect(banDesc('lodos', 0, null, 'wd')).toBe('wd');
   });
 });

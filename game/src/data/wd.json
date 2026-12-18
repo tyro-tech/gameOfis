@@ -607,7 +607,7 @@
     "cd": [1, 0.88, 0.72],
     "len": [80, 96, 114],
     "w": [32, 36, 42],
-    "coneDeg": 90,
+    "coneDeg": 130,
     "mods": {
       "a": {
         "name": "Domino Etkisi",
@@ -853,7 +853,7 @@
     "cd": [0.6],
     "len": [150],
     "w": [56],
-    "coneDeg": 90
+    "coneDeg": 130
   },
   "ajans": {
     "name": "AJANS",
