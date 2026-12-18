@@ -106,8 +106,8 @@ describe('run etkisi: Survivor ile Hikâye ayrı', () => {
   it('Survivor: tavanlar (§7.2) ve kilitli kalem 0', () => {
     const up = { prim: 5, sigorta: 5, yol: 3, kidem: 3, reroll: 3, kapsam: 3 };
     const r = offerRun({ up }, true, { done: ['a04'] });
-    expect(r.fx.dmg).toBe(0.25);
-    expect(r.fx.hpPct).toBe(0.3);
+    expect(r.fx.dmg).toBe(0.4);
+    expect(r.fx.hpPct).toBe(0.5);
     expect(r.fx.spd).toBe(0.09);
     expect(r.fx.dtk).toBe(0.09);
     expect(r.fx.hp).toBe(0);
@@ -197,7 +197,7 @@ describe('offerView (Teklif Paketi ekran modeli)', () => {
       state: 'buy',
       price: 50,
       rank: 0,
-      per: '+%6',
+      per: '+%10',
     });
     expect(v.rows.find((r) => r.id === 'rapor')).toMatchObject({ state: 'poor', price: 410 });
     expect(v.migrated).toBeNull();

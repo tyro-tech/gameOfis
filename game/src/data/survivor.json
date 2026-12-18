@@ -106,38 +106,36 @@
     "r": 14,
     "dmg": 999
   },
-  "_diff": "Mülakat Günü zorluk tırmanışı (2026-12-17, Bedo; yalnız Survivor: systems/interview.ts ivDiff, GameScene.spawn; ortak balance/ed sayıları değişmez). Eğriler [oyun t, kat] noktaları arası doğrusal (09:00 = 0, 18:00 = 900), sıradan düşmana doğuşta: hp can, dmg temas hasarı, spd hız, xp düşürdüğü XP (hp ile birlikte artar: terfi temposu T39/T40 bozulmasın, kill başına daha çok XP). boss: boss canı katı (Sizi Ararız kendi formülüyle). Öğleye kadar ≈ bugünkü (10:30'da ×1,15: ilk dakikalar okunur), 13:30'dan sonra VS gibi sıkışır (16:30'da can ×6, hız ×1,8). Ölçüm (telefon görünümü z3, N=16, kalıcı güç yok): ulaşma zayıf %0, orta %25, güçlü %56; ölüm medyanı 547 / 714 / 900 (önce %56 / %94 / %100, hepsi 900). Gerekçe: bot sıradan düşmandan hep kaçabiliyor (düşmanlar oyuncudan yavaş); hız + can artmadan geç saat sıkıştırmıyor, yalnız boss canı artınca ölüm boss mermisine kayıyor.",
+  "_diff": "Mülakat Günü zorluk tırmanışı (Bedo 2026-12-17, yeniden ayar 2026-12-18 A/dasher/G+D/Yan Haklar main'de; yalnız Survivor: systems/interview.ts ivDiff, GameScene.spawn; ortak balance/ed sayıları değişmez). Eğriler [oyun t, kat] noktaları arası doğrusal (09:00 = 0, 18:00 = 900), sıradan düşmana doğuşta: hp can, dmg temas hasarı, spd hız, xp düşürdüğü XP (canla birlikte artar: terfi temposu T39/T40 korunur). boss: boss canı katı (Sizi Ararız kendi formülüyle). Hedef (Cenk, telefon z3, Aday Beyan Formu K0): Yan Haklar'sız zayıf %5–15, orta %20–30, güçlü %50–70; Yan Haklar tam orta %75–85. Kol seçimi ölçümle: can (öldürme sınavı) Yan Haklar farkını daraltır (Yan Haklar hasarı can katını yer), temas hasarı açar (Yan Haklar canı/zırhı temas sınavını yumuşatır) → temas 10:00'dan erken kalkar (×1,4 → 11:30 ×2,6 → 18:00 ×4,2), can ölçülü (×6), hız geç saatte ×1,35 (kaçış payı daralır), boss canı ×3. Ölçüm (balance:gate hızlı kapı, telefon z3, iki tohum seti × 32 koşu, güçlü K 0,75; önce = main 1789b72): ulaşma zayıf %25 → %0, orta %75 → %34–41, güçlü %88 → %56–63; Yan Haklar tam orta %100 → %78–88, güçlü %100 → %88–91, zayıf %50 → %19. Orta %20–30'a inmedi: daha sert eğri Yan Haklar ortasını %75'in altına çekiyor (deneme H/L/U); persona farkı büyük (orta İbo/Serkan %55–63, Pınar/Mahmut %13–25), açık soru survivor-mode §2.3.",
   "diff": {
     "hp": [
       [0, 1],
       [150, 1.15],
-      [450, 2.2],
-      [550, 3.5],
-      [750, 8],
-      [900, 18]
+      [450, 2],
+      [600, 3],
+      [900, 6]
     ],
     "dmg": [
       [0, 1],
-      [150, 1.15],
-      [450, 1.6],
-      [550, 2],
-      [900, 3.5]
+      [100, 1.4],
+      [250, 2.6],
+      [450, 3.3],
+      [900, 4.2]
     ],
     "spd": [
       [0, 1],
-      [150, 1.05],
-      [450, 1.3],
-      [550, 1.5],
-      [900, 2]
+      [300, 1.08],
+      [600, 1.2],
+      [900, 1.35]
     ],
     "xp": [
       [0, 1],
       [150, 1.05],
-      [450, 1.4],
-      [550, 1.7],
-      [900, 3.5]
+      [450, 1.3],
+      [600, 1.6],
+      [900, 2.1]
     ],
-    "boss": 2.5
+    "boss": 3
   },
   "_card": "§6 mülakat kartı süresi (gerçek sn): ilk görüş, sonra; dokununca geçer. Kart açıkken dünya ve saat donuk.",
   "card": { "first": 2, "next": 1.2 },
@@ -178,6 +176,8 @@
     }
   },
   "_pay": "Mülakat primi (survivor-mode.md §7.1; interview-result.ts ivPay): taban = (etkisiz/kills + seviye×lv + (t/900)×time + 18:00'e ulaştıysa win) × k + ek prim; sonra dayanma primi ve Teklif Paketi Hisse Opsiyonu çarpanı. Hedef orta profil K0: 18:00 ≈ ₺100, 13:00 ölüm ≈ ₺40 (bot DUMP ölçümü raporda). Kalibrasyon 2026-12-18 (IV=1 orta K0, 16 koşu, hr[].k): 18:00 medyanı 4.880 etkisiz, Sv 18, dayanma +%4 → ₺100; 13:00 medyanı 954 etkisiz, Sv 9,5 → ₺40. Prim çoğunlukla dayanılan süreden: etkisiz terimi küçük (persona/build farkı primi oynatmasın). Eski değer (Hikâye formülü) {kills 24, lv 2,4, time 45, win 45, k 0,5} orta 18:00'de ≈ ₺180 veriyordu.",
+  "_bridge": "Köprülü persona koşulunun Mülakat sayısı (Bedo 2026-12-18; systems/unlocks.ts UNLOCK.nuri.iv). Nuri a16 (Aday Beyan Formu K5) form yokken eski koşulla köprülü: Hikâye 'tek mesaide ₺200 prim'. Mülakat primi tavanı ~₺170 (taban ~₺100–110 18:00, dayanma +%20, Hisse +%30): ₺200 Survivor'da ulaşılamaz. Bot ölçümü (hızlı kapı, telefon z3, 2026-12-18): K0 prim medyanı orta ~₺80, en çok ~₺110; Yan Haklar tam dolu orta medyan ~₺126, en çok ~₺148. 120: K0'da 18:00 + uzun dayanma ya da kısmi Hisse ile, Teklif Paketi doldukça olağan; son persona olarak geç açılır. Hikâye kuralı (₺200) aynı; ikisinden biri yeter",
+  "bridge": { "nuri": 120 },
   "pay": { "kills": 500, "lv": 1, "time": 64, "win": 4, "k": 1 },
   "_text": "Onaylı metin (CEO ikinci göz 2026-12-17; Aday etiketleri Cenk onaylı). Sistem etiketleri (sys) nötr: ekip onayı gerekmez, raporda listelenir.",
   "text": {

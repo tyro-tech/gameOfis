@@ -396,6 +396,9 @@ try {
         card = G.iv.card;
       G.iv.card = 0;
       // 18:00 olayına kadar simüle et (ölüm yok), sonra ilk Sizi Ararız'ı devir
+      // adım içi ölüm de yok: geç saat kalabalığı (Mülakat zorluğu, survivor.json diff) 0,05 sn'lik adımda 39 temasla
+      // tam canı eritebiliyor; can adım sonunda doldurulduğu için alınan hasar sıfırlanır (Bedo 2026-12-18)
+      G.p.dtk = 0;
       for (let f = 0; f < 60000 && !G.iv.finale && !G.over; f++) {
         G.joy = { ox: 200, oy: 400, x: 200 + Math.cos(f / 90) * 50, y: 400 + Math.sin(f / 70) * 50 };
         G.step(1 / 20);

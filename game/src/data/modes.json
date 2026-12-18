@@ -12,9 +12,9 @@
       "ivOnly": true,
       "after": "12:00",
       "from": ["elite", "boss"],
-      "evoOwnW": 1,
-      "ownW": 0.7,
-      "triple": { "elite": 0.08, "boss": 0.15 },
+      "evoOwnW": 3,
+      "ownW": 1,
+      "triple": { "elite": 0.15, "boss": 0.5 },
       "hidden": true
     }
   },

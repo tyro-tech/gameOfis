@@ -62,7 +62,8 @@ describe('evo-zarf: terfi kartında evrim yok, kademe pahalı', () => {
           n += rollOptions(x, r, IMPLEMENTED, 'pinar').filter((o) => o.kind === 'w' && x.w[o.id]).length;
         return n;
       };
-    expect(count({ ...l, ...evoLoadout(RULE) })).toBeLessThan(count(l) * 0.8);
+    // 2026-12-18 (Bedo): ownW 0,7 → 1, evoOwnW 1 → 3 (orta ~1 evrim hedefi); kart kuralına göre (evoOwnW 8) yine seyrek
+    expect(count({ ...l, ...evoLoadout(RULE) })).toBeLessThan(count(l) * 0.9);
   });
 });
 

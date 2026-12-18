@@ -1,7 +1,7 @@
-import { describe, expect, it } from 'vitest';
-import { PERSONA, ROSTER } from '../data';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { PERSONA, ROSTER, SURVIVOR } from '../data';
 import { bars, effects, nameLine, roleLine } from '../ui/persona-info';
-import { ORDER, UNLOCK, freshUnlocks, isPlayable, isUnlocked, progress } from './unlocks';
+import { ORDER, UNLOCK, freshUnlocks, isPlayable, isUnlocked, progress, unlockHint } from './unlocks';
 import type { SaveData } from './save';
 
 const sv = (o: Partial<SaveData> = {}) =>
@@ -106,5 +106,22 @@ describe('persona kartı', () => {
     // FS3 denge (character-kits.md §11): Mahmut alınan hasar 1,5 → çubuk 3; Cenk 2026-12-03 kabul: Mahmut artık en sağlam değil
     expect(bars(PERSONA.mahmut).hp).toBeGreaterThanOrEqual(3);
     expect(bars(PERSONA.serkan).spd).toBe(5);
+  });
+});
+
+describe('Survivor rejiminde Nuri köprüsü (survivor.json bridge.nuri)', () => {
+  afterEach(() => vi.unstubAllGlobals());
+  const N = SURVIVOR.bridge!.nuri!;
+  it('Mülakat sayısı Hikâye sayısından küçük, Survivor prim tavanının (~₺170) altında', () => {
+    expect(N).toBeLessThan(200);
+    expect(N).toBeLessThanOrEqual(160);
+  });
+  it('rejimde köprü Mülakat sayısıyla açılır; Hikâye kuralı aynı', () => {
+    expect(isUnlocked('nuri', sv({ bestPay: N }))).toBe(false); // ?test yok: eski kural (₺200)
+    vi.stubGlobal('location', { search: '?iv=1' });
+    expect(isUnlocked('nuri', sv({ bestPay: N - 1 }))).toBe(false);
+    expect(isUnlocked('nuri', sv({ bestPay: N }))).toBe(true);
+    expect(progress('nuri', sv({ bestPay: 9999 }))).toBe(`₺${N}/₺${N}`);
+    expect(unlockHint('nuri')).toContain(`₺${N}`);
   });
 });

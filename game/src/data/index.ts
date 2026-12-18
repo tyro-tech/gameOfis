@@ -1481,6 +1481,8 @@ export interface SurvivorData {
     xp?: [number, number][];
     boss?: number;
   };
+  /** Köprülü persona koşulunun Mülakat sayısı (Aday Beyan Formu yokken; systems/unlocks.ts `UNLOCK[id].iv`) */
+  bridge?: { nuri?: number };
   venue: string;
   venues: Record<string, { top: string; q: string }>;
   text: {

@@ -392,6 +392,25 @@
       "_phone": "Mülakat satırları telefon görünümünde koşar (2026-12-17, Bedo): bot PHONE=1 = 402×874 CSS, DPR 3 (iPhone 16 Pro); geniş kamera orada z3, oyuncunun gördüğü yoğunluk budur. DPR 1'de iki kamera da z1 (yalnız doğuş halkası farkı) ve zayıf ulaşma %63 / orta %100 gösteriyordu, telefonda %56 / %94: kapı oyuncunun ekranını ölçsün. phoneZoom: satırın beklenen kamera zoom'u, sapan satır KIRMIZI (görünüm yanlışsa ölçü boşa). DPR 1 karşılaştırması: GATE_PHONE=0",
       "phone": true,
       "phoneZoom": 3,
+      "_yh": "Yan Haklar tam dolu satır grubu (Bedo 2026-12-18; Cenk hedefi orta %75–85): her Mülakat profili ikinci kez 'Mülakat <profil> +YH' adıyla, bot UP=max (offer.json her kalem max rütbe, kayıt şeması 12) ile koşar; etki oyunun kendi offerRun yolundan gelir (benzetim değil, offer.json tavanı neyse o). env: satıra eklenen bot ortamı; metrics: bu satırlarda targets.survivor.metrics yerine geçen bantlar (olmayan ölçü ana banttan). Kapatmak: GATE_YH=0.",
+      "yh": {
+        "env": { "UP": "max" },
+        "metrics": {
+          "ivDeathMed": {
+            "_": "ölüm saati medyanı, Yan Haklar tam (UYARI). Ölçüm 2026-12-18: zayıf 455–616, orta ve güçlü 900. Ana bant (orta ≤ 850) burada her koşu uyarı verirdi; Yan Haklar ortası 18:00'i görmeli.",
+            "zayif": [400, 750],
+            "orta": [750, 900],
+            "guclu": [800, 900]
+          },
+          "ivReach": {
+            "_": "18:00'e ulaşma, Yan Haklar tam (hard). Ölçüm 2026-12-18 (telefon z3, iki tohum seti × 32): orta %78–88, güçlü %88–91, zayıf %16–19. orta ≥ 0,55: hedef %75–85, 16 koşuda σ ≈ %10 → 2σ tabanı; 'kalıcı güç işe yaramıyor' dedektörü (Cenk: öle öle güçlenip ilerlemek). güçlü ≥ 0,6 aynı mantık. Zayıf banttan çıktı: %15–20 civarında 0/16 olasılığı %3–6 (yazı tura KIRMIZI); zayıfın 18:00'i Yan Haklar'la bile nadir görmesi kabul (açık soru survivor-mode §2.3).",
+            "orta": [0.55, null],
+            "guclu": [0.6, null]
+          }
+        }
+      },
+      "_env": "Mülakat satırlarına özel profil farkı (gün satırlarının profili aynı kalır). güçlü K 0,75 (alınan hasar ×0,75): usta oyuncu telgraflı saldırıdan (boss bandı, dasher atılması, mail) kaçar; bot hasar çarpanı (DMGX 3) bu modda ortadan ayrışmıyordu (ölüm temas + boss saldırısından, öldürme hızından değil). Ölçüm 2026-12-18: K 1'de güçlü %50–56, K 0,75'te %56–72 (orta %34–41).",
+      "env": { "guclu": { "K": "0.75" } },
       "profiles": ["zayif", "orta", "guclu"],
       "hard": ["ivRt900", "ivEvDev", "ivBreath", "ivReach"],
       "metrics": {
@@ -412,20 +431,20 @@
           "orta": [180, null]
         },
         "ivDeathMed": {
-          "_": "ölüm saati medyanı, oyun t (18:00'e ulaşan 900 sayılır). 2026-12-17 zorluk ayarı (Bedo, survivor.json diff): hedef ölüm 13:00–16:00 bandı profil başına; zayıf 450–650 (13:30–15:30; ölçüm 547–599), orta 650–880 (15:30–17:48; ölçüm 714–833), güçlü 800–900 (ölçüm 877–900). Eski bant (zayıf 400–600, orta 650–850) takvimsiz 5 dk'lık güne göreydi; orta üstü 850 → 880: orta artık %25–45 ulaşıyor, ulaşan 900 sayıldığı için medyan 850'yi kolayca geçer, tavanı ivReach tavanı yargılar",
-          "zayif": [450, 650],
-          "orta": [650, 880],
+          "_": "ölüm saati medyanı, oyun t (18:00'e ulaşan 900 sayılır), UYARI. Yeniden ayar 2026-12-18 (Bedo; A/dasher/G+D/Yan Haklar main'de, hedef zayıf %5–15 / orta %20–30): zayıf 450–650 → 300–550 (ölçüm 351–457: temas 10:00'dan kalkar, zayıf 12:00–13:00 arası düşer; insan zayıfı Yan Haklar'la oynar, +YH zayıf medyanı 455–616); orta 650–880 → 550–850 (ölçüm 624–653; orta iki tepeli: 13:00–15:00 ölür ya da 18:00'i görür, tavan 850 'yine kolaylaştı' uyarısı); güçlü 800–900 aynı (ölçüm 900).",
+          "zayif": [300, 550],
+          "orta": [550, 850],
           "guclu": [800, 900]
         },
         "ivReach": {
-          "_": "18:00'e ulaşma oranı (survivor-mode.md §2.3 Kapı hedefleri), kalıcı güç (Yan Haklar) yokken. 2026-12-17 zorluk ayarı (Bedo; Cenk 'çok kolay'; koordinatör hedefi zayıf %5–15, orta %30–40, güçlü ~%70): TAVAN artık hard (KIRMIZI): zayıf ≤ 0,3, orta ≤ 0,6 ('oyun yine kolaylaştı' dedektörü; önce %56 / %94 ölçülüyordu, bu kapı o hâli KIRMIZI yapar). TABAN: zayıf 0 (önce 0,06): hedef %5–15 iken 16 koşuda 0/16 çıkma olasılığı %8 hedefte %44 → taban hızlı kapıda yazı tura olurdu; Cenk şartı (zayıf 18:00'i hiç görmüyorsa duvar) artık Yan Haklar tam doluyken ölçülür (GATE_XENV benzetimi, survivor-mode §2.3). orta 0,12 kalır (≥ 2/16). güçlü 0,5 → 0,25 (≥ 4/16, çökme dedektörü): bu modda bot güçlüsü ortadan ayrışmıyor (ölüm geç saat temasından, hasar ×3 ile ×2 aynı; ölçüm %38–56), %50 taban yazı tura KIRMIZI verirdi; güçlü ~%70 açık soru (survivor-mode §2.3)",
-          "zayif": [0, 0.3],
+          "_": "18:00'e ulaşma oranı, kalıcı güç (Yan Haklar) yokken, hard (survivor-mode.md §2.3). Yeniden ayar 2026-12-18 (Bedo; Cenk hedefi telefon z3, Aday Beyan Formu K0: zayıf %5–15, orta %20–30, güçlü %50–70; önce main 1789b72 %25 / %75 / %88). Ölçüm (iki tohum seti × 32): zayıf %0, orta %34–41, güçlü %56–63. Bantlar yalnız sıkılaştı: zayıf tavanı 0,3 → 0,25 ('kolaylaştı' dedektörü), güçlü tabanı 0,25 → 0,3 (16 koşuda σ ≈ %12, ölçüm ~%60'tan 2,5σ). orta 0,12–0,6 aynı (gerçek ~%37, σ ≈ %12). zayıf tabanı 0: hedef %5'te 0/16 olasılığı %44. Orta hedefin (%20–30) üstünde: daha sert eğri Yan Haklar tam ortasını %75 altına itiyor (açık soru).",
+          "zayif": [0, 0.25],
           "orta": [0.12, 0.6],
-          "guclu": [0.25, null]
+          "guclu": [0.3, null]
         },
         "evoRun": {
-          "_": "run başına evrim, ortalama (G, CEO 2026-12-18: orta ~1, iyi ~2; Mülakat Günü evrimi yalnız 12:00 sonrası elit/boss zarfından). Bant UYARI (hard değil): ölçüm 2026-12-18 hızlı kapı 16 koşu, önce (kart evrimi, evoOwnW 8) zayıf 1,0 / orta 1,5 / güçlü 1,63, sonra (zarf, ownW 0,7, evoOwnW 1) 0,75 / 1,5 / 1,69. Bot ortası %81 18:00'e ulaşıyor (insan ortasından iyi), bu yüzden orta tavanı 1,6; güçlü tabanı 1,3: iki evrim iki tavan silah + iki eş pasif + iki zarf ister. Bant Designer'ındır, ayar modes.json evoRules.zarf ownW/triple",
-          "zayif": [0.3, 1.2],
+          "_": "run başına evrim, ortalama (G, CEO 2026-12-18: orta ~1, iyi ~2; Mülakat Günü evrimi yalnız 12:00 sonrası elit/boss zarfından). Bant UYARI (hard değil): ölçüm 2026-12-18 hızlı kapı 16 koşu, önce (kart evrimi, evoOwnW 8) zayıf 1,0 / orta 1,5 / güçlü 1,63, sonra (zarf, ownW 0,7, evoOwnW 1) 0,75 / 1,5 / 1,69. Bot ortası %81 18:00'e ulaşıyor (insan ortasından iyi), bu yüzden orta tavanı 1,6; güçlü tabanı 1,3: iki evrim iki tavan silah + iki eş pasif + iki zarf ister. Bant Designer'ındır, ayar modes.json evoRules.zarf ownW/triple Yeniden ayar 2026-12-18 (Bedo, zarf ownW 0,7 → 1, evoOwnW 1 → 3, 3'lü elit 0,08 → 0,15, boss 0,15 → 0,5; hedef orta ~1, güçlü ~2): ölçüm zayıf 0,03–0,09 / orta 0,88–1,03 / güçlü 1,09–1,41 (+YH 1,38–1,56 / 1,31–1,66). zayıf tabanı 0,3 → 0: zayıf 12:00–13:00 arası ölür, zarf 12:00'dan önce evrim vermez (kural). Güçlü ~2'ye bot ulaşmıyor: güçlü bot kart seçimi ortayla aynı, fark yalnız hasar ve alınan hasar (açık soru).",
+          "zayif": [0, 1.2],
           "orta": [0.7, 1.6],
           "guclu": [1.3, 2.5]
         }
