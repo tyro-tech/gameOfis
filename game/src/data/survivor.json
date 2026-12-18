@@ -106,7 +106,7 @@
     "r": 14,
     "dmg": 999
   },
-  "_diff": "Mülakat Günü zorluk tırmanışı (Bedo 2026-12-17, yeniden ayar 2026-12-18 A/dasher/G+D/Yan Haklar main'de; yalnız Survivor: systems/interview.ts ivDiff, GameScene.spawn; ortak balance/ed sayıları değişmez). Eğriler [oyun t, kat] noktaları arası doğrusal (09:00 = 0, 18:00 = 900), sıradan düşmana doğuşta: hp can, dmg temas hasarı, spd hız, xp düşürdüğü XP (canla birlikte artar: terfi temposu T39/T40 korunur). boss: boss canı katı (Sizi Ararız kendi formülüyle). Hedef (Cenk, telefon z3, Aday Beyan Formu K0): Yan Haklar'sız zayıf %5–15, orta %20–30, güçlü %50–70; Yan Haklar tam orta %75–85. Kol seçimi ölçümle: can (öldürme sınavı) Yan Haklar farkını daraltır (Yan Haklar hasarı can katını yer), temas hasarı açar (Yan Haklar canı/zırhı temas sınavını yumuşatır) → temas 10:00'dan erken kalkar (×1,4 → 11:30 ×2,6 → 18:00 ×4,2), can ölçülü (×6), hız geç saatte ×1,35 (kaçış payı daralır), boss canı ×3. Ölçüm (balance:gate hızlı kapı, telefon z3, iki tohum seti × 32 koşu, güçlü K 0,75; önce = main 1789b72): ulaşma zayıf %25 → %0, orta %75 → %34–41, güçlü %88 → %56–63; Yan Haklar tam orta %100 → %78–88, güçlü %100 → %88–91, zayıf %50 → %19. Orta %20–30'a inmedi: daha sert eğri Yan Haklar ortasını %75'in altına çekiyor (deneme H/L/U); persona farkı büyük (orta İbo/Serkan %55–63, Pınar/Mahmut %13–25), açık soru survivor-mode §2.3.",
+  "_diff": "Mülakat Günü zorluk tırmanışı (Bedo 2026-12-17, yeniden ayar 2026-12-18 A/dasher/G+D/Yan Haklar main'de + temas tavanı; yalnız Survivor: systems/interview.ts ivDiff, GameScene.spawn; ortak balance/ed sayıları değişmez). Eğriler [oyun t, kat] noktaları arası doğrusal (09:00 = 0, 18:00 = 900), sıradan düşmana doğuşta: hp can, dmg temas hasarı, spd hız, xp düşürdüğü XP (canla birlikte artar: terfi temposu T39/T40 korunur). boss: boss canı katı (Sizi Ararız kendi formülüyle). Hedef (CEO, telefon z3, Aday Beyan Formu K0): zayıf %5–15, orta %20–35, güçlü %50–70; Yan Haklar tam orta %75–88. Kol seçimi ölçümle: can (öldürme sınavı) Yan Haklar farkını daraltır, temas açar → temas erken kalkar (10:30 ×1,2 → 13:30 ×2,6 → 18:00 ×5), can ölçülü (×6), hız geç saatte ×1,45, boss canı ×3. Temas tavanı (touchCap) kalabalıkta hasarı kestiği için temas katı artık sınırlı kol: tavanla temas ×4,2 → ×5,6 ulaşmayı değiştirmedi (orta %41 / %41). Ölçüm (balance:gate, telefon z3, iki tohum seti × 32, güçlü K 0,75; önce = main 1789b72): ulaşma zayıf %25 → %0, orta %75 → %38–41, güçlü %88 → %63–69; Yan Haklar tam orta %100 → %78–81, güçlü %100 → %84–97, zayıf %50 → %28–31. Orta hedefin üst kıyısında, zayıf altında: bot zayıfı (alınan ×2) 12:00 civarı düşüyor, ikisi aynı eğriyle birlikte tutmuyor (açık soru survivor-mode §2.3).",
   "diff": {
     "hp": [
       [0, 1],
@@ -117,16 +117,18 @@
     ],
     "dmg": [
       [0, 1],
-      [100, 1.4],
-      [250, 2.6],
-      [450, 3.3],
-      [900, 4.2]
+      [150, 1.2],
+      [300, 1.8],
+      [450, 2.6],
+      [600, 3.4],
+      [750, 4.2],
+      [900, 5]
     ],
     "spd": [
       [0, 1],
       [300, 1.08],
-      [600, 1.2],
-      [900, 1.35]
+      [600, 1.25],
+      [900, 1.45]
     ],
     "xp": [
       [0, 1],
@@ -137,6 +139,8 @@
     ],
     "boss": 3
   },
+  "_touchCap": "Temas tavanı (Bedo 2026-12-18; CEO: 0,05 sn'de 115 can bitmesi haksız ölüm): saniyelik toplam temas hasarı en çok azami canın hpPct'si, zırh (dtk) tavandan sonra (systems/interview.ts ivTouchCap/capTouch, GameScene temas adımı; diğer modlarda alan okunmaz, Infinity = bugünkü davranış). 0,6: tamamen sarılan kahraman tam candan en erken ~1,7 sn'de düşer (boss saldırısı ayrı), oyuncu kaçmayı dener. Önce 17:30'da 39 temas ~2300 hasar/sn (115 can 0,05 sn). Ölçüm: 0,5 ile 0,65 arasında ulaşma farkı gürültü içinde (orta %38–41); 0,6 = 2 sn hedefine yakın, ≥ 1,5 sn şartı.",
+  "touchCap": { "hpPct": 0.6 },
   "_card": "§6 mülakat kartı süresi (gerçek sn): ilk görüş, sonra; dokununca geçer. Kart açıkken dünya ve saat donuk.",
   "card": { "first": 2, "next": 1.2 },
   "venue": "acik",
@@ -175,10 +179,10 @@
       "q": "Ayakta mülakat. Oturacak yer pozisyonla gelir."
     }
   },
-  "_pay": "Mülakat primi (survivor-mode.md §7.1; interview-result.ts ivPay): taban = (etkisiz/kills + seviye×lv + (t/900)×time + 18:00'e ulaştıysa win) × k + ek prim; sonra dayanma primi ve Teklif Paketi Hisse Opsiyonu çarpanı. Hedef orta profil K0: 18:00 ≈ ₺100, 13:00 ölüm ≈ ₺40 (bot DUMP ölçümü raporda). Kalibrasyon 2026-12-18 (IV=1 orta K0, 16 koşu, hr[].k): 18:00 medyanı 4.880 etkisiz, Sv 18, dayanma +%4 → ₺100; 13:00 medyanı 954 etkisiz, Sv 9,5 → ₺40. Prim çoğunlukla dayanılan süreden: etkisiz terimi küçük (persona/build farkı primi oynatmasın). Eski değer (Hikâye formülü) {kills 24, lv 2,4, time 45, win 45, k 0,5} orta 18:00'de ≈ ₺180 veriyordu.",
+  "_pay": "Mülakat primi (survivor-mode.md §7.1; interview-result.ts ivPay): taban = (etkisiz/kills + seviye×lv + (t/900)×time + 18:00'e ulaştıysa win) × k + ek prim; sonra dayanma primi ve Teklif Paketi Hisse Opsiyonu çarpanı. Hedef orta profil K0: 18:00 ≈ ₺100, 13:00 ölüm ≈ ₺40 (bot DUMP ölçümü raporda). Kalibrasyon 2026-12-18 (IV=1 orta K0, 16 koşu, hr[].k): 18:00 medyanı 4.880 etkisiz, Sv 18, dayanma +%4 → ₺100; 13:00 medyanı 954 etkisiz, Sv 9,5 → ₺40. Prim çoğunlukla dayanılan süreden: etkisiz terimi küçük (persona/build farkı primi oynatmasın). Eski değer (Hikâye formülü) {kills 24, lv 2,4, time 45, win 45, k 0,5} orta 18:00'de ≈ ₺180 veriyordu. Yeniden kalibrasyon 2026-12-18 (Bedo, zorluk + temas tavanı sonrası): time 64 → 68; K0 orta 18:00'e ulaşan run medyanı ₺96–97 → ₺100–102 (iki tohum seti × 32, dayanma dahil, Hisse yok), güçlü ₺103–104.",
   "_bridge": "Köprülü persona koşulunun Mülakat sayısı (Bedo 2026-12-18; systems/unlocks.ts UNLOCK.nuri.iv). Nuri a16 (Aday Beyan Formu K5) form yokken eski koşulla köprülü: Hikâye 'tek mesaide ₺200 prim'. Mülakat primi tavanı ~₺170 (taban ~₺100–110 18:00, dayanma +%20, Hisse +%30): ₺200 Survivor'da ulaşılamaz. Bot ölçümü (hızlı kapı, telefon z3, 2026-12-18): K0 prim medyanı orta ~₺80, en çok ~₺110; Yan Haklar tam dolu orta medyan ~₺126, en çok ~₺148. 120: K0'da 18:00 + uzun dayanma ya da kısmi Hisse ile, Teklif Paketi doldukça olağan; son persona olarak geç açılır. Hikâye kuralı (₺200) aynı; ikisinden biri yeter",
   "bridge": { "nuri": 120 },
-  "pay": { "kills": 500, "lv": 1, "time": 64, "win": 4, "k": 1 },
+  "pay": { "kills": 500, "lv": 1, "time": 68, "win": 4, "k": 1 },
   "_text": "Onaylı metin (CEO ikinci göz 2026-12-17; Aday etiketleri Cenk onaylı). Sistem etiketleri (sys) nötr: ekip onayı gerekmez, raporda listelenir.",
   "text": {
     "stamp": "İÇ İLAN",

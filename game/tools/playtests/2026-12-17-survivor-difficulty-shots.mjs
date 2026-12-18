@@ -4,6 +4,8 @@
 //   OFIS_URL=http://localhost:4173 node game/tools/playtests/2026-12-17-survivor-difficulty-shots.mjs <klasör> [önek]
 //   → <klasör>/<önek>-{1000,1300,1530,1730}.png, <önek>-probe.json (canlı düşman, ekrandaki, zoom, kahraman seviyesi)
 //   SEED=7 PERSONA=pinar FORM=1 (kuşatma/süpürme anları: <önek>-ring-1500.png, <önek>-sweep-1530.png)
+//   DRAIN=1 (temas tavanı, 2026-12-18): 17:30'dan sonra can doldurulur, kahraman kalabalıkta durur; can %55'e inince
+//   <önek>-drain-1730.png, sonra ölüme dek can izi probe.json'da (drain: [sn, can]) → tam candan ölüm süresi
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { chromium } from 'playwright';
@@ -97,6 +99,41 @@ for (const [k, T] of MARKS) {
   }
   await pg.waitForTimeout(200);
   await pg.screenshot({ path: path.join(OUT, `${PRE}-${k}.png`) });
+}
+if (process.env.DRAIN === '1') {
+  const shot = async (k) => pg.screenshot({ path: path.join(OUT, `${PRE}-${k}.png`) });
+  const run = (stop) =>
+    pg.evaluate((stop) => {
+      const G = window.__ofis.scene.getScene('Game');
+      if (stop === 'start') {
+        G.p.hp = G.p.maxHp;
+        G.__dr = { t0: G.t, rt0: G.rt, tr: [] };
+        return null;
+      }
+      G.joy = null;
+      for (let f = 0; f < 20 * 30 && !G.over && G.p.hp > 0; f++) {
+        if (G.choosing) G.choose(G.options[0]);
+        G.step(1 / 20);
+        G.__dr.tr.push([+((G.__dr.tr.length + 1) / 20).toFixed(2), Math.round(G.p.hp)]);
+        if (stop === 'half' && G.p.hp <= G.p.maxHp * 0.55) break;
+      }
+      const near = G.en.filter((e) => !e.dead && Math.hypot(e.x - G.p.x, e.y - G.p.y) < 24).length;
+      return { maxHp: G.p.maxHp, hp: Math.round(G.p.hp), near, over: !!G.over, tr: G.__dr.tr };
+    }, stop);
+  await run('start');
+  const half = await run('half');
+  await pg.waitForTimeout(200);
+  await shot('drain-1730');
+  const end = await run('end');
+  const dead = end.tr.find(([, h]) => h <= 0);
+  probe.drain = {
+    maxHp: half.maxHp,
+    nearAtShot: half.near,
+    hpAtShot: half.hp,
+    secToShot: half.tr.at(-1)?.[0],
+    secToDeath: dead?.[0] ?? null,
+    trace: end.tr.filter((_, i) => i % 5 === 0),
+  };
 }
 await b.close();
 writeFileSync(

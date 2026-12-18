@@ -1481,6 +1481,8 @@ export interface SurvivorData {
     xp?: [number, number][];
     boss?: number;
   };
+  /** Temas tavanı (systems/interview.ts `ivTouchCap`, `capTouch`): saniyelik temas hasarı en çok azami canın `hpPct`'si (zırhtan önce) */
+  touchCap?: { hpPct?: number };
   /** Köprülü persona koşulunun Mülakat sayısı (Aday Beyan Formu yokken; systems/unlocks.ts `UNLOCK[id].iv`) */
   bridge?: { nuri?: number };
   venue: string;

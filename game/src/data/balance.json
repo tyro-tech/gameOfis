@@ -403,7 +403,7 @@
             "guclu": [800, 900]
           },
           "ivReach": {
-            "_": "18:00'e ulaşma, Yan Haklar tam (hard). Ölçüm 2026-12-18 (telefon z3, iki tohum seti × 32): orta %78–88, güçlü %88–91, zayıf %16–19. orta ≥ 0,55: hedef %75–85, 16 koşuda σ ≈ %10 → 2σ tabanı; 'kalıcı güç işe yaramıyor' dedektörü (Cenk: öle öle güçlenip ilerlemek). güçlü ≥ 0,6 aynı mantık. Zayıf banttan çıktı: %15–20 civarında 0/16 olasılığı %3–6 (yazı tura KIRMIZI); zayıfın 18:00'i Yan Haklar'la bile nadir görmesi kabul (açık soru survivor-mode §2.3).",
+            "_": "18:00'e ulaşma, Yan Haklar tam (hard). Ölçüm 2026-12-18 (telefon z3, iki tohum seti × 32, temas tavanı 0,6): orta %78–81, güçlü %84–97, zayıf %28–31. orta ≥ 0,55: hedef %75–85, 16 koşuda σ ≈ %10 → 2σ tabanı; 'kalıcı güç işe yaramıyor' dedektörü (Cenk: öle öle güçlenip ilerlemek). güçlü ≥ 0,6 aynı mantık. Zayıf banttan çıktı: %15–20 civarında 0/16 olasılığı %3–6 (yazı tura KIRMIZI); zayıfın 18:00'i Yan Haklar'la bile nadir görmesi kabul (açık soru survivor-mode §2.3).",
             "orta": [0.55, null],
             "guclu": [0.6, null]
           }
@@ -437,7 +437,7 @@
           "guclu": [800, 900]
         },
         "ivReach": {
-          "_": "18:00'e ulaşma oranı, kalıcı güç (Yan Haklar) yokken, hard (survivor-mode.md §2.3). Yeniden ayar 2026-12-18 (Bedo; Cenk hedefi telefon z3, Aday Beyan Formu K0: zayıf %5–15, orta %20–30, güçlü %50–70; önce main 1789b72 %25 / %75 / %88). Ölçüm (iki tohum seti × 32): zayıf %0, orta %34–41, güçlü %56–63. Bantlar yalnız sıkılaştı: zayıf tavanı 0,3 → 0,25 ('kolaylaştı' dedektörü), güçlü tabanı 0,25 → 0,3 (16 koşuda σ ≈ %12, ölçüm ~%60'tan 2,5σ). orta 0,12–0,6 aynı (gerçek ~%37, σ ≈ %12). zayıf tabanı 0: hedef %5'te 0/16 olasılığı %44. Orta hedefin (%20–30) üstünde: daha sert eğri Yan Haklar tam ortasını %75 altına itiyor (açık soru).",
+          "_": "18:00'e ulaşma oranı, kalıcı güç (Yan Haklar) yokken, hard (survivor-mode.md §2.3). Yeniden ayar 2026-12-18 (Bedo; Cenk hedefi telefon z3, Aday Beyan Formu K0: zayıf %5–15, orta %20–30, güçlü %50–70; önce main 1789b72 %25 / %75 / %88). Ölçüm (iki tohum seti × 32, temas tavanı 0,6 ile): zayıf %0, orta %38–41, güçlü %63–69. Bantlar yalnız sıkılaştı: zayıf tavanı 0,3 → 0,25 ('kolaylaştı' dedektörü), güçlü tabanı 0,25 → 0,3 (16 koşuda σ ≈ %12, ölçüm ~%60'tan 2,5σ). orta 0,12–0,6 aynı (gerçek ~%37, σ ≈ %12). zayıf tabanı 0: hedef %5'te 0/16 olasılığı %44. Orta hedefin (CEO %20–35) üst kıyısında: tavanla temas katı sınırlı kol, daha sert eğri Yan Haklar tam ortasını %75 altına itiyor (açık soru).",
           "zayif": [0, 0.25],
           "orta": [0.12, 0.6],
           "guclu": [0.3, null]

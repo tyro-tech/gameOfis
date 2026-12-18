@@ -58,6 +58,21 @@ export function ivDiff(t: number, boss: boolean, S: Pick<SurvivorData, 'diff'> =
     : { hp: curveAt(D.hp, t), dmg: curveAt(D.dmg, t), spd: curveAt(D.spd, t), xp: curveAt(D.xp, t) };
 }
 
+/**
+ * Mülakat Günü temas tavanı (`survivor.json touchCap.hpPct`, yalnız Survivor): kalabalığın içinde alınan temas hasarı
+ * saniyede en çok azami canın bu oranı (zırh `dtk` tavandan sonra işler: Yan Haklar alınan hasarı yine azaltır).
+ * Kalabalık ölümü anlık değil, ≥ 1/hpPct sn sürer; oyuncu kaçmayı dener. Alan yoksa sınırsız (Infinity).
+ */
+export function ivTouchCap(S: Pick<SurvivorData, 'touchCap'> = SURVIVOR): number {
+  const c = S.touchCap?.hpPct;
+  return typeof c === 'number' && c > 0 ? c : Infinity;
+}
+
+/** Bu adımın temas hasarı `d` (dtk dahil), tavan `hpPct` (Infinity = sınırsız, `d` aynen döner). */
+export function capTouch(d: number, dt: number, maxHp: number, dtk: number, hpPct: number): number {
+  return hpPct === Infinity ? d : Math.min(d, hpPct * maxHp * dt * dtk);
+}
+
 /** [t0, t1) aralığı bir nefes satırıyla kesişiyor mu (grup doğmaz; §2.3 kabul ölçütü). */
 export function breathIn(t0: number, t1: number, S: Pick<SurvivorData, 'rows'> = SURVIVOR): boolean {
   const rows = S.rows;

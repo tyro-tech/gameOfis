@@ -201,7 +201,7 @@ import { storyEvents, withStoryEvents } from '../systems/story-arc';
 import { MetaSettings, PACE, overText, weekScale, type RunResult } from '../systems/meta';
 import type { ResultRule } from '../systems/mode';
 import { applyResult, dayText, ruleOf, type ResultFx, type ShiftResult } from '../systems/run-result';
-import { hm, ivDiff, ivEvents, type RingPlan } from '../systems/interview';
+import { capTouch, hm, ivDiff, ivEvents, ivTouchCap, type RingPlan } from '../systems/interview';
 import {
   formMove,
   ivAgenda,
@@ -1018,6 +1018,8 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
   waves: WaveDirector | null = null;
   /** Survivor Mülakat Günü (ADR 0022; `RunConfig.iv`): kart, imza olaylar, 18:00 finali; kapalıyken null */
   iv: IvRun | null = null;
+  /** Mülakat temas tavanı (survivor.json touchCap; diğer modlarda Infinity = bugünkü davranış) */
+  ivCap = Infinity;
   private ivG: Phaser.GameObjects.Graphics | null = null;
   /** atılan düşmanın yer hattı (systems/dasher-fx.ts; ilk atılan düşmanda kurulur) */
   private dashG: Phaser.GameObjects.Graphics | null = null;
@@ -1157,6 +1159,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     this.dropRng = streamRng(this.rng.seed, 'drop');
     this.drop = emptyDrop();
     this.iv = cfg.iv ? newIvRun(this.rng.seed) : null;
+    this.ivCap = this.iv ? ivTouchCap() : Infinity;
     this.waves = makeWaves(
       this.rng.seed,
       this.tutorial,
@@ -3167,7 +3170,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     )
       touch = 0;
     if (touch > 0 && this.ultiShield <= 0 && this.pickGrace <= 0) {
-      const d =
+      const d0 =
         touch *
         dt *
         p.dtk *
@@ -3175,6 +3178,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
         perkCrowd(this) *
         decoyTouch(this) * // Mehmet: ×0,25
         (this.ot ? 1 : touchMul(this.t, this.ws.hp)); // kalabalık saatle sertleşir (balance.json enemy.touchT)
+      const d = capTouch(d0, dt, p.maxHp, p.dtk, this.ivCap); // Mülakat: kalabalık ölümü anlık değil
       const dd = this.survHit(d); // kalkan / tutanak önce
       if (dd > 0) {
         p.hp -= dd;

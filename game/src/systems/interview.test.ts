@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { BOSSC, EVENTS, SURVIVOR, bossHex, type SurvivorData } from '../data';
 import {
   breathIn,
+  capTouch,
   cardDur,
   curveAt,
   firstRowT,
@@ -9,6 +10,7 @@ import {
   ivBossOrder,
   ivDiff,
   ivEvents,
+  ivTouchCap,
   ringPlan,
   ringR,
   rowAt,
@@ -261,5 +263,32 @@ describe('Mülakat Günü zorluğu (survivor.json diff)', () => {
     expect(ivDiff(0, true).hp).toBe(D.boss ?? 1);
     expect(ivDiff(800, true)).toEqual({ hp: D.boss ?? 1, dmg: 1, spd: 1, xp: 1 });
     expect(ivDiff(500, false, {})).toEqual({ hp: 1, dmg: 1, spd: 1, xp: 1 });
+  });
+});
+
+describe('Mülakat temas tavanı (survivor.json touchCap)', () => {
+  it('alan yoksa sınırsız: hasar aynen döner (diğer modlar bugünkü gibi)', () => {
+    expect(ivTouchCap({})).toBe(Infinity);
+    expect(ivTouchCap({ touchCap: {} })).toBe(Infinity);
+    expect(ivTouchCap({ touchCap: { hpPct: 0 } })).toBe(Infinity);
+    expect(capTouch(115, 0.05, 115, 1, Infinity)).toBe(115);
+  });
+  it('kalabalıkta saniyede en çok hpPct × azami can; tam candan ölüm ≥ 1/hpPct sn', () => {
+    const cap = ivTouchCap(SURVIVOR);
+    expect(cap).toBeGreaterThan(0);
+    expect(cap).toBeLessThanOrEqual(0.67); // ≥ 1,5 sn
+    // 17:30 kalabalığı: 39 temas ~2300 hasar/sn, 115 can, 1/60 sn adım
+    let hp = 115,
+      t = 0;
+    while (hp > 0 && t < 10) {
+      hp -= capTouch(2300 / 60, 1 / 60, 115, 1, cap);
+      t += 1 / 60;
+    }
+    expect(t).toBeGreaterThanOrEqual(1 / cap - 0.02);
+  });
+  it('tavan altındaki temas değişmez; zırh (dtk) tavandan sonra işler', () => {
+    expect(capTouch(1, 0.05, 115, 1, 0.5)).toBe(1);
+    expect(capTouch(1000, 0.1, 100, 1, 0.5)).toBeCloseTo(5);
+    expect(capTouch(1000, 0.1, 100, 0.91, 0.5)).toBeCloseTo(5 * 0.91);
   });
 });
