@@ -1,6 +1,7 @@
 // Kalıcı kayıt: gün, prim, Özlük Hakları. Prototipteki şemadan doğdu (of_save_v1); ADR 0016 §3 ile sürümlü:
 // şema + göç zinciri + normalize `save-migrate.ts` (saf), burada disk (ana kayıt, yedek, bozuk kopya) ve yazma kilidi.
 import type { IvSave } from './interview-result';
+import type { FormSave } from './form';
 import { notePaid, type OfferSave } from './offer';
 import type { AchSave } from './achievements';
 import { DAYS, UPG, UPG_F2, UPG_F3 } from '../data';
@@ -136,6 +137,11 @@ export interface SaveData {
    * isteğe bağlı alan, şema artışı gerekmez.
    */
   iv?: IvSave;
+  /**
+   * Survivor Aday Beyan Formu (survivor-mode.md §8, schema 13; systems/form.ts `formOf`, bozuk değer düşer): mekân başına
+   * seçili ve açık en yüksek kademe, persona başına ilk bitiş primi alınmış kademeler. Eski kayıtta yok → K0.
+   */
+  form?: FormSave;
   /** Faz 3 R20 Performans Notu: açık en yüksek, seçili, persona rozeti (systems/faz3.ts); eski kayıtta yok */
   grade?: GradeSave;
   /** Faz 3 R17 Başlangıç Zimmeti: seçili pasif id; Kıdem ikizinde yürürlükteki kalem. Eski kayıtta yok → Kıdem */

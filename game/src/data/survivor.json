@@ -215,5 +215,116 @@
       "idle": "Değerlendirilmeyen terfi: {n}",
       "hud": "ADAY"
     }
+  },
+  "_form": "Aday Beyan Formu (survivor-mode.md §8; systems/form.ts, Cenk onaylı 2026-12-18). Run başında imzalanır; kademe k, 1..k'nın hepsini içerir (fx birikimli: çarpanlar çarpılır, bayraklar birleşir). Kademe k, mekânda K(k-1) ile 18:00'e ulaşınca açılır (kayıt `form.open[mekân]`); seçilen K `form.pick[mekân]`. mult: ₺ çarpanı (prim toplamına). first: ilk bitiş primi persona × kademe başına bir kez ₺first × K. fx: hp sıradan düşman canı, tea çay düşüşü (Murat'ın getirdiği çay da), dmg alınan temas ve mermi hasarı, elites ek elit saati, boss boss canı, doors grup kapı sayısı (ikinci kapı karşı yönde), group grup boyu, xp düşman puanı (maaş/T39 tabanı değişmez), shoot satırda mermi atan tiplerin payı (sahada henüz mermi atan sıradan düşman yok: bot satır payı), cam {idle sn durunca, spd hız katı, fade sn'de söner}, cards terfi seçeneği, hybrid {T döngü sn, calm sakin sn, mul yoğunda doğuş katı}, revive false dirilme kapalı (18:00 dahil). K0 = boş fx: bütün çarpanlar 1, RNG çekilmez, oyun bugünkü gibi. eff: düz etki satırı ({n} oyun basar). Metin approvals/2026-12-18-survivor-stages-3-5.md (CEO onaylı); approved false → beyan maddesi, alt satır ve risk notu çıkmaz.",
+  "form": {
+    "approved": true,
+    "first": 30,
+    "tiers": [
+      {
+        "k": 1,
+        "name": "Hedef Revizyonu",
+        "decl": "Hedef revizyonuna açığım. Yönü sorulmaz.",
+        "mult": 1.1,
+        "fx": { "hp": 1.15 },
+        "eff": "Düşman canı +%{n}",
+        "n": "hp"
+      },
+      {
+        "k": 2,
+        "name": "Masa Başında Öğle",
+        "decl": "Öğle arasına ihtiyaç duymuyorum. Çaya da.",
+        "mult": 1.2,
+        "fx": { "tea": 0.5 },
+        "eff": "Çay düşüşü %{n} azalır",
+        "n": "tea"
+      },
+      {
+        "k": 3,
+        "name": "Sıfır Tolerans",
+        "decl": "Hata yapmayacağımı beyan ederim. Bir daha.",
+        "mult": 1.3,
+        "fx": { "dmg": 1.2 },
+        "eff": "Alınan hasar +%{n}",
+        "n": "dmg"
+      },
+      {
+        "k": 4,
+        "name": "Habersiz Denetim",
+        "decl": "Habersiz denetimi kabul ediyorum. Saat 12:30.",
+        "mult": 1.4,
+        "fx": { "elites": ["12:30"], "boss": 1.15 },
+        "eff": "12:30'da ek elit · boss canı +%{n}",
+        "n": "boss"
+      },
+      {
+        "k": 5,
+        "name": "Açık Kapı Politikası",
+        "decl": "Her kapıdan gelene açığım. Aynı anda.",
+        "mult": 1.5,
+        "fx": { "doors": 2, "group": 1.15 },
+        "eff": "Gruplar iki kapıdan aynı anda, grup +%{n}",
+        "n": "group"
+      },
+      {
+        "k": 6,
+        "name": "Tasarruf Tedbirleri",
+        "decl": "Terfimin bütçeye bağlı olduğunu biliyorum.",
+        "mult": 1.6,
+        "fx": { "xp": 0.85 },
+        "eff": "Puan kazancı −%{n}",
+        "n": "xp"
+      },
+      {
+        "k": 7,
+        "name": "Dijital Dönüşüm",
+        "decl": "Botlarla çalışmaya açığım. Onlar değil.",
+        "mult": 1.7,
+        "fx": { "shoot": { "types": ["bot"], "w": 2 } },
+        "eff": "Bot düşman payı ×{n}",
+        "n": "shoot"
+      },
+      {
+        "k": 8,
+        "name": "Kamera Her Yerde",
+        "decl": "Kayıt altındayım. Durursam not alınır.",
+        "mult": 1.8,
+        "fx": { "cam": { "idle": 1, "spd": 1.25, "fade": 0.5 } },
+        "eff": "{n} sn durunca düşmanlar hızlanır.",
+        "n": "cam"
+      },
+      {
+        "k": 9,
+        "name": "Onay Zinciri",
+        "decl": "Seçimlerim onaya tabidir. Biri onaylanmaz.",
+        "mult": 1.9,
+        "fx": { "cards": 2 },
+        "eff": "Terfi seçeneği 3 → 2"
+      },
+      {
+        "k": 10,
+        "name": "Hibrit Model",
+        "decl": "Esnek çalışmaya (her gün ofis) uygunum.",
+        "mult": 2.0,
+        "fx": { "hybrid": { "T": 40, "calm": 25, "mul": 1.6 }, "revive": false },
+        "eff": "Yoğun–sakin döngü · dirilme yok (Kıdem Tazminatı işlemez)"
+      }
+    ],
+    "text": {
+      "title": "Aday Beyan Formu",
+      "sub": "Her kademe öncekileri kapsar. Zorluk artar, ₺ de.",
+      "tier": "KADEME {n}",
+      "zero": "KADEME 0 · Beyansız",
+      "mult": "₺ ×{x}",
+      "locked": "{p}. kademeyle 18:00'e ulaş.",
+      "first": "İlk bitiş primi: ₺{n}",
+      "firstDone": "İlk bitiş primi alındı",
+      "sign": "İmzala",
+      "stamp": "ONAYLANDI",
+      "risk": "Beyan mülakat boyunca geçerlidir. Sonuç değişmez.",
+      "karne": "Beyan çarpanı",
+      "karneFirst": "İlk bitiş primi +₺{n}",
+      "hud": "KAYIT"
+    }
   }
 }

@@ -8,7 +8,7 @@ import { modeDef, type ResultRule } from './mode';
 import { finalClues, isStoryFinale } from './story-arc';
 import { markOtUnlock, otOf, payOt, recordOt, type OtEnd } from './overtime';
 import { noteShift } from './lines/memory';
-import { applyInterviewEnd, type IvEnd } from './interview-result';
+import { applyInterviewEnd, type IvEnd, type IvFormFx } from './interview-result';
 import { applyAch, karneBands, type AchRun } from './achievements';
 import type { AchDef } from '../data';
 import type { RunConfig } from './run-config';
@@ -78,6 +78,8 @@ export type ResultFx =
       badgeNew: boolean;
       /** bu run'da biten başarımlar: karnede gösterilecekler (≤ ACH.max) + Sicil'e kalan sayı */
       ach: { shown: AchDef[]; more: number };
+      /** Aday Beyan Formu sonucu (formsuz run'da null): karnede ₺ çarpanı + ilk bitiş primi satırı */
+      form: IvFormFx | null;
     }
   | { rule: 'overtime'; pay: number; capped: boolean; newBest: boolean; newPer: boolean };
 
@@ -145,12 +147,12 @@ const RULES: { [K in ResultRule]: (sv: SaveData, res: Extract<ShiftResult, { rul
     };
   },
   interview(sv, { run, iv, ach, goals }) {
-    const { pay, badgeNew } = applyInterviewEnd(sv, run, iv);
+    const { pay, badgeNew, form } = applyInterviewEnd(sv, run, iv);
     const done = goals ? addRunGoals(sv, goals.gl, { t: goals.t, w: goals.w }, goals.ctx) : [];
     if (sv.lines) noteShift(sv.lines, run.win, run.killer);
     // §7.3 başarımlar: iv sayaçları güncellendikten sonra; duyuru karnede en çok ACH.max, fazlası Sicil'de "yeni"
     const bands = ach ? karneBands(sv, applyAch(sv, ach)) : { shown: [], more: 0 };
-    return { rule: 'interview', pay, goals: done, badgeNew, ach: bands };
+    return { rule: 'interview', pay, goals: done, badgeNew, ach: bands, form };
   },
   overtime(sv, r) {
     const rec = recordOt(sv, r.persona, r.min, r.score, r.how === 'dawn'),

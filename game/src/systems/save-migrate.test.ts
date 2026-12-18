@@ -66,9 +66,9 @@ function finiteDeep(v: unknown, path = ''): string[] {
 }
 
 describe('şema ve zincir', () => {
-  it('CURRENT = göç sayısı + 1; bugün 12 (F5 çay ocağı, F3 satır kimliği, F4 mod/tempo, D2 tek satır hafızası, F2A boss sayacı, F4H takvim kapsamı, F5O mod başına sayaç, F6B tek tempo, T20 Gün Defteri, Teklif Paketi)', () => {
+  it('CURRENT = göç sayısı + 1; bugün 12 (F5 çay ocağı, F3 satır kimliği, F4 mod/tempo, D2 tek satır hafızası, F2A boss sayacı, F4H takvim kapsamı, F5O mod başına sayaç, F6B tek tempo, T20 Gün Defteri, Teklif Paketi, Aday Beyan Formu)', () => {
     expect(CURRENT).toBe(MIGRATIONS.length + 1);
-    expect(CURRENT).toBe(12);
+    expect(CURRENT).toBe(13);
   });
   it("her şemanın (1..CURRENT) en az bir değişmez fixture'ı var", () => {
     for (let s = 1; s <= CURRENT; s++)
@@ -657,7 +657,7 @@ describe('11 → 12: Teklif Paketi iadesi + başarım dosyası (Survivor 2. aşa
     const r = loadSave(text('v12-upg-refund.json'), null),
       from11 = loadSave(text('v11-upg-owned.json'), null);
     expect(r).toMatchObject({ from: 12, locked: false, bad: null });
-    expect(r.data).toEqual({ ...defaults(), ...json('v12-upg-refund.json') });
+    expect(r.data).toEqual({ ...defaults(), ...json('v12-upg-refund.json'), schema: CURRENT }); // 12 → 13: iv yok, form yok
     expect(from11.data).toEqual(r.data);
     expect(MIGRATIONS[10](structuredClone(r.data) as never)).toEqual(r.data);
     expect(loadSave(JSON.stringify(r.data), null).data).toEqual(r.data);
@@ -676,5 +676,30 @@ describe('11 → 12: Teklif Paketi iadesi + başarım dosyası (Survivor 2. aşa
     expect(d.gold).toBe(50);
     expect(d.offer).toBeUndefined();
     expect(d.ach).toBeTruthy();
+  });
+});
+
+describe('12 → 13: Aday Beyan Formu (Survivor 3. aşama)', () => {
+  it('formdan önce 18:00 görmüş aday: tek mekânda K1 açık; bitirmemiş ya da formlu kayda dokunulmaz', () => {
+    const m = MIGRATIONS[11];
+    expect(m({ schema: 12, iv: { runs: 3, done: 2, sizi: 0, best: 0 } }).form).toEqual({
+      pick: {},
+      open: { acik: 1 },
+      first: {},
+    });
+    expect(m({ schema: 12, iv: { runs: 3, done: 0 } }).form).toBeUndefined();
+    expect(m({ schema: 12 }).form).toBeUndefined();
+    expect(m({ schema: 12, iv: { done: 'x' } }).form).toBeUndefined();
+    const own = { pick: { acik: 2 }, open: { acik: 3 }, first: {} };
+    expect(m({ schema: 12, iv: { done: 5 }, form: own }).form).toBe(own);
+  });
+  it('v13 fixture olduğu gibi açılır; iki kez koşmak zararsız; seçim ve ilk prim korunur', () => {
+    const r = loadSave(text('v13-form-open.json'), null);
+    expect(r).toMatchObject({ from: 13, locked: false, bad: null });
+    expect(r.data).toEqual({ ...defaults(), ...json('v13-form-open.json') });
+    expect(MIGRATIONS[11](structuredClone(r.data) as never)).toEqual(r.data);
+    expect(r.data.form).toEqual({ pick: { acik: 2 }, open: { acik: 3 }, first: { pinar: [1, 2] } });
+    // v12 fixture (Mülakat görmemiş) göçte form almaz
+    expect(loadSave(text('v12-upg-refund.json'), null).data.form).toBeUndefined();
   });
 });

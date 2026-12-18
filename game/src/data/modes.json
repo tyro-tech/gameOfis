@@ -79,6 +79,8 @@
       "desc": { "lodos": ["Baktığın yöne sert rüzgâr: hattı vurur, savurur. Arkası kapsam dışı."] }
     }
   },
+  "_formRules": "Aday Beyan Formu profilleri (survivor-mode.md §8; systems/form.ts). Mod `form` alanı birini seçer. none: form yok (bugünkü; K0). iv: yalnız Mülakat Günü run'ında (ivOnly; takvimli gün ?iv=0 Hikâye motorudur, form yok); kademe tablosu ve metin survivor.json form. Bir modu açmak tek satır.",
+  "formRules": { "none": null, "iv": { "ivOnly": true } },
   "modes": [
     {
       "id": "story",
@@ -99,7 +101,8 @@
       "aim": "auto",
       "loot": "none",
       "karne": "none",
-      "ban": "none"
+      "ban": "none",
+      "form": "none"
     },
     {
       "id": "survivor",
@@ -120,7 +123,8 @@
       "aim": "skill",
       "loot": "iv",
       "karne": "iv",
-      "ban": "iv"
+      "ban": "iv",
+      "form": "iv"
     },
     {
       "id": "overtime",
@@ -141,7 +145,8 @@
       "aim": "auto",
       "loot": "none",
       "karne": "none",
-      "ban": "none"
+      "ban": "none",
+      "form": "none"
     },
     {
       "id": "daily",
@@ -162,7 +167,8 @@
       "aim": "auto",
       "loot": "none",
       "karne": "none",
-      "ban": "none"
+      "ban": "none",
+      "form": "none"
     },
     {
       "id": "tutorial",
@@ -183,7 +189,8 @@
       "aim": "auto",
       "loot": "none",
       "karne": "none",
-      "ban": "none"
+      "ban": "none",
+      "form": "none"
     }
   ]
 }

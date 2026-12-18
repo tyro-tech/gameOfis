@@ -85,6 +85,7 @@ export const unlockKey = (u: AchUnlock): string => {
 export function isLive(u: AchUnlock): boolean {
   if (u.persona || u.upg || u.relic) return true;
   if (u.ending === 'sizi') return true; // gizli son ADR 0022'den beri oynanıyor; başarım kaydı
+  if (u.policy) return true; // Aday Beyan Formu (survivor-mode.md §8, systems/form.ts) oynanıyor
   if (u.stage) return u.stage === 'acik';
   return false;
 }

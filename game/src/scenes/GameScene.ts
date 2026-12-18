@@ -205,6 +205,19 @@ import { MetaSettings, PACE, overText, weekScale, type RunResult } from '../syst
 import type { ResultRule } from '../systems/mode';
 import { applyResult, dayText, ruleOf, type ResultFx, type ShiftResult } from '../systems/run-result';
 import { capTouch, hm, ivDiff, ivEvents, ivTouchCap, type RingPlan } from '../systems/interview';
+import {
+  FX0,
+  camStep,
+  formDiff,
+  formElites,
+  formForce,
+  formFx,
+  formRuleOf,
+  hybridMul,
+  pickOf,
+  type CamState,
+  type FormFx,
+} from '../systems/form';
 import { karneReport, karneRuleOf } from '../systems/karne-report';
 import {
   formMove,
@@ -1037,6 +1050,16 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
   iv: IvRun | null = null;
   /** Mülakat temas tavanı (survivor.json touchCap; diğer modlarda Infinity = bugünkü davranış) */
   ivCap = Infinity;
+  /**
+   * Aday Beyan Formu (survivor-mode.md §8; systems/form.ts): imzalanan kademenin birikimli etkisi. Formsuz mod ve K0 →
+   * `FX0` (bütün çarpanlar 1, bayraklar kapalı: bugünkü davranış bayt bayt, RNG çekilmez).
+   */
+  form: FormFx = FX0;
+  /** test/bot kancası: zorlanan kademe (init; yoksa null → kayıttaki seçim) */
+  private formIn: number | null = null;
+  /** K8 Kamera Her Yerde durumu ve bu adımın düşman hız katı (1 = kapalı) */
+  private camSt: CamState = { idle: 0, lv: 0 };
+  camK = 1;
   private ivG: Phaser.GameObjects.Graphics | null = null;
   /** atılan düşmanın yer hattı (systems/dasher-fx.ts; ilk atılan düşmanda kurulur) */
   private dashG: Phaser.GameObjects.Graphics | null = null;
@@ -1180,6 +1203,9 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     this.drop = emptyDrop();
     this.iv = cfg.iv ? newIvRun(this.rng.seed) : null;
     this.ivCap = this.iv ? ivTouchCap() : Infinity;
+    this.formIn = formForce(d, typeof location !== 'undefined' ? location.search : '');
+    this.camSt = { idle: 0, lv: 0 };
+    this.camK = 1;
     this.waves = makeWaves(
       this.rng.seed,
       this.tutorial,
@@ -1214,7 +1240,10 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
         sv = Save.data;
       this.f3 = !this.tutorial && faz3On(q);
       this.grade = this.f3 && !this.otIn && !this.daily && !this.iv ? gradePick(sv) : 0; // Vaka, Mülakat: Not yok
+      // Aday Beyan Formu: kademe kayıttan (mekân seçimi), test/bot kancası sahne verisi `form` ya da `?test&form=N`
+      this.form = formRuleOf(this.cfg) ? formFx(this.formIn ?? pickOf(sv, SURVIVOR.venue)) : FX0;
       this.gfx = gradeFx(this.grade, faz2On(q));
+      if (!this.form.revive) this.gfx = { ...this.gfx, revive: false }; // K10 Hibrit Model: dirilme yok (Kıdem Tazminatı dahil)
       this.esnek = this.iv ? 0 : esnekP(sv, this.f3); // Mülakat: Teklif Paketi'nde Esnek Kadro yok
       this.kidemLv = kidemLv(sv, this.f3);
       this.ofx = offerRun(sv, !!this.iv, { done: achDone(sv), kidemLv: this.kidemLv });
@@ -1418,7 +1447,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     {
       // Faz 2 R13: boss gündem maddeleri ("Ertelendi" çizelgeyi kaydırır); kapalıyken çizelge aynı
       const plan = this.iv
-        ? { mods: {}, events: ivEvents(this.rng.seed, EVENTS) } // Mülakat: §2.3 saat senaryosu, boss maddesi yok
+        ? { mods: {}, events: ivEvents(this.rng.seed, EVENTS, formElites(this.form, SURVIVOR)) } // Mülakat: §2.3 saat senaryosu (+ K4 ek elit), boss maddesi yok
         : f2BossPlan(
             this,
             this.tutorial ? [] : shiftBosses(scaleEvents(evenBosses(EVENTS), this.dfx.ew), this.dfx.boss),
@@ -1786,7 +1815,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
           (this.dfx.boss[type]?.hp ?? 1) *
           (this.ot ? 1 : bossRampMul(this.t, type) * bossHpW(type)) // saat rampası + tür ağırlığı (Fazla Mesai kendi çarpanıyla)
         : enemyHpMul(this.t) * this.ws.hp * this.dfx.ehp,
-      dv = this.iv ? ivDiff(this.t, !!d.boss) : null; // Mülakat Günü zorluğu (survivor.json diff; yalnız Survivor)
+      dv = this.iv ? formDiff(ivDiff(this.t, !!d.boss), this.form, !!d.boss) : null; // Mülakat Günü zorluğu (survivor.json diff + beyan kademesi; yalnız Survivor)
     // IT kadrosu: zombilerin çoğu bir rol alır (direktör nadir, öğleden sonra)
     // görünüm: rolün iki kişisinden biri; rolsüzse yarı yarıya klasik gri zombi ya da başka bir beyaz yakalı
     const role = type === 'zombie' && !this.tutorial ? this.pickRole() : undefined,
@@ -2565,6 +2594,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     d *= otBossDmg(this, src); // Fazla Mesai: boss saldırı hasarı saat başına (+ saatin boss'u, T11)
     if (src && ED[src]?.boss && !this.ot) d *= bossDmgMul(src, this.ws.bossDmg ?? 1, this.ws.week); // tür, tempo, hafta + gün (balance.json)
     d *= choiceDmgMul(this, src); // Faz E: sakin toplantı ×0,85, öfkeli boss ×1,2
+    d *= this.form.dmg; // K3 Sıfır Tolerans (K0: ×1)
     const dd = this.survHit(d * this.p.dtk);
     if (dd <= 0) {
       Haptic.light(); // kalkan / tutanak darbeyi tümüyle aldı: acı tepkisi yok
@@ -2767,7 +2797,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
       this.openT = BAL.enemy.opening.gap;
     }
     // spawn
-    this.spawnT -= this.lead ? wdt * leadSpawnMul(this) : wdt; // BL1: lider varken dalga durur (spawnMul)
+    this.spawnT -= (this.lead ? wdt * leadSpawnMul(this) : wdt) * hybridMul(this.rt, this.form.hybrid); // BL1: lider varken dalga durur (spawnMul); K10 Hibrit Model yoğun kısımda ×mul
     if (this.spawnT <= 0 && !this.ot && !iv?.finale) {
       const bossOn = this.bosses.some((b) => !b.dead && !b.seg);
       // Mülakat Günü: yarım saat satırı (survivor.json rows): dalga + en az canlıya eksik, satırın tipleri, aralığı
@@ -2814,6 +2844,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
       ix = iy = 0;
     }
     p.moving = il > 0.05 && p.freeze <= 0;
+    this.camK = camStep(this.camSt, p.moving, dt, this.form.cam); // K8 Kamera Her Yerde (kapalıyken 1)
     if (p.moving) {
       // Salı: yollar kilit, ilk 2 saat %15 yavaş · kıdemli alanı ×0,7
       const sm =
@@ -3095,7 +3126,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
         const d = Math.hypot(dx, dy) || 1;
         dx /= d;
         dy /= d;
-        const sp = e.spd * bugSpeed(e, e.slow > 0) * slowMul(e) * (ls ? ls.k : 1);
+        const sp = e.spd * bugSpeed(e, e.slow > 0) * slowMul(e) * (ls ? ls.k : 1) * (e.ally ? 1 : this.camK);
         let [vx, vy] = bugSteer(e, dx, dy, [dx * sp, dy * sp]);
         if (e.dsh && D.dash && !e.ally && !ls) {
           // atılan düşman: dur → uyarı (yön kilitli) → düz atıl → yorgun; yavaşlatmalar atılmayı da yavaşlatır
@@ -3214,6 +3245,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
         (this.ws.ease ? ease(this.t) : 1) *
         perkCrowd(this) *
         decoyTouch(this) * // Mehmet: ×0,25
+        this.form.dmg * // K3 Sıfır Tolerans (temas tavanından önce: kalabalık ölümü yine anlık değil)
         (this.ot ? 1 : touchMul(this.t, this.ws.hp)); // kalabalık saatle sertleşir (balance.json enemy.touchT)
       const d = capTouch(d0, dt, p.maxHp, p.dtk, this.ivCap); // Mülakat: kalabalık ölümü anlık değil
       const dd = this.survHit(d); // kalkan / tutanak önce
@@ -4553,7 +4585,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
         bosses: this.bossLog.map((b) => b.type),
         evos: this.ivEvos,
         nohit: this.ivNoHit,
-        policy: 0, // Aday Beyan Formu henüz yok
+        policy: this.form.k, // Aday Beyan Formu kademesi (K0 = 0)
       },
       { fx, text } = Save.apply((sv) => {
         const fx = applyResult(sv, this.cfg, {

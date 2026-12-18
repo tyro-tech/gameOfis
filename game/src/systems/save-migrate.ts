@@ -123,6 +123,15 @@ export const MIGRATIONS: ReadonlyArray<(d: RawSave) => RawSave> = [
     d.offer = { paid: 0, off: [], ...(back > 0 ? { refund: num(o.refund, 0) + back } : {}) };
     return d;
   },
+  // 12 → 13 (Survivor 3. aşama, survivor-mode.md §8): Aday Beyan Formu. Kademe k, K(k−1) ile 18:00'e ulaşınca açılır;
+  // formdan önce 18:00'e ulaşmış aday K0'ı geçmiştir → tek mekânda (`acik`, donmuş) K1 açık. Mekân id'si göçte sabit
+  // (survivor.json değişse de 13. şema aynı). Formu olan ya da hiç bitirmemiş kayda dokunulmaz; iki kez koşmak zararsız.
+  (d) => {
+    if (isObj(d.form)) return d;
+    const done = isObj(d.iv) ? num(d.iv.done, 0) : 0;
+    if (done > 0) d.form = { pick: {}, open: { acik: 1 }, first: {} };
+    return d;
+  },
 ];
 
 /**
@@ -279,6 +288,7 @@ export const SLICES = {
     'seenOpening',
     'ot',
     'iv',
+    'form',
     'grade',
     'zimmet',
     'twin',

@@ -49,10 +49,10 @@ describe('açılış', () => {
     expect(store.get('of_mute')).toBe('1'); // cihaz ayarı kayıt dışında kalır
     expect(store.get(BAK)).toBe(v1);
   });
-  it('güncel şema (v12), anahtar yok: açılışta yazılmaz (bugünkü gibi)', async () => {
-    const v12 = fx('v12-upg-refund.json');
-    await boot({ [KEY]: v12 });
-    expect(store.get(KEY)).toBe(v12);
+  it('güncel şema (v13), anahtar yok: açılışta yazılmaz (bugünkü gibi)', async () => {
+    const v13 = fx('v13-form-open.json');
+    await boot({ [KEY]: v13 });
+    expect(store.get(KEY)).toBe(v13);
     expect(store.has(BAK)).toBe(false);
   });
   it('v2 kayıt, satır hafızasıyla: açılışta 4’e göçüp yazılır, eski metin yedekte, kalıcı kimlik', async () => {

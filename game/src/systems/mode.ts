@@ -64,6 +64,11 @@ export interface ModeDef {
    * `iv` Mülakat Günü (Sunum Lazeri ve evrimi yok). Bir modu çevirmek tek satır.
    */
   ban: string;
+  /**
+   * Aday Beyan Formu profili (survivor-mode §8; anahtar `modes.json formRules`, `systems/form.ts`): `none` form yok
+   * (bugünkü, K0), `iv` Mülakat Günü (kademe tablosu `survivor.json form`). Bir modu açmak tek satır.
+   */
+  form: string;
 }
 
 export const CAMERA_IDS = ['classic', 'wide'] as const;
@@ -91,6 +96,7 @@ const KEYS: (keyof ModeDef)[] = [
   'loot',
   'karne',
   'ban',
+  'form',
 ];
 const ONE_OF: Partial<Record<keyof ModeDef, readonly unknown[]>> = {
   clock: ['day', 'overtime'],
@@ -104,6 +110,7 @@ const ONE_OF: Partial<Record<keyof ModeDef, readonly unknown[]>> = {
   loot: Object.keys(LOOT_.rules),
   karne: Object.keys(MODES_.karneRules),
   ban: Object.keys(MODES_.banRules),
+  form: Object.keys(MODES_.formRules),
 };
 
 /** `modes.json` doğrulama: bilinmeyen/eksik alan, bilinmeyen değer, eksik ya da çift mod, boş persona listesi. */

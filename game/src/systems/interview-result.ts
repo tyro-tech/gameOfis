@@ -1,6 +1,7 @@
 import { OFFER, SURVIVOR, T_END } from '../data';
 import { payout, recordStats, type Pay, type RunResult } from './meta';
 import { markOtUnlock } from './overtime';
+import { FORM, formEnd, formFx, multStr } from './form';
 import type { SaveData } from './save';
 
 /**
@@ -46,10 +47,23 @@ export interface IvEnd {
   endure: number;
   /** Teklif Paketi Hisse Opsiyonu prim payı (0 = yok; offer.ts `offerRun` fx.pay) */
   hisse?: number;
+  /**
+   * Aday Beyan Formu (survivor-mode.md §8; systems/form.ts): imzalanan kademe + mekân + persona. Yok ya da `k` 0 → prim
+   * ve kayıt bugünkü (K0'da yalnız açılma kaydı: 18:00'e ulaşınca K1 açılır).
+   */
+  form?: { k: number; venue: string; persona: string };
+}
+
+/** Karnede ₺ satırları için form sonucu (K0'da `k` 0, çarpan 1, prim 0). */
+export interface IvFormFx {
+  k: number;
+  mult: number;
+  first: number;
+  opened: number | null;
 }
 
 /** Prim: gün primi (hafta 1) + dayanma primi satırı. */
-export function ivPay(run: RunResult, e: Pick<IvEnd, 'endure' | 'hisse'>, P = SURVIVOR.pay): Pay {
+export function ivPay(run: RunResult, e: Pick<IvEnd, 'endure' | 'hisse' | 'form'>, P = SURVIVOR.pay): Pay {
   const pay = payout({ ...run, week: 1, grade: 0 }, null),
     k = Number.isFinite(e.endure) && e.endure > 0 ? e.endure : 0,
     h = Number.isFinite(e.hisse) && (e.hisse ?? 0) > 0 ? (e.hisse as number) : 0,
@@ -71,13 +85,34 @@ export function ivPay(run: RunResult, e: Pick<IvEnd, 'endure' | 'hisse'>, P = SU
     pay.total = Math.round(pay.base * pay.mult);
     pay.why.push(SURVIVOR.text.sys.endure.replace('{n}', String(Math.round(k * 100))));
   }
+  // Aday Beyan Formu ₺ çarpanı (K0: ×1, satır yok → bugünkü prim birebir)
+  const fm = e.form ? formFx(e.form.k).mult : 1;
+  if (fm !== 1) {
+    pay.mult *= fm;
+    pay.total = Math.round(pay.base * pay.mult);
+    pay.why.push(`${FORM.text.karne} ${multStr(fm)}`);
+  }
   return pay;
 }
 
 /** Sonucu kayda uygula (bellekte; yazma çağıranda). Döner: prim ve rozet bu run'da ilk kez mi açıldı. */
-export function applyInterviewEnd(sv: SaveData, run: RunResult, e: IvEnd): { pay: Pay; badgeNew: boolean } {
+export function applyInterviewEnd(
+  sv: SaveData,
+  run: RunResult,
+  e: IvEnd,
+): { pay: Pay; badgeNew: boolean; form: IvFormFx | null } {
   const pay = ivPay(run, e),
     iv = ivOf(sv);
+  // form: açılma + ilk bitiş primi (persona × kademe bir kez, ₺ first × K) prime eklenir; formsuz run'da null
+  let form: IvFormFx | null = null;
+  if (e.form) {
+    const r = formEnd(sv, { ...e.form, done: e.done });
+    form = { k: formFx(e.form.k).k, mult: formFx(e.form.k).mult, first: r.first, opened: r.opened };
+    if (r.first > 0) {
+      pay.total += r.first;
+      pay.why.push(FORM.text.karneFirst.replace('{n}', String(r.first)));
+    }
+  }
   sv.gold += pay.total;
   sv.earned += pay.total;
   sv.runs++;
@@ -100,5 +135,5 @@ export function applyInterviewEnd(sv: SaveData, run: RunResult, e: IvEnd): { pay
   } else sv.fesih++;
   const badgeNew = e.hidden && iv.sizi === 0;
   if (e.hidden) iv.sizi++;
-  return { pay, badgeNew };
+  return { pay, badgeNew, form };
 }

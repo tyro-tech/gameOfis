@@ -1,3 +1,4 @@
+import { FX0 } from './form';
 import { ED } from '../data';
 import type { GameScene } from '../scenes/GameScene';
 import { spawnBug } from './bugs';
@@ -116,15 +117,23 @@ export function wavesStep(g: GameScene, wv: WaveDirector, cap: number) {
     const w = p.win,
       lead = w.lead ?? 'zombie',
       r = C.forms[w.form].r;
-    for (let i = 0; i < p.n && !g.full(cap); i++) {
+    // K5 Açık Kapı Politikası: grup ×group, tek sıradaki üyeler karşı kapıdan aynı anda (K0: n ve yol bugünkü)
+    const F = g.form ?? FX0, // sahte test sahnesinde form yok
+      n = F.group === 1 ? p.n : Math.round(p.n * F.group);
+    for (let i = 0; i < n && !g.full(cap); i++) {
       const own = g.waveType(bossOn);
       if (ED[own]?.bug) {
         if (!spawnBug(g, own)) g.spawnRing(own);
         continue;
       }
       const ty = g.rng.next() < C.mono || C.filler.includes(own) ? lead : own;
-      const e = w.door ? spawnAtDoor(g, wv, w, ty) : g.spawnGate(ty, memberAngle(g, wv, w), r);
-      if (w.door) wv.nDoor++;
+      const twin = F.doors > 1 && i % 2 === 1,
+        e = twin
+          ? g.spawnGate(ty, memberAngle(g, wv, w) + Math.PI, r)
+          : w.door
+            ? spawnAtDoor(g, wv, w, ty)
+            : g.spawnGate(ty, memberAngle(g, wv, w), r);
+      if (w.door && !twin) wv.nDoor++;
       if (ty === lead) e.grp = true; // F6W: grubun ana tipi (gram altın şansı yüksek; kapıdan da halkadan da)
       e.xp *= memberXp(C); // G1: grup üyesinin puanı (küme hızlı ölünce terfi sıkışmasın)
     }

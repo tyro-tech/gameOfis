@@ -4,6 +4,7 @@
  * beklemesi, satır doğuşu, imza olayları (süpürme, kuşatma, akın), elitler, 18:00 "Sizi Ararız" finali ve tutanak.
  * Bayrak kapalıyken (`RunConfig.iv` yok) hiçbir fonksiyon çağrılmaz; Hikâye ve Fazla Mesai bugünkü gibi.
  */
+import { shootTypes } from './form';
 import Phaser from 'phaser';
 import { ED, SURVIVOR, type DayEvent, type IvRow } from '../data';
 import { PACE } from './meta';
@@ -145,7 +146,8 @@ export function ivNeed(lv: number): number {
 
 /** Satırın türü: `mix` olasılıkla satırın tiplerinden, yoksa günün havuzundan (böcek ve boss kuralları orada). */
 export function ivType(g: GameScene, row: IvRow, bossOn: boolean): string {
-  if (row.types.length && g.rng.next() < SURVIVOR.mix) return g.rng.pick(row.types);
+  // K7 Dijital Dönüşüm: bot payı ×w (listeye kopya; tek `pick`, RNG sayısı aynı; K0'da aynı dizi)
+  if (row.types.length && g.rng.next() < SURVIVOR.mix) return g.rng.pick(shootTypes(row.types, g.form.shoot));
   return g.waveType(bossOn);
 }
 
