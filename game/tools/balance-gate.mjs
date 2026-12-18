@@ -150,7 +150,7 @@ if (FULL && TG.full.ot)
       env: {
         ...TG.profiles[pk],
         MODE: 'overtime',
-        ENTRY: 'title',
+        ENTRY: 'stay', // 2026-12-18: FM yalnız 18:00 "Kal" ile (başlık girişi kalktı); 1. hafta Cuma + Kal
         N: String(TG.full.ot.n),
         S0: '1',
       },

@@ -780,6 +780,11 @@ for (const K of STRESS)
           const ot = { hourAt: [0], bossAt: {}, bossSecs: {}, curses: [], dayWin: false, lastHour: 1 };
           for (; f < LIMIT / dt; f++) {
             if (G.over) {
+              // Mülakat 18:00 "Kal?" (2026-12-18): FM ölçülmüyorsa "Git" → Sizi Ararız (bugünkü ölçü yolu)
+              if (G.iv && !G.iv.finale && !G.ot && G.dayDone && !(OTM && ENTRY === 'stay')) {
+                G.dayDone();
+                continue;
+              }
               // ENTRY=stay: gün kazanıldı → "Kal" (kart beklenmez)
               if (OTM && ENTRY === 'stay' && !G.ot && G.t >= 900) {
                 ot.dayWin = true;
