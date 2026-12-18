@@ -6,7 +6,7 @@
 import Phaser from 'phaser';
 import { PERSONA, SURVIVOR, type PersonaId } from '../data';
 import { Save } from '../systems/save';
-import { cancelSnap, hourOf, readSnap, resumeOn, type RunSnap } from '../systems/run-snap';
+import { cancelSnap, readSnap, resumeOn, snapHour, type RunSnap } from '../systems/run-snap';
 import { Flow } from '../systems/flow-director';
 import { ivOn } from '../systems/interview';
 import { BTN_H, GAP, PAD, boxOf, escTo, sheet } from './lobby-desk';
@@ -37,7 +37,7 @@ export const RESUME_TEXT = {
 
 const fill = (s: string, v: Record<string, string | number>) =>
   s.replace(/\{(\w+)\}/g, (m, k) => String(v[k] ?? m));
-const hh = (t: number) => String(hourOf(t)).padStart(2, '0');
+const hh = (t: number) => String(snapHour(t)).padStart(2, '0');
 
 /** Kat etiketi: mülakat kartı üst satırından ("KAT 24"), yoksa mekân kimliği. */
 function floorOf(venue: string): string {

@@ -40,6 +40,7 @@ import { Save } from './save';
 import { pickType } from './spawner';
 import { say as sayLine } from './lines/book';
 import { STREAM } from './lines/memory';
+import { resumeStay } from './resume-fx';
 
 /**
  * Fazla Mesai sahne yapıştırıcısı (saf hesap `systems/overtime.ts`). GameScene yalnız ince kancalar taşır
@@ -168,6 +169,7 @@ export function ivDayEnd(g: GameScene, iv: IvRun) {
 /** Fazla mesaiyi başlat (sahne GameScene.startOvertime özel alanları ayarladıktan sonra çağırır). */
 export function startOt(g: GameScene, entry: OtEntry) {
   if (entry === 'stay') g.events.emit('otAskEnd'); // "Kal?" kartı düğmesi dışından seçildiyse kapanır
+  if (entry === 'stay') resumeStay(g); // Mülakat: günün primi devam kaydında (FM ortasında çıkılırsa kaybolmaz)
   const rule = entry === 'stay' ? stayRuleOf(g.cfg) : null,
     run = new OtRun(entry, stayTune(rule)),
     sv = Save.data;

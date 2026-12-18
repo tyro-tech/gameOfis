@@ -24,6 +24,8 @@ import {
   putSnap,
   readSnap,
   resumeOn,
+  snapHour,
+  STAY_T,
   type RunSnap,
 } from './run-snap';
 import type { RunConfig } from './run-config';
@@ -206,6 +208,22 @@ export function resumeTick(g: GameScene): void {
 }
 
 /**
+ * 18:00 "Kal" (Fazla Mesai uzantısı, `startOt` çağırır): günün sonu checkpoint'i, saat 18:00'in hemen öncesine (`STAY_T`)
+ * yazılır. FM ortasında çıkılırsa (Yarıda bırak, arka plan, kapanış) günün primi kaybolmaz: Devam et 18:00 "Kal?"
+ * kartına döner (aynı build, can = min), Vazgeç bu checkpoint'in primini öder. FM ilerlemesi yazılmaz; FM sırasında
+ * saat başı checkpoint yok (saat 18'e kilitli).
+ */
+export function resumeStay(g: GameScene): void {
+  const st = ST.get(g);
+  if (!st || !g.iv) return;
+  const s = capture(g);
+  s.t = Math.min(s.t, STAY_T);
+  st.hour = 18;
+  st.snap = s;
+  write(s);
+}
+
+/**
  * Yarıda bırak / arka plan: son checkpoint'i bırakılan anın canıyla yaz. Checkpoint yoksa (09:00 kartı) ya da run
  * bittiyse yazmaz. Yazıldıysa checkpoint saati döner (onay metni), değilse null.
  */
@@ -214,13 +232,13 @@ export function resumeLeave(g: GameScene): number | null {
   if (!st?.snap || g.over || g.dying) return null;
   st.snap = { ...st.snap, hp: leaveHp(st.snap.hp, g.p.hp) };
   write(st.snap);
-  return hourOf(st.snap.t);
+  return snapHour(st.snap.t);
 }
 
 /** Mola satırı: son checkpoint saati (yoksa null; kapalı modda null). */
 export const resumeHour = (g: GameScene): number | null => {
   const s = ST.get(g)?.snap;
-  return s ? hourOf(s.t) : null;
+  return s ? snapHour(s.t) : null;
 };
 
 /** Mola düğmesi: bu run yarıda bırakılabilir mi (mod verisi). */

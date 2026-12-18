@@ -12,6 +12,8 @@ import {
   putSnap,
   readSnap,
   resumeOn,
+  snapHour,
+  STAY_T,
   validSnap,
   type RunSnap,
   type SnapHost,
@@ -103,6 +105,14 @@ describe('run-snap: saat ve can', () => {
     expect(hourOf(899)).toBe(17);
     expect(hourOf(NaN)).toBe(9);
     expect(hourOf(-5)).toBe(9);
+  });
+  it('"Kal" checkpoint (STAY_T): geçerli görüntü (t < 18:00), etiketi 18:00; diğerleri hourOf', () => {
+    expect(STAY_T).toBeLessThan(900);
+    expect(validSnap(snap({ t: STAY_T }))).toBe(true);
+    expect(snapHour(STAY_T)).toBe(18);
+    expect(snapHour(899)).toBe(17);
+    expect(snapHour(150)).toBe(10);
+    expect(snapHour(NaN)).toBe(9);
   });
   it('leaveHp: checkpoint ile bırakılan anın küçüğü, en az 1', () => {
     expect(leaveHp(40, 25)).toBe(25);

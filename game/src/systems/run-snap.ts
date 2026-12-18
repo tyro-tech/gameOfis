@@ -68,6 +68,11 @@ export function resumeOn(cfg: Pick<RunConfig, 'mode' | 'iv' | 'daily'>): boolean
 /** Oyun saati (09..18) */
 export const hourOf = (t: number) => 9 + Math.floor((fin(t) ? Math.max(0, Math.min(T_END, t)) : 0) / HOUR_T);
 
+/** 18:00 "Kal" checkpoint'i (Fazla Mesai uzantısı): 'end' olayından yarım oyun sn önce; devamda 18:00 kartı yeniden düşer. */
+export const STAY_T = T_END - 0.5;
+/** Etiket saati (mola, onay, başlık paneli): "Kal" checkpoint'i 18:00 okunur, diğerleri `hourOf`. */
+export const snapHour = (t: number) => (fin(t) && t >= STAY_T ? 18 : hourOf(t));
+
 /** Şekil denetimi (sürüm hariç): bozuk görüntü yok sayılır. */
 export function validSnap(x: unknown): x is RunSnap {
   if (!obj(x)) return false;

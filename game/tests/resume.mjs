@@ -5,6 +5,8 @@
 //    + "Yarıda bırak" → bırak (can = min).
 // 2) Sayfa yeniden yüklenir → başlıkta "Yarım kalan mülakat" paneli → Devam et → aynı saat / persona / build, can ≤.
 // 3) Mülakat kapalı (?iv=0) run'ı kayda görüntü yazmaz.
+// 4) Fazla Mesai uzantısı: 18:00 "Kal" → FM ortasında Yarıda bırak → yeniden yükle → panel "Saat 18:00" → Devam et →
+//    günün primi korunmuş (checkpoint primi = Kal anı primi), 18:00 "Kal?" kartı yeniden, aynı SV.
 // Kareler: node game/tests/resume.mjs --shots docs/generated/survivor-resume
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -227,6 +229,59 @@ try {
     const { ctx, pg } = await open('&iv=0');
     await runTo(pg, false, 120);
     ok(!('run' in (await saved(pg))), 'mülakat kapalı run: kayıtta görüntü yok');
+    await ctx.close();
+  }
+
+  // --- 4) 18:00 Kal → FM ortasında çık → gir: günün primi korunur ---
+  {
+    const { ctx, pg } = await open('&iv=1');
+    const r = await runTo(pg, true, 2000);
+    const kal = await pg.evaluate(() => {
+      const G = window.__ofis.scene.getScene('Game');
+      const ask = G.over && !G.ot && !!G.dayDone;
+      const pay = G.pendingPay(),
+        level = G.p.level;
+      G.otStay();
+      for (let f = 0; f < 400 && G.ot && !G.ot.run.over; f++) {
+        G.joy = { ox: 200, oy: 400, x: 200 + Math.cos(f / 90) * 50, y: 400 + Math.sin(f / 70) * 50 };
+        G.step(1 / 20);
+        if (G.p.hp < G.p.maxHp * 0.6) G.p.hp = G.p.maxHp * 0.7;
+        if (G.choosing) G.choose(G.options[0]);
+      }
+      G.joy = null;
+      return { ask, pay, level, ot: !!G.ot && !G.ot.run.over, hour: G.leaveRun() };
+    });
+    ok(r.over && kal.ask, `18:00 "Kal?" kartı (t ${r.t.toFixed(1)})`);
+    ok(kal.ot, 'Kal → fazla mesai sürüyor');
+    ok(kal.hour === 18, `FM ortasında yarıda bırak: checkpoint 18:00 (${kal.hour})`);
+    const s4 = (await saved(pg)).run;
+    ok(!!s4 && s4.t < 900 && s4.t >= 899, `kayıtta 18:00 checkpoint'i (t ${s4?.t})`);
+    ok(
+      !!s4 && s4.pay === kal.pay && s4.pay > 0,
+      `checkpoint primi = Kal anı günün primi (₺${s4?.pay} / ₺${kal.pay})`,
+    );
+    await pg.reload();
+    await pg.waitForFunction(() => window.__ofis?.scene.isActive('Title'), null, { timeout: CEIL(60000) });
+    await frames(pg, 4);
+    const panel = await pg.evaluate(() => window.__ofis.scene.getScene('Title').data.get('resumeProbe'));
+    ok(
+      panel.kind === 'ok' && panel.lines.includes("Dosyanız açık. Saat 18:00'da durdu."),
+      `başlık paneli 18:00 (${panel.lines?.slice(1).join(' | ')})`,
+    );
+    await pg.touchscreen.tap(panel.go.x + panel.go.w / 2, panel.go.y + panel.go.h / 2);
+    await pg.waitForFunction(
+      () => window.__ofis.scene.isActive('UI') && window.__ofis.scene.getScene('Game')?.p,
+      null,
+      { timeout: CEIL(60000) },
+    );
+    const back = await pg.evaluate(() => {
+      const G = window.__ofis.scene.getScene('Game');
+      for (let f = 0; f < 200 && !G.over; f++) G.step(1 / 20);
+      return { ask: G.over && !G.ot && !!G.dayDone, pay: G.pendingPay(), level: G.p.level, t: G.t };
+    });
+    ok(back.ask, `devam: 18:00 "Kal?" kartı yeniden (t ${back.t.toFixed(1)})`);
+    ok(back.pay >= kal.pay, `devam: günün primi korunmuş (₺${back.pay} ≥ ₺${kal.pay})`);
+    ok(back.level === kal.level, `devam: aynı SV (${back.level})`);
     await ctx.close();
   }
 } catch (e) {
