@@ -296,6 +296,30 @@ güçlüsü evrimde ~1,3 (hedef ~2): kart seçimi ortayla aynı, fark yalnız ha
 (4) Zayıf %0: hedef %5–15 altında; zayıf bot (alınan ×2, hasar ×0,8) insan yeni oyuncusundan zayıf olabilir, Yan Haklar
 tamda %19.
 
+**Zayıf oyuncu telafisi denemesi (Bedo 2026-12-18, yalnız Mülakat; karar: veri kapalı).** Kod hazır, `loot.json`
+`rules.iv.low` yokken oyun bayt bayt aynı: can oranı `hp` altındayken kırılabilirin simit ağırlığı × `simit`, sıradan
+düşman `foe` ihtimalle oyuncunun ayağına simit bırakır (aynı zar, RNG sayısı aynı); `until` saat, `max` run başı tavan,
+`lv` {a, b, behind}: seviye ≤ a + b × saat − behind (terfi eğrisinin gerisinde). Ölçüm: `balance:gate` Mülakat satırları,
+telefon z3, N=8 × 4 = 32 koşu, tohum 1 / 101 (K0, Yan Haklar yok):
+
+| `low` | zayıf | orta | güçlü | zayıf simit/run |
+| --- | --- | --- | --- | --- |
+| yok (main b2640ff) | %0 / %0 | %41 / %44 | %84 / %63 | – |
+| hp 0,35, simit ×3, foe 0,02 | %3 / %0 | – | – | – |
+| hp 0,5, foe 0,1 | %25 / %3 | – | – | – |
+| hp 0,5, foe 0,08 | %13 / – | **%78** / – | %94 / – | – |
+| hp 0,4, foe 0,1, until 14:00, max 3 | %0 / %3 | %44 / %47 | %84 / %69 | 0,95 |
+| hp 0,5, foe 0,1, lv {3; 1,5; 2} | %19 / %6 | **%59 / %50** | %91 / %66 | 2,3 |
+| hp 0,5, foe 0,1, max 6, lv {3; 1,5; 3} | %3 / %3 | **%53 / %47** | %88 / %63 | – |
+
+Bulgu: bot zayıfı (alınan ×2) 18:00'e ancak run'da 6–12 telafi simidiyle ulaşıyor; bu büyüklükteki telafi orta profilin
+can verdiği run'larını da kurtarıyor (orta +8–37 puan). Kırılabilir yolu bota hiç ulaşmıyor: zayıf bot run'da ~1 kırılabilir
+kırıyor, baskı altında yerdekine gitmiyor. Can, saat, run tavanı ve seviye-gerisi süzgeçleri ayrımı yeterince sağlamadı:
+orta %30–45 bandında kalan her ayar zayıfı %0–3'te bırakıyor. Zayıfın telafisi bugün meta katmanda (Yan Haklar tam zayıf
+%28–59): Cenk'in "öle öle güçlen" ilkesiyle tutarlı. Seçenekler (CEO): (a) zayıf K0 hedefini Yan Haklar'sız %0–5 kabul et,
+telafi Yan Haklar'da; (b) orta bandını %30–55'e aç ve `low` hp 0,5 / foe 0,1 / lv behind 2 aç (zayıf %6–19); (c) insan yeni
+oyuncu kaydıyla (T23) zayıf bot profilini yeniden ölç.
+
 ### 2.4 Grup ve formasyon (mevcut kapı sistemine bağlı)
 
 Cenk'in kuralı korunur: gruplar dağınık değil, belli yerlerden gelir. Bugünkü `pack/spread/stream` biçimleri ve
@@ -688,6 +712,7 @@ ulaşınca açılır. Serbest madde seçimi (Hades Heat) K10'dan sonra "serbest 
   insanı vurur (kart kararı, durma). Seçenekler: (a) hedefi insan playtest'iyle ölç, bot güçlü K10 bandını %30–50 kabul
   et; (b) K10'a metinli yeni etki (ör. "boss saldırı hasarı +%n"; Narrative metni + Engineer kodu); (c) K6–K9'a botun
   gördüğü bir sayı ekle (metin şart).
+  **Karar (CEO 2026-12-18): (a).** Botta güçlü K10 %30–50 kabul; gerçek hedef (%5–15) insan playtest'iyle ölçülür.
 - **Performans Notu ile ilişki (karar):** Survivor'da Aday Beyan Formu **yerine geçer**. `grade.json`'ın 5 basamağı maddelere
   dağıldı (lanet → yok; düşman dayanıklı → K1; boss canı → K4; sık doğuş → K5/K10; dirilme yok → K10). Not, hafta takvimine
   bağlı (`freezeWeek`) ve Survivor'da hafta kalmıyor. Performans Notu Hikâye'de istenirse kalır; Survivor'da kapanır.

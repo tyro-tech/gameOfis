@@ -6,7 +6,7 @@ import type Phaser from 'phaser';
 import { Audio } from './audio';
 import type { GameScene } from '../scenes/GameScene';
 import { teaBase } from './lines/day-log';
-import { foeDrops, swapPick } from './loot';
+import { foeDrops, lowFoe, swapPick } from './loot';
 import { addGoldTexture } from '../art/gold-art';
 import { lootApply } from './loot-fx';
 import { LOOT_TEX } from '../art/loot-art';
@@ -59,7 +59,17 @@ export function addPick(s: GameScene, k: PickKind, x: number, y: number, src?: Z
 export function rollDrop(s: GameScene, x: number, y: number) {
   if (s.picks.length >= MAX_DROPS) return;
   const r = s.rng.next();
-  if (!foeDrops(s.loot?.rule)) return; // loot paketi (Mülakat): sıradan düşman yalnız XP gem bırakır; zar yine çekildi
+  const rule = s.loot?.rule;
+  if (!foeDrops(rule)) {
+    // loot paketi (Mülakat): sıradan düşman yalnız XP gem bırakır; zar yine çekildi. Düşük can telafisi: aynı zarla simit,
+    // oyuncunun ayağına (kaçarken geri dönüp toplamak gerekmesin; zayıf oyuncu baskı altında yerdekine gitmez)
+    const L = s.loot;
+    if (L && r < lowFoe(rule, s.p.hp / s.p.maxHp, s.t, L.stats.pity ?? 0, s.p.level)) {
+      addPick(s, 'simit', s.p.x, s.p.y);
+      L.stats.pity = (L.stats.pity ?? 0) + 1;
+    }
+    return;
+  }
   if (r < DROP.cay) addPick(s, 'cay', x, y);
   else if (r < DROP.simit) addPick(s, 'simit', x, y);
   else if (r < DROP.mailpick) addPick(s, swapPick(s.loot?.rule ?? null, 'mailpick') as PickKind, x, y); // C: Mülakat'ta Ortak Klasör

@@ -43,6 +43,20 @@ export interface LootRule {
   guarantee?: { by: number; d: number };
   /** büyük gem'in altında parlayan halka */
   halo?: boolean;
+  /**
+   * zayıf oyuncu telafisi: can oranı `hp` altındayken kırılabilirin simit ağırlığı × `simit` (boss tablosu aynı) ve
+   * sıradan düşman `foe` ihtimalle oyuncunun ayağına simit bırakır (`foeDrops` false iken; zar zaten çekiliyor, RNG sayısı
+   * aynı); `until` oyun saatinden sonra düşman simidi yok, `max` run başına en çok. `lv` geride kalan oyuncu şartı:
+   * seviye ≤ a + b × (09:00'dan beri saat) − behind iken (terfi eğrisinin gerisinde; yoksa şart yok)
+   */
+  low?: {
+    hp: number;
+    simit: number;
+    foe?: number;
+    until?: string;
+    max?: number;
+    lv?: { a: number; b: number; behind: number };
+  };
 }
 export interface PropDef {
   name: string;
@@ -165,6 +179,27 @@ export function dropTable(rule: LootRule, t: number): Partial<Record<LootDrop, n
  */
 export const dropOf = (rule: LootRule, bossOn: boolean, u: number, t = Infinity, heal = 1) =>
   rollLoot(bossOn ? rule.bossDrops : healW(dropTable(rule, t), heal), u);
+
+/** Düşük can telafisi katı (`rule.low`; yoksa, can yüksekse ya da bozuk girdide 1). */
+export function lowHeal(rule: Pick<LootRule, 'low'>, hpFrac: number): number {
+  const l = rule.low;
+  return l && Number.isFinite(hpFrac) && hpFrac < l.hp && l.simit > 0 ? l.simit : 1;
+}
+
+/** Düşük canda sıradan düşmanın simit ihtimali (`rule.low.foe`; yoksa, can yüksekse, `until` geçtiyse ya da `max` dolduysa 0). */
+export function lowFoe(
+  rule: Pick<LootRule, 'low'> | null | undefined,
+  hpFrac: number,
+  t = 0,
+  given = 0,
+  lv = 0,
+): number {
+  const l = rule?.low;
+  if (!l?.foe || !Number.isFinite(hpFrac) || hpFrac >= l.hp) return 0;
+  if (l.until && t >= hm(l.until)) return 0;
+  if (l.lv && lv > l.lv.a + (l.lv.b * t) / 100 - l.lv.behind) return 0;
+  return l.max !== undefined && given >= l.max ? 0 : l.foe;
+}
 
 /** Simit ağırlığı × `heal` (1 ya da simit yoksa aynı tablo). */
 export function healW(w: Partial<Record<LootDrop, number>>, heal: number) {

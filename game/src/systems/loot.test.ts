@@ -10,6 +10,8 @@ import {
   canRespawn,
   dropOf,
   healW,
+  lowFoe,
+  lowHeal,
   dropTable,
   foeDrops,
   guaranteeSpot,
@@ -115,6 +117,23 @@ describe('düşüş', () => {
   });
   it('boss ya da Sizi sahadayken yalnız can (simit)', () => {
     for (let u = 0; u < 1; u += 0.05) expect(dropOf(IV, true, u)).toBe('simit');
+  });
+  it('düşük can telafisi: eşik altında simit katı, yoksa 1', () => {
+    expect(lowHeal({}, 0.1)).toBe(1);
+    expect(lowHeal({ low: { hp: 0.4, simit: 3 } }, 0.39)).toBe(3);
+    expect(lowHeal({ low: { hp: 0.4, simit: 3 } }, 0.4)).toBe(1);
+    expect(lowHeal({ low: { hp: 0.4, simit: 3 } }, NaN)).toBe(1);
+    expect(lowFoe({ low: { hp: 0.4, simit: 3, foe: 0.02 } }, 0.3)).toBe(0.02);
+    expect(lowFoe({ low: { hp: 0.4, simit: 3, foe: 0.02 } }, 0.5)).toBe(0);
+    expect(lowFoe({ low: { hp: 0.4, simit: 3 } }, 0.1)).toBe(0);
+    expect(lowFoe(null, 0.1)).toBe(0);
+    const R = { low: { hp: 0.4, simit: 1, foe: 0.1, until: '13:00', max: 2 } };
+    expect(lowFoe(R, 0.2, 0, 0)).toBe(0.1);
+    expect(lowFoe(R, 0.2, 400, 2)).toBe(0);
+    expect(lowFoe(R, 0.2, 1e9, 0)).toBe(0);
+    const V = { low: { hp: 0.5, simit: 1, foe: 0.1, lv: { a: 3, b: 1.5, behind: 2 } } };
+    expect(lowFoe(V, 0.2, 400, 0, 7)).toBe(0.1); // 13:00 beklenen 9, 7 ≤ 7
+    expect(lowFoe(V, 0.2, 400, 0, 8)).toBe(0);
   });
   it('K2 heal: simit ağırlığı × heal; 1 → aynı tablo, boss tablosu dokunulmaz', () => {
     const t = dropTable(IV, Infinity);

@@ -8,6 +8,7 @@ import {
   blocksNear,
   canRespawn,
   dropOf,
+  lowHeal,
   freezable,
   lineOf,
   lootRuleOf,
@@ -80,6 +81,8 @@ export interface LootRun {
     drops: Partial<Record<LootDrop, number>>;
     used: Partial<Record<LootPick, number>>;
     lira: number;
+    /** düşük can telafisi simitleri (`rule.low.foe`) */
+    pity?: number;
   };
 }
 
@@ -146,7 +149,8 @@ function breakProp(s: GameScene, L: LootRun, p: PropState) {
   L.broken.set(p.id, s.rt);
   L.stats.broke++;
   const def = LOOT.props[p.k];
-  const k = dropOf(L.rule, bossOn(s), L.rng.next(), s.t, s.form?.tea ?? 1); // K2: simit de azalır
+  const heal = (s.form?.tea ?? 1) * lowHeal(L.rule, s.p.hp / s.p.maxHp); // K2 simidi azaltır; düşük can telafisi artırır
+  const k = dropOf(L.rule, bossOn(s), L.rng.next(), s.t, heal);
   if (k === 'gem')
     s.addGem(p.x, p.y + 4, Math.max(1, Math.round((L.rule.gemXp ?? 10) * ivDiff(s.t, false).xp)), true);
   else if (k) addPick(s, k, p.x, p.y + 6);
