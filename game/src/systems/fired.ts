@@ -264,6 +264,8 @@ const ROLE_FIG: Record<string, FiredFig> = {
 };
 /** boss saldırısı / not düşmanı → sahibi boss */
 const OWNER: Record<string, string> = { weekend: 'gm', prompt: 'bedo', gradeD: 'can', gradeC: 'can' };
+/** öldüren kaynak → sahibi (boss saldırısı ise boss'un tipi, değilse kendisi); karne Çıkış sebebi de bunu okur */
+export const killerOwner = (k: string) => OWNER[k] ?? k;
 
 export function firedFigure(card: Pick<FiredCard, 'w'>, killer: string): FiredFig {
   const role = ROLE_FIG[card.w];

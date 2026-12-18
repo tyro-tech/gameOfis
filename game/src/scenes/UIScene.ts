@@ -55,6 +55,7 @@ import { f2CardText, isTrade } from '../systems/faz2';
 import { faz3On } from '../systems/faz3';
 import { deptHolders } from '../ui/faz2-card';
 import { iconImage } from '../ui/icons';
+import { dmgStr, shareStr, type KarneReport } from '../systems/karne-report';
 import { RichText } from '../ui/rich-text';
 import { mulText } from '../systems/num-fmt';
 import { FLOAT_PX, numFontPx } from '../systems/vfx';
@@ -193,6 +194,8 @@ export interface OverMsg {
   };
   /** Survivor 2 karne başarım bandı (en çok ACH.max; fazlası Sicil'de) */
   ach?: { shown: AchDef[]; more: number };
+  /** E: karne rapor satırları (mod verisi `karne`, systems/karne-report.ts); null/yok = satır yok */
+  report?: KarneReport | null;
 }
 import { HERO_COL } from '../ui/heroArt';
 import { COL, FONT_BODY, FONT_PIX, FONT_VHS, button } from '../ui/theme';
@@ -4739,6 +4742,72 @@ export class UIScene extends Phaser.Scene {
       desc = w && !i.desc ? (WD[id]?.desc[0] ?? '') : i.desc;
     return { title: `${i.name} · ${w && WD[id]?.evo ? 'EVRİM' : `SV ${lv}`}`, body: desc || undefined };
   }
+  /**
+   * E karne rapor bloğu (systems/karne-report.ts): ince çizgi; 18:00'den önce bitti ise önce "Çıkış sebebi" (kart PC'de de
+   * kaydırmadan görünsün); sonra "EN VERİMLİ KALEM", ilk silah büyük ikon + ad + hasar · pay + pay çubuğu, sonraki satırlar
+   * küçük. Metin veriden (nötr etiket).
+   */
+  private karneReport(rep: KarneReport, x: number, inner: number) {
+    const ink = COL.paperInk,
+      c = this.add.container(x, 0),
+      txt = (tx: number, ty: number, s: string, size: number, color: string, weight = '800') =>
+        this.add.text(tx, ty, s, { fontFamily: FONT_BODY, fontSize: `${size}px`, fontStyle: weight, color });
+    let y = 0;
+    c.add(this.add.rectangle(0, 0, inner, 1, 0xcfc6ae).setOrigin(0));
+    y += 8;
+    if (rep.cause) {
+      c.add(txt(0, y + 1, rep.text.cause, 12, '#6b6480'));
+      c.add(txt(inner, y, `${rep.cause.name} · ${rep.cause.clock}`, 14, '#a50f26').setOrigin(1, 0));
+      y += 20;
+      if (rep.quip) {
+        const q = txt(0, y, rep.quip, 12, '#5b4a8a', 'italic').setWordWrapWidth(inner);
+        c.add(q);
+        y += q.height + 2;
+      }
+      y += 6;
+    }
+    if (rep.rows.length) {
+      c.add(txt(0, y, rep.text.best.toLocaleUpperCase('tr-TR'), 12, '#6b6480').setLetterSpacing(1));
+      y += 20;
+      rep.rows.forEach((w, i) => {
+        const big = i === 0,
+          cell = big ? 38 : 22,
+          px = big ? 36 : 18,
+          tx = cell + 8,
+          cy = y + cell / 2;
+        c.add(this.add.rectangle(cell / 2, cy, cell, cell, 0x29233a).setStrokeStyle(1, 0x4a4262));
+        c.add(iconImage(this, w.id, cell / 2, cy, px, w.icon));
+        const val = txt(
+          inner,
+          cy - (big ? 4 : 0),
+          `${dmgStr(w.dmg)} · ${shareStr(w.share)}`,
+          big ? 14 : 12,
+          ink,
+        ).setOrigin(1, 0.5);
+        const name = txt(tx, cy - (big ? 4 : 0), w.name, big ? 14 : 12, ink, big ? '800' : '700').setOrigin(
+          0,
+          0.5,
+        );
+        // ad değer sütununa binmesin: sığmazsa küçült (kesme yok, satır kısa)
+        const room = inner - tx - val.width - 8;
+        if (name.width > room && room > 0) name.setScale(Math.max(0.75, room / name.width));
+        c.add([name, val]);
+        // pay çubuğu (ilk satırda adın altında)
+        if (big) {
+          const bw = inner - tx;
+          c.add(this.add.rectangle(tx, cy + 10, bw, 4, 0xe4dcc6).setOrigin(0, 0.5));
+          c.add(
+            this.add
+              .rectangle(tx, cy + 10, Math.max(2, Math.round(bw * Math.min(1, w.share))), 4, 0x1f8a4c)
+              .setOrigin(0, 0.5),
+          );
+        }
+        y += cell + (big ? 6 : 4);
+      });
+    }
+    c.setSize(inner, y);
+    return c;
+  }
   private kitGrid(x: number, inner: number) {
     const g = this.g,
       items: [string, string, string][] = [
@@ -5249,6 +5318,9 @@ export class UIScene extends Phaser.Scene {
         }),
         2,
       );
+    // E: En verimli kalem + hasar dökümü + Çıkış sebebi (veri güdümlü: rapor yalnız profili açık modda gelir)
+    if (r.report && (r.report.rows.length || r.report.cause))
+      put(this.karneReport(r.report, left, inner), 10);
     put(
       this.add.text(left, 0, `Kasa: ₺${Save.data.gold.toLocaleString('tr')}`, {
         fontFamily: FONT_PIX, // ₺ ve rakamlar Tiny5 (main.ts "OF Rakam")

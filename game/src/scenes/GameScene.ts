@@ -203,6 +203,7 @@ import { MetaSettings, PACE, overText, weekScale, type RunResult } from '../syst
 import type { ResultRule } from '../systems/mode';
 import { applyResult, dayText, ruleOf, type ResultFx, type ShiftResult } from '../systems/run-result';
 import { capTouch, hm, ivDiff, ivEvents, ivTouchCap, type RingPlan } from '../systems/interview';
+import { karneReport, karneRuleOf } from '../systems/karne-report';
 import {
   formMove,
   ivAgenda,
@@ -4529,7 +4530,16 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
         hint,
       },
       ach: fx.ach, // karne başarım bandı (UIScene)
+      // E: rapor satırları (mod verisi `karne`; kapalı profilde alan yok). Sim bittikten sonra salt okuma, RNG yok
+      report: this.karneOut(iv.done),
     });
+  }
+  /** Run sonu karnesi rapor satırları (systems/karne-report.ts); profil yoksa null. */
+  private karneOut(done: boolean) {
+    const rule = karneRuleOf(this.cfg);
+    return rule
+      ? karneReport(rule, { stats: this.stats, w: this.w, killer: this.killer, t: this.t, done })
+      : null;
   }
 
   /** Gün kuralı (Survivor, eğitim): tutanak, akşam kapanışı, "Kal?" kartı. */

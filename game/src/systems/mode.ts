@@ -54,6 +54,11 @@ export interface ModeDef {
    * `none` kapalı (bugünkü), `iv` Mülakat Günü. Bir modu açmak tek satır.
    */
   loot: string;
+  /**
+   * Run sonu karnesi rapor satırları (E, survivor gap §E; anahtar `modes.json karneRules`, `systems/karne-report.ts`):
+   * `none` bugünkü kart, `iv` Mülakat Günü (En verimli kalem, hasar dökümü, Çıkış sebebi). Bir modu açmak tek satır.
+   */
+  karne: string;
 }
 
 export const CAMERA_IDS = ['classic', 'wide'] as const;
@@ -79,6 +84,7 @@ const KEYS: (keyof ModeDef)[] = [
   'evo',
   'aim',
   'loot',
+  'karne',
 ];
 const ONE_OF: Partial<Record<keyof ModeDef, readonly unknown[]>> = {
   clock: ['day', 'overtime'],
@@ -90,6 +96,7 @@ const ONE_OF: Partial<Record<keyof ModeDef, readonly unknown[]>> = {
   evo: Object.keys(MODES_.evoRules),
   aim: AIM_IDS,
   loot: Object.keys(LOOT_.rules),
+  karne: Object.keys(MODES_.karneRules),
 };
 
 /** `modes.json` doğrulama: bilinmeyen/eksik alan, bilinmeyen değer, eksik ya da çift mod, boş persona listesi. */
