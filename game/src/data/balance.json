@@ -714,9 +714,9 @@
         }
       },
       "gapOt": {
-        "_": "Fazla Mesai seçim ekranı aralığı medyanı (18:00 açılış paketi hariç; yalnız --full). T39 tek kapı: saat kartı artık ekran açmaz (sonraki terfiye +1 seçim), aralık terfi aralığına döndü; 18–35 → 30–55 (orta N 6: 45 sn; hız tavanı floor(sv 10) 34 sn, bütçe gLate 40)",
+        "_": "Fazla Mesai seçim ekranı aralığı medyanı (18:00 açılış paketi hariç; yalnız --full). T39 tek kapı: saat kartı artık ekran açmaz (sonraki terfiye +1 seçim), aralık terfi aralığına döndü; 18–35 → 30–55 (orta N 6: 45 sn; hız tavanı floor(sv 10) 34 sn, bütçe gLate 40). 2026-12-18: FM 18:00 Kal ile tam build'le başlıyor (havuz dolu, kart değeri düşük); orta 58, güçlü 57 sn (N 8×4, en kısa 41–48) → 30–55 → 30–65, tempo ilkesi: kart sıklaştırılmaz",
         "orta,guclu": {
-          "ot": [30, 55]
+          "ot": [30, 65]
         }
       },
       "gapOtMin": {

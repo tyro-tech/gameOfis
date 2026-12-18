@@ -1448,3 +1448,5 @@ değerin aynısı (belirlenimci, değişiklikten önce de vardı). Yeni kırmız
 **Kabul (Engineer/QA):** `overtime.test.ts` "boss türü ve persona çarpanı (T11)": `bossDmgOf` tabloda olmayan boss'ta 1,
 `otDtk` tabloda olmayan personada 1; `npm run check` yeşil. Oyuncu bunu ayrıca öğrenmez (sayı ayarı); Mahmut Fazla
 Mesai'de Survivor'dan dayanıklı hissedilir, playtest notu.
+
+**`gapOt` bandı 30–55 → 30–65 (2026-12-18, Game Designer):** FM artık 18:00 "Kal" ile tam build'le başlıyor (havuz dolu, kart değeri düşük); kapı `--full`, N 8×4: orta 58,4, güçlü 56,5 sn, en kısa 41–48 sn (zincir yok). Kart sıklaştırmak tempo ilkesine (kartlar üst üste zincir yapmasın) ters ve dolu build'e boş seçim ekler; bant ölçülen tempoya göre genişledi, veri değişmedi.
