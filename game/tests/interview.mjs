@@ -336,7 +336,7 @@ try {
   ok(run.done && run.t >= 900, `18:00'e ulaşıldı (mülakat tamamlandı, t ${run.t})`);
   ok(
     run.rt900 >= 420 && run.rt900 <= 500,
-    `7,5 dk run: 18:00 gerçek ${run.rt900} sn (§2.1 hedef 450–490; ölçüm, kapı balance:gate)`,
+    `7,5 dk run: 18:00 gerçek ${run.rt900} sn (§2.1 hedef 450–510; ölçüm, kapı balance:gate)`,
   );
   ok(run.clearAt === 0, `18:00'de ekran temizlenir (kalan ${run.clearAt})`);
   ok(run.finN === 0, `18:00 sonrası sahaya sıradan düşman girmez (en çok ${run.finN})`);

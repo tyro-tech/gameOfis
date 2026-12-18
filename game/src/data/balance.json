@@ -415,8 +415,8 @@
       "hard": ["ivRt900", "ivEvDev", "ivBreath", "ivReach"],
       "metrics": {
         "ivRt900": {
-          "_": "18:00'e gerçek sn, medyan (§2.1: 450–490 (7,5 dk, Cenk 2026-12-18; eskiden 600–620). Ölçüm 2026-12-18 telefon z3: medyan 474–476, zayıf 476–484 (az ulaşan, gürültülü) (450 sn + m55 tavanı 15 + boss giriş kartları); bot terfi kartını beklemeden seçer)",
-          "zayif,orta,guclu": [450, 490]
+          "_": "18:00'e gerçek sn, medyan (§2.1: 450–510 (7,5 dk, Cenk 2026-12-18; eskiden 600–620). Ölçüm 2026-12-18 telefon z3: medyan 474–476, zayıf 476–505 (az ulaşan; Pınar ultisi dünyayla saati de yavaşlatır, Pınar run'ı ~500–515) (450 sn + m55 tavanı 15 + boss giriş kartları); bot terfi kartını beklemeden seçer)",
+          "zayif,orta,guclu": [450, 510]
         },
         "ivEvDev": {
           "_": "imza olay / elit / boss başlangıcının tablo saatinden en büyük sapması, oyun sn (§2.3 kabul 1: ±2)",

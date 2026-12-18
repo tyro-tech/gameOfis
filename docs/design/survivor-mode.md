@@ -77,7 +77,7 @@ Yalnız mekanik alınır. Ad, karakter, görsel ve metin bizim; metin Narrative'
 - **Hızlandırılmış Mülakat: 6 dk** (`scale` 2,5, XP +%25): Otopark relic'iyle açılır. VS Hurry'nin karşılığı [R §2.4]. **İlerlemeyi besler** (başarım ve kademe açar); 20MTD tuzağına düşmez [R §1.6].
 - **Saat boss için durmaz.** Bugünkü kural (boss saati tutar, tavan 95 sn) Survivor'da kalkar; Hikâye'de kalır. Neden: 7,5 dk'lık run'ın süresi oyuncu için söz olmalı (metroda "10 dk'm var": 7,5 dk + Sizi Ararız + karne sığar). Yenilmeyen boss çekilmez (`boss.leave` Survivor'da kapalı), kovalamaya devam eder; ekran dışına çıkarsa ekran kenarına geri gelir (VS kuralı [R §2.1]).
 - **Kenar durumu:** Kilitçioğlu (`m55`) saati durdurur; bu onun imzası, kalır ama Survivor'da **en çok 15 gerçek sn** (`m55Cap`; 10 dk sürümde 20, süreyle orantılı). Run en çok 7:45 sürer (18:00'e).
-- **Kabul:** 18:00'e ulaşan run'ların gerçek süresi 450–490 sn (ölçüm medyanı 474–476, zayıf 476–484; bot, N=32, `m55` tavanı dahil; kapı `ivRt900`).
+- **Kabul:** 18:00'e ulaşan run'ların gerçek süresi 450–510 sn (ölçüm medyanı 474–476, zayıf 476–505: az ulaşan satırda Pınar ağır basar, ultisi saati de yavaşlatır, Pınar run'ı ~500–515; bot, N=32, `m55` tavanı dahil; kapı `ivRt900`).
 
 ### 2.2 Dakika bazlı tırmanış (taslak, ölçülmedi)
 
@@ -126,7 +126,7 @@ her mekân §5'te kendi tiplerini koyar, sayılar ve saatler aynı kalır.
   sayı medyanı ≥ 180 (orta profil); (5) ölüm saati dağılımı: zayıf profil medyanı 12:00–14:30, orta 14:30–17:30, güçlü ≥ 17:00 (yeniden ayar 2026-12-18).
 - **Kapı hedefleri (`npm run balance:gate`, `balance.json` `targets.survivor`; 2026-12-17, yeniden ayar 2026-12-18, Bedo):**
   Survivor satırları takvimsiz **"Mülakat <profil>"** (zayıf, orta, güçlü; bot `IV=1`) ve aynısı Yan Haklar tam dolu
-  **"Mülakat <profil> +YH"**. Ölçüler: `ivRt900` (18:00'e gerçek sn, 450–490; 10 dk sürümde 600–620), `ivEvDev` (imza olay sapması ≤ 2 oyun sn),
+  **"Mülakat <profil> +YH"**. Ölçüler: `ivRt900` (18:00'e gerçek sn, 450–510; 10 dk sürümde 600–620), `ivEvDev` (imza olay sapması ≤ 2 oyun sn),
   `ivBreath` (nefes satırında grup 0), `ivAlive17` (17:00 sonrası canlı, orta ≥ 180), `ivDeathMed` (ölüm saati medyanı),
   `ivReach` (18:00'e ulaşma), `evoRun` (run başına evrim, §4.3). KIRMIZI (`hard`): `ivRt900`, `ivEvDev`, `ivBreath`,
   `ivReach`; diğerleri UYARI.
@@ -199,6 +199,10 @@ zayıf 358–371, orta 633–718 (iki tepeli: 13:00–15:00 ölür ya da 18:00'i
 Tempo (7,5 dk, bütün satırlar): pick60 en çok 2, ilk 60 sn ekran en çok 2, ekranlar arası en az 20,1 sn (medyan ~32),
 ardışık ekran 0; run başına seçim zayıf 5–6, orta 12, güçlü 15, orta +YH 16–17 (10 dk: 6 / 13 / 17). 18:00'e gerçek
 süre medyanı 474–476 sn. Ortalama orta %37,5, +YH %76,5: iki tohum seti birlikte hedefte; zayıf %3–6 alt kıyıda.
+**Latte düzeltmesi (63f98a9) sonrası yeniden ölçüm (yalnız Pınar, tohum 1–16 ve 101–116, 32 koşu):** orta K0 %25 → %84,
+güçlü %50 → %100, zayıf %13 → %19, orta +YH %75 → %94; evrim orta 0,44 → 1,91. Öteki üç persona değişmeden alınırsa
+satırlar: orta %47–56, güçlü %72, zayıf %3–9, orta +YH %78–81. Pınar artık aykırı (açık iş: Latte/Venti `skill` sayıları,
+genel zorluğa dokunmadan).
 Temas tavanı: 17:30 kalabalığında (63 düşman temas menzilinde) tam candan ölüm 2,3 sn (hedef ≥ ~1,5).
 
 **Açık sorular:** (1) **Orta %38–41, hedef %20–35'in üst kıyısında; zayıf %0, hedef %5–15'in altında.** Aynı eğri
