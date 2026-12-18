@@ -22,13 +22,14 @@ import {
   lootRuleOf,
   propsFor,
   rollLoot,
+  propsInView,
   spotOf,
   swapPick,
   sweepable,
   tipDue,
 } from './loot';
 import { hintText } from './hints';
-import { planBlock } from './floor-plan';
+import { lobbyVariantOf, mapOf, planBlock } from './floor-plan';
 import { hm } from './interview';
 import { LOOT_FRAMES } from '../art/loot-art';
 import { OUTLINE } from '../ui/pixelkit';
@@ -65,7 +66,7 @@ describe('kırılabilir yeri (spotOf)', () => {
       for (let j = -3; j <= 3; j++) expect(spotOf(i, j, 7, IV, 'acik')).toEqual(spotOf(i, j, 7, IV, 'acik'));
     for (const seed of [1, 2, 3, 99]) expect(spotOf(0, 0, seed, IV, 'acik')).toBeNull();
   });
-  it('yoğunluk ≈ p, yer oda içinde ve duvar/eşya dışında, Arşiv Kolisi yalnız Arşiv Bodrumu', () => {
+  it('yoğunluk ≤ p (sep seyreltir), yer oda içinde ve duvar/eşya dışında, Arşiv Kolisi yalnız Arşiv Bodrumu', () => {
     let n = 0,
       tot = 0;
     const kinds = new Set<string>();
@@ -84,8 +85,9 @@ describe('kırılabilir yeri (spotOf)', () => {
         expect(s.y).toBeLessThanOrEqual(plan.room.y + plan.room.h);
         expect(blocked(plan, s.x, s.y, IV.block.pad)).toBe(false);
       }
-    expect(n / tot).toBeGreaterThan(IV.block.p * 0.6);
-    expect(n / tot).toBeLessThan(IV.block.p * 1.2);
+    // sep 1: 3×3 komşulukta bir aday kalır → blok payı ~p/(1+8p)·…; kabaca p'nin üçte biri
+    expect(n / tot).toBeGreaterThan(IV.block.p * 0.2);
+    expect(n / tot).toBeLessThan(IV.block.p * (IV.block.sep ? 0.6 : 1.2));
     expect([...kinds].sort()).toEqual(['sebil', 'yazici']);
     expect(propsFor('acik')).not.toContain('koli');
     expect(propsFor('arsiv')).toContain('koli');
@@ -317,5 +319,54 @@ describe('loot paketi (Bedo 2026-12-18)', () => {
     }
     // ok koşulu hiçbir noktayı kabul etmezse yer yok
     expect(guaranteeSpot(0, 0, { x: 0, y: -1 }, 64, 7, 10, () => false)).toBeNull();
+  });
+});
+
+describe('seyrek kırılabilir (Cenk 2026-12-18: ortada kırılan eşya fazla olmasın)', () => {
+  it('telefon görüşünde (402×874, modern kat) en çok 2, çoğu an 0–1', () => {
+    const h = [0, 0, 0, 0];
+    let tot = 0;
+    for (let s = 0; s < 8; s++)
+      for (let i = 0; i < 40; i++)
+        for (let j = 0; j < 20; j++) {
+          const n = propsInView(
+            -2000 + i * 101,
+            -2000 + j * 203,
+            402,
+            874,
+            s * 7919 + 13,
+            IV,
+            'acik',
+            'modern',
+          );
+          h[Math.min(n, 3)]++;
+          tot++;
+        }
+    expect(h[3]).toBe(0);
+    expect((h[0] + h[1]) / tot).toBeGreaterThan(0.95);
+  });
+  it('seyreltme komşuyu kaldırır: bitişik iki blokta aynı anda kırılabilir yok', () => {
+    for (const seed of [3, 11, 42])
+      for (let i = -6; i <= 6; i++)
+        for (let j = -6; j <= 6; j++) {
+          if (!spotOf(i, j, seed, IV, 'acik')) continue;
+          for (const [di, dj] of [
+            [1, 0],
+            [0, 1],
+            [1, 1],
+            [1, -1],
+          ])
+            expect(spotOf(i + di, j + dj, seed, IV, 'acik'), `${seed} ${i},${j}`).toBeNull();
+        }
+  });
+  it('büyük eşya (saksı, kanepe, kolon, masa) asla kırılabilir değil; modern katta kırılabilire benzeyen dekor yok', () => {
+    const big = ['planter', 'pplant', 'sofa', 'column', 'pouf', 'foosball', 'shelf', 'pdesk', 'exec_desk'];
+    for (const k of big) expect(PROP_IDS as string[]).not.toContain(k);
+    const look = ['pcooler', 'pprinter', 'copier'];
+    for (const z of Object.values(mapOf('modern')!.zones))
+      for (const v of z.variants)
+        for (const it of v.items ?? []) expect(look, `${v.id} ${it[0]}`).not.toContain(it[0]);
+    for (const it of lobbyVariantOf('modern').items ?? []) expect(look, `lobi ${it[0]}`).not.toContain(it[0]);
+    expect(lobbyVariantOf(null).items?.some((it) => it[0] === 'pcooler')).toBe(true);
   });
 });

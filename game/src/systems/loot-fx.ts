@@ -49,6 +49,9 @@ const SPOT_CACHE = 400;
 const TIP_IN = 16;
 /** donmuş düşman tonu (çarpım) */
 export const FREEZE_TINT = 0x6fb4ff;
+/** kırılabilir zemin halkası (dünya birimi) */
+const RING_W = 26,
+  RING_H = 11;
 
 export interface PropState extends PropSpot {
   /** kırıldığı an (`s.rt`), sağlamsa null */
@@ -57,6 +60,8 @@ export interface PropState extends PropSpot {
   once?: boolean;
   spr?: Phaser.GameObjects.Image;
   glow?: Phaser.GameObjects.Ellipse;
+  /** kırılabilir işareti: ince nabız halkası (dekordan ayırt edilsin; Cenk 2026-12-18) */
+  ring?: Phaser.GameObjects.Ellipse;
 }
 
 export interface LootRun {
@@ -125,7 +130,8 @@ function spot(L: LootRun, bi: number, bj: number) {
 function dropSprites(p: PropState) {
   p.spr?.destroy();
   p.glow?.destroy();
-  p.spr = p.glow = undefined;
+  p.ring?.destroy();
+  p.spr = p.glow = p.ring = undefined;
 }
 
 /** Oyuncunun bloğu değişince `near` içindeki kırılabilirleri kur, uzaktakileri sök (kırılma hafızası kalır). */
@@ -252,14 +258,22 @@ export function lootSync(s: GameScene, L: LootRun) {
     const frame = `${p.k}_${broken ? 1 : 0}`;
     if (!p.spr) {
       p.glow = s.add.ellipse(p.x, p.y, 22, 9, 0x9fd8ff, 0.2).setDepth(-500);
+      p.ring = s.add.ellipse(p.x, p.y, RING_W, RING_H).setStrokeStyle(1, 0x9fd8ff, 0.8).setDepth(-499);
       p.spr = s.add.image(p.x, p.y, texOf(s, frame), frame).setOrigin(0.5, 1).setDepth(p.y);
     } else if (p.spr.frame.name !== frame) p.spr.setTexture(texOf(s, frame), frame);
     if (broken) {
       const age = s.rt - p.broke!;
       p.glow!.setVisible(false);
+      p.ring!.setVisible(false);
       p.spr.setAlpha(age < WRECK_T ? 1 - (0.5 * age) / WRECK_T : 0).setVisible(age < WRECK_T);
     } else {
-      p.glow!.setVisible(true).setFillStyle(0x9fd8ff, 0.14 + 0.1 * Math.sin(s.rt * 4 + p.x));
+      const k = Math.sin(s.rt * 4 + p.x);
+      p.glow!.setVisible(true).setFillStyle(0x9fd8ff, 0.14 + 0.1 * k);
+      // halka nabız gibi büyür ve söner (tam sayı boy: pixel art); dekorda yok, kırılınca kalkar
+      const g = Math.round(2 + 2 * k);
+      p.ring!.setVisible(true)
+        .setSize(RING_W + 2 * g, RING_H + g)
+        .setStrokeStyle(1, 0x9fd8ff, 0.55 + 0.3 * k);
       p.spr.setAlpha(1).setVisible(true);
     }
   }

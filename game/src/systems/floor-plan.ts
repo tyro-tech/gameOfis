@@ -119,7 +119,7 @@ interface RawMap {
   /** engel yoğunluğu kapısı: telefon ekranı başına katı engel alanı payı tavanı */
   obstacle: { areaMax: number; gapMin: number };
   /** haritanın lobi zemini (yoksa üst düzey `lobby.floor`) */
-  lobby?: { floor: FloorStyle };
+  lobby?: { floor: FloorStyle; variant?: RawVariant };
   /** haritanın koridor zemini (yoksa üst düzey `corridor`) */
   corridor?: FloorStyle;
   zones: Record<string, RawZone>;
@@ -158,6 +158,9 @@ export const corridorOf = (map?: string | null): FloorStyle => mapOf(map)?.corri
 /** lobi zemini: haritanınki, yoksa classic `lobby.floor` */
 export const lobbyFloorOf = (map?: string | null): FloorStyle =>
   mapOf(map)?.lobby?.floor ?? FLOOR.lobby.floor;
+/** haritanın lobi yerleşimi (yoksa üst düzey `lobby.variant`) */
+export const lobbyVariantOf = (map?: string | null): RawVariant =>
+  mapOf(map)?.lobby?.variant ?? FLOOR.lobby.variant;
 const MAP_POOL = new Map<string, [ZoneId, number][]>();
 function poolOf(map?: string | null): [ZoneId, number][] {
   const m = mapOf(map);
@@ -377,7 +380,7 @@ export function planBlock(bi: number, bj: number, seed: number, map?: string | n
   const zone = zoneAt(bi, bj, seed, map);
   let v: RawVariant, floor: FloorStyle, mirror: boolean;
   if (zone === LOBBY) {
-    v = FLOOR.lobby.variant;
+    v = lobbyVariantOf(map);
     floor = lobbyFloorOf(map);
     mirror = false;
   } else {
@@ -519,7 +522,7 @@ export function hasPocket(p: BlockPlan, n = FLOOR.pocket) {
 
 /** Tüm varyantlar (lobi dahil) × ayna: testler ve katalog için. `map`: o haritanın varyantları (lobi dahil). */
 export function allVariants(map?: string | null): { zone: ZoneId; v: RawVariant }[] {
-  const out = [{ zone: LOBBY, v: FLOOR.lobby.variant }];
+  const out = [{ zone: LOBBY, v: lobbyVariantOf(map) }];
   for (const [zone, z] of Object.entries(mapOf(map)?.zones ?? FLOOR.zones))
     for (const v of z.variants) out.push({ zone, v });
   return out;

@@ -21,7 +21,11 @@ export interface LootRule {
   ivOnly: boolean;
   /** oyuncunun bloğundan kaç blok uzağa kadar kırılabilir kurulur (Chebyshev) */
   near: number;
-  block: { p: number; skip0: boolean; tries: number; pad: number };
+  /**
+   * p: blok başına zar; sep: seyreltme (varsa): |Δbi|, |Δbj| ≤ sep komşu bloklarda zarı daha küçük (öncelikli) aday
+   * varsa bu blok boş kalır. sep 1 → telefon görüşünde (≤ 2 × 4 blok) en çok 2 kırılabilir.
+   */
+  block: { p: number; skip0: boolean; tries: number; pad: number; sep?: number };
   /** kırılan kırılabilirin aynı yerde dönmesi, gerçek sn (görüş dışındayken) */
   respawn: number;
   drops: Partial<Record<LootDrop, number>>;
@@ -141,7 +145,20 @@ export function spotOf(
   const kinds = propsFor(venue);
   if (!kinds.length) return null;
   const r = streamRng(seed, `loot:${bi},${bj}`);
-  if (r.next() >= B.p) return null;
+  const u = r.next();
+  if (u >= B.p) return null;
+  if (B.sep) {
+    // seyreltme: komşu adaylardan zarı en küçük olan kalır (eşitlikte blok kimliği); sonuç tohumdan, sıra bağımsız
+    for (let di = -B.sep; di <= B.sep; di++)
+      for (let dj = -B.sep; dj <= B.sep; dj++) {
+        if (!di && !dj) continue;
+        const i = bi + di,
+          j = bj + dj;
+        if (B.skip0 && i === 0 && j === 0) continue;
+        const v = rawRoll(seed, i, j);
+        if (v < B.p && (v < u || (v === u && (i < bi || (i === bi && j < bj))))) return null;
+      }
+  }
   const k = kinds[r.int(kinds.length)];
   const room = plan.room;
   for (let i = 0; i < B.tries; i++) {
@@ -151,6 +168,9 @@ export function spotOf(
   }
   return null;
 }
+
+/** bloğun ham kırılabilir zarı (spotOf ilk çekişi; seyreltme komşuları için) */
+const rawRoll = (seed: number, bi: number, bj: number) => streamRng(seed, `loot:${bi},${bj}`).next();
 
 /** Ağırlıklı seçim, `u` ∈ [0,1). Boş/bozuk tabloda null. */
 export function rollLoot(w: Partial<Record<LootDrop, number>>, u: number): LootDrop | null {
@@ -293,3 +313,26 @@ export function blocksNear(bi: number, bj: number, near: number): [number, numbe
 /** Kırılan kırılabilir dönebilir mi: `respawn` sn geçti ve görüş dışında. */
 export const canRespawn = (brokeAt: number, now: number, respawn: number, onScreen: boolean) =>
   now - brokeAt >= respawn && !onScreen;
+
+/**
+ * Ekran başına kırılabilir sayısı (ölçüm, saf): (cx, cy) merkezli w×h görüşte kurulu kırılabilir noktası. Kırılma ve
+ * garanti hesaba katılmaz (üst sınır). Telefon z3 görüşü 402×874 dünya birimi (~1,3 × 2,7 blok).
+ */
+export function propsInView(
+  cx: number,
+  cy: number,
+  w: number,
+  h: number,
+  seed: number,
+  rule: LootRule,
+  venue: string,
+  map: string | null = null,
+): number {
+  let n = 0;
+  for (let bi = blockOf(cx - w / 2); bi <= blockOf(cx + w / 2); bi++)
+    for (let bj = blockOf(cy - h / 2); bj <= blockOf(cy + h / 2); bj++) {
+      const sp = spotOf(bi, bj, seed, rule, venue, planBlock(bi, bj, seed, map));
+      if (sp && Math.abs(sp.x - cx) <= w / 2 && Math.abs(sp.y - cy) <= h / 2) n++;
+    }
+  return n;
+}
