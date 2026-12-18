@@ -5,11 +5,13 @@ import {
   handbookView,
   HANDBOOK_TABS,
   LOCKED,
+  LOOT_HEAD,
   nextTab,
   UNSEEN,
   type HandbookRow,
 } from './handbook';
 import { ORDER } from './unlocks';
+import { lootBook } from './loot';
 import { PERSONA } from '../data';
 
 const rows = (L: unknown[]) => L.filter((x): x is HandbookRow => 'name' in (x as object));
@@ -87,5 +89,21 @@ describe('Survivor 2: Mekânlar sekmesi ve rejim ipucu', () => {
     const locked = v.tabs.staff.find((r) => 'dim' in r && r.dim && r.body === 'İPUCU');
     expect(locked).toBeTruthy();
     expect(handbookView({ unlocked: [], seen: 'all' }).tabs.stages).toEqual([]);
+  });
+  it('C Ofis Eşyaları: verilirse Mekânlar sonunda başlık + satırlar; sayaca girmez', () => {
+    const v = handbookView({
+      unlocked: [],
+      seen: 'all',
+      stages: [{ name: 'Açık Ofis', open: true, live: true, hint: null }],
+      loot: lootBook(),
+    });
+    const i = v.tabs.stages.findIndex((r) => 'head' in r && r.head === LOOT_HEAD);
+    expect(LOOT_HEAD).toBe('Ofis Eşyaları');
+    expect(i).toBe(1);
+    expect(v.tabs.stages.slice(i + 1).map((r) => ('name' in r ? r.name : null))).toEqual(
+      lootBook().map((r) => r.name),
+    );
+    expect(v.count.stages).toEqual({ have: 1, total: 1 });
+    expect(handbookView({ unlocked: [], seen: 'all', loot: [] }).tabs.stages).toEqual([]);
   });
 });

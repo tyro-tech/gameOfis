@@ -25,6 +25,7 @@ import { ivOn } from '../systems/interview';
 import { Save } from '../systems/save';
 import { ORDER, isUnlocked, unlockHint } from '../systems/unlocks';
 import { at, stageRows } from '../systems/achievements';
+import { lootBook } from '../systems/loot';
 import { Update } from '../platform/update';
 import { frame, pressable } from './frames';
 import { focusable, markModal } from './keys';
@@ -350,7 +351,9 @@ export function handbookPanel(scene: Phaser.Scene, k: PageHooks, tab0: HandbookT
         seen: seenOf(sv),
         recipes: sv,
         hint: unlockHint,
-        ...(stagesOn ? { stages: stageRows(sv), stageSub: { live: at('live'), soon: at('soon') } } : {}),
+        ...(stagesOn
+          ? { stages: stageRows(sv), stageSub: { live: at('live'), soon: at('soon') }, loot: lootBook() }
+          : {}),
       }),
     ),
     intro = pickLine('intro');

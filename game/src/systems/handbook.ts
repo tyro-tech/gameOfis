@@ -22,6 +22,8 @@ export const TAB_LABEL: Readonly<Record<HandbookTab, string>> = {
   weapons: 'Silahlar',
   stages: 'Mekânlar',
 };
+/** Mekânlar sekmesinde kırılabilir + zemin eşyası bölümü (sistem etiketi; CEO onaylı 2026-12-18, "Demirbaş" değil) */
+export const LOOT_HEAD = 'Ofis Eşyaları';
 /** satır durum etiketleri (düz sistem metni) */
 export const LOCKED = 'kilitli';
 export const UNSEEN = 'görülmedi';
@@ -59,6 +61,11 @@ export interface HandbookIn {
   stages?: readonly { name: string; open: boolean; live: boolean; hint: string | null }[];
   /** kilitli persona ipucu (Survivor başarım rejiminde `unlocks.ts unlockHint`); yoksa `UNLOCK.hint` */
   hint?: (id: AnyPersonaId) => string;
+  /**
+   * C "Ofis Eşyaları" (`loot.ts lootBook`: ad + onaylı El Kitabı satırı): verilirse Mekânlar sekmesinin sonunda bölüm
+   * (Mülakat içeriği; sekme sayacına girmez, koleksiyon değil). Yoksa sekme bugünkü.
+   */
+  loot?: readonly { name: string; body: string | null }[];
   /** mekân durum etiketleri (açık / kayıtta · yakında) */
   stageSub?: { live: string; soon: string };
 }
@@ -142,7 +149,19 @@ export function handbookView(inp: HandbookIn): HandbookView {
       staff: staffRows,
       enemies: [{ head: 'Boss' }, ...bosses, { head: 'Düşman' }, ...enemies],
       weapons: inp.recipes ? [...weapons, { head: envText('head') }, ...recipes(inp.recipes)] : weapons,
-      stages: stageRows,
+      stages: inp.loot?.length
+        ? [
+            ...stageRows,
+            { head: LOOT_HEAD },
+            ...inp.loot.map((r): HandbookRow => ({
+              name: r.name,
+              sub: null,
+              body: r.body,
+              stat: null,
+              dim: false,
+            })),
+          ]
+        : stageRows,
     },
     count: {
       staff: { have: have(staffRows), total: staffRows.length },

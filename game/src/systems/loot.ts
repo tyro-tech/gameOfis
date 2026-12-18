@@ -25,17 +25,23 @@ export interface LootRule {
   bossDrops: Partial<Record<LootPick, number>>;
   /** düşmandan düşen eşyanın bu moddaki karşılığı (`pickups.ts rollDrop`; eşik ve zar aynı) */
   swap: Record<string, string>;
+  /** ilk kırılabilir ekrana girince bir kez gösterilen ilk-kez ipucu (`hints.ts` kimliği; yoksa ipucu yok) */
+  tip?: string;
 }
 export interface PropDef {
   name: string;
   r: number;
   line?: string;
+  /** El Kitabı satırı (approved iken) */
+  hb?: string;
   approved?: boolean;
   venues?: string[];
 }
 export interface PickDef {
   name: string;
   line?: string;
+  /** El Kitabı satırı (approved iken; `{n}` = T) */
+  hb?: string;
   approved?: boolean;
   c?: string;
   T?: number;
@@ -152,6 +158,32 @@ export const freezable = (e: FoeLike) => !e.dead && !e.boss && !e.seg && !e.sizi
 /** Onaylı söz ya da null (onaysızken oyuna yalnız ad çıkar). */
 export const lineOf = (d: { line?: string; approved?: boolean } | undefined) =>
   d?.approved && d.line ? d.line : null;
+
+/**
+ * İlk-kez ipucu zamanı geldi mi: kural `tip` taşıyorsa (veri kapısı; Hikâye/Fazla Mesai'de kural yok) ve bu run'da
+ * henüz verilmediyse, sağlam bir kırılabilir görüşteyken ipucu kimliği; değilse null.
+ */
+export function tipDue(
+  rule: Pick<LootRule, 'tip'> | null | undefined,
+  given: boolean,
+  props: Iterable<{ x: number; y: number; broke: number | null }>,
+  seen: (p: { x: number; y: number }) => boolean,
+): string | null {
+  if (given || !rule?.tip) return null;
+  for (const p of props) if (p.broke === null && seen(p)) return rule.tip;
+  return null;
+}
+
+/** El Kitabı satırı: onaylıysa `hb` (`{n}` → T; T yoksa `{n}`'li satır gösterilmez), değilse null (yalnız ad). */
+export function hbOf(d: { hb?: string; approved?: boolean; T?: number } | undefined): string | null {
+  const t = d?.approved && d.hb?.trim() ? d.hb : null;
+  if (!t || !t.includes('{n}')) return t;
+  return typeof d?.T === 'number' && Number.isFinite(d.T) ? t.split('{n}').join(String(d.T)) : null;
+}
+
+/** El Kitabı "Ofis Eşyaları" bölümü: önce kırılabilirler, sonra zemin eşyaları (veri sırası); ad + onaylı satır. */
+export const lootBook = (data: LootData = LOOT): { name: string; body: string | null }[] =>
+  [...Object.values(data.props), ...Object.values(data.picks)].map((d) => ({ name: d.name, body: hbOf(d) }));
 
 /** `near` blok yarıçapındaki blok anahtarları (oyuncu bloğu merkez). */
 export function blocksNear(bi: number, bj: number, near: number): [number, number][] {

@@ -13,6 +13,7 @@ import {
   lootRuleOf,
   spotOf,
   sweepable,
+  tipDue,
   type LootPick,
   type LootRule,
   type PropId,
@@ -38,6 +39,8 @@ const SHOT_PAD = 4;
 const WRECK_T = 4;
 /** sahne başına plan önbelleği üst sınırı (gezdikçe büyümesin) */
 const SPOT_CACHE = 400;
+/** ipucu için kırılabilir ekranın bu kadar içinde olmalı (görüş kenarında yarım görünmesin) */
+const TIP_IN = 16;
 /** donmuş düşman tonu (çarpım) */
 export const FREEZE_TINT = 0x6fb4ff;
 
@@ -60,6 +63,8 @@ export interface LootRun {
   /** kırılma anları, blok kapsam dışına çıksa da hatırlanır */
   broken: Map<string, number>;
   spots: Map<string, PropSpot | null>;
+  /** kural `tip` ipucu bu run'da verildi mi (yalnız UI olayı; simülasyonu etkilemez) */
+  tipped: boolean;
   /** bot / test dökümü */
   stats: { broke: number; drops: Partial<Record<LootPick, number>>; used: Partial<Record<LootPick, number>> };
 }
@@ -77,6 +82,7 @@ export function makeLoot(s: GameScene, cfg: RunConfig, venue: string): LootRun |
     props: new Map(),
     broken: new Map(),
     spots: new Map(),
+    tipped: false,
     stats: { broke: 0, drops: {}, used: {} },
   };
 }
@@ -140,6 +146,12 @@ export function lootStep(s: GameScene, L: LootRun) {
   const pl = s.p;
   if (!pl || !Number.isFinite(pl.x) || !Number.isFinite(pl.y)) return;
   refresh(L, pl.x, pl.y);
+  // ilk-kez ipucu: ilk sağlam kırılabilir ekrana girince bir kez (UIScene `tip` → offerHint; görülmüşse yok sayar)
+  const tip = tipDue(L.rule, L.tipped, L.props.values(), (p) => s.onScreen(p, -TIP_IN));
+  if (tip) {
+    L.tipped = true;
+    s.events.emit('tip', tip);
+  }
   for (const p of L.props.values()) {
     if (p.broke !== null) {
       if (canRespawn(p.broke, s.rt, L.rule.respawn, s.onScreen(p, 24))) {

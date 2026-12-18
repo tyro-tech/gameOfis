@@ -299,6 +299,18 @@
         "s": "Konuyu takipteyiz. Kapıya kadar. Hepimiz.",
         "g": "'Yanlışlıkla gönderildi' mailine tümüne yanıt."
       }
+    ],
+    "dasher": [
+      {
+        "w": "Deadline Koşucusu",
+        "s": "Pardon. Yolumdaydın, teslim bekleyemezdi.",
+        "g": "Teslim tarihinin önünde durmak."
+      },
+      {
+        "w": "Deadline Koşucusu",
+        "s": "Dosyanı da teslim ettim. Saatinde.",
+        "g": "Proje planında adı geçmeyen personel."
+      }
     ]
   },
   "zone": {

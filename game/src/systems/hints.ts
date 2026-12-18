@@ -19,6 +19,8 @@ export const HINT_IDS = [
   'choice',
   'kepce',
   'bedoLaser',
+  // C kırılabilir (Mülakat): ilk kırılabilir ekrana girince bir kez (loot.json kural `tip`; CEO onaylı 2026-12-18)
+  'loot',
 ] as const;
 /**
  * Faz 2 ilk-kez ipuçları (R8–R13: takaslı, departman, Tadil, boss maddesi, Kapsam Dışı; Öğle Arası F6B'de silindi). Metin

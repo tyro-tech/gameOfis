@@ -10,14 +10,18 @@ import {
   canRespawn,
   dropOf,
   freezable,
+  hbOf,
   lineOf,
+  lootBook,
   lootRuleOf,
   propsFor,
   rollLoot,
   spotOf,
   swapPick,
   sweepable,
+  tipDue,
 } from './loot';
+import { hintText } from './hints';
 import { planBlock } from './floor-plan';
 import { LOOT_FRAMES } from '../art/loot-art';
 import { OUTLINE } from '../ui/pixelkit';
@@ -130,12 +134,61 @@ describe('metin kapısı (CEO onaylı, birebir)', () => {
     expect(lineOf(LOOT.picks.klasor)).toBe('Herkesin emeği: sizde.');
     expect(lineOf(LOOT.picks.bakim)).toBe('Planlı kesinti: 3 sn.');
     expect(lineOf(LOOT.picks.simit)).toBeNull();
-    expect(lineOf(LOOT.props.koli)).toBeNull();
+    expect(lineOf(LOOT.props.koli)).toBe('Dosya kayıp.');
     expect(lineOf({ line: 'x', approved: false })).toBeNull();
     expect(LOOT.picks.simit.name).toBe('Simit');
   });
   it('Sistem Bakımda sözündeki süre T ile aynı', () => {
     expect(LOOT.picks.bakim.line).toContain(`${LOOT.picks.bakim.T} sn`);
+  });
+  it('El Kitabı "Ofis Eşyaları": onaylı satırlar aynen, Sistem Bakımda süresi T\'den (CEO 2026-12-18)', () => {
+    expect(hbOf(LOOT.props.sebil)).toBe('Kırılınca ödül düşürür. Su gelmez.');
+    expect(hbOf(LOOT.props.yazici)).toBe('Kırılınca ödül düşürür. Zaten çalışmıyordu.');
+    expect(hbOf(LOOT.props.koli)).toBe("Yalnız Arşiv Bodrumu'nda. İçinden ödül çıkar, sahibi çıkmaz.");
+    expect(hbOf(LOOT.picks.simit)).toBe('Can yeniler. Boss sahadayken düşen tek şey.');
+    expect(hbOf(LOOT.picks.sil)).toBe('Ekrandaki sıradan düşmanlar silinir. Boss yedekli.');
+    expect(hbOf(LOOT.picks.klasor)).toBe('Bütün puanlar size akar. Kimin olduğu sorulmaz.');
+    expect(hbOf(LOOT.picks.bakim)).toBe(
+      `Sıradan düşmanlar ${LOOT.picks.bakim.T} sn donar. Duyurusu sonra yapılır.`,
+    );
+    expect(hbOf({ hb: '{n} sn', approved: true, T: 5 })).toBe('5 sn');
+    expect(hbOf({ hb: '{n} sn', approved: true })).toBeNull(); // sayı yoksa yarım satır çıkmaz
+    expect(hbOf({ hb: 'x', approved: false })).toBeNull();
+    const book = lootBook();
+    expect(book.map((r) => r.name)).toEqual([
+      ...PROP_IDS.map((k) => LOOT.props[k].name),
+      ...LOOT_PICKS.map((k) => LOOT.picks[k].name),
+    ]);
+    for (const r of book) expect(r.body, r.name).toBeTruthy();
+    expect(
+      lootBook({ ...LOOT, props: { ...LOOT.props, sebil: { ...LOOT.props.sebil, approved: false } } })[0]
+        .body,
+    ).toBeNull();
+  });
+});
+
+describe('ilk-kez ipucu (loot, veri kapısı)', () => {
+  const P = [
+    { x: 0, y: 0, broke: 5 },
+    { x: 100, y: 0, broke: null },
+  ];
+  it('yalnız kural `tip` taşırken, sağlam kırılabilir görüşteyken, run başına bir kez', () => {
+    expect(IV.tip).toBe('loot');
+    expect(hintText('loot')).toBe('Eşyayı kır, düşeni al. Tutanak tutulmaz.');
+    expect(tipDue(IV, false, P, () => true)).toBe('loot');
+    expect(tipDue(IV, true, P, () => true)).toBeNull(); // verildi
+    expect(tipDue(IV, false, P, (p) => p.x === 0)).toBeNull(); // görüşteki kırık
+    expect(tipDue(IV, false, [], () => true)).toBeNull();
+    expect(tipDue({ ...IV, tip: undefined }, false, P, () => true)).toBeNull();
+    expect(tipDue(null, false, P, () => true)).toBeNull();
+  });
+  it('kural yalnız Mülakat Günü: Hikâye, Fazla Mesai, takvimli Survivor ipucu almaz', () => {
+    for (const m of MODE_IDS)
+      expect(
+        tipDue(lootRuleOf({ mode: m }), false, P, () => true),
+        m,
+      ).toBeNull();
+    expect(tipDue(lootRuleOf({ mode: 'survivor', iv: false }), false, P, () => true)).toBeNull();
   });
 });
 

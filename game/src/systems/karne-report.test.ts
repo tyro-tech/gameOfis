@@ -15,13 +15,14 @@ describe('karne profili (mod verisi)', () => {
     }
     expect(karneRuleOf(null)).toBeNull();
   });
-  it('her mod geçerli bir profil seçer; etiketler dolu, quip onaysız', () => {
+  it('her mod geçerli bir profil seçer; etiketler dolu, quip onaylı (CEO 2026-12-18) ve ≤ 40', () => {
     const rules = MODES_.karneRules as Record<string, unknown>;
     for (const m of MODES_.modes) expect(Object.keys(rules)).toContain(m.karne);
     const r = karneRuleOf({ mode: 'survivor', iv: true })!;
     expect(r.top).toBeGreaterThanOrEqual(1);
     for (const v of Object.values(r.text)) expect(v.trim().length).toBeGreaterThan(0);
-    expect(r.quip?.approved).toBe(false);
+    expect(r.quip?.approved).toBe(true);
+    expect([...r.quip!.text].length).toBeLessThanOrEqual(40);
   });
 });
 
@@ -109,7 +110,9 @@ describe('karneReport', () => {
     expect(win.rows[0].id).toBe('latte');
     const lose = karneReport(rule, { ...run, done: false });
     expect(lose.cause?.clock).toBe('12:00');
-    expect(lose.quip).toBeNull();
+    expect(lose.quip).toBe(rule.quip!.text);
+    const off = karneReport({ ...rule, quip: { text: 'X', approved: false } }, { ...run, done: false });
+    expect(off.quip).toBeNull();
     const ok = karneReport({ ...rule, quip: { text: 'X', approved: true } }, { ...run, done: false });
     expect(ok.quip).toBe('X');
   });

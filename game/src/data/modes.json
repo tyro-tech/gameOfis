@@ -73,7 +73,7 @@
         "cause": "Çıkış sebebi",
         "unknown": "Belirsiz"
       },
-      "quip": { "text": "", "approved": false }
+      "quip": { "text": "Görüşme erken bitti. İyiye işaret değil.", "approved": true }
     }
   },
   "modes": [

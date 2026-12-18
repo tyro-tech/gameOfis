@@ -84,9 +84,9 @@ export const UNLOCK: Partial<Record<AnyPersonaId, Unlock>> = {
     have: (sv) => sv.bestPay ?? 0,
     fmt: (n) => `₺${num(n)}/₺${num(200)}`,
     // Mülakat primi tavanı ~₺170 (survivor.json pay, dayanma +%20, Hisse +%30): ₺200 Survivor'da ulaşılamaz; köprü sayısı
-    // survivor.json `bridge.nuri` (Bedo 2026-12-18). Metin nötr sistem satırı (Narrative gözden geçirir).
+    // survivor.json `bridge.nuri` (Bedo 2026-12-18). Metin CEO onaylı (2026-12-18, approvals/2026-12-18-survivor-text-gaps.md).
     iv: {
-      hint: `Tek mülakatta ₺${num(NURI_IV)} prim`,
+      hint: `Tek mülakatta ₺${num(NURI_IV)} prim. Alkışı kendi getirir.`,
       need: NURI_IV,
       fmt: (n) => `₺${num(n)}/₺${num(NURI_IV)}`,
     },

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ED, FIRED, PERSONA, type FiredCard, type FiredData } from '../data';
+import { ED, FIRED, LOSE, PERSONA, type FiredCard, type FiredData } from '../data';
 import { ELEV_DUR, SLAM_DUR, textW } from '../art/fired-scene';
 import { FLOOR } from './floor-plan';
 import { HIST_CAP } from './gen';
@@ -96,6 +96,17 @@ describe('kart seçimi (T25c)', () => {
     expect(firedPool({ ...ctx, killer: 'gradeD' }, seq(0.9, 0.9))[0]).toBe('by.can');
     expect(firedPool({ ...ctx, killer: 'gradeC' }, seq(0.9, 0.9))[0]).toBe('by.can');
     expect(firedPool({ ...ctx, killer: '' }, seq(0.9, 0.9))[0]).toBe('by.zombie');
+  });
+
+  it('Deadline Koşucusu (Mülakat, CEO 2026-12-18): kendi iki kartı; ölüm metni zombiye düşmez', () => {
+    expect(firedPool({ ...ctx, killer: 'dasher' }, seq(0.9, 0.9))[0]).toBe('by.dasher');
+    expect(FIRED.by.dasher).toHaveLength(2);
+    for (const c of FIRED.by.dasher) {
+      expect(c.w).toBe(ED.dasher.name);
+      expect([...c.s].length).toBeLessThanOrEqual(60);
+      expect([...c.g].length).toBeLessThanOrEqual(70);
+    }
+    expect(LOSE.dasher).toBe('Deadline Koşucusu çarpıp geçti. Proje yetişti. Sen yetişemedin.');
   });
 
   it('öldüren eşleşmezse bölge, sonra saat, son çare genel', () => {
