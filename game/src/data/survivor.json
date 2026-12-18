@@ -236,7 +236,7 @@
         "decl": "Öğle arasına ihtiyaç duymuyorum. Çaya da.",
         "mult": 1.2,
         "fx": { "tea": 0.5 },
-        "eff": "Çay düşüşü %{n} azalır",
+        "eff": "Çay ve simit düşüşü %{n} azalır",
         "n": "tea"
       },
       {
