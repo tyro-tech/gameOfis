@@ -205,6 +205,8 @@ import { MetaSettings, PACE, overText, weekScale, type RunResult } from '../syst
 import type { ResultRule } from '../systems/mode';
 import { applyResult, dayText, ruleOf, type ResultFx, type ShiftResult } from '../systems/run-result';
 import { capTouch, hm, ivDiff, ivEvents, ivTouchCap, type RingPlan } from '../systems/interview';
+import { resumeApply, resumeEnd, resumeInit, resumeLeave, resumeTick } from '../systems/resume-fx';
+import { ivPay } from '../systems/interview-result';
 import {
   FX0,
   camStep,
@@ -1204,6 +1206,9 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     this.iv = cfg.iv ? newIvRun(this.rng.seed) : null;
     this.ivCap = this.iv ? ivTouchCap() : Infinity;
     this.formIn = formForce(d, typeof location !== 'undefined' ? location.search : '');
+    // yarıda bırak / devam et (modes.json resume; kapalı modda null, kayda dokunmaz): devamda imzalanan kademe aynı
+    const snap = resumeInit(this, cfg);
+    if (snap) this.formIn = snap.k;
     this.camSt = { idle: 0, lv: 0 };
     this.camK = 1;
     this.waves = makeWaves(
@@ -1613,7 +1618,9 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
       } else if (e.code === 'KeyE' && !e.repeat) this.pressUlti(); // ulti (PC); ui/keys.ts'te E bağı yok
     };
     const onVis = () => {
-      if (document.hidden) this.pause();
+      if (!document.hidden) return;
+      resumeLeave(this); // devam et: arka plana geçince / kapanınca son checkpoint (kapalı modda yok)
+      this.pause();
     };
     window.addEventListener('keydown', onKey);
     document.addEventListener('visibilitychange', onVis);
@@ -1622,6 +1629,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
       window.removeEventListener('keydown', onKey);
       document.removeEventListener('visibilitychange', onVis);
     });
+    resumeApply(this); // devam et: kayıttaki görüntü (HUD kurulmadan önce)
     Flow.overlay(this, 'UI', { game: this });
     // konsol kancası (geliştirme, ?test, ?ulti): G.ulti() durum, G.ultiFire() hemen patlat
     if (import.meta.env.DEV || /[?&](test|ulti)\b/.test(location.search))
@@ -2701,6 +2709,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
       return;
     }
     this.ptlog?.tick(this, dt);
+    resumeTick(this); // devam et: saat başı checkpoint (güvenli ilk anda; kapalı modda yok)
     choiceTick(this); // Faz E: süreli seçim etkisi bitince yeniden hesap
     const p = this.p,
       hp0 = p.hp,
@@ -4523,6 +4532,20 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
   }
 
   /** Run'ın olguları (gün kuralı ve Mülakat Günü aynı alanlarla; kayıt etkisi `applyResult`). */
+  /** Yarıda bırak (mola): son checkpoint'i yazar; checkpoint saati (yoksa null). Çağıran sonra menüye döner. */
+  leaveRun(): number | null {
+    return resumeLeave(this);
+  }
+  /** Şu ana kadar birikmiş Mülakat primi (₺; devam et checkpoint'i, iptalde ödenir). */
+  pendingPay(): number {
+    return ivPay(this.runResult(false), {
+      endure: 0,
+      hisse: this.ofx.fx.pay,
+      form: formRuleOf(this.cfg)
+        ? { k: this.form.k, venue: SURVIVOR.venue, persona: this.persona }
+        : undefined,
+    }).total;
+  }
   private runResult(win: boolean): RunResult {
     const p = this.p;
     return {
@@ -4559,6 +4582,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
    */
   endInterview(win: boolean) {
     const iv = this.iv!;
+    resumeEnd(this); // run bitti: yarım kalan görüntü silinir (yazım aşağıdaki kayıtla)
     ptEnd(this, win ? 'win' : 'dead');
     this.over = true;
     this.joy = null;

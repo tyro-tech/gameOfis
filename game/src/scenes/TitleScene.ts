@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { resumeOffer } from '../ui/resume-panel';
 import { goalCtxOf, goalsOn, syncGoals, unseenGoals } from '../systems/goals';
 import { badge } from '../ui/goals-ui';
 import { focusable, horizontalFallback } from '../ui/keys';
@@ -1083,6 +1084,8 @@ export class TitleScene extends Phaser.Scene {
         if (ub) this.time.delayedCall(at + 900, () => this.unlockBand(ub.title, ub.line, cx, panelTop + 18));
       });
     }
+    if (aday())
+      resumeOffer(this, data?.mode, (p) => !this.leaving && ((this.leaving = true), savePick(p), true)); // survivor-mode §9.7
   }
 
   /** Gizli persona açılış bandı: koyu şerit, altın başlık + tek satır; 2,6 sn sonra söner (FK2). */

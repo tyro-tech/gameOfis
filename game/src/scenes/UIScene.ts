@@ -1,4 +1,6 @@
 import { FORM as BEYAN, formPayRows } from '../systems/form';
+import { resumeHour } from '../systems/resume-fx';
+import { RESUME_TEXT, leaveConfirm, type ResumeProbe } from '../ui/resume-panel';
 import type { IvFormFx } from '../systems/interview-result';
 import Phaser from 'phaser';
 import { banDesc } from '../systems/mode-ban';
@@ -5097,6 +5099,18 @@ export class UIScene extends Phaser.Scene {
       }),
       12,
     );
+    // yarıda bırak (modes.json resume): son checkpoint saati; kapalı modda ya da checkpoint yokken satır yok
+    const lastHour = resumeHour(this.g);
+    if (lastHour !== null)
+      put(
+        this.add.text(left, 0, RESUME_TEXT.pauseInfo.replace('{hh}', String(lastHour).padStart(2, '0')), {
+          fontFamily: FONT_BODY,
+          fontSize: Access.fs(13),
+          fontStyle: '800',
+          color: '#6b6480',
+        }),
+        10,
+      );
     const today = this.todaySecs();
     if (today.length) {
       const tb = todayBlock(this, left, inner, today);
@@ -5199,12 +5213,31 @@ export class UIScene extends Phaser.Scene {
       top + bh - 40,
       inner,
       40,
-      'Ana menü',
-      () => Flow.send(this, { type: 'quit' }),
+      lastHour !== null ? RESUME_TEXT.pauseBtn : 'Ana menü',
+      lastHour !== null
+        ? () => {
+            const box = leaveConfirm(
+              this,
+              lastHour,
+              () => {
+                this.g.leaveRun(); // son checkpoint kayda; sonra bugünkü menü dönüşü
+                Flow.send(this, { type: 'quit' });
+              },
+              this.resumeProbe,
+            );
+            // Esc / P molayı kapatırsa onay da kalkar (GameScene tuşu)
+            this.g.events.once('resumed', () => {
+              if (box.active) box.destroy();
+              this.resumeProbe.kind = null;
+            });
+          }
+        : () => Flow.send(this, { type: 'quit' }),
       false,
     );
     c.add(menu);
   }
+  /** test: "Yarıda bırak" onayı (ui/resume-panel.ts) */
+  resumeProbe: ResumeProbe = { kind: null, lines: [], go: null, no: null };
 
   /**
    * Sade karne (docs/ux/survivor-karne-simple.md; `ui/karne-compact.ts` kabuğu): tek ekran, üç katman, kaydırma yok.
