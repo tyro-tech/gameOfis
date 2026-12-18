@@ -1354,7 +1354,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
       bug: new BugState(),
     });
     // Mülakat Günü (ADR 0022): takvim yok → gün kuralı Pazartesi, hafta 1 eğrisi, dünden etki yok, sabah yok; saat
-    // `survivor.json scale` (10 dk). Yenilmeyen boss çekilmez (bosses.ts `!s.iv`).
+    // `survivor.json scale` (7,5 dk). Yenilmeyen boss çekilmez (bosses.ts `!s.iv`).
     if (this.iv)
       Object.assign(this, { rule: 'pzt', ws: weekScale(1), mod: null, morn: null, scale_: SURVIVOR.scale });
     this.trailG = this.add.graphics().setDepth(-900);

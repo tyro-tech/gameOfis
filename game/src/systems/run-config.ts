@@ -34,7 +34,7 @@ export interface RunConfig {
   /** her günkü kısa yolculuk (yalnız `tutorial`): araç türü ve bitince oynanacak paneller */
   readonly ride: Readonly<{ sc: string; after: readonly CutPanel[] }> | null;
   /**
-   * Survivor Mülakat Günü (ADR 0022): takvimsiz tek gün, 10 dk, saat senaryosu (`systems/interview.ts`). Yalnız
+   * Survivor Mülakat Günü (ADR 0022): takvimsiz tek gün, 7,5 dk, saat senaryosu (`systems/interview.ts`). Yalnız
    * `survivor`; yoksa false (eski takvimli gün, Hikâye ve testlerin bugünkü yolu).
    */
   readonly iv?: boolean;

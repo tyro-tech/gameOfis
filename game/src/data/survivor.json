@@ -1,12 +1,12 @@
 {
   "_": "Survivor Mülakat Günü (ADR 0022, docs/design/survivor-mode.md). Kod: systems/interview.ts (saf), systems/interview-fx.ts (sahne). Sayılar taslak (Game Designer ayarlar); metin CEO onaylı (approvals/2026-12-17-survivor-intro.md). on: mod menüsü açıkken Survivor = mülakat günü; ?iv=0 kapatır, ?iv=1 açar. Kapalıyken Survivor bugünkü takvimli gün (headless testler ve bot ?modes=0 ile böyle koşar).",
   "on": true,
-  "_scale": "§2.1: 900 oyun sn / 1,5 = 600 gerçek sn (10 dk). Saat boss için durmaz.",
-  "scale": 1.5,
+  "_scale": "§2.1: 900 oyun sn / 2 = 450 gerçek sn (7,5 dk; Cenk 2026-12-18, eskiden 1,5 = 10 dk). Oyun saati başına 50 gerçek sn. Saat boss için durmaz.",
+  "scale": 2,
   "_m55Cap": "Kilitçioğlu saati en çok bu kadar gerçek sn durdurur (§2.1); sonra boss sahada kalır, saat akar.",
-  "m55Cap": 20,
-  "_budget": "xp.budget üstüne yazılan alanlar (§4.1; T39/T40 aynı). T 600 gerçek sn, N 16 terfi.",
-  "budget": { "T": 600, "N": 16 },
+  "m55Cap": 15,
+  "_budget": "xp.budget üstüne yazılan alanlar (§4.1; T39/T40 aynı). T 450 gerçek sn, N 15 terfi (7,5 dk, Bedo 2026-12-18; 10 dk sürümde T 600, N 16). N 13 (süreyle orantılı) güçlü evrimi 1,38 → 0,72 düşürdü; N 15 ile 1,03–1,06, T39/T40 aynı (survivor-mode §4.1).",
+  "budget": { "T": 450, "N": 15 },
   "_pasMax": "pasif yuvası (§4.1; Survivor'da 4, diğer modlarda tavan yok)",
   "pasMax": 4,
   "_rows": "§2.3 yarım saat satırları (at = HH:MM; min = görüşte/yolda tutulacak en az canlı sıradan düşman, gap = doğuş aralığı gerçek sn, types = Açık Ofis ana tipleri (boş = günün tip havuzu), breath = nefes: grup doğmaz). mix: dalga tipinin satırın ana tiplerinden gelme payı; fill: eksik canlı sayısının her doğuşta kapatılan payı.",
@@ -179,10 +179,10 @@
       "q": "Ayakta mülakat. Oturacak yer pozisyonla gelir."
     }
   },
-  "_pay": "Mülakat primi (survivor-mode.md §7.1; interview-result.ts ivPay): taban = (etkisiz/kills + seviye×lv + (t/900)×time + 18:00'e ulaştıysa win) × k + ek prim; sonra dayanma primi ve Teklif Paketi Hisse Opsiyonu çarpanı. Hedef orta profil K0: 18:00 ≈ ₺100, 13:00 ölüm ≈ ₺40 (bot DUMP ölçümü raporda). Kalibrasyon 2026-12-18 (IV=1 orta K0, 16 koşu, hr[].k): 18:00 medyanı 4.880 etkisiz, Sv 18, dayanma +%4 → ₺100; 13:00 medyanı 954 etkisiz, Sv 9,5 → ₺40. Prim çoğunlukla dayanılan süreden: etkisiz terimi küçük (persona/build farkı primi oynatmasın). Eski değer (Hikâye formülü) {kills 24, lv 2,4, time 45, win 45, k 0,5} orta 18:00'de ≈ ₺180 veriyordu. Yeniden kalibrasyon 2026-12-18 (Bedo, zorluk + temas tavanı sonrası): time 64 → 68; K0 orta 18:00'e ulaşan run medyanı ₺96–97 → ₺100–102 (iki tohum seti × 32, dayanma dahil, Hisse yok), güçlü ₺103–104.",
+  "_pay": "Mülakat primi (survivor-mode.md §7.1; interview-result.ts ivPay): taban = (etkisiz/kills + seviye×lv + (t/900)×time + 18:00'e ulaştıysa win) × k + ek prim; sonra dayanma primi ve Teklif Paketi Hisse Opsiyonu çarpanı. Hedef orta profil K0: 18:00 ≈ ₺100, 13:00 ölüm ≈ ₺40 (bot DUMP ölçümü raporda). Kalibrasyon 2026-12-18 (IV=1 orta K0, 16 koşu, hr[].k): 18:00 medyanı 4.880 etkisiz, Sv 18, dayanma +%4 → ₺100; 13:00 medyanı 954 etkisiz, Sv 9,5 → ₺40. Prim çoğunlukla dayanılan süreden: etkisiz terimi küçük (persona/build farkı primi oynatmasın). Eski değer (Hikâye formülü) {kills 24, lv 2,4, time 45, win 45, k 0,5} orta 18:00'de ≈ ₺180 veriyordu. Yeniden kalibrasyon 2026-12-18 (Bedo, zorluk + temas tavanı sonrası): time 64 → 68; K0 orta 18:00'e ulaşan run medyanı ₺96–97 → ₺100–102 (iki tohum seti × 32, dayanma dahil, Hisse yok), güçlü ₺103–104. 7,5 dk (2026-12-18): öldürme ~%25 azaldı, time 68 → 70; K0 orta 18:00 medyanı ₺99–100 (tohum 1 ve 101 × 32), güçlü ₺96–99, orta +YH ₺99,5–102.",
   "_bridge": "Köprülü persona koşulunun Mülakat sayısı (Bedo 2026-12-18; systems/unlocks.ts UNLOCK.nuri.iv). Nuri a16 (Aday Beyan Formu K5) form yokken eski koşulla köprülü: Hikâye 'tek mesaide ₺200 prim'. Mülakat primi tavanı ~₺170 (taban ~₺100–110 18:00, dayanma +%20, Hisse +%30): ₺200 Survivor'da ulaşılamaz. Bot ölçümü (hızlı kapı, telefon z3, 2026-12-18): K0 prim medyanı orta ~₺80, en çok ~₺110; Yan Haklar tam dolu orta medyan ~₺126, en çok ~₺148. 120: K0'da 18:00 + uzun dayanma ya da kısmi Hisse ile, Teklif Paketi doldukça olağan; son persona olarak geç açılır. Hikâye kuralı (₺200) aynı; ikisinden biri yeter",
   "bridge": { "nuri": 120 },
-  "pay": { "kills": 500, "lv": 1, "time": 68, "win": 4, "k": 1 },
+  "pay": { "kills": 500, "lv": 1, "time": 70, "win": 4, "k": 1 },
   "_text": "Onaylı metin (CEO ikinci göz 2026-12-17; Aday etiketleri Cenk onaylı). Sistem etiketleri (sys) nötr: ekip onayı gerekmez, raporda listelenir.",
   "text": {
     "stamp": "İÇ İLAN",

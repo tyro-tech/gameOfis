@@ -28,7 +28,7 @@ oynarsan oyna sonuç aynı cümle; ölçülen şey ne kadar dayandığın. Çok 
 
 | Karar | Öneri (gerekçe) |
 | --- | --- |
-| Run süresi | **10 dk standart** (09:00–18:00, saat ×1,5). Mobil medyan 5–6 dk, en iyi çeyrek 8–9 dk; 15 dk varsayılan için uzun [R çıkarım 7, §4]. İki mekân 15 dk, bir relic 6 dk'lık hızlı mülakat açar (VS'de sahne süresi de değişir) |
+| Run süresi | **7,5 dk standart** (09:00–18:00, saat ×2; Cenk 2026-12-18, eskiden 10 dk / ×1,5). Mobil medyan 5–6 dk, en iyi çeyrek 8–9 dk; 15 dk varsayılan için uzun [R çıkarım 7, §4]. İki mekân 15 dk, bir relic 6 dk'lık hızlı mülakat açar (VS'de sahne süresi de değişir) |
 | Saat ve boss | Survivor'da **saat boss için durmaz** (VS). Boss yenilmezse çekilmez, kovalar. Run süresi öngörülebilir kalır (§2.1) |
 | Son | 18:00 **kaçınılmaz son** (§3a). 18:00'e ulaşmak "mülakat tamamlandı" sayılır, ödül ve açılım verir |
 | Dalga | Saat senaryosu: her oyun saatinin sabit bir **imza grup olayı** var, nefes saatleri boss'a denk gelir [R K5]. Gruplar kapıdan çıkar (Cenk'in kuralı). İki yeni biçim: **süpürme** (düz geçen sürü) ve **kuşatma** (halka) |
@@ -39,7 +39,7 @@ oynarsan oyna sonuç aynı cümle; ölçülen şey ne kadar dayandığın. Çok 
 | Özgün katman | Gündem olayları, persona laf sokmaları, Murat Bey ziyareti kalır. Boss sırasında bildirim yok (T20) |
 | Mobil | Saat başı kontrol noktası: run yarıda bırakılır, aynı saatin başından devam edilir |
 
-**Önerilen sıra:** (1) 10 dk tek run + saat senaryosu + "Sizi Ararız" → (2) karne + ₺ + Teklif Paketi + ilk 20 başarım +
+**Önerilen sıra:** (1) 10 dk (2026-12-18'den beri 7,5 dk) tek run + saat senaryosu + "Sizi Ararız" → (2) karne + ₺ + Teklif Paketi + ilk 20 başarım +
 devam et → (3) ucuz 3 mekân + Kat Rehberi + mülakat kartı → (4) Aday Beyan Formu → (5) zarf/evrim/birleşim → (6) pahalı
 mekânlar ve Vaka paylaşımı. Ayrıntı §11. Cenk'in kararları §12'de (2026-12-17).
 
@@ -72,12 +72,12 @@ Yalnız mekanik alınır. Ad, karakter, görsel ve metin bizim; metin Narrative'
 
 ### 2.1 Süre ve saat
 
-- **Standart: 10 gerçek dk**, oyun saati 900 sn → saat hızı `scale` 1,5 (bugün 5). 1 oyun saati = 66,7 gerçek sn.
+- **Standart: 7,5 gerçek dk** (Cenk 2026-12-18; eskiden 10 dk, `scale` 1,5), oyun saati 900 sn → saat hızı `scale` 2. 1 oyun saati = 50 gerçek sn.
 - **Uzun mekân: 15 dk** (`scale` 1,0): Toplantı Katı ve Metrobüs. VS'de sahneler 15/20/30 dk [R §1.1]; uzun süre mekânın kimliği olur, varsayılan olmaz.
 - **Hızlandırılmış Mülakat: 6 dk** (`scale` 2,5, XP +%25): Otopark relic'iyle açılır. VS Hurry'nin karşılığı [R §2.4]. **İlerlemeyi besler** (başarım ve kademe açar); 20MTD tuzağına düşmez [R §1.6].
-- **Saat boss için durmaz.** Bugünkü kural (boss saati tutar, tavan 95 sn) Survivor'da kalkar; Hikâye'de kalır. Neden: 10 dk'lık run'ın süresi oyuncu için söz olmalı (metroda "10 dk'm var"). Yenilmeyen boss çekilmez (`boss.leave` Survivor'da kapalı), kovalamaya devam eder; ekran dışına çıkarsa ekran kenarına geri gelir (VS kuralı [R §2.1]).
-- **Kenar durumu:** Kilitçioğlu (`m55`) saati durdurur; bu onun imzası, kalır ama Survivor'da **en çok 20 gerçek sn** (`clock-lock` kaynağı `m55`, tavanlı). Run en çok 10:20 sürer.
-- **Kabul:** 10 dk mekânda 18:00'e ulaşan run'ların gerçek süresi 600–620 sn (bot, N=32, `m55` tavanı dahil).
+- **Saat boss için durmaz.** Bugünkü kural (boss saati tutar, tavan 95 sn) Survivor'da kalkar; Hikâye'de kalır. Neden: 7,5 dk'lık run'ın süresi oyuncu için söz olmalı (metroda "10 dk'm var": 7,5 dk + Sizi Ararız + karne sığar). Yenilmeyen boss çekilmez (`boss.leave` Survivor'da kapalı), kovalamaya devam eder; ekran dışına çıkarsa ekran kenarına geri gelir (VS kuralı [R §2.1]).
+- **Kenar durumu:** Kilitçioğlu (`m55`) saati durdurur; bu onun imzası, kalır ama Survivor'da **en çok 15 gerçek sn** (`m55Cap`; 10 dk sürümde 20, süreyle orantılı). Run en çok 7:45 sürer (18:00'e).
+- **Kabul:** 18:00'e ulaşan run'ların gerçek süresi 450–490 sn (ölçüm medyanı 474–476, zayıf 476–484; bot, N=32, `m55` tavanı dahil; kapı `ivRt900`).
 
 ### 2.2 Dakika bazlı tırmanış (taslak, ölçülmedi)
 
@@ -87,37 +87,37 @@ Nefes boş ekran demek değil: grup olayı yok, canlı sayı `boss-density` taba
 
 ### 2.3 Saat senaryosu (dalga tablosu taslağı)
 
-Satır = yarım oyun saati. "10 dk" ve "15 dk" sütunları gerçek dakika (mm:ss). "En az" = görüşte ve yolda tutulacak
+Satır = yarım oyun saati. "7,5 dk" (Cenk 2026-12-18; eskiden 10 dk) ve "15 dk" sütunları gerçek dakika (mm:ss). "En az" = görüşte ve yolda tutulacak
 en az canlı düşman (VS "minimum"); doğuş aralığı bugünkü formülün yerine satırdan gelir. Tipler Açık Ofis içindir;
 her mekân §5'te kendi tiplerini koyar, sayılar ve saatler aynı kalır.
 
-| Saat | 10 dk | 15 dk | Ana tipler | En az | Aralık (sn) | İmza olay (sabit saat) | Boss / elit / zarf |
+| Saat | 7,5 dk | 15 dk | Ana tipler | En az | Aralık (sn) | İmza olay (sabit saat) | Boss / elit / zarf |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 09:00 | 0:00 | 0:00 | zombie | 12 | 1,0 | açılış seyreği (4 zombi görüşte, mevcut H3) | — |
-| 09:30 | 0:33 | 0:50 | zombie, mail | 25 | 0,9 | grup ×1 (stream) | — |
-| 10:00 | 1:07 | 1:40 | zombie, wa | 35 | 0,8 | **İ1 Süpürme:** 24 mail tek kapıdan düz çizgi | **Elit 1** (zarf 1) |
-| 10:30 | 1:40 | 2:30 | yalaka, mail | 50 | 0,6 | grup ×2 (pack) | — |
-| 11:00 | 2:13 | 3:20 | wa, yalaka | **15 (nefes)** | 1,0 | — | **Boss 1** (zarf 1/3) |
-| 11:30 | 2:47 | 4:10 | zombie, cal | 70 | 0,5 | **İ2 Kuşatma:** 30 cal halka, 1 boşluk | — |
-| 12:00 | 3:20 | 5:00 | wa, zombie, fikir | 100 | 0,4 | **İ3 Öğle akını:** 2 kapıdan stream ×40 | **Elit 2**; evrim kapısı açılır |
-| 12:30 | 3:53 | 5:50 | dakika, yalaka | 120 | 0,35 | grup ×3 | — |
-| 13:00 | 4:27 | 6:40 | dakika | **20 (nefes)** | 1,0 | — | **Boss 2** (zarf, evrim önceliği) |
-| 13:30 | 5:00 | 7:30 | bot, mail, onay | 150 | 0,3 | **İ4 Süpürme:** 30 bot (mermi atan) tek yön | — |
-| 14:00 | 5:33 | 8:20 | torpilli, kidemli | 150 | 0,3 | grup ×3 | **Elit 3** |
-| 14:30 | 6:07 | 9:10 | bot, cal | **25 (nefes)** | 1,0 | — | **Boss 3** 14:45 |
-| 15:00 | 6:40 | 10:00 | cal, fikir, onay | 180 | 0,2 | **İ5 Kuşatma:** 40 kidemli halka, 2 boşluk | — |
-| 15:30 | 7:13 | 10:50 | hediye, yalaka, torpilli | 200 | 0,2 | **İ6 Çift süpürme:** karşılıklı iki kapı | — |
-| 16:00 | 7:47 | 11:40 | kidemli, dakika | **30 (nefes)** | 1,0 | — | **Boss 4** 16:15 |
-| 16:30 | 8:20 | 12:30 | karışık | 200 | 0,2 | grup ×3 | Elit 4 (yalnız 15 dk mekân) |
-| 17:00 | 8:53 | 13:20 | hepsi | **220 (tavan)** | 0,16 | **İ7 Kuşatma + süpürme** (garanti) | — |
-| 17:30 | 9:27 | 14:10 | hepsi | tavan | 0,16 | grup ×3 | **Mülakatçı boss** (mekânın, can +%25) |
-| 18:00 | 10:00 | 15:00 | — | ekran temizlenir | — | — | **Sizi Ararız** (§3) |
+| 09:30 | 0:25 | 0:50 | zombie, mail | 25 | 0,9 | grup ×1 (stream) | — |
+| 10:00 | 0:50 | 1:40 | zombie, wa | 35 | 0,8 | **İ1 Süpürme:** 24 mail tek kapıdan düz çizgi | **Elit 1** (zarf 1) |
+| 10:30 | 1:15 | 2:30 | yalaka, mail | 50 | 0,6 | grup ×2 (pack) | — |
+| 11:00 | 1:40 | 3:20 | wa, yalaka | **15 (nefes)** | 1,0 | — | **Boss 1** (zarf 1/3) |
+| 11:30 | 2:05 | 4:10 | zombie, cal | 70 | 0,5 | **İ2 Kuşatma:** 30 cal halka, 1 boşluk | — |
+| 12:00 | 2:30 | 5:00 | wa, zombie, fikir | 100 | 0,4 | **İ3 Öğle akını:** 2 kapıdan stream ×40 | **Elit 2**; evrim kapısı açılır |
+| 12:30 | 2:55 | 5:50 | dakika, yalaka | 120 | 0,35 | grup ×3 | — |
+| 13:00 | 3:20 | 6:40 | dakika | **20 (nefes)** | 1,0 | — | **Boss 2** (zarf, evrim önceliği) |
+| 13:30 | 3:45 | 7:30 | bot, mail, onay | 150 | 0,3 | **İ4 Süpürme:** 30 bot (mermi atan) tek yön | — |
+| 14:00 | 4:10 | 8:20 | torpilli, kidemli | 150 | 0,3 | grup ×3 | **Elit 3** |
+| 14:30 | 4:35 | 9:10 | bot, cal | **25 (nefes)** | 1,0 | — | **Boss 3** 14:45 |
+| 15:00 | 5:00 | 10:00 | cal, fikir, onay | 180 | 0,2 | **İ5 Kuşatma:** 40 kidemli halka, 2 boşluk | — |
+| 15:30 | 5:25 | 10:50 | hediye, yalaka, torpilli | 200 | 0,2 | **İ6 Çift süpürme:** karşılıklı iki kapı | — |
+| 16:00 | 5:50 | 11:40 | kidemli, dakika | **30 (nefes)** | 1,0 | — | **Boss 4** 16:15 |
+| 16:30 | 6:15 | 12:30 | karışık | 200 | 0,2 | grup ×3 | Elit 4 (yalnız 15 dk mekân) |
+| 17:00 | 6:40 | 13:20 | hepsi | **220 (tavan)** | 0,16 | **İ7 Kuşatma + süpürme** (garanti) | — |
+| 17:30 | 7:05 | 14:10 | hepsi | tavan | 0,16 | grup ×3 | **Mülakatçı boss** (mekânın, can +%25) |
+| 18:00 | 7:30 | 15:00 | — | ekran temizlenir | — | — | **Sizi Ararız** (§3) |
 
 - **Boss sırası:** 5 boss'un dördü 11:00–16:15 arası eşit, mekânın mülakatçısı 17:30'da (Narrative'in mülakatçı eşlemesi
   [N §0.2]: Yemekhane → Hayro Şef, Otopark → Kilitçioğlu, Sunucu → BEDO AI, Toplantı → İK, Çatı → CEO; Açık Ofis, Arşiv,
   Metrobüs → tohumdan). `boss-schedule.ts` bugünkü `evenBosses` yerine Survivor'da bu satırları okur; gündem kaydırması
   (`shiftBosses`) üstüne uygulanır, ±1 yarım saat sınırlı.
-- **Zarf sıklığı:** 10 dk'da 3 elit + 5 boss = 8 zarf, ~75 sn'de bir (VS: 30 dk'da 17 sandık, ~106 sn'de bir [R §2.1]).
+- **Zarf sıklığı:** 7,5 dk'da 3 elit + 5 boss = 8 zarf, ~56 sn'de bir (VS: 30 dk'da 17 sandık, ~106 sn'de bir [R §2.1]).
 - **Elit** = yeni sprite değil: sıradan tipin ×1,6 büyütülmüş, renk halkalı, can ×12 sürümü; zarf düşürür.
 - **Tavan:** dalga 220, toplam 260 (bugünkü `enemy.cap`/`enCap`). VS 300/500 [R §2.1]; yükseltmek ancak QA iPhone FPS ölçümüyle.
 - **Rastgelelik:** imza olayların saati ve biçimi sabit (öğrenilir [R §2.2]); tipleri mekândan, kapısı tohumdan. İmza dışı gruplar bugünkü `perHour` mantığıyla.
@@ -126,7 +126,7 @@ her mekân §5'te kendi tiplerini koyar, sayılar ve saatler aynı kalır.
   sayı medyanı ≥ 180 (orta profil); (5) ölüm saati dağılımı: zayıf profil medyanı 12:00–14:30, orta 14:30–17:30, güçlü ≥ 17:00 (yeniden ayar 2026-12-18).
 - **Kapı hedefleri (`npm run balance:gate`, `balance.json` `targets.survivor`; 2026-12-17, yeniden ayar 2026-12-18, Bedo):**
   Survivor satırları takvimsiz **"Mülakat <profil>"** (zayıf, orta, güçlü; bot `IV=1`) ve aynısı Yan Haklar tam dolu
-  **"Mülakat <profil> +YH"**. Ölçüler: `ivRt900` (18:00'e gerçek sn, 600–620), `ivEvDev` (imza olay sapması ≤ 2 oyun sn),
+  **"Mülakat <profil> +YH"**. Ölçüler: `ivRt900` (18:00'e gerçek sn, 450–490; 10 dk sürümde 600–620), `ivEvDev` (imza olay sapması ≤ 2 oyun sn),
   `ivBreath` (nefes satırında grup 0), `ivAlive17` (17:00 sonrası canlı, orta ≥ 180), `ivDeathMed` (ölüm saati medyanı),
   `ivReach` (18:00'e ulaşma), `evoRun` (run başına evrim, §4.3). KIRMIZI (`hard`): `ivRt900`, `ivEvDev`, `ivBreath`,
   `ivReach`; diğerleri UYARI.
@@ -185,6 +185,21 @@ terfi temposu korunur (pick60 2, ekranlar arası ≥ 20 sn, `ivRt900` ~625).
 Önce/sonra ve kesin tablo CEO raporunda (aynı tohum, telefon z3 ve DPR 1). Ölçüm (temas tavanı 0,6, iki tohum seti
 × 32 koşu): K0 zayıf %0 / orta %38–41 / güçlü %63–69; +YH zayıf %28–31 / orta %78–81 / güçlü %84–97. Ölüm medyanı K0
 zayıf 358–371, orta 633–718 (iki tepeli: 13:00–15:00 ölür ya da 18:00'i görür), güçlü 900.
+
+**7,5 dk ölçümü (Bedo 2026-12-18, `scale` 2, `budget` N 15, `pay.time` 70; telefon z3, iki tohum seti 1 ve 101 × 32 koşu,
+4 persona × 8; dif/satır/olay verisi aynı, hepsi oyun saatine bağlı):**
+
+| Satır | 10 dk (main, tohum 1) | 7,5 dk tohum 1 | 7,5 dk tohum 101 | Hedef |
+| --- | --- | --- | --- | --- |
+| zayıf K0 | %6 | %6 | %3 | %5–15 |
+| orta K0 | %47 | %47 | %28 | %30–45 |
+| güçlü K0 | %66 | %59 | %59 | %50–70 |
+| orta +YH | (%78–81, önceki ölçüm) | %81 | %72 | %75–88 |
+
+Tempo (7,5 dk, bütün satırlar): pick60 en çok 2, ilk 60 sn ekran en çok 2, ekranlar arası en az 20,1 sn (medyan ~32),
+ardışık ekran 0; run başına seçim zayıf 5–6, orta 12, güçlü 15, orta +YH 16–17 (10 dk: 6 / 13 / 17). 18:00'e gerçek
+süre medyanı 474–476 sn. Ortalama orta %37,5, +YH %76,5: iki tohum seti birlikte hedefte; zayıf %3–6 alt kıyıda.
+Temas tavanı: 17:30 kalabalığında (63 düşman temas menzilinde) tam candan ölüm 2,3 sn (hedef ≥ ~1,5).
 
 **Açık sorular:** (1) **Orta %38–41, hedef %20–35'in üst kıyısında; zayıf %0, hedef %5–15'in altında.** Aynı eğri
 ikisini birlikte tutmuyor: bot zayıfı (alınan ×2, hasar ×0,8) 12:00 civarı düşüyor, orta iki tepeli. Daha sert eğri orta
@@ -263,15 +278,17 @@ kişi çağrışımı yok [N §0.3]). Çerçeve mülakat olursa "Sizi Ararız", 
 | --- | --- | --- | --- | --- |
 | Silah yuvası | 6 | 4 (`maxWeapons`) | **4** | Kit kuralı (imza + yakın) ve okunurluk; telefonda 6 silah efekti ekranı boğar |
 | Pasif yuvası | 6 | tavan yok | **4** | Evrim için pasif seçimi anlam kazanır ("hangisini alayım") |
-| Kademe | 8 | 3 (`maxLv`, Cenk onaylı T30g) | **3** | 10 dk'da yeterli; kademe sayısı değil evrim anı derinlik verir [R §2.5] |
+| Kademe | 8 | 3 (`maxLv`, Cenk onaylı T30g) | **3** | 7,5 dk'da yeterli; kademe sayısı değil evrim anı derinlik verir [R §2.5] |
 | Toplam seviye | 12 × 8 | — | 8 × 3 = 24 | |
 
 **Seçim bütçesi (hesap, T39 tabanından):** ilk 60 sn ≤ 3 seçim, sonra ekranlar arası en az `20 + 2 × (sv − 3)` sn (tavan 50).
-600 sn'de en çok ~18 terfi ekranı; ekran başına ek seçim ≤ 2 (`extra.max`). Beklenen ~16 ekran × ~1,5 seçim ≈ 24 seçim =
-yuvalar ~16:30–17:00'de dolar. Build dolunca kalan 1–1,5 dk tavana karşı sınavdır (VS'nin "son 5–10 dk yeni gücün
+450 sn'de en çok ~15 terfi ekranı (7,5 dk; 10 dk sürümde 600 sn / ~18); ekran başına ek seçim ≤ 2 (`extra.max`). Ölçüm (7,5 dk, telefon z3):
+orta run medyanı 12 seçim, 18:00'e ulaşan orta ~16 sv, güçlü 15, Yan Haklar tam orta 16; ekranlar arası medyan ~33 sn. Build dolunca kalan 1–1,5 dk tavana karşı sınavdır (VS'nin "son 5–10 dk yeni gücün
 için bol hedef" dersi [R §1.1]). 15 dk mekânda dolu build ~4 dk sürer: dolu build'de kart = ₺ +5 / can %20 / puan.
 
-- `xp.budget`: `T` 320 → 600 (10 dk), `N` 9 → 16; 15 dk için `T` 900, `N` 20. **Taslak**, bot ile.
+- `xp.budget` (`survivor.json budget`): `T` 450, `N` 15 (7,5 dk, Bedo 2026-12-18; 10 dk sürümde `T` 600, `N` 16). `N` 13
+  (süreyle orantılı) denendi: güçlü evrim 1,38 → 0,72, orta 13 → 11 seçim; `N` 15 güçlü evrimi 1,06'ya, seçimi 15'e geri
+  getirdi, T39/T40 aynı (pick60 2, ekran arası ≥ 20,1 sn). 15 dk için `T` 900, `N` 20 (taslak).
 - **T39/T40 aynen:** ilk 60 sn ≤ 3 seçim, iki ekran arası ≥ 20 sn, ardışık ekran yok, boss girişi sakin payı 5 sn. Zarf
   ekran açmaz; sonraki terfi ekranında görünür. `balance:gate` satırları `pick60Max`, `scrGapMin`, `scrBurst`,
   `scrBossIntro` Survivor'da da kırmızı kapıdır.
@@ -289,12 +306,15 @@ için bol hedef" dersi [R §1.1]). 15 dk mekânda dolu build ~4 dk sürer: dolu 
 - Şart: silah kademe 3 + eş pasif elde + **12:00 sonrası zarf** (VS: 10:00 sonrası boss sandığı; 12:00 bizim run'ın 1/3'ü).
   Bugünkü terfi kartından evrim Survivor'da kapanır (`evoOwnW` ağırlığı kalır: eş pasifli silahın kartı sık gelir).
 - **Gizli tarif:** El Kitabı'nda evrim satırı keşfedilene kadar "?" silueti (`evoSeen` var). Açık Ofis relic'i bütün tarifleri ipucu olarak açar (VS Grimoire [R §2.6]).
-- **Hedef (CEO 2026-12-18):** orta profil 10 dk'da ~1 evrim, güçlü ~2 (kapı `evoRun` UYARI bandı: zayıf 0–1,2, orta
+- **Hedef (CEO 2026-12-18):** orta profil run başına ~1 evrim, güçlü ~2 (kapı `evoRun` UYARI bandı: zayıf 0–1,2, orta
   0,7–1,6, güçlü 1,3–2,5). **Ayar (Bedo 2026-12-18, `modes.json evoRules.zarf`):** `ownW` 0,7 → 1 (sahip olunan silahın
   kademe kartı cezası kalktı), `evoOwnW` 1 → 3 (eş pasifli silah kartı sık gelir), 3'lü zarf elit 0,08 → 0,15, boss
   0,15 → 0,5. Ölçüm (telefon z3, K0, iki tohum seti × 32): zayıf 0,03–0,09, orta 0,88–1,03, güçlü 1,09–1,41; Yan Haklar
   tam orta 1,38–1,56, güçlü 1,31–1,66 (önce 0,13 / 0,75 / 1,44). Zayıf ~0: 12:00 öncesi ölür, zarf 12:00'dan önce evrim
   vermez (kural). Güçlü ~2'nin altında: bot kart seçimi profilden bağımsız (§2.3 açık soru 3).
+- **7,5 dk (2026-12-18):** run başına evrim orta 0,69–0,97 (18:00'e ulaşan 1,8–2,0), güçlü 1,03–1,06 (ulaşan 1,53),
+  orta +YH 1,13–1,31, zayıf 0,03–0,16 (10 dk main tohum 1: orta 0,81, güçlü 1,38). `N` 13'te güçlü 0,72'ye düşüyordu,
+  `N` 15 kısmen geri getirdi. Kural aynı: zarf yalnız 12:00 sonrası elit/boss.
 
 ### 4.4 Birleşim evrimi (yeni, P2)
 
@@ -407,6 +427,8 @@ Kod ve veri kimlikleri (persona/hero anahtarları, kayıt, testler) değişmez; 
 ### 7.1 ₺
 
 - ₺ ölünce de kalır (bugünkü kural). Karne ödemesi: `payout` aynı formül, Survivor `pay` yeniden kalibre: **hedef orta profil, K0, 18:00 ≈ ₺100**; 13:00'te ölen ≈ ₺40. Dayanma primi + kademe çarpanı + ilk bitiş primi üstüne. **Ölçüm (2026-12-18, Bedo):** zorluk + temas tavanı sonrası `pay.time` 64 → 68; K0 orta 18:00'e ulaşan run medyanı ₺100–102 (iki tohum seti × 32, dayanma dahil, Hisse yok), güçlü ₺103–104, tüm orta run'lar medyan ₺65–71.
+  **7,5 dk (2026-12-18):** süre kısalınca öldürme ~%25 düştü (orta 18:00'e 4068 → 3000–3400), prim ₺97,5'e indi;
+  `pay.time` 68 → 70: K0 orta 18:00 medyanı ₺99–100, güçlü ₺96–99, orta +YH ₺99,5–102 (Hisse yok, dayanma dahil).
 
 ### 7.2 Teklif Paketi (Yan Haklar)
 
@@ -561,7 +583,7 @@ Başlıklar ve yorumlar Narrative'in [N §5, §0.6]; koşullar burada. Birden ç
 - **Kalır:** run içi gündem olayları (`agenda.ts` gündem maddeleri), persona QUIP/REPLY, boss VS kartı, Murat Bey ziyareti (çay), ofis böcekleri, karakter kitleri, ulti.
 - **Survivor'dan çıkar:** günlük lanet (Aday Beyan Formu devralır; `curse: "none"`), akşam twist'i ve ertesi gün etkileri (gün yok), sabah/akşam ara sahneleri.
 - **T20:** boss sahadayken bildirim kartı yok, aynen.
-- **Kabul:** 10 dk run'da en az 2 gündem olayı ve ≥ 6 persona lafı (bot logu); boss sırasında bildirim 0.
+- **Kabul:** 7,5 dk run'da en az 2 gündem olayı ve ≥ 6 persona lafı (bot logu); boss sırasında bildirim 0.
 
 ### 9.7 Yarıda bırak, sonra devam et
 
@@ -591,14 +613,14 @@ Başlıklar ve yorumlar Narrative'in [N §5, §0.6]; koşullar burada. Birden ç
 | Alan | Çakışma | Öneri |
 | --- | --- | --- |
 | Fazla Mesai | Sonsuz skor modu | Kalır, ayrı mod. Mülakatta karşılığı yok; 18:00'den Fazla Mesai'ye "Kal" Survivor'da yok |
-| Hikâye | Kısa günler, takvim, ara sahne, boss saati tutar | Hikâye aynen kalır. Tempo artık **mod başına sabit** (Hikâye 3 dk, Survivor 10 dk); oyuncu seçimi yok, Cenk'in 2026-12-10 "tempo seçimi yok" kararıyla çelişmez ama `modes.json`'a mod başına `scale` geri gelir (§12 karar 2) |
+| Hikâye | Kısa günler, takvim, ara sahne, boss saati tutar | Hikâye aynen kalır. Tempo artık **mod başına sabit** (Hikâye 3 dk, Survivor 7,5 dk); oyuncu seçimi yok, Cenk'in 2026-12-10 "tempo seçimi yok" kararıyla çelişmez ama `modes.json`'a mod başına `scale` geri gelir (§12 karar 2) |
 | Takvim / gündem / lanet | Survivor bugün 3 haftalık takvim | Survivor'da takvim kalkar (`calendar: null`), run = tek gün. Gündem olayları kalır; lanet → Aday Beyan Formu. `sv.cal` Survivor parkı göçte temizlenir (§12 karar 3) |
 | Hafta çarpanları | `week.*`, `day.*` zorluk rampası | Survivor'da hafta yok; zorluk = saat senaryosu + kademe. `weekScale` Survivor'da 1 |
 | Performans Notu | `grade.json` merdiveni | Survivor'da Aday Beyan Formu'na devredilir (§8) |
 | Kayıt şeması | `up`, `goals`, takvim, yeni `run` dilimi | Üç göç adımı: Teklif Paketi iadesi, Survivor takvim temizliği, `run` dilimi; her biri fixture'lı |
 | Bot ve `balance:gate` | Hedefler gün anahtarlı (`pzt1/cum1/cum3`) | Survivor hedefleri mekân × kademe anahtarlı yeni blok (`targets.survivor`): `win`, ölüm saati, boss süreleri, evrim sayısı, T39 kapıları. Hikâye hedefleri aynen |
 | `wd.json`/`evos.json` ALTIN KARTVİZİT | Ret cümlesi ve boss adı çakışıyor | Uygulama adımı: Narrative yeni açıklama yazar, CEO onayıyla değişir (§11 adım 1) |
-| Kart temposu | 10 dk'da `xp.budget` | Survivor'a ayrı bütçe (`T` 600, `N` 16); T39/T40 sayıları aynı |
+| Kart temposu | 7,5 dk'da `xp.budget` | Survivor'a ayrı bütçe (`T` 450, `N` 15; 10 dk sürümde 600/16); T39/T40 sayıları aynı |
 
 ---
 
@@ -606,11 +628,11 @@ Başlıklar ve yorumlar Narrative'in [N §5, §0.6]; koşullar burada. Birden ç
 
 Koordinatör sırası: run → kalıcılık → Politikalar → mekân + birleşim. **Benim sıram** ucuz mekânları Politikalar'ın önüne alır:
 ilk saatlerde tekrar oynatan şey yeni mekân ve persona, kademe ancak ilk 18:00'den sonra anlam kazanır [R çıkarım 3]. Kalıcı
-ilerleme run'la aynı sürüme girmeli: ilerlemesiz 10 dk'lık run 20MTD tuzağıdır [R §1.6].
+ilerleme run'la aynı sürüme girmeli: ilerlemesiz 7,5 dk'lık run 20MTD tuzağıdır [R §1.6].
 
 | # | Adım | Boyut | Ölçüm |
 | --- | --- | --- | --- |
-| 1 | 10 dk tek run: `scale` 1,5, saat boss için durmaz, saat senaryosu tablosu (§2.3), süpürme + kuşatma, "Sizi Ararız" (yer tutucu sprite), ALTIN KARTVİZİT metni değişimi | L | Bot `MODE=survivor N=32` × 3 profil: run süresi, ölüm saati dağılımı, imza olay saatleri, Sizi Ararız öldürme oranı (`FINALE=1`); `balance:static` (bütçe/eşik); `balance:gate` T39 kapıları |
+| 1 | 10 dk tek run (2026-12-18: 7,5 dk, `scale` 2): `scale` 1,5, saat boss için durmaz, saat senaryosu tablosu (§2.3), süpürme + kuşatma, "Sizi Ararız" (yer tutucu sprite), ALTIN KARTVİZİT metni değişimi | L | Bot `MODE=survivor N=32` × 3 profil: run süresi, ölüm saati dağılımı, imza olay saatleri, Sizi Ararız öldürme oranı (`FINALE=1`); `balance:static` (bütçe/eşik); `balance:gate` T39 kapıları |
 | 2 | Karne + ₺ kalibrasyonu + Teklif Paketi (göç + iade) + ilk 20 başarım + yarıda bırak/devam | M | `game:unit` göç fixture'ları; bot ₺/run dağılımı (hedef §7.1); devam testi (headless: öldür/aç) |
 | 3 | Lobi Kat Rehberi + mülakat kartı + Yemekhane, Toplantı, Sunucu | M | Bot mekân başına N=32: 18:00 ulaşma farkı mekânlar arası ≤ 15 puan; `walls` testleri; kare inceleme (UX) |
 | 4 | Aday Beyan Formu K1–K10 | M | Bot K0/K3/K5/K10 × orta/güçlü: §8 hedef bantları; `balance:gate` `targets.survivor` |
@@ -628,7 +650,7 @@ Açık kararlar kapandı; hepsinde öneri seçildi.
 | # | Soru | Karar |
 | --- | --- | --- |
 | 1 | Survivor çerçevesi | **Mülakat Günü**: iç ilan, son boss "Sizi Ararız", Teklif Paketi, Aday Beyan Formu, Değerlendirme Formu |
-| 2 | Run süresi ve saat | **10 dk standart** (iki mekân 15 dk, relic'le 6 dk); saat boss için durmaz |
+| 2 | Run süresi ve saat | **7,5 dk standart** (Cenk 2026-12-18; ilk karar 10 dk) (iki mekân 15 dk, relic'le 6 dk); saat boss için durmaz |
 | 3 | Survivor'da 3 haftalık takvim | **Kalkar**: run = tek mülakat günü; gündem kalır, lanet ve Performans Notu yerine Aday Beyan Formu |
 | 4 | Vaka skor tablosu | **Paylaşılabilir karne + Vaka kodu** (maliyet 0, CEO varsayılanı). Sunucu tablosu para kararı: ayrıca Cenk'e gelir |
 | 5 | "Sizi Ararız"ı yenmenin ödülü | **Gizli son + Sicil rozeti + kozmetik**. Gizli persona içerik planına aday |

@@ -7,7 +7,7 @@ import { edgeDist } from './spawn-ring';
  * Survivor Mülakat Günü (ADR 0022; docs/design/survivor-mode.md §2–§3, §6). Saf: Phaser yok, `Save` yok, rastgelelik
  * yalnız tohumdan (`streamRng`). Veri `data/survivor.json`; sahne yapıştırıcısı `systems/interview-fx.ts`.
  *
- * - Run = tek mülakat günü (takvim yok): 09:00–18:00, `scale` 1,5 (10 gerçek dk), saat boss için durmaz.
+ * - Run = tek mülakat günü (takvim yok): 09:00–18:00, `scale` 2 (7,5 gerçek dk, oyun saati 50 gerçek sn), saat boss için durmaz.
  * - Saat senaryosu (§2.3): yarım saat satırları (ana tipler, en az canlı, doğuş aralığı, nefes), sabit saatte 7 imza
  *   olay (süpürme, kuşatma, akın), 3 elit, 4 boss 11:00–16:15 + mülakatçı 17:30 (Açık Ofis'te tohumdan).
  * - 18:00: "Sizi Ararız" (§3): ekran temizlenir, kaçınılmaz son; ona ulaşmak "mülakat tamamlandı".
