@@ -123,48 +123,67 @@ her mekân §5'te kendi tiplerini koyar, sayılar ve saatler aynı kalır.
 - **Rastgelelik:** imza olayların saati ve biçimi sabit (öğrenilir [R §2.2]); tipleri mekândan, kapısı tohumdan. İmza dışı gruplar bugünkü `perHour` mantığıyla.
 - **Kabul (Engineer + bot):** (1) her imza olay tablo saatinde ±2 oyun sn'de başlar; (2) nefes satırında grup doğmaz;
   (3) aynı tohum + mekân iki kez aynı olay dizisini verir (alt tohum `streamRng(seed, 'hour:'+h)`); (4) 17:00 sonrası canlı
-  sayı medyanı ≥ 180 (orta profil); (5) ölüm saati dağılımı: zayıf profil medyanı 13:30–15:30, orta 15:30–17:48, güçlü ≥ 17:00 (2026-12-18).
-- **Kapı hedefleri (`npm run balance:gate`, `balance.json` `targets.survivor`; 2026-12-17, Bedo):** Survivor satırları gün
-  bazlı (Pzt h1, Cum h1/h3) değil, takvimsiz **"Mülakat <profil>"** (zayıf, orta, güçlü; bot `IV=1`). Ölçüler: `ivRt900`
-  (18:00'e gerçek sn, 600–620), `ivEvDev` (imza olay sapması ≤ 2 oyun sn), `ivBreath` (nefes satırında grup 0),
-  `ivAlive17` (17:00 sonrası canlı, orta ≥ 180), `ivDeathMed` (ölüm saati medyanı; zayıf 450–650, orta 650–880, güçlü 800–900),
-  `ivReach` (18:00'e ulaşma oranı). KIRMIZI (`hard`): `ivRt900`, `ivEvDev`, `ivBreath`, `ivReach`; diğerleri UYARI.
-  - **Telefon görünümü (2026-12-18):** Mülakat satırları bot `PHONE=1` ile 402×874 DPR 3'te koşar (geniş kamera z3,
-    oyuncunun gördüğü yoğunluk); `targets.survivor.phone` varsayılan, `phoneZoom` 3 dışı satır KIRMIZI. DPR 1 kıyası
-    `GATE_PHONE=0` (orada iki kamera da z1, yalnız halka farkı ölçülür).
-  - **`ivReach` (hard, iki uç):** zayıf 0–0,3, orta 0,12–0,6, güçlü ≥ 0,25. Tavan "yine kolaylaştı" dedektörü. Zayıf
-    taban 0: hedef %5–15'te 16 koşuda 0/16 olasılığı %44–%8, hızlı kapıda yazı tura olurdu; **Cenk şartı** (zayıf 18:00'i
-    hiç görmüyorsa duvar) Yan Haklar tam doluyken ölçülür (`GATE_XENV` benzetimi, aşağıda). Güçlü taban 0,5 → 0,25: bu
-    modda bot güçlüsü ortadan ayrışmıyor (açık soru 1).
-  - **`ivDeathMed` (UYARI):** zayıf 450–650, orta 650–880, güçlü 800–900.
+  sayı medyanı ≥ 180 (orta profil); (5) ölüm saati dağılımı: zayıf profil medyanı 12:00–14:30, orta 14:30–17:30, güçlü ≥ 17:00 (yeniden ayar 2026-12-18).
+- **Kapı hedefleri (`npm run balance:gate`, `balance.json` `targets.survivor`; 2026-12-17, yeniden ayar 2026-12-18, Bedo):**
+  Survivor satırları takvimsiz **"Mülakat <profil>"** (zayıf, orta, güçlü; bot `IV=1`) ve aynısı Yan Haklar tam dolu
+  **"Mülakat <profil> +YH"**. Ölçüler: `ivRt900` (18:00'e gerçek sn, 600–620), `ivEvDev` (imza olay sapması ≤ 2 oyun sn),
+  `ivBreath` (nefes satırında grup 0), `ivAlive17` (17:00 sonrası canlı, orta ≥ 180), `ivDeathMed` (ölüm saati medyanı),
+  `ivReach` (18:00'e ulaşma), `evoRun` (run başına evrim, §4.3). KIRMIZI (`hard`): `ivRt900`, `ivEvDev`, `ivBreath`,
+  `ivReach`; diğerleri UYARI.
+  - **Telefon görünümü:** Mülakat satırları bot `PHONE=1` ile 402×874 DPR 3'te koşar (geniş kamera z3, oyuncunun gördüğü
+    yoğunluk); `targets.survivor.phone` varsayılan, `phoneZoom` 3 dışı satır KIRMIZI. DPR 1 kıyası `GATE_PHONE=0`.
+  - **Yan Haklar satırları (`targets.survivor.yh`):** bot `UP=max` kayda her Teklif Paketi kalemini en üst rütbede yazar
+    (şema 12); etki oyunun kendi `offerRun` yolundan gelir, yani `offer.json` tavanı neyse o ölçülür (eski `GATE_XENV`
+    benzetimi kalktı). Kapatmak: `GATE_YH=0`.
+  - **Profil farkı (`targets.survivor.env`):** güçlü Mülakat'ta `K 0,75` (alınan hasar ×0,75). Neden: bu modda ölüm temas
+    ve boss saldırısından gelir, öldürme hızından değil; bot güçlüsü (hasar ×3) ortadan ayrışmıyordu. Usta oyuncunun farkı
+    telgraflı saldırıdan kaçmaktır. Gün satırlarının profili aynı.
 
-**Zorluk tırmanışı (2026-12-18, Bedo; Cenk "çok kolay", koordinatör hedefi zayıf %5–15, orta %30–40, güçlü ~%70, ölüm
-13:00–16:00).** Kol `survivor.json diff` (yalnız Mülakat yolu, `interview.ts ivDiff` → `GameScene.spawn`; Hikâye, Fazla
-Mesai, mülakatsız Survivor bayt bayt aynı): sıradan düşmana doğuşta can/temas/hız/XP eğrisi (oyun t → kat, doğrusal),
-boss canı ×2,5. Ek kol: diziliş sıkılığı (Cenk B "yalnız temas"): süpürme 3 → 2 sıra, aralık 14 → 12, olay n'leri büyür
-(sıra eni 10:00'da görüşün ~%54'ü → 17:00'de ~%84'ü), 12:30 / 14:00 / 16:30 yeni süpürmeler, kuşatma boşluğu 80 → 56;
-uyarı 1,2 sn aynı. Mermi/menzilli hasar yok.
+| Bant (hızlı kapı, N=16) | zayıf | orta | güçlü |
+| --- | --- | --- | --- |
+| `ivReach` K0 (hard) | 0–0,25 | 0,12–0,6 | ≥ 0,3 |
+| `ivReach` +YH (hard) | — | ≥ 0,55 | ≥ 0,6 |
+| `ivDeathMed` K0 | 300–550 | 550–850 | 800–900 |
+| `ivDeathMed` +YH | 400–750 | 750–900 | 800–900 |
+| `evoRun` | 0–1,2 | 0,7–1,6 | 1,3–2,5 |
 
-| t (saat) | 0 (09) | 150 (10:30) | 450 (13:30) | 550 (14:30) | 750 (16:30) | 900 (18) |
+Bantlar 16 koşunun gürültüsüne göre (σ ≈ %10–12): K0 bantları yalnız sıkılaştı (zayıf tavanı 0,3 → 0,25, güçlü tabanı
+0,25 → 0,3); her bandın gerekçesi `balance.json` `_` alanında.
+
+**Zorluk tırmanışı (yeniden ayar 2026-12-18, Bedo).** A (nişan), dasher, G+D (evrim zarfı) ve Yan Haklar main'e girince
+oyun yine kolaylaştı (telefon z3, K0: zayıf %25, orta %75, güçlü %88; Yan Haklar tam orta %100). **Hedef (Cenk; telefon z3,
+Aday Beyan Formu K0):** Yan Haklar'sız zayıf %5–15, orta %20–30, güçlü %50–70; Yan Haklar tam orta %75–85; evrim/run orta
+~1, güçlü ~2. Kollar yalnız Mülakat yolunda (`survivor.json diff` → `interview.ts ivDiff` → `GameScene.spawn`; zarf kuralı
+`modes.json evoRules.zarf` `ivOnly`; Teklif Paketi `offerRun` yalnız Mülakat): Hikâye, Fazla Mesai ve mülakatsız
+Survivor bayt bayt aynı.
+
+| t (saat) | 0 (09) | 100 (10:00) | 250 (11:30) | 450 (13:30) | 600 (15:00) | 900 (18) |
 | --- | --- | --- | --- | --- | --- | --- |
-| can × | 1 | 1,15 | 2,2 | 3,5 | 8 | 18 |
-| temas × | 1 | 1,15 | 1,6 | 2 | ~2,9 | 3,5 |
-| hız × | 1 | 1,05 | 1,3 | 1,5 | ~1,8 | 2 |
-| XP × | 1 | 1,05 | 1,4 | 1,7 | ~2,8 | 3,5 |
+| temas × | 1 | 1,4 | 2,6 | 3,3 | ~3,6 | 4,2 |
+| can × | 1 | ~1,1 | ~1,5 | 2 | 3 | 6 |
+| hız × | 1 | ~1,03 | ~1,07 | ~1,14 | 1,2 | 1,35 |
+| XP × | 1 | ~1,03 | ~1,1 | 1,3 | 1,6 | 2,1 |
 
-Gerekçe (ölçüm): bot sıradan düşmandan hep kaçar (düşman hızı 8–40, kahraman 52–66); yalnız can ya da boss canı
-artınca ölüm boss mermisine kayıyor, geç saat sıkışmıyordu. Hız + can birlikte artınca 15:00 sonrası temas baskın kaynak
-olur (VS gibi). XP canla birlikte artar: terfi temposu (pick60 2, ekran arası ≥ 20 sn) korunur. İlk 1,5 saat ≈ bugünkü.
+Boss canı ×3 (önce ×2,5). Diziliş sıkılığı (2026-12-17) aynı.
 
-Önce/sonra (hızlı kapı, aynı tohum, N=16/satır, telefon z3, kalıcı güç yok; kesin tablo CEO raporunda):
-ulaşma zayıf %56 → %0–6, orta %94 → %25–44, güçlü %100 → %38–56; ölüm medyanı zayıf 900 → 547–599, orta 900 → 714–833.
-Hedefe göre: zayıf ve orta bantta ya da kıyısında, ölüm penceresi tutuyor; güçlü %70'in altında (açık soru 1).
+**Kol seçimi (ölçümle, 20+ deneme, telefon z3):** iki hedef birbirine bağlı: orta K0 ile orta +YH arasında ~1,5σ fark
+gerekir. **Can (öldürme sınavı) bu farkı daraltır:** Yan Haklar'ın +hasarı can katını yer, iki satır birlikte düşer
+(deneme E: orta %50 / +YH %56). **Temas hasarı farkı açar:** Yan Haklar'ın canı, zırhı ve dirilmesi tam bu sınavı yumuşatır
+(deneme R/T: orta %31–47 / +YH %75–78). Bu yüzden temas 10:00'dan erken kalkar, can ölçülü (×18 → ×6), hız geç saatte
+×1,35 (kaçış payı daralır, ×2 değil: ×2'de bot temastan kaçamıyor, Yan Haklar da kurtaramıyordu). XP canla birlikte artar:
+terfi temposu korunur (pick60 2, ekranlar arası ≥ 20 sn, `ivRt900` ~625).
 
-Yan Haklar tam dolu benzetimi (§7.2 tavanları: hasar ×1,25, can ×1,3, hız ×1,09, alınan ×0,91, +1 dirilme; `GATE_XENV`, telefon z3, N=16): zayıf %19 / ölüm 596, orta %69, güçlü %69 (önceki zorlukta %75 / %83 / %100). §7.2 hedefi zayıf ~%60, orta ~%90'a yetmiyor: Yan Haklar tavanı yükselmeli ya da geç saat eğrisi yumuşamalı (açık soru 3).
+Önce/sonra ve kesin tablo CEO raporunda (aynı tohum, telefon z3 ve DPR 1). Deneme ölçümü (iki tohum seti × 32 koşu):
+K0 zayıf %0 / orta %34–41 / güçlü %56–63; +YH zayıf %19 / orta %78–88 / güçlü %88–91. Ölüm medyanı K0 zayıf 351–367,
+orta 624–653 (iki tepeli: 13:00–15:00 ölür ya da 18:00'i görür), güçlü 900.
 
-**Açık sorular:** (3) Yan Haklar tavanı mı (ör. hasar +%50, can +%50, 2 dirilme), eğri mi yumuşasın; Yan Haklar ekibiyle birlikte karar. (1) Bot güçlüsü (hasar ×3) bu modda ortadan ayrışmıyor; güçlü ~%70 için ayrı profil (kart seçimi akıllı,
-ulti) ya da orta için daha yumuşak eğri gerekir; ikisi birden bu kolla tutmuyor. (2) 12:00 sonrası atılan düşman (Engineer)
-ve A (nişan) main'e girince Mülakat satırları yeniden koşulur (Bedo).
+**Açık sorular:** (1) **Orta %34–41, hedef %20–30'un üstünde.** Daha sert eğri (deneme H/L/U) orta +YH'yi %66–72'ye
+indiriyor. Seçenek: Yan Haklar tavanını bir kez daha artırmak (hız/alınan hasar) ya da orta hedefini %30–40'a çekmek.
+(2) **Persona farkı büyük:** orta K0'da Demirbaş İbrahim %55–63, Hallederiz Serkan %25–63, Ice Latte Pınar ve EYT Mahmut
+%13–37. Silah sayıları ortak (`wd.json`, Hikâye'yi de değiştirir); Survivor'a özel persona çarpanı ayrı iş. (3) Bot
+güçlüsü evrimde ~1,3 (hedef ~2): kart seçimi ortayla aynı, fark yalnız hasar ve zırh; akıllı kart seçimi bot işi.
+(4) Zayıf %0: hedef %5–15 altında; zayıf bot (alınan ×2, hasar ×0,8) insan yeni oyuncusundan zayıf olabilir, Yan Haklar
+tamda %19.
 
 ### 2.4 Grup ve formasyon (mevcut kapı sistemine bağlı)
 
@@ -260,7 +279,12 @@ için bol hedef" dersi [R §1.1]). 15 dk mekânda dolu build ~4 dk sürer: dolu 
 - Şart: silah kademe 3 + eş pasif elde + **12:00 sonrası zarf** (VS: 10:00 sonrası boss sandığı; 12:00 bizim run'ın 1/3'ü).
   Bugünkü terfi kartından evrim Survivor'da kapanır (`evoOwnW` ağırlığı kalır: eş pasifli silahın kartı sık gelir).
 - **Gizli tarif:** El Kitabı'nda evrim satırı keşfedilene kadar "?" silueti (`evoSeen` var). Açık Ofis relic'i bütün tarifleri ipucu olarak açar (VS Grimoire [R §2.6]).
-- **Hedef:** orta profil 10 dk'da 1,5–2,5 evrim, güçlü 2,5–3,5 (bugün 3 dk'lık günde 0,3–1,4). **Taslak.**
+- **Hedef (CEO 2026-12-18):** orta profil 10 dk'da ~1 evrim, güçlü ~2 (kapı `evoRun` UYARI bandı: zayıf 0–1,2, orta
+  0,7–1,6, güçlü 1,3–2,5). **Ayar (Bedo 2026-12-18, `modes.json evoRules.zarf`):** `ownW` 0,7 → 1 (sahip olunan silahın
+  kademe kartı cezası kalktı), `evoOwnW` 1 → 3 (eş pasifli silah kartı sık gelir), 3'lü zarf elit 0,08 → 0,15, boss
+  0,15 → 0,5. Ölçüm (telefon z3, K0, iki tohum seti × 32): zayıf 0,03–0,09, orta 0,88–1,03, güçlü 1,09–1,41; Yan Haklar
+  tam orta 1,38–1,56, güçlü 1,31–1,66 (önce 0,13 / 0,75 / 1,44). Zayıf ~0: 12:00 öncesi ölür, zarf 12:00'dan önce evrim
+  vermez (kural). Güçlü ~2'nin altında: bot kart seçimi profilden bağımsız (§2.3 açık soru 3).
 
 ### 4.4 Birleşim evrimi (yeni, P2)
 
@@ -362,11 +386,11 @@ Kod ve veri kimlikleri (persona/hero anahtarları, kayıt, testler) değişmez; 
 
 | Kalem (ad [N §0.5]) | id | Etki / rütbe | Rütbe | Taban | Rütbe fiyatları (ücret hariç) |
 | --- | --- | --- | --- | --- | --- |
-| Sağlık Sigortası | `sigorta` | azami can +%6 | 5 | 40 | 40/80/120/160/200 |
+| Sağlık Sigortası | `sigorta` | azami can +%10 | 5 | 40 | 40/80/120/160/200 |
 | Esnek Çalışma | `yol` | hız +%3 | 3 | 60 | 60/120/180 |
 | Yemek Kartı | `yemek` | toplama alanı +%10 | 3 | 40 | 40/80/120 |
 | Kıdem Tazminatı | `rapor` | dirilme 1 (%50 can) | 1 | 400 | 400 |
-| Performans Primi | `prim` | hasar +%5 | 5 | 70 | 70…350 |
+| Performans Primi | `prim` | hasar +%8 | 5 | 70 | 70…350 |
 | Ergonomik Sandalye | `kidem` | alınan hasar −%3 | 3 | 80 | 80/160/240 |
 | Esenlik Programı | `esenlik` (yeni) | sn'de +0,1 can | 3 | 60 | 60/120/180 |
 | Sınırsız Kahve | `kahve` (yeni) | ulti dolumu +%8 | 3 | 80 | 80/160/240 |
@@ -376,8 +400,11 @@ Kod ve veri kimlikleri (persona/hero anahtarları, kayıt, testler) değişmez; 
 
 - **Toplam (39 rütbe, ucuzdan pahalıya alınırsa):** 1. rütbe ₺50, 10. rütbede birikimli ₺789, 20'de ₺2.258, hepsi ₺8.679.
   Ortalama run ~₺90 ile ~95 run (~16 saat). İlk rütbe ilk run'dan sonra alınır. **Taslak**; hedef: ilk 10 rütbe ≤ 12 run.
-- **Tavan:** en çok hasar +%25, can +%30, hız +%9, alınan −%9, 1 dirilme. VS Might +%25 düzeyi [R çıkarım 2]. Aday Beyan
-  Formu K3 ve K10 bunu dengeler.
+- **Tavan (yükseltildi 2026-12-18, Bedo; CEO yetkisi "orta Yan Haklar tamda %75'in altında kalırsa +%40 hasar / +%50
+  can"):** en çok hasar **+%40** (Performans Primi rütbe +%5 → +%8), can **+%50** (Sağlık Sigortası +%6 → +%10), hız
+  +%9, alınan −%9, 1 dirilme (aynı). Neden: yeni Mülakat zorluğunda eski tavanla Yan Haklar tam orta %72–75 (sınırda),
+  yenisiyle %78–88 (hedef %75–85; bot `UP=max`, telefon z3). Önceki tavan VS Might +%25 düzeyiydi [R çıkarım 2]; bizim
+  zorluk eğrisi geç saatte VS'den dik (temas ×4,2), kalıcı güç de ona göre. Aday Beyan Formu K3 ve K10 bunu dengeler.
 - **İade:** tek düğme, **ücretsiz, tam, sınırsız** (HoloCure/VS [R §1.6]). **Aç/kapa:** tam rütbedeki kalem kapatılabilir.
 - **upg.json ile örtüşme (karar):** tek dükkân, tek kayıt (`up`); Teklif Paketi bu dükkânın Survivor adıdır, id'ler korunur
   [N §3 notu]. Etkisi değişen kalemler: `yemek` (yenileme → toplama alanı; yenileme `esenlik`'e taşınır), `sigorta` (+10 düz
@@ -410,7 +437,7 @@ Angarya yok, her biri bir şey açar [R K4]. Başta açık: Pınar, Serkan, Aç�
 | 13 | 18:00 sonrası 30 sn dayan | Sensei Timur |
 | 14 | 5 farklı evrim keşfet | Atla (Teklif Paketi) |
 | 15 | Arşiv'de 18:00 | Çatı |
-| 16 | Kademe 5'i bitir | Metrobüs + Don Juan Nuri |
+| 16 | Kademe 5'i bitir | Metrobüs + Don Juan Nuri (ya da köprü: tek mülakatta ₺120, aşağıda) |
 | 17 | Bir run'da 5 boss'un hepsini devir | Başlangıç Zimmeti |
 | 18 | 6 mekânda 18:00 | Sicil rozeti + karne çerçevesi |
 | 19 | Kademe 10'u bitir | Altın karne çerçevesi + Sicil unvanı |
@@ -420,6 +447,13 @@ Angarya yok, her biri bir şey açar [R K4]. Başta açık: Pınar, Serkan, Aç�
   Bugünkü `u_*` hedefleri ve gün sayaçlı koşullar Survivor'da emekli; kazanılmış persona kayıtta kalır (göç açılmış olanı kapatmaz).
 - **El Kitabı:** kilitli persona, mekân, evrim ve relic "?" silueti + şartın ipucu (bugünkü `HIDDEN`, `handbook.ts`). Yeni sekme "Mekânlar".
 - **Kabul:** her başarım run sonunda tek bandla duyurulur (karnede, oyun içinde değil); aynı karnede en çok 3 band, fazlası Sicil'e.
+- **Nuri köprüsü (Bedo 2026-12-18; `survivor.json bridge.nuri`, `unlocks.ts UNLOCK.nuri.iv`):** a16 (K5) Aday Beyan
+  Formu gelene kadar eski koşulla köprülü: Hikâye "tek mesaide ₺200 prim". Mülakat priminin tavanı ~₺170 (taban
+  ~₺100–110 18:00, dayanma +%20, Hisse +%30), ₺200 Survivor'da ulaşılamaz. Mülakat rejiminde (`?iv`) eşik **₺120**:
+  ölçüm (bot, telefon z3) K0 orta prim medyanı ~₺80, en çok ~₺110; Yan Haklar tam orta medyan ~₺126, en çok ~₺148.
+  ₺120 = K0'da 18:00 + uzun dayanma ya da kısmi Hisse; Teklif Paketi doldukça olağan, son persona olarak geç açılır.
+  Hikâye kuralı aynı; ikisinden biri yeter. İpucu satırı nötr sistem metni ("Tek mülakatta ₺120 prim"), Narrative'e
+  devredildi. **Kabul:** `unlocks.test.ts` "Survivor rejiminde Nuri köprüsü" (N−1 kilitli, N açık, ilerleme `₺N/₺N`).
 
 ### 7.4 Murat +10 ve personalar
 
