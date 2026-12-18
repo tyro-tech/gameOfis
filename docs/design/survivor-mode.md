@@ -218,6 +218,17 @@ satırlar: orta %47–56, güçlü %72, zayıf %3–9, orta +YH %78–81. Pınar
 
 Bulgu: Latte'nin değeri hasardan çok güvenilir isabetin kalabalığı dağıtması; hasar tek başına doymuş (×0,5'te bile
 %66). Ulti yavaşlatması etkisiz (ölçüm sınırında), kol olarak alınmadı. Evrim orta 1,25, güçlü 1,56 (hedef ~1 / ~2).
+
+**Usta güçlü bot (`SKILL=1`, QA 375611c) ile yeniden ölçüm:** güçlü satırı artık evrim farkında kart seçiyor.
+
+| Satır (usta bot) | Ayarsız (main) | Ayarlı | Öteki personalar (tohum 1, 8'er) |
+| --- | --- | --- | --- |
+| Pınar güçlü K0 (32 koşu) | %100, evrim 2,75 | %91, evrim 2,22 | İbrahim %88, Serkan %88, Mahmut %75 |
+| Pınar güçlü +YH (32 koşu) | | %97 | |
+| 4 persona güçlü K0 (tohum 1, 32 koşu) | | %84, evrim 1,81 | |
+
+Güçlü bandı %50–70 kalır (Cenk'in hedefi; ölçüm aracı değişti diye hedef kaymaz). Usta botla güçlü satırı bandın
+üstünde (%84; Pınar %91, akranlarıyla aynı yerde, aykırı değil). Güçlüyü banda çekmek ayrı iş.
 Temas tavanı: 17:30 kalabalığında (63 düşman temas menzilinde) tam candan ölüm 2,3 sn (hedef ≥ ~1,5).
 
 **Açık sorular:** (1) **Orta %38–41, hedef %20–35'in üst kıyısında; zayıf %0, hedef %5–15'in altında.** Aynı eğri
