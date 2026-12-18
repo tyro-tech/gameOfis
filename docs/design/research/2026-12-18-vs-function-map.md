@@ -1,11 +1,13 @@
 ---
 title: VS işlev eşlemesi — Survivor (Mülakat Günü) silah, pasif, kural ve düşman ilerlemesi
 owner: research-analyst
-status: draft
+status: approved
 updated: 2026-12-18
 ---
 
 # VS işlev eşlemesi (Survivor temel ilkesi)
+
+> Durum: §5.2 kararları **onaylı** (Cenk 2026-12-18); §6 Fazlalık **taslak** (öneri, Cenk'e gider).
 
 **İlke (Cenk 2026-12-18):** Survivor mantığı VS (Vampire Survivors) ile **birebir aynı işlev**; üstüne OF!İŞ giydirmesi
 (karakter, ad, görünüm, mizah, terim). VS'nin adı, karakteri, görseli oyuna **girmez**; bu belgede yalnız işlev
@@ -205,24 +207,84 @@ Desen: (a) her dakika tip değişir ama aynı anda 1–3 tip; (b) "en az" tester
 | 11 | Zarf sıklığı | ~26 sn (ölçekli) | ~56 sn | ~13 zarf (Karar 4) |
 | 12 | Geç oyun tipi | tank + sabit duvar | tank var, duvar yok | `kseg` duvar 15:18–16:30 |
 
-### 5.2 Kararlar (Cenk)
+### 5.2 Kararlar (Cenk 2026-12-18, onaylı)
 
-1. **Latte birebir asa mı?** (a) menzil sınırsız + Mülakat cezası kalkar, yay/alan görünüm olarak kalır (öneri);
-   (b) düz füze, tek hedef (tam asa; Pınar'ın imza hissi değişir).
-2. **Kademe ve yuva:** (a) 3 kademe, 4+4 kalır (mobil okunurluk; bugünkü onay); (b) 5 kademe, 5+5; (c) VS gibi 8 ve
-   6+6. Öneri **(b)**, **tahmin**: 7,5 dk'da ~16 seviye 8 kademeyi doldurmaz.
-3. **Şans stat'ı girsin mi?** (sandık kalınlığı + 4. kart). Öneri: evet, yeni pasiflerin son dalgasıyla.
-4. **Zarf sıklığı 8 → ~13** (erken elit dahil). Öneri: evet, `evoRun` bandı yeniden ölçülerek.
+| # | Karar | Sonuç |
+| --- | --- | --- |
+| 1 | Latte = asa | **VS gibi:** 140 px menzil sınırı ve Mülakat cezası (`banRules.iv` latte/venti `dmg` 0,7, `cd` 2,5) kalkar; yay ve sıçrama yalnız görünüm. Pınar'ın gücü başka yoldan, ölçümle ayarlanır |
+| 2 | Kademe ve yuva | **5 kademe, 5 + 5 yuva** (silah ve pasif) |
+| 3 | Şans stat'ı | **evet** (zarf kalınlığı + 4. kart) |
+| 4 | Zarf sıklığı | **~13** (erken elit dahil); `evoRun` evrim bandı yeniden ölçülür |
+
+Ek (Cenk, aynen): "ayrıca çok fazlalık varsa vs ye göre silah ve yükseltme konusunda onu biraz vs ye ayarlayalım" → §6.
 
 ### 5.3 Kod sırası (her biri ayrı küçük sürüm)
 
 | Sürüm | İş | Sahip | Kabul |
 | --- | --- | --- | --- |
 | S1 | Düşman ilerlemesi: §4.2 öneri sütunu (`survivor.json rows/events/elites`) | Game Designer + Engineer | `balance:gate` Mülakat satırları yeşil; ölüm medyanı bandı korunur |
-| S2 | Eksik silahlar: yay, zemin, seken (+ Ataş/Post-it/Kaşe evrimi) | Game Designer, Artist, Engineer; adlar Narrative | her yeni silah 18:00'e ulaşmada tek başına ±%10 içinde (tahmini bant, Bedo ayarlar) |
-| S3 | Pasifler: adet, azami can, süre, mermi hızı, zırh; sonra şans; eş düzeltmesi | Game Designer + Engineer | evrim eşi tablosu §1.3 ile birebir |
+| S2 | Silah + evrim + Latte: Karar 1, Ataş/Post-it/Kaşe evrimi, zarf ~13 (Karar 4) | Game Designer, Artist, Engineer; adlar Narrative | Pınar %35–55 bandında; `evoRun` bandı yeniden ölçülmüş |
+| S3 | Pasif + şans + kademe/yuva + fazlalık: yeni pasifler, şans (Karar 3), 5 kademe ve 5 + 5 (Karar 2), §6 temizliği | Game Designer + Engineer | evrim eşi tablosu §1.3 ile birebir; havuz sayısı §6.2 öneri sütunu |
+
+### 5.4 Aşama eşlemesi (öneri → sürüm)
+
+| Öneri | Sürüm |
+| --- | --- |
+| §4.2 dalga tablosu, erken elit 09:18, halka dip, `kseg` duvar | S1 |
+| Latte menzil + Mülakat cezası kalkar (Karar 1) | S2 |
+| Ataş, Post-it, Kaşe evrimi | S2 |
+| Zarf ~13 + `evoRun` bandı (Karar 4) | S2 |
+| Yeni pasifler (adet, azami can, süre, mermi hızı, zırh) + eş düzeltmesi §1.3 | S3 |
+| Şans stat'ı (Karar 3) | S3 |
+| 5 kademe, 5 + 5 yuva (Karar 2) | S3 |
+| §6 fazlalık: takaslı pasif, persona ayrıcalığı, ortak Tadil gizleme | S3 (kademe 5 ile aynı sürümde; Tadil'in yerini kademe 4–5 alır) |
 
 ---
+
+## 6. Fazlalık (taslak, Cenk'e gider)
+
+**Kapsam:** yalnız Survivor (Mülakat Günü) seviye kartı havuzu; Hikâye ve Fazla Mesai havuzu aynı kalır (gizleme
+`banRules.iv` gibi `ivOnly` anahtarıyla). Persona imza silahları ve `../2026-12-18-signature-weapons.md`'deki imza
+değişiklikleri korunur. Özlük/Teklif Paketi (`offer.json`, kalıcı güçlendirme = VS PowerUp) ve dolu build kartları (₺/can/puan
+= VS altın/tavuk) seviye kartı değil, kapsam dışı. Sayılar veriden okundu (2026-12-18); etki satırları **tahmin**.
+
+### 6.1 Kart → öneri
+
+| Kart (veri) | Neden fazla | Öneri | Etkisi |
+| --- | --- | --- | --- |
+| Takaslı pasifler: Mesai Uzatma, Açık Kapı, Multitasking, Odak Modu, Plaza Koşusu (`pd.json`) | VS'de yok; her biri bir VS-eşdeğer pasifin (Terfi Hırsı, Profesyonel Ağ, Çift Espresso, Geniş Monitör, Rahat Ayakkabı) eksili ikizi; 4 + 4 yuvada eşli pasifle yarışıp evrimi geciktirir | **Survivor'da gizle** | pasif 11 → 6; yerine S3'te 5 VS-eşdeğer pasif + şans gelir. Evrim eşi daha sık çıkar (tahmin) |
+| Persona ayrıcalık kartları, persona başına 3 (`perks.json`) | VS'de karakter bonusu kart değil, sabit stat; bizde kit stat basamağı (`kits.json stat`) zaten var. Bazıları pasifle çakışır (Mahmut "Bizim Zamanımızda" = alan = Geniş Monitör) | **Survivor'da gizle** (kit stat basamağı kalır) | havuz −3; persona kimliği imza silahı + stat basamağında kalır |
+| Ortak silah Tadil kartları, dal a/b (`tadil.json`: Ataş, Çay, Kaşe, Yaka Kartı, Excel) | VS'de silah dalı yok; seviye adımları aynı işi görür. 5 kademe ile Tadil terfi kartıyla yarışır | **Birleştir:** en iyi dal kademe 4–5 adımına katlanır (ör. Ataş B seken → Ataş kademe 5), kart olarak Survivor'da gizlenir | Pınar run'ında havuz −8 (Kaşe yasak); karar sayısı azalır, kademe adımı anlamlı olur |
+| İmza silahı Tadil'i (a/b + kit c/d; Latte, Faks, Legacy, Kartvizit) | VS'de yok, ama persona kimliği | **Kalsın** (imza korunur) | — |
+| Excel Makrosu (`excel`, evrim Pivot) | VS'de zincir yok | **Kalsın:** özgün katman; Erhan'ın Lazer yerine `swap` hedefi | — |
+| Sunum Lazeri + Projeksiyon | Survivor'da zaten yasak (`banRules.iv.w`) | **Kalsın** (yasak sürer) | — |
+| `banRules.iv` latte/venti `dmg`/`cd` satırları | Karar 1 | **Çıkar** (S2) | Latte DPS VS asaya yaklaşır; Pınar bandı yeniden ölçülür |
+| `banRules.iv` legacy/monolit/faks/telgraf çarpanları | imza ayarı, VS işleviyle çakışmıyor | **Kalsın** (imza belgesi sahibi) | — |
+| §5.1 #4 üç yeni ortak silah (zemin, seken, yay) | imza belgesi §3: zemin (İbrahim) ve seken (Murat) imza deseni, ortak havuzda tekrarlanmaz | **Daraltılır:** zemin ve seken eklenmez; yay yalnız Bedo ölçüp gerek görürse | silah sayısı şişmez |
+
+### 6.2 Havuz sayısı (Survivor, seviye kartı)
+
+| Kalem | VS temel | Bugün (Pınar run'ı) | Öneri (S3 sonrası) |
+| --- | --- | --- | --- |
+| Silah (ortak + imza) | ~11 çekirdek ortak (§1.2 ilk 11 satır; açılanlarla çok daha fazla [D]) | 7 (6 ortak + Latte; Lazer yasak, Kaşe persona yasağı) | 7 (yay eklenirse 8) |
+| Pasif | 16 [4] | 11 (6 eşdeğer + 5 takaslı) | 12 (6 + adet, azami can, süre, mermi hızı, zırh + şans) |
+| Persona ayrıcalığı | 0 | 3 | 0 |
+| Tadil (silah dalı) | 0 | 12 (Latte 4 + 4 ortak × 2) | 4 (yalnız imza) |
+| **Toplam farklı kart** | **~27** | **33** | **23** |
+| Yuva | 6 + 6 | 4 + 4 | 5 + 5 (Karar 2) |
+
+Ölçüm: `balance:gate` Survivor (S3 sonrası) evrim/run ve 18:00 oranı; havuzda kart başına teklif sıklığı (karne
+`GameScene.stats`). Hedef: eşli pasifin ilk 3 terfide en az bir kez çıkması (tahmini eşik, Bedo ayarlar).
+
+### 6.3 Önemli çıkarmalar (Cenk'e)
+
+| Kart | Neden fark edilir |
+| --- | --- |
+| Persona ayrıcalık kartları (30 kart, ör. Pınar "Yayın Açık", Mahmut "Kıdem Tazminatı") | persona sesi taşıyan, onaylı metinli kartlar; Survivor'da görünmez olur |
+| Takaslı pasifler (Mesai Uzatma, Plaza Koşusu…) | ofis mizahının "artı + eksi" esprisi; VS'de yok ama bize özgü |
+| Ortak Tadil dalları (Ataş seken, Kaşe vb.) | oyuncunun build seçimi; kademeye katlanınca seçim kalkar, etki kalır |
+| Latte Mülakat cezası | Pınar Survivor'da belirgin güçlenir; dengesi başka yoldan |
+| Zemin ve seken ortak silah önerisi | §5.1 #4 geri çekilir (imza kuralı) |
 
 ## Devir
 
