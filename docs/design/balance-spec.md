@@ -2,7 +2,7 @@
 title: Denge şartnamesi (güç eğrisi, terfi ritmi, boss, zorluk)
 owner: game-designer
 status: draft
-updated: 2026-12-17
+updated: 2026-12-18
 ---
 
 # Denge şartnamesi
@@ -1450,3 +1450,5 @@ değerin aynısı (belirlenimci, değişiklikten önce de vardı). Yeni kırmız
 Mesai'de Survivor'dan dayanıklı hissedilir, playtest notu.
 
 **`gapOt` bandı 30–55 → 30–65 (2026-12-18, Game Designer):** FM artık 18:00 "Kal" ile tam build'le başlıyor (havuz dolu, kart değeri düşük); kapı `--full`, N 8×4: orta 58,4, güçlü 56,5 sn, en kısa 41–48 sn (zincir yok). Kart sıklaştırmak tempo ilkesine (kartlar üst üste zincir yapmasın) ters ve dolu build'e boş seçim ekler; bant ölçülen tempoya göre genişledi, veri değişmedi.
+
+**Mülakat zayıf hedefi (Cenk 2026-12-18, seçenek a):** Yan Haklar'sız zayıf 18:00'e ulaşma hedefi %5–15 → %0–5. Telafi Yan Haklar'dan gelir (tam doluyken zayıf %28–59, "öle öle güçlen"). Run içi simit telafisi (`loot.json` `rules.iv.low`) kodda durur, veride kapalı: 7 ayarın hiçbiri ortayı bantta tutup zayıfı yükseltmedi (survivor-mode.md §2.3). Kapı `ivReach.zayif` [0, 0,25] aynı.

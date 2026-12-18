@@ -445,7 +445,7 @@
           "guclu": [800, 900]
         },
         "ivReach": {
-          "_": "18:00'e ulaşma oranı, kalıcı güç (Yan Haklar) yokken, hard (survivor-mode.md §2.3). Yeniden ayar 2026-12-18 (Bedo; Cenk hedefi telefon z3, Aday Beyan Formu K0: zayıf %5–15, orta %20–30, güçlü %50–70; önce main 1789b72 %25 / %75 / %88). Ölçüm (iki tohum seti × 32, temas tavanı 0,6 ile): zayıf %0, orta %38–41, güçlü %63–69. Bantlar yalnız sıkılaştı: zayıf tavanı 0,3 → 0,25 ('kolaylaştı' dedektörü), güçlü tabanı 0,25 → 0,3 (16 koşuda σ ≈ %12, ölçüm ~%60'tan 2,5σ). orta 0,12–0,6 aynı (gerçek ~%37, σ ≈ %12). zayıf tabanı 0: hedef %5'te 0/16 olasılığı %44. Orta hedefin (CEO %20–35) üst kıyısında: tavanla temas katı sınırlı kol, daha sert eğri Yan Haklar tam ortasını %75 altına itiyor (açık soru).",
+          "_": "Cenk 2026-12-18 (a): Yan Haklar'sız zayıf hedefi %0–5; telafi Yan Haklar'dan (loot.json low kolu kapalı kalır). 18:00'e ulaşma oranı, kalıcı güç (Yan Haklar) yokken, hard (survivor-mode.md §2.3). Yeniden ayar 2026-12-18 (Bedo; Cenk hedefi telefon z3, Aday Beyan Formu K0: zayıf %5–15, orta %20–30, güçlü %50–70; önce main 1789b72 %25 / %75 / %88). Ölçüm (iki tohum seti × 32, temas tavanı 0,6 ile): zayıf %0, orta %38–41, güçlü %63–69. Bantlar yalnız sıkılaştı: zayıf tavanı 0,3 → 0,25 ('kolaylaştı' dedektörü), güçlü tabanı 0,25 → 0,3 (16 koşuda σ ≈ %12, ölçüm ~%60'tan 2,5σ). orta 0,12–0,6 aynı (gerçek ~%37, σ ≈ %12). zayıf tabanı 0: hedef %5'te 0/16 olasılığı %44. Orta hedefin (CEO %20–35) üst kıyısında: tavanla temas katı sınırlı kol, daha sert eğri Yan Haklar tam ortasını %75 altına itiyor (açık soru).",
           "zayif": [0, 0.25],
           "orta": [0.12, 0.6],
           "guclu": [0.3, null]
