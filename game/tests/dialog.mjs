@@ -277,6 +277,18 @@ try {
     const C = window.__ofis.scene.getScene('Cut');
     C.chc.clock.doneAt = C.clk - 300;
   });
+  // Kök neden (T14 sonrası): B giriş tween'i gerçek saatle (delay 200 + 380 ms) çalışır, sahne güncellemesi donuk olsa da;
+  // alpha 0 iken Phaser düğmeyi hit-test'e almaz, tık tüm ekran Devam alanına düşer. Koşul bekle: B tam göründü + yerinde.
+  await pg
+    .waitForFunction(
+      () => {
+        const b = window.__ofis.scene.getScene('Cut').chc.ui.b;
+        return b.alpha === 1 && b.y === b.getData('y0');
+      },
+      null,
+      { timeout: T_WAIT },
+    )
+    .catch(() => {});
   await pg.mouse.click(r.bx, r.by);
   await pg
     .waitForFunction(() => window.__ofis.scene.getScene('Cut').chc.clock.done != null, null, {
