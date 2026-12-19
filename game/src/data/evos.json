@@ -100,5 +100,26 @@
     "p": "ayakkabi",
     "to": "cayocagi",
     "txt": "İki tepsi, çift tur. Ocak artık sahada; kimse çaysız kalmaz."
+  },
+  {
+    "w": "atas",
+    "p": "monitor",
+    "to": "zimba",
+    "txt": "Ataş hattı artık sınırsız deler.",
+    "iv": true
+  },
+  {
+    "w": "postit",
+    "p": "tepsi",
+    "to": "pano",
+    "txt": "Post-it'ler iki halka oldu; değeni savurur.",
+    "iv": true
+  },
+  {
+    "w": "kase",
+    "p": "terfi",
+    "to": "zincirkase",
+    "txt": "Damga zincirlenir; sersem yayılır.",
+    "iv": true
   }
 ]

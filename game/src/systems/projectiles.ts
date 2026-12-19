@@ -7,6 +7,7 @@ import { shotPasses } from './boss-lead';
 import { boomStep, type Boom } from './aim-modes';
 import { SHOT_GROUND } from './room-solid';
 import { Access } from '../ui/access';
+import { S2_TEX } from '../art/s2-weapon-art';
 import { KV_TRAIL_DT, PXFX_TEX, pxAt, pxDur, pxFrame, pxOrigin, type PxfxName } from '../art/pxfx';
 
 /**
@@ -14,7 +15,7 @@ import { KV_TRAIL_DT, PXFX_TEX, pxAt, pxDur, pxFrame, pxOrigin, type PxfxName } 
  * Hepsi simülasyon adımında güncellenir (tween yok); sprite'lar yalnızca çizim içindir ve sync()'te konumlanır.
  */
 export interface Shot {
-  k: 'latte' | 'atas' | 'kv' | 'altinkv' | 'hbub' | 'gul';
+  k: 'latte' | 'atas' | 'kv' | 'altinkv' | 'hbub' | 'gul' | 'zimba';
   /** silah kimliği (istatistik, Bedo öğrenmesi) */
   w: string;
   x: number;
@@ -192,15 +193,20 @@ function pullTo(s: GameScene, x: number, y: number, R: number, skip: Enemy) {
  * Faz D Kartvizit m4 (Bağlantı Kuruldu): vurulan sıradan düşman `sec` sn taraf değiştirir (silah işlemez, dokunmaz;
  * Nuri'nin ulti tarafı gibi). Boss, segment ve hat düşmanı hariç. Süre dolunca `convTick` geri çevirir.
  */
-const CONV = new WeakMap<GameScene, { e: Enemy; until: number }[]>();
-export function convert(s: GameScene, e: Enemy, sec: number) {
-  if (e.dead || e.ally || e.boss || e.seg || e.line || !(sec > 0)) return;
+const CONV = new WeakMap<GameScene, { e: Enemy; until: number; by?: string }[]>();
+/** `by`: çeviren silah (S2 Gül imzası kendi müttefiklerini bulur: `convAllies`); çağrı sırası ve kural aynı. */
+export function convert(s: GameScene, e: Enemy, sec: number, by?: string): boolean {
+  if (e.dead || e.ally || e.boss || e.seg || e.line || !(sec > 0)) return false;
   e.ally = true;
   e.allyTo = null;
   const list = CONV.get(s) ?? [];
-  list.push({ e, until: s.rt + sec });
+  list.push({ e, until: s.rt + sec, by });
   CONV.set(s, list);
+  return true;
 }
+/** `by` silahının çevirdiği, hâlâ tarafında olan düşmanlar (S2 Gül: saldırı ve kalp işareti). */
+export const convAllies = (s: GameScene, by: string): Enemy[] =>
+  (CONV.get(s) ?? []).filter((c) => c.by === by && c.e.ally && !c.e.dead).map((c) => c.e);
 export function convTick(s: GameScene) {
   const list = CONV.get(s);
   if (!list?.length) return;
@@ -266,7 +272,10 @@ export function addShot(s: GameScene, shot: Omit<Shot, 'spr'>): Shot {
           .sprite(shot.x, shot.y, PXFX_TEX, pxFrame(px, 0))
           .setDepth(1e5)
           .setOrigin(...pxOrigin(px))
-      : s.add.sprite(shot.x, shot.y, 'sp', `${shot.k}_0`).setDepth(1e5).setOrigin(0.5);
+      : s.add
+          .sprite(shot.x, shot.y, shot.k === 'zimba' ? S2_TEX : 'sp', `${shot.k}_0`) // S2: kodla çizilen kare
+          .setDepth(1e5)
+          .setOrigin(0.5);
   const full = { ...shot, spr } as Shot;
   s.shots.push(full);
   return full;
@@ -408,7 +417,7 @@ function shotTouch(s: GameScene, sh: Shot) {
     if (sh.dead || sh.hit!.has(e)) return;
     sh.hit!.add(e);
     s.hit(e, sh.dmg, sh.vx!, sh.vy!, sh.w);
-    if (sh.conv) convert(s, e, sh.conv);
+    if (sh.conv) convert(s, e, sh.conv, sh.w);
     if (sh.pull) pullTo(s, e.x, e.y, sh.pull, e);
     if (shotPasses(e)) return; // BL3: maiyet mermiyi yemez (delip geçer), boss kalkansız
     if (--sh.pierce! <= 0) sh.dead = true;

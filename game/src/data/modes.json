@@ -25,6 +25,9 @@
     "auto": {},
     "skill": {
       "atas": { "by": "facing", "spd": 170, "life": 1.1, "fan": 0.18 },
+      "zimba": { "by": "facing", "spd": 300, "life": 1.3, "fan": 0.09 },
+      "gul": { "by": "charm", "sec": 3, "every": 0.5, "mul": 1, "seek": 150, "burst": 0, "recoil": 1 },
+      "buket": { "by": "charm", "sec": 3.5, "every": 0.4, "mul": 1, "seek": 170, "burst": 3, "recoil": 1 },
       "lodos": { "by": "cone" },
       "poyraz": { "by": "cone" },
       "kartvizit": {
@@ -108,7 +111,7 @@
       "quip": { "text": "Görüşme erken bitti. İyiye işaret değil.", "approved": true }
     }
   },
-  "_banRules": "Mod yasak listesi profilleri (Cenk 2026-12-18: Mülakat'ta Sunum Lazeri ve evrimi PROJEKSİYON yok; systems/mode-ban.ts). Mod `ban` alanı birini seçer. none: yasak yok (bugünkü). iv: yalnız Mülakat Günü run'ında (ivOnly; takvimli gün ?iv=0 Hikâye motorudur, bugünkü gibi kalır). w: yasak temel silahlar; evrimleri kendiliğinden yasak (terfi kartı, zarf, karne ipucu, El Kitabı tarif satırı, Evrimler hedef sayısı). swap: yasak silah persona başlangıcında ya da kit yakın listesindeyse yerine geçen (Lodos Erhan yakın: lazer → excel; ikisi de dijital, tek hedefe odaklı, Erhan'ın boss hasarı statıyla uyumlu).",
+  "_banRules": "Mod yasak listesi profilleri (Cenk 2026-12-18: Mülakat'ta Sunum Lazeri ve evrimi PROJEKSİYON yok; systems/mode-ban.ts). Mod `ban` alanı birini seçer. none: yasak yok (bugünkü). iv: yalnız Mülakat Günü run'ında (ivOnly; takvimli gün ?iv=0 Hikâye motorudur, bugünkü gibi kalır). w: yasak temel silahlar; evrimleri kendiliğinden yasak (terfi kartı, zarf, karne ipucu, El Kitabı tarif satırı, Evrimler hedef sayısı). swap: yasak silah persona başlangıcında ya da kit yakın listesindeyse yerine geçen (Lodos Erhan yakın: lazer → excel; ikisi de dijital, tek hedefe odaklı, Erhan'ın boss hasarı statıyla uyumlu). range: silah id'si başına hedef arama menzili (px; yoksa silahın bugünkü menzili). S2 Karar 1 (Cenk 2026-12-18, Latte = asa, VS gibi): Mülakat'ta Latte/Venti 140 px tavanı ve dmg/cd cezası kalktı, yay yalnız görünüm.",
   "banRules": {
     "none": null,
     "iv": {
@@ -116,8 +119,6 @@
       "w": ["lazer"],
       "swap": { "lazer": "excel" },
       "dmg": {
-        "latte": 0.7,
-        "venti": 0.7,
         "legacy": 0.85,
         "monolit": 0.85,
         "faks": 1.8,
@@ -125,7 +126,8 @@
         "tepsitur": 4.5,
         "cayocagi": 4.5
       },
-      "cd": { "latte": 2.5, "venti": 2.5, "faks": 0.7, "telgraf": 0.7 },
+      "cd": { "faks": 0.7, "telgraf": 0.7 },
+      "range": { "latte": 400, "venti": 400 },
       "desc": {
         "lodos": ["Baktığın yöne sert rüzgâr: hattı vurur, savurur. Arkası kapsam dışı."],
         "avuc": ["Değen düşmana karşı darbe: geri fırlar, uçarken çarptığına vurur."],
@@ -135,7 +137,13 @@
           "+1 tepsi. Daha hızlı seker.",
           "+1 tepsi. En hızlı tur."
         ],
-        "cayocagi": ["Altı tepsi düşmandan düşmana seker, değeni savurur. Kırılmaz."]
+        "cayocagi": ["Altı tepsi düşmandan düşmana seker, değeni savurur. Kırılmaz."],
+        "gul": [
+          "En yakına gül fırlatır; değen 3 sn senin tarafına geçer, diğerlerine saldırır.",
+          "Hasar artar. +1 gül.",
+          "+1 gül, 2 düşmanı deler."
+        ],
+        "buket": ["Beş gül; büyülenen düşman devrilince etrafına yeni gül saçar."]
       }
     }
   },

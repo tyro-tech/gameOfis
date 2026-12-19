@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { EVOS, WD } from '../data';
 import { EVO_LV } from './progression';
 import { markEvoSeen, nextGoal, recipes, seenEvos } from './goals';
+import { NON_IV_BAN } from './mode-ban';
 import type { SaveData } from './save';
 
 const sv = (o: Partial<SaveData> = {}) =>
@@ -38,7 +39,9 @@ describe('evrim keşfi (evoSeen)', () => {
 
 describe('reçeteler', () => {
   it('yalnız tarifi olan, evrimleşmemiş silahlar; evrime en yakın üstte', () => {
-    const r = recipes({ atas: 3, cay: 1, kart: 3, excel: 2 }, { terfi: 1 }, sv());
+    // Mülakat dışı run (S2: Mülakat tarifleri yasak listede) ataşın tarifi yok; Mülakat'ta Zımba Teli var
+    expect(recipes({ atas: 3 }, {}, sv()).map((x) => x.to)).toEqual(['zimba']);
+    const r = recipes({ atas: 3, cay: 1, kart: 3, excel: 2 }, { terfi: 1 }, sv(), NON_IV_BAN!.w);
     expect(r.map((x) => x.w)).toEqual(['kart', 'excel', 'cay']);
     expect(r[0]).toMatchObject({ w: 'kart', p: 'terfi', to: 'vipkart', hasP: true, seen: false });
     expect(r.some((x) => x.w === 'atas')).toBe(false); // ataşın tarifi yok

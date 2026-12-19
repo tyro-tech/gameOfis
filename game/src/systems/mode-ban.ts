@@ -27,6 +27,8 @@ export interface BanRule {
   dmg?: Record<string, number>;
   cd?: Record<string, number>;
   desc?: Record<string, (string | null)[]>;
+  /** silah id'si başına hedef arama menzili (px); yoksa silahın bugünkü menzili (S2 Karar 1: Latte = asa) */
+  range?: Record<string, number>;
 }
 export interface ModeBan {
   /** yasak silah ve evrim id'leri */
@@ -35,6 +37,7 @@ export interface ModeBan {
   dmg: Readonly<Record<string, number>>;
   cd: Readonly<Record<string, number>>;
   desc: Readonly<Record<string, readonly (string | null)[]>>;
+  range: Readonly<Record<string, number>>;
 }
 export const BAN_RULES = MODES_.banRules as Record<string, BanRule | null>;
 
@@ -46,19 +49,40 @@ export function banSet(r: BanRule): ModeBan {
   const w = new Set(r.w);
   for (const v of EVOS) if (w.has(v.w)) w.add(v.to);
   for (const [id, d] of Object.entries(WD)) if (d.base && w.has(d.base)) w.add(id);
-  b = { w, swap: { ...r.swap }, dmg: { ...r.dmg }, cd: { ...r.cd }, desc: { ...r.desc } };
+  b = {
+    w,
+    swap: { ...r.swap },
+    dmg: { ...r.dmg },
+    cd: { ...r.cd },
+    desc: { ...r.desc },
+    range: { ...r.range },
+  };
   memo.set(r, b);
   return b;
 }
 
-/** Run'ın yasak listesi; yoksa null. */
+/**
+ * Yalnız Mülakat Günü tarifleri (evos.json `iv`, S2): Mülakat dışı run'ın yasak kümesi. Hikâye/FM/Vaka/eğitim bu
+ * evrimleri hiç görmez (terfi kartı, EVRİME 1 ADIM rozeti, eş pasif ağırlığı, tarif ve "Evrimler" hedef sayısı eski).
+ * Tarif yoksa null (bugünkü).
+ */
+const IV_EVOS = EVOS.filter((v) => v.iv).map((v) => v.to);
+export const NON_IV_BAN: ModeBan | null = IV_EVOS.length
+  ? { w: new Set(IV_EVOS), swap: {}, dmg: {}, cd: {}, desc: {}, range: {} }
+  : null;
+
+/** Run'ın yasak listesi; yoksa null (Mülakat dışı run'da yalnız Mülakat tarifleri: `NON_IV_BAN`). */
 export function banOf(cfg: { mode: ModeId; iv?: boolean } | null | undefined): ModeBan | null {
   if (!cfg) return null;
   const r = BAN_RULES[MODES[cfg.mode]?.ban ?? 'none'];
-  if (!r || (!r.w?.length && !r.dmg && !r.cd && !r.desc)) return null;
-  if (r.ivOnly && !cfg.iv) return null;
-  return banSet(r);
+  const on = !!r && !!(r.w?.length || r.dmg || r.cd || r.desc || r.range) && !(r.ivOnly && !cfg.iv);
+  if (on) return banSet(r);
+  return NON_IV_BAN; // S2: Mülakat dışı her run'da (FM dahil) Mülakat tarifleri yok
 }
+
+/** Mod hedef arama menzili (`range`); kural ya da silah yoksa `def` (silahın bugünkü menzili). */
+export const banRange = (wid: string, b: ModeBan | null | undefined, def: number): number =>
+  b?.range[wid] ?? def;
 
 /** Mod hasar çarpanı (`dmg`); kural ya da silah yoksa 1. */
 export const banDmg = (wid: string, b: ModeBan | null | undefined): number => b?.dmg[wid] ?? 1;

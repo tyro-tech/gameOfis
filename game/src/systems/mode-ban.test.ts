@@ -5,7 +5,19 @@ import { EVO_RULES, karneHint, readyEvos, recipeRows, zarfItems } from './evo-za
 import { handbookView } from './handbook';
 import { kitOf } from './kits';
 import { MODE_IDS, MODES, validateModes } from './mode';
-import { BAN_RULES, banCd, banDesc, banDmg, banEvos, banKit, banLoadout, banOf, banSwap } from './mode-ban';
+import {
+  BAN_RULES,
+  NON_IV_BAN,
+  banCd,
+  banDesc,
+  banDmg,
+  banEvos,
+  banKit,
+  banLoadout,
+  banOf,
+  banRange,
+  banSwap,
+} from './mode-ban';
 import { catalogView } from './catalog';
 import { nextGoal } from './goals';
 import { rollOptions, type Loadout } from './progression';
@@ -32,12 +44,25 @@ describe('mode-ban: kural moddan (modes.json ban)', () => {
     bad.modes[0].ban = 'yok';
     expect(validateModes(bad, Object.keys(PERSONA)).join()).toMatch(/ban/);
   });
-  it('takvimli Survivor (?iv=0) ve diğer bütün modlar yasak listesiz (bayt bayt bugünkü)', () => {
-    expect(banOf({ mode: 'survivor', iv: false })).toBeNull();
+  it('takvimli Survivor (?iv=0) ve diğer bütün modlar: yalnız Mülakat tarifleri (S2) yasak, başka kural yok', () => {
+    const ivEvos = EVOS.filter((v) => v.iv).map((v) => v.to);
+    expect(ivEvos.sort()).toEqual(['pano', 'zimba', 'zincirkase']);
+    expect(NON_IV_BAN).not.toBeNull();
+    expect([...NON_IV_BAN!.w].sort()).toEqual(ivEvos);
+    for (const k of ['swap', 'dmg', 'cd', 'desc', 'range'] as const) expect(NON_IV_BAN![k]).toEqual({});
+    expect(banOf({ mode: 'survivor', iv: false })).toBe(NON_IV_BAN);
     for (const m of MODE_IDS.filter((x) => x !== 'survivor')) {
-      expect(banOf({ mode: m, iv: true })).toBeNull();
-      expect(banOf({ mode: m, iv: false })).toBeNull();
+      expect(banOf({ mode: m, iv: true })).toBe(NON_IV_BAN);
+      expect(banOf({ mode: m, iv: false })).toBe(NON_IV_BAN);
     }
+    // Mülakat run'ında Mülakat tarifleri serbest
+    for (const id of ivEvos) expect(IV.w.has(id)).toBe(false);
+    // Mülakat dışında silah/pasif/kit/hasar/bekleme aynı (yalnız evrim kimlikleri listede)
+    expect(banDmg('latte', NON_IV_BAN)).toBe(1);
+    expect(banCd('latte', NON_IV_BAN)).toBe(1);
+    expect(banRange('latte', NON_IV_BAN, 140)).toBe(140);
+    for (const p of Object.keys(PERSONA))
+      expect(banKit(kitOf(p as never), NON_IV_BAN)).toBe(kitOf(p as never));
     expect(banOf(null)).toBeNull();
     expect(banLoadout(null)).toEqual({});
     expect(banEvos(null)).toBe(EVOS);
@@ -137,27 +162,28 @@ describe('mode-ban: terfi kartı, zarf, karne ipucu, El Kitabı, hedef', () => {
   });
 });
 
-describe('mode-ban dmg/cd: Mülakat Latte/Venti çarpanları (Pınar)', () => {
-  it('yalnız Mülakat run’ında; diğer modlarda ve listede olmayan silahta 1', () => {
-    expect(RULE.dmg?.latte).toBeGreaterThan(0);
-    expect(RULE.dmg?.latte).toBeLessThan(1);
-    expect(banDmg('latte', IV)).toBe(RULE.dmg!.latte);
-    expect(banDmg('venti', IV)).toBe(RULE.dmg!.venti);
+describe('mode-ban dmg/cd/range: Mülakat (S2 Karar 1: Latte cezası ve menzil tavanı kalktı)', () => {
+  it('Latte/Venti Mülakat’ta çarpansız, menzil 140 → veri; diğer modlarda bugünkü 140', () => {
+    expect(RULE.dmg?.latte).toBeUndefined();
+    expect(RULE.cd?.latte).toBeUndefined();
+    expect(banDmg('latte', IV)).toBe(1);
+    expect(banDmg('venti', IV)).toBe(1);
+    expect(banCd('latte', IV)).toBe(1);
+    expect(banCd('venti', IV)).toBe(1);
+    expect(RULE.range?.latte).toBeGreaterThan(140);
+    expect(banRange('latte', IV, 140)).toBe(RULE.range!.latte);
+    expect(banRange('venti', IV, 140)).toBe(RULE.range!.venti);
+    expect(banRange('atas', IV, 140)).toBe(140);
+    for (const m of ['story', 'overtime'] as const)
+      expect(banRange('latte', banOf({ mode: m }), 140)).toBe(140);
+    expect(banRange('latte', banOf({ mode: 'survivor', iv: false }), 140)).toBe(140);
+    expect(banRange('latte', null, 140)).toBe(140);
     expect(banDmg('atas', IV)).toBe(1);
     // İbrahim (Bedo 2026-12-18): Legacy Kod ve evrimi MONOLİT Mülakat'ta hafif zayıf
     expect(banDmg('legacy', IV)).toBeLessThan(1);
     expect(banDmg('monolit', IV)).toBe(banDmg('legacy', IV));
     expect(banDmg('legacy', banOf({ mode: 'story' }))).toBe(1);
-    expect(banDmg('latte', banOf({ mode: 'survivor', iv: false }))).toBe(1);
-    expect(banDmg('latte', banOf({ mode: 'story' }))).toBe(1);
-    expect(banDmg('latte', banOf({ mode: 'overtime' }))).toBe(1);
     expect(banDmg('latte', null)).toBe(1);
-    expect(RULE.cd?.latte).toBeGreaterThan(1);
-    expect(banCd('latte', IV)).toBe(RULE.cd!.latte);
-    expect(banCd('venti', IV)).toBe(RULE.cd!.venti);
-    expect(banCd('atas', IV)).toBe(1);
-    expect(banCd('latte', banOf({ mode: 'story' }))).toBe(1);
-    expect(banCd('latte', banOf({ mode: 'overtime' }))).toBe(1);
     expect(banCd('latte', null)).toBe(1);
   });
 });

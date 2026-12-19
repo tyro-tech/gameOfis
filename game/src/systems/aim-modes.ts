@@ -95,7 +95,22 @@ export interface AimBounce {
   /** düşmandan düşmana: değdiği düşmandan sonra bu px içindeki sıradakine yönelir (0 = aynasal sekme) */
   seek: number;
 }
-export type AimDef = AimFacing | AimBoomerang | AimLob | AimCone | AimCounter | AimBounce;
+/**
+ * Dönüştürme (S2, Nuri Gül / Buket; `systems/sig-fire.ts charmFire`): gülün değdiği sıradan düşman `sec` sn kahramanın
+ * tarafına geçer (bugünkü `convert`), `every` sn'de bir `seek` px içindeki en yakın düşmana yönelir ve değince silah
+ * hasarı × `mul` vurur. `burst` > 0: tarafa geçmişken ölen düşmandan en yakınlara o kadar yeni gül saçılır (Buket).
+ */
+export interface AimCharm {
+  by: 'charm';
+  sec: number;
+  every: number;
+  mul: number;
+  seek: number;
+  burst: number;
+  /** müttefik her vuruşta hedefin temas hasarı × `recoil` can kaybeder (dövüşerek ölür; Buket saçılması buna bağlı) */
+  recoil: number;
+}
+export type AimDef = AimFacing | AimBoomerang | AimLob | AimCone | AimCounter | AimBounce | AimCharm;
 export type AimProfile = Readonly<Record<string, AimDef>>;
 
 export const AIMS = MODES_.aims as unknown as Record<AimId, AimProfile>;
@@ -120,8 +135,8 @@ export const lvOf = (v: number | number[], i: number): number =>
   Array.isArray(v) ? v[Math.max(0, Math.min(i, v.length - 1))] : v;
 
 /** Yörünge silahın kendisinde mi (koni, karşı darbe, seken tepsi): `aimFire` atlar, silah kendi yolunu sorar. */
-export const ownPath = (d: AimDef | null): d is AimCone | AimCounter | AimBounce =>
-  d?.by === 'cone' || d?.by === 'counter' || d?.by === 'bounce';
+export const ownPath = (d: AimDef | null): d is AimCone | AimCounter | AimBounce | AimCharm =>
+  d?.by === 'cone' || d?.by === 'counter' || d?.by === 'bounce' || d?.by === 'charm';
 
 /** Silah bu profilde koni nişanıyla mı (Lodos/Poyraz; `weapons.ts lodos`)? */
 export const isCone = (p: AimProfile, id: string): boolean => aimDef(p, id)?.by === 'cone';
@@ -144,6 +159,7 @@ export function validateAims(weapons: readonly string[], coneDeg?: (id: string) 
         cone: [],
         counter: ['reach', 'spd', 'fly', 'hitR', 'ratio', 'pierce', 'splash'],
         bounce: ['hitR', 'hitCd', 'edge'],
+        charm: ['sec', 'every', 'mul', 'seek'],
       };
       const need = nums[d.by];
       if (!need) {
@@ -159,6 +175,12 @@ export function validateAims(weapons: readonly string[], coneDeg?: (id: string) 
       if (d.by === 'counter') {
         if (!(Number.isInteger(d.chain) && d.chain >= 0)) err.push(`${at}.chain ≥ 0 tam sayı değil`);
         if (!Number.isInteger(d.pierce)) err.push(`${at}.pierce tam sayı değil`);
+        continue;
+      }
+      if (d.by === 'charm') {
+        if (!(Number.isInteger(d.burst) && d.burst >= 0)) err.push(`${at}.burst ≥ 0 tam sayı değil`);
+        if (!(typeof d.recoil === 'number' && d.recoil >= 0 && Number.isFinite(d.recoil)))
+          err.push(`${at}.recoil ≥ 0 değil`);
         continue;
       }
       if (d.by === 'bounce') {

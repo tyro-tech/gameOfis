@@ -7,8 +7,10 @@ import type Phaser from 'phaser';
 import type { GameScene, Enemy } from '../scenes/GameScene';
 import { addPost, addPuddle, addShot } from './projectiles';
 import { slowBy } from './faz2';
+import { S2_TEX } from '../art/s2-weapon-art';
 import { aimFire, coneOn } from './aim-fire';
-import { bounceFire, counterFire } from './sig-fire';
+import { bounceFire, charmFire, counterFire } from './sig-fire';
+import { banRange } from './mode-ban';
 import {
   faksRingPx,
   GUST_BEHIND_UY,
@@ -123,9 +125,10 @@ export const WEAPONS: Record<string, WeaponFn> = {
       p = s.p,
       M = modFx(s, id);
     if (s.wt[id] > 0 || aimFire(s, id, i, M)) return; // mod nişanı (modes.json aims): yay
+    const R = banRange(id, s.ban, 140); // S2 Karar 1: Mülakat'ta menzil tavanı yok (modes.json banRules range)
     const ts = M?.crowd
-      ? crowdTargets(s, p.x, p.y, num(W.n, i), 140, M.crowdR ?? 40)
-      : s.nearest(p.x, p.y, num(W.n, i), 140);
+      ? crowdTargets(s, p.x, p.y, num(W.n, i), R, M.crowdR ?? 40)
+      : s.nearest(p.x, p.y, num(W.n, i), R);
     if (!ts.length) {
       s.wt[id] = 0.15;
       return;
@@ -353,23 +356,42 @@ export const WEAPONS: Record<string, WeaponFn> = {
   },
 
   // Post-it Yörüngesi: etrafında dönen post-it'ler; aynı düşmana en sık 0,4 sn'de bir vurur
+  // S2 evrimi POST-IT PANOSU (yalnız Mülakat tarifi): `rings` halka (ikincisi `ringR` kat dışarıda, ters yönde), değen
+  // `push` px dışarı savrulur (boss/kuyruk hariç); kare `spr` (art/s2-weapon-art.ts). Temel Post-it'te ikisi de yok.
   postit(s, id, i, dt) {
     const W = WD[id],
       p = s.p;
     s.orbitA += num(W.sp, i) * dt;
     const n = num(W.n, i),
-      R = num(W.r, i) * p.areaMul;
-    for (let k = 0; k < n; k++) {
-      const a = s.orbitA + (k * TAU) / n,
-        x = p.x + Math.cos(a) * R,
-        y = p.y - 10 + Math.sin(a) * R * 0.8;
-      s.orbit.push({ x, y });
-      s.query(x, y, 5 * p.areaMul, (e) => {
-        if ((e.pt ?? 0) <= s.rt) {
-          e.pt = s.rt + 0.4;
-          s.hit(e, num(W.dmg, i), e.x - p.x, e.y - p.y, 'postit');
-        }
-      });
+      rings = Math.max(1, num(W.rings, 0)),
+      push = num(W.push, i),
+      hid = W.base ? id : 'postit',
+      f = W.spr as string | undefined;
+    for (let ring = 0; ring < rings; ring++) {
+      const R = num(W.r, i) * p.areaMul * (ring ? num(W.ringR, 0) || 1.6 : 1),
+        dir = ring % 2 ? -1 : 1;
+      for (let k = 0; k < n; k++) {
+        const a = dir * s.orbitA + (k * TAU) / n + ring * (Math.PI / n),
+          x = p.x + Math.cos(a) * R,
+          y = p.y - 10 + Math.sin(a) * R * 0.8;
+        s.orbit.push(f ? { x, y, f, tex: S2_TEX } : { x, y });
+        s.query(x, y, 5 * p.areaMul, (e) => {
+          if ((e.pt ?? 0) <= s.rt) {
+            e.pt = s.rt + 0.4;
+            s.hit(e, num(W.dmg, i), e.x - p.x, e.y - p.y, hid);
+            if (push && !e.boss && !e.seg && !e.dead) {
+              const dx = e.x - p.x,
+                dy = e.y - p.y,
+                L = Math.hypot(dx, dy) || 1;
+              if (s.room) s.room.push(e, (dx / L) * push, (dy / L) * push);
+              else {
+                e.x += (dx / L) * push;
+                e.y += (dy / L) * push;
+              }
+            }
+          }
+        });
+      }
     }
   },
 
@@ -890,10 +912,11 @@ export const WEAPONS: Record<string, WeaponFn> = {
   },
 
   // Gül (yalnızca Don Juan Nuri): en yakınlara dönerek uçan gül; isabet edeni büyüler (perkHit: 0,8 sn sersem)
-  gul(s, id, i) {
+  gul(s, id, i, dt) {
     const W = WD[id],
       p = s.p,
-      M = modFx(s, id);
+      M = modFx(s, id),
+      C = charmFire(s, id, i, dt); // imza: Mülakat'ta dönüştürme (modes.json aims `charm`); diğer modlarda null
     if (s.wt[id] > 0) return;
     const ts = s.nearest(p.x, p.y, num(W.n, i) + (s.perks.capkin ?? 0), 150);
     if (!ts.length) {
@@ -921,7 +944,7 @@ export const WEAPONS: Record<string, WeaponFn> = {
           hit: new Set(),
           rot: a,
           spin: true,
-          conv: M?.conv,
+          conv: C ? C.sec : M?.conv,
           pull: M?.pull,
         });
       }
@@ -946,22 +969,73 @@ export const WEAPONS: Record<string, WeaponFn> = {
     const R = num(W.r, i) * p.areaMul * (M?.rMul ?? 1),
       dmg = num(W.dmg, i) * (M?.dmgMul ?? 1),
       stun = num(W.stun, i);
+    const hid = W.base ? id : 'kase',
+      chain = num(W.chain, 0);
     for (let k = 0; k < (M?.n ?? num(W.n, i)); k++) {
       const e = s.rng.pick(c);
       s.addFx({ k: 'stamp', x: e.x, y: e.y - 8, R, T: 0.5 });
       s.query(e.x, e.y - 8, R, (o) => {
-        s.hit(o, dmg, 0, 0, 'kase');
+        s.hit(o, dmg, 0, 0, hid);
         o.stun = stun + (o.boss ? 0 : (M?.stunAdd ?? 0));
         if (M?.mark && !o.dead) {
           o.ink = M.mark;
           o.inkT = s.rt + (M.markT ?? 0);
         }
       });
+      if (chain > 0) kaseChain(s, id, e, chain, R, dmg, stun);
     }
     Audio.sfx('boom');
     s.wt[id] = num(W.cd, i) * p.cdMul * (M?.cdMul ?? 1);
   },
 };
+
+/**
+ * S2 evrimi ZİNCİR KAŞE (yalnız Mülakat tarifi; `wd.json chain/chainR/chainMul`): damga, son damgalanandan `chainR`
+ * px içindeki damgasız en yakına sıçrar, `chain` kez; her halkada hasar × `chainMul` ve aynı sersem. RNG yok
+ * (sıçrama en yakına). Zincir çizgisi kodla (`ring` + `stamp`), yeni sprite gerekmez.
+ */
+function kaseChain(
+  s: GameScene,
+  id: string,
+  from: Enemy,
+  chain: number,
+  R: number,
+  dmg: number,
+  stun: number,
+) {
+  const W = WD[id],
+    rr = num(W.chainR, 0) * s.p.areaMul,
+    mul = num(W.chainMul, 0) || 1,
+    got = new Set<Enemy>([from]),
+    pts: [number, number][] = [[from.x, from.y - 8]];
+  let cur: Enemy = from,
+    d = dmg;
+  for (let k = 0; k < chain; k++) {
+    let best: Enemy | null = null,
+      bd = rr * rr;
+    for (const o of s.en) {
+      if (o.dead || o.ally || got.has(o) || !reach(s, o, cur)) continue;
+      const q = (o.x - cur.x) ** 2 + (o.y - cur.y) ** 2;
+      if (q < bd) {
+        bd = q;
+        best = o;
+      }
+    }
+    if (!best) break;
+    got.add(best);
+    d *= mul;
+    pts.push([best.x, best.y - 8]);
+    s.addFx({ k: 'stamp', x: best.x, y: best.y - 8, R: R * 0.8, T: 0.45 });
+    const at = best;
+    s.query(at.x, at.y - 8, R * 0.8, (o) => {
+      if (o.dead) return;
+      s.hit(o, d, 0, 0, id);
+      o.stun = Math.max(o.stun, o.boss ? 0 : stun);
+    });
+    cur = at;
+  }
+  if (pts.length > 1) s.addFx({ k: 'chain', x: from.x, y: from.y, T: 0.35, pts, c: 0xe04654 }); // kırmızı mürekkep
+}
 
 /** Çay Tadil A (Demlik): dışa dalga; ölüye vurmaz, dışa iter (boss itilmez: `hit` kuralı). */
 function cayWave(s: GameScene, id: string, R: number, dmg: number) {

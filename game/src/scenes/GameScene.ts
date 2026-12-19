@@ -1005,6 +1005,8 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     px?: PxfxName;
     /** tam sayı ölçek (seken tepsi 2: kalabalıkta seçilsin); yoksa 1 */
     sc?: number;
+    /** `f` karesinin dokusu (S2 kodla çizilen silah kareleri `s2w`); yoksa atlas `sp` */
+    tex?: string;
     /** iz: açı, yarıçap, merkez, adım başı açı farkı (işaretli) */
     tr?: { a: number; R: number; cx: number; cy: number; da: number };
   }[] = [];
@@ -3564,8 +3566,9 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
             );
           }
       } else {
-        const f = o.f ?? 'postit_0';
-        if (s.texture.key !== 'sp') s.setTexture('sp', f);
+        const f = o.f ?? 'postit_0',
+          tk = o.tex ?? 'sp'; // S2: kodla çizilen kare (art/s2-weapon-art.ts), yoksa atlas
+        if (s.texture.key !== tk) s.setTexture(tk, f);
         else if (s.frame.name !== f) s.setFrame(f);
         if (s.originX !== 0.5 || s.originY !== 0.5) s.setOrigin(0.5);
         if (s.scaleX !== this.fxUp) s.setScale(this.fxUp);
@@ -3804,12 +3807,17 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
         g.lineStyle(1, 0x7b4bd6, 0.5 * a); // a zaten VA ile çarpılı
         g.strokeRect(f.x - R, f.y - R * 0.7, R * 2, R * 1.4);
       } else if (f.k === 'chain') {
-        g.lineStyle(F, 0x5be0a3, a);
+        g.lineStyle(F, f.c ?? 0x5be0a3, a); // `c`: S2 Zincir Kaşe kırmızı mürekkep (yoksa bugünkü yeşil)
         g.beginPath();
         f.pts!.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
         g.strokePath();
         for (const [x, y] of f.pts!)
-          g.fillStyle(0xbff7dc, a).fillRect(x - 1.5 * F, y - 1.5 * F, 3 * F, 3 * F);
+          g.fillStyle(f.c === undefined ? 0xbff7dc : 0xffb3b8, a).fillRect(
+            x - 1.5 * F,
+            y - 1.5 * F,
+            3 * F,
+            3 * F,
+          );
       } else if (f.k === 'lash') {
         const u = f.t / f.T,
           ex = f.x + f.dir! * R * Math.min(1, u * 2.2);

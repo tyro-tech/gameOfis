@@ -3000,7 +3000,9 @@ export class UIScene extends Phaser.Scene {
   private evoHint(o: CardOption) {
     // saf kural: systems/progression.ts (T29: evrim hazırsa rozet yok); G: zarf kuralında tarif bilinmiyorsa çip yok
     const r = this.g.evoRule;
-    return r ? Save.apply((sv) => cardEvoHint(this.g, o, r, sv)) : evoHint(this.g, o);
+    return r
+      ? Save.apply((sv) => cardEvoHint(this.g, o, r, sv))
+      : evoHint({ w: this.g.w, pas: this.g.pas, banW: this.g.ban?.w }, o); // S2: Mülakat tarifi yasaksa rozet yok
   }
   /**
    * Kart ikonu (plakanın içi, hedef `px`): silah/pasif/evrim/iyileştirme pixel ikon (ui/icons.ts, tam sayı ölçek);
@@ -3692,7 +3694,7 @@ export class UIScene extends Phaser.Scene {
       // gösterilir (oyuncu mekaniği burada öğrenir), ayrı bayrak `evoZarf` (Hikâye'de görülen ipucu onu yutmasın)
       zarfTip = !!g.evoRule && !kmode && !again && !terfiTip && !tips.includes('evoZarf'),
       evoTip = zarfTip
-        ? items.some((o) => evoHint(g, o))
+        ? items.some((o) => evoHint({ w: g.w, pas: g.pas, banW: g.ban?.w }, o))
           ? envText('card')
           : null
         : !kmode &&
@@ -4914,7 +4916,7 @@ export class UIScene extends Phaser.Scene {
    * Başlık onaylı metin gelene kadar nötr "EVRİMLER".
    */
   private recipeBlock(x: number, inner: number, rows: number) {
-    const list = recipes(this.g.w, this.g.pas, Save.data);
+    const list = recipes(this.g.w, this.g.pas, Save.data, this.g.ban?.w);
     if (!list.length) return null;
     const c = this.add.container(x, 0),
       muted = '#6b6480',

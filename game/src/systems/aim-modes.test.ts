@@ -56,7 +56,7 @@ describe('nişan profili (modes.json aims)', () => {
       Object.keys(SKILL)
         .filter((id) => MISSILE.has(SKILL[id].by))
         .sort(),
-    ).toEqual(['altinkv', 'atas', 'kartvizit']);
+    ).toEqual(['altinkv', 'atas', 'kartvizit', 'zimba']); // S2 Zımba Teli: Ataş evrimi, baktığı yöne
     expect(SKILL.atas.by).toBe('facing');
     expect(BOOM.by).toBe('boomerang');
     expect(WD.altinkv.base).toBe('kartvizit');

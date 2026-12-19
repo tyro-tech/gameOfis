@@ -6,6 +6,7 @@ import { Audio } from '../systems/audio';
 import { buildRoster } from '../art/roster';
 import { buildBugs } from '../art/bugs';
 import { buildLoot } from '../art/loot-art';
+import { buildS2 } from '../art/s2-weapon-art';
 import { bootDone, bootProgress } from '../platform/boot-progress';
 import { prepareParkFor } from '../ui/park-host';
 import { Flow } from '../systems/flow-director';
@@ -47,6 +48,7 @@ export class BootScene extends Phaser.Scene {
     buildRoster(this); // IT kadrosu: zombinin rol renkleri (art/roster.ts)
     buildBugs(this); // ofis böcekleri (art/bugs.ts)
     buildLoot(this); // C: kırılabilir dekor + zemin eşyası geçici kareleri (art/loot-art.ts)
+    buildS2(this); // S2: Mülakat evrim mermileri + Gül kalbi (art/s2-weapon-art.ts)
     buildIcons(this); // 16×16 pixel ikonlar (ui/icons.ts), emoji yerine
     buildFrames(this); // pixel düğme/panel çerçeveleri (ui/frames.ts)
     buildPxfx(this); // PixelLab efektleri: latte/post/viral/ölüm/GM maili (art/pxfx.ts)

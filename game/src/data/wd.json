@@ -928,5 +928,50 @@
     "push": [6],
     "rings": 2,
     "ringR": 1.6
+  },
+  "zimba": {
+    "name": "ZIMBA TELİ",
+    "icon": "📎",
+    "tags": ["kirtasiye"],
+    "evo": 1,
+    "base": "atas",
+    "desc": ["Baktığın yöne zımba hattı: yolundaki herkesi deler, delme sınırı yok."],
+    "dmg": [24],
+    "cd": [0.4],
+    "n": [3],
+    "pierce": [99],
+    "shot": "zimba"
+  },
+  "pano": {
+    "name": "POST-IT PANOSU",
+    "icon": "🗒️",
+    "tags": ["kirtasiye"],
+    "evo": 1,
+    "base": "postit",
+    "desc": ["İki halka post-it, ters yönde döner; değeni dışarı savurur."],
+    "dmg": [20],
+    "n": [5],
+    "r": [30],
+    "sp": [4.6],
+    "rings": 2,
+    "ringR": 1.7,
+    "push": [5],
+    "spr": "pano_0"
+  },
+  "zincirkase": {
+    "name": "ZİNCİR KAŞE",
+    "icon": "🔴",
+    "tags": ["kirtasiye", "idari"],
+    "evo": 1,
+    "base": "kase",
+    "desc": ["Damga sıçrar: sersemlettiği düşmandan yanındakine geçer, zincirdeki herkes sersemler."],
+    "dmg": [52],
+    "cd": [1.5],
+    "n": [3],
+    "r": [24],
+    "stun": [1.5],
+    "chain": 3,
+    "chainR": 80,
+    "chainMul": 0.8
   }
 }

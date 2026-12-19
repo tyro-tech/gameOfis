@@ -145,13 +145,20 @@ export function evoParts(cards: readonly CardOption[]): Set<string> {
  * eldedir; ya da yeni pasif kartı, `promo.evoLv`'deki silahın eksik eşidir. Evrim zaten hazırsa (silah eşikte ya da
  * üstünde, pasif elde) rozet yok: evrim kartı o terfide zaten sunulur (T29).
  */
-export function evoHint(l: Pick<Loadout, 'w' | 'pas'>, o: CardOption): boolean {
+export function evoHint(l: Pick<Loadout, 'w' | 'pas' | 'banW'>, o: CardOption): boolean {
   const lv = BAL.promo.evoLv;
   if (o.kind === 'w')
-    return o.lv < lv && o.lv + 1 >= lv && EVOS.some((v) => v.w === o.id && !l.w[v.to] && l.pas[v.p]);
-  if (o.kind === 'p' && !o.lv) return EVOS.some((v) => v.p === o.id && (l.w[v.w] ?? 0) >= lv && !l.w[v.to]);
+    return o.lv < lv && o.lv + 1 >= lv && evosOf(l).some((v) => v.w === o.id && !l.w[v.to] && l.pas[v.p]);
+  if (o.kind === 'p' && !o.lv)
+    return evosOf(l).some((v) => v.p === o.id && (l.w[v.w] ?? 0) >= lv && !l.w[v.to]);
   return false;
 }
+
+/**
+ * Run'da var olan tarifler: yasak kümesindeki evrim düşer (S2: yalnız Mülakat tarifleri Mülakat dışı run'da
+ * `NON_IV_BAN`'dadır). Yasak yoksa `EVOS` kendisi (bugünkü sıra ve nesne).
+ */
+const evosOf = (l: Pick<Loadout, 'banW'>) => (l.banW?.size ? EVOS.filter((v) => !l.banW!.has(v.to)) : EVOS);
 
 /** Dolu pasif yuvası sayısı (takaslılar dahil; sv 0 sayılmaz). */
 export const pasCount = (pas: Readonly<Record<string, number>>) =>
@@ -190,17 +197,18 @@ function basePool(
 ): Weighted[] {
   const pool: Weighted[] = [];
   const wc = Object.keys(l.w).length,
-    K = l.kit;
+    K = l.kit,
+    evos = evosOf(l);
   if (o.only !== 'p')
     for (const id in WD) {
       if (WD[id].evo || !implemented.has(id)) continue;
       if (WD[id].only && WD[id].only !== persona) continue;
-      if (EVOS.some((v) => v.w === id && l.w[v.to])) continue;
+      if (evos.some((v) => v.w === id && l.w[v.to])) continue;
       if (l.banW?.has(id)) continue; // mod yasak listesi (Mülakat: Sunum Lazeri)
       if (!poolAllowed(K, id, !!l.w[id])) continue; // Faz D: yasak, başkasının imzası
       const lv = l.w[id] ?? 0;
       if (lv < MAX_LV && (lv || wc < (l.maxW ?? maxWeapons()))) {
-        const evoReady = lv > 0 && EVOS.some((v) => v.w === id && l.pas[v.p]); // E6
+        const evoReady = lv > 0 && evos.some((v) => v.w === id && l.pas[v.p]); // E6
         pool.push({
           kind: 'w',
           id,
@@ -234,9 +242,9 @@ function basePool(
           wg:
             (lv
               ? 1.6
-              : EVOS.some((v) => v.p === id && (l.w[v.w] ?? 0) >= 2)
+              : evos.some((v) => v.p === id && (l.w[v.w] ?? 0) >= 2)
                 ? 5
-                : EVOS.some((v) => v.p === id && l.w[v.w])
+                : evos.some((v) => v.p === id && l.w[v.w])
                   ? 2
                   : 1) * (l.pW ?? 1), // R19 Proje Bazlı
         });
@@ -333,7 +341,7 @@ export function rollOptions(
     return out;
   }
   const out: CardOption[] = [];
-  for (const v of EVOS)
+  for (const v of evosOf(l))
     if (l.evoCard !== false && (l.w[v.w] ?? 0) >= BAL.promo.evoLv && l.pas[v.p] && !l.w[v.to] && !out.length)
       out.push({ kind: 'evo', id: v.to, from: v.w });
   // R10 Tadil: evrim yoksa iki dal kartı (A, B) en üstte. R16: B kilitliyse yalnız A (havuzdan bir kart fazla gelir:

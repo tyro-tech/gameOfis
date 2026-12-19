@@ -138,7 +138,8 @@ describe('evo-zarf: zarf içeriği', () => {
 
 describe('evo-zarf: gizli tarif + karne + metin', () => {
   it('karne: son kademeye çıkmış, açılmamış çift; açıldıysa ya da yoksa null', () => {
-    expect(karneHint({ w: { atas: 3, latte: 3 } }, {})?.to).toBe('venti'); // atas'ın tarifi yok
+    expect(karneHint({ w: { atas: 3, latte: 3 } }, {})?.to).toBe('zimba'); // S2: Mülakat'ta ataşın tarifi var
+    expect(karneHint({ w: { latte: 3 } }, {})?.to).toBe('venti');
     expect(karneHint({ w: { latte: 3 } }, { evoSeen: ['venti'] })).toBeNull();
     expect(karneHint({ w: { latte: 2 } }, {})).toBeNull();
     expect(karneHint({ w: { venti: 1 } }, {})).toBeNull();

@@ -303,6 +303,12 @@ export interface Evo {
   p: string;
   to: string;
   txt: string;
+  /**
+   * S2 (2026-12-18): yalnız Mülakat Günü run'ında var olan tarif. Diğer run'larda (Hikâye, Fazla Mesai, mülakatsız
+   * Survivor, Vaka, eğitim) `mode-ban.ts banOf` bu evrimi yasak kümesine koyar: terfi kartı, rozet, ağırlık, tarif ve
+   * hedef sayısı bayt bayt eski.
+   */
+  iv?: boolean;
 }
 export interface DayRule {
   id: string;

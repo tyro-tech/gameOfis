@@ -47,8 +47,8 @@ export function aimFire(s: GameScene, id: string, i: number, M: ModFx | undefine
     for (let k = 0; k < n; k++) {
       const a = fanAngle(base, k, n, A.fan);
       addShot(s, {
-        k: 'atas',
-        w: 'atas',
+        k: W.shot === 'zimba' ? 'zimba' : 'atas', // S2 Zımba Teli: kendi karesi (art/s2-weapon-art.ts)
+        w: id,
         x: p.x,
         y: p.y - 12,
         vx: Math.cos(a) * v,

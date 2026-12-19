@@ -1,9 +1,11 @@
 import { WD, type ModFx } from '../data';
 import type { GameScene, Enemy } from '../scenes/GameScene';
 import { Audio } from './audio';
-import { aimDef, aimFor, lvOf, type AimBounce, type AimCounter } from './aim-modes';
+import { aimDef, aimFor, lvOf, type AimBounce, type AimCharm, type AimCounter } from './aim-modes';
 import { bounceStep, flingStep, launchVel, reflectOff, viewBox, type Flight, type Tray } from './sig-moves';
-import { SHOT_GROUND } from './room-solid';
+import { SHOT_GROUND, reach } from './room-solid';
+import { addShot, convAllies } from './projectiles';
+import { S2_TEX } from '../art/s2-weapon-art';
 
 /**
  * İmza silahı ilk dalga, sahne tarafı (Cenk 2026-12-18 "Önce Timur + Murat"; `docs/design/2026-12-18-signature-weapons.md`).
@@ -283,4 +285,95 @@ export function bounceFire(s: GameScene, id: string, i: number, dt: number): boo
     });
   }
   return true;
+}
+
+/** Gül dönüştürme durumu (oyuncu nesnesine bağlı, run başına yeni): müttefikin sıradaki vuruş anı + izlenenler. */
+const CHARMS = new WeakMap<object, { hitAt: Map<Enemy, number>; seen: Set<Enemy> }>();
+
+/** Müttefikin hedefi: `seek` px içindeki, görüşü açık en yakın düşman (müttefik, gizli, ölü hariç). Belirlenimci. */
+function charmFoe(s: GameScene, a: Enemy, seek: number): Enemy | null {
+  let best: Enemy | null = null,
+    bd = seek * seek;
+  for (const o of s.en) {
+    if (o === a || o.dead || o.ally || o.hidden) continue;
+    const q = (o.x - a.x) ** 2 + (o.y - a.y) ** 2;
+    if (q < bd && (!s.room || reach(s, o, a))) {
+      bd = q;
+      best = o;
+    }
+  }
+  return best;
+}
+
+/**
+ * S2 Gül imzası (Nuri) ve evrimi Buket, yalnız Mülakat (`modes.json aims` `by: 'charm'`; diğer modlarda `null`, Gül
+ * bugünkü yoluyla bayt bayt aynı). Gülün değdiği sıradan düşman `sec` sn tarafa geçer (`convert`, mermi `conv`);
+ * burada o müttefikler yönetilir: sersemi kalkar, `seek` px içindeki en yakın düşmana yürür, değince `every` sn'de bir
+ * silah hasarı × `mul` vurur ve hedefin temas hasarı × `recoil` kadar can kaybeder (müttefik dövüşerek ölür). Buket
+ * (`burst` > 0): müttefikken ölen düşmandan en yakın `burst` düşmana yeni gül saçılır. Başında kalp (`charm_0`).
+ * RNG yok (yalnız `s.hit` içindeki bugünkü zar). Dönüş: profil (mermiye `conv`) ya da null.
+ */
+export function charmFire(s: GameScene, id: string, i: number, dt: number): AimCharm | null {
+  const A = aimDef(aimFor(s.cfg), id);
+  if (A?.by !== 'charm') return null;
+  void dt;
+  const p = s.p,
+    W = WD[id];
+  let st = CHARMS.get(p);
+  if (!st) CHARMS.set(p, (st = { hitAt: new Map(), seen: new Set() }));
+  const dmg = lv(W.dmg, i) * A.mul;
+  for (const e of st.seen) {
+    if (e.dead && A.burst > 0) charmBurst(s, id, i, e, A);
+    if (e.dead || !e.ally) {
+      st.seen.delete(e);
+      st.hitAt.delete(e);
+    }
+  }
+  for (const a of convAllies(s, id)) {
+    st.seen.add(a);
+    a.stun = 0; // gül isabetinin büyü sersemi (perks) müttefiki yerinde tutmasın
+    let t = a.allyTo ?? null;
+    if (!t || t.dead || t.ally || (t.x - a.x) ** 2 + (t.y - a.y) ** 2 > A.seek * A.seek) {
+      t = charmFoe(s, a, A.seek);
+      a.allyTo = t;
+    }
+    s.orbit.push({ x: a.x, y: a.y - 26, f: 'charm_0', tex: S2_TEX });
+    if (!t) continue;
+    const touch = a.r + t.r + 4;
+    if ((t.x - a.x) ** 2 + (t.y - a.y) ** 2 > touch * touch || (st.hitAt.get(a) ?? 0) > s.rt) continue;
+    st.hitAt.set(a, s.rt + A.every);
+    s.hit(t, dmg, t.x - a.x, t.y - a.y, id);
+    a.hp -= Math.max(0, t.dmg || 0) * A.recoil;
+    if (a.hp <= 0 && !a.dead) {
+      s.kill(a, false, false, id);
+      if (A.burst > 0) charmBurst(s, id, i, a, A);
+      st.seen.delete(a);
+      st.hitAt.delete(a);
+    }
+  }
+  return A;
+}
+
+/** Buket: ölen müttefikin yerinden en yakın `burst` düşmana gül (tarafa geçirir). Hedef yoksa saçılmaz. */
+function charmBurst(s: GameScene, id: string, i: number, from: Enemy, A: AimCharm) {
+  const W = WD[id],
+    ts = s.nearest(from.x, from.y, A.burst, A.seek);
+  for (const t of ts) {
+    const a = Math.atan2(t.y - from.y, t.x - from.x);
+    addShot(s, {
+      k: 'gul',
+      w: id,
+      x: from.x,
+      y: from.y - 8,
+      vx: Math.cos(a) * 160,
+      vy: Math.sin(a) * 160,
+      life: 1,
+      dmg: lv(W.dmg, i),
+      pierce: lv(W.pierce, i),
+      hit: new Set(),
+      rot: a,
+      spin: true,
+      conv: A.sec,
+    });
+  }
 }

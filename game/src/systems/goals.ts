@@ -64,10 +64,11 @@ export function recipes(
   w: Record<string, number>,
   pas: Record<string, number>,
   sv: Pick<SaveData, 'evoSeen'>,
+  ban?: ReadonlySet<string>,
 ): Recipe[] {
   const out: Recipe[] = [];
   for (const [id, lv] of Object.entries(w)) {
-    const v = EVOS.find((x) => x.w === id);
+    const v = EVOS.find((x) => x.w === id && !ban?.has(x.to)); // yasak tarif (S2: Mülakat dışı run'da Mülakat tarifi) yok
     if (!v || w[v.to]) continue;
     out.push({ w: v.w, p: v.p, to: v.to, lv, hasP: (pas[v.p] ?? 0) > 0, seen: evoKnown(sv, v.to) });
   }
@@ -110,7 +111,7 @@ export interface RunEnd {
  * persona kilitleri panoda olduğu için ayrıca sorulmaz. Pano bitmişse eski sıra.
  */
 export function nextGoal(sv: SaveData, run: RunEnd, board?: GoalCtx | null): Goal {
-  const near = recipes(run.w, run.pas, sv).find((r) => r.lv >= 2);
+  const near = recipes(run.w, run.pas, sv, run.ban).find((r) => r.lv >= 2);
   if (near) {
     const have = recipeScore(near),
       need = EVO_LV + 1;
