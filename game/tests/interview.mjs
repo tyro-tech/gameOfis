@@ -532,7 +532,8 @@ try {
       G.iv.card = 0;
       G.timeline.q = G.timeline.q.filter((x) => x === end);
       G.en.length = 0;
-      G.w = { latte: 3 };
+      const top = G.tier?.evoLv ?? 3; // S3: Mülakat'ta evrim 5. kademede
+      G.w = { latte: top };
       G.pas = { espresso: 1 }; // hazır tarif: Ice Latte son kademe + Espresso → Venti
       G.recompute?.();
       const zarf = (src) => {
@@ -545,14 +546,14 @@ try {
       G.t = noon - 30; // ~11:50
       zarf('boss');
       zarf('elite');
-      const early = { w: { ...G.w }, evos: G.evoLog.length, clock: G.t / noon };
+      const early = { w: { ...G.w }, evos: G.evoLog.length, clock: G.t / noon, top };
       G.t = noon + 2;
       zarf('elite');
       return { early, late: { w: { ...G.w }, evoLog: G.evoLog.slice() }, noon, rule: G.evoRule?.after };
     });
     ok(e.rule === '12:00', `evrim kuralı: zarftan, ${e.rule} sonrası`);
     ok(
-      e.early.w.latte === 3 && !e.early.w.venti && e.early.evos === 0,
+      e.early.w.latte === e.early.top && !e.early.w.venti && e.early.evos === 0,
       `12:00 öncesi boss/elit zarfı evrim vermez (${JSON.stringify(e.early.w)})`,
     );
     ok(

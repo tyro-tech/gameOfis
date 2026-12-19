@@ -259,7 +259,15 @@ export interface Passive {
    * Sayılı kart (R2): SV başına etki. `per` birimi `unit` ('%' ya da '/sn'); `mul` = çarpımsal ((1+per/100)^SV,
    * Çift Espresso). `GameScene.recompute` aynı sayıyı okur (tek kaynak). `stat` yalnız katalog/araç için ad.
    */
-  num: { stat: string; per: number; unit: '%' | '/sn'; mul?: boolean };
+  num: { stat: string; per: number; unit: '%' | '/sn' | ''; mul?: boolean };
+  /**
+   * S3 (2026-12-19): yalnız `tierRules` profilinde `ivPas` açık run'da (Mülakat Günü) havuzda (Adet, Azami Can, Süre,
+   * Mermi Hızı, Zırh, Şans). Diğer run'larda terfi kartına çıkmaz: Hikâye/Fazla Mesai bayt bayt eski. `unit` '' = düz
+   * sayı (Adet).
+   */
+  iv?: boolean;
+  /** kademe tavanı (yoksa run'ın pasif kademesi; Adet 2) */
+  max?: number;
 }
 /** takaslı pasif ekseni (R8) → `GameScene.recompute` alanı: dmg→dmgMul, hp→maxHp, area→areaMul, cd→cdMul, regen toplanır */
 export type TradeAxis = 'dmg' | 'hp' | 'magnet' | 'area' | 'spd' | 'cd' | 'dtk' | 'regen';
@@ -309,6 +317,8 @@ export interface Evo {
    * hedef sayısı bayt bayt eski.
    */
   iv?: boolean;
+  /** S3 §1.3: tierRules/banRules `ivP` açık run'da (Mülakat) eş pasif `p` yerine bu (diğer run'larda `p` aynı) */
+  ivP?: string;
 }
 export interface DayRule {
   id: string;
@@ -492,6 +502,17 @@ export const PD = Object.fromEntries(
     .filter(([, v]) => !('trade' in v))
     .map(([id, v]) => [id, { ...v, desc: pasDesc((v as Passive).desc, (v as Passive).num) }]),
 ) as Record<string, Passive>;
+/**
+ * Pasif açıklaması kademe değeri `k` katıyla (S3 `tierRules.pasK`: Mülakat'ta ortak pasifin kademe etkisi küçülür,
+ * metindeki sayı gerçeği söylesin). `k` 1 ya da pasif yoksa `PD[id].desc` aynen.
+ */
+export function pasDescK(id: string, k = 1): string {
+  const raw = (PD_ as unknown as Record<string, Passive>)[id];
+  if (!raw || !PD[id] || k === 1 || !raw.num) return PD[id]?.desc ?? '';
+  const n = raw.num,
+    per = n.mul ? (Math.pow(1 + n.per / 100, k) - 1) * 100 : n.per * k;
+  return pasDesc(raw.desc, { ...n, per });
+}
 /** takaslı pasifler (R8); yalnız Faz 2 açıkken teklif edilir (`systems/faz2.ts`) */
 export const TRADE = Object.fromEntries(
   Object.entries(PD_ as Record<string, object>).filter(([, v]) => 'trade' in v),

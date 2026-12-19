@@ -22,6 +22,7 @@ function fmt(v: number, dec = 0) {
 }
 function pasPart(id: string, sv: number) {
   const n = PD[id].num;
+  if (n.unit === '') return `+${Math.round(n.per * sv * 10) / 10}`;
   if (n.unit === '/sn') {
     const { sign, s } = fmt(n.per * sv, 1);
     return `${sign}${s}/sn`;

@@ -3,7 +3,8 @@ import { resumeHour } from '../systems/resume-fx';
 import { RESUME_TEXT, leaveConfirm, type ResumeProbe } from '../ui/resume-panel';
 import type { IvFormFx } from '../systems/interview-result';
 import Phaser from 'phaser';
-import { banDesc } from '../systems/mode-ban';
+import { banDesc, runEvo } from '../systems/mode-ban';
+import { pasSv, tierDesc, tierDmg } from '../systems/tiers';
 import { leadTag } from '../systems/boss-lead-fx';
 import { DPR, uiCamera, uiK, view, shakeCss } from '../platform/screen';
 import { Haptic } from '../platform/haptics';
@@ -21,7 +22,6 @@ import { RESULT_FOOT, resultFit } from '../ui/result-fit';
 import {
   bossHex,
   ED,
-  EVOS,
   FAZ2,
   FINAL,
   GRADE,
@@ -107,7 +107,7 @@ import {
 } from '../systems/hints';
 import { introTips } from '../systems/intro-tips';
 import { goalCtxOf, goalsOn, gt, lockedBInfo, nextGoal, recipes } from '../systems/goals';
-import { F3_GOALS, SURVIVOR } from '../data';
+import { F3_GOALS, pasDescK, SURVIVOR } from '../data';
 import { doneRow, lockedStrip, tipBalloon } from '../ui/goals-ui';
 import { karneAchBand } from '../ui/ach-ui';
 import { karneCompact } from '../ui/karne-compact';
@@ -3001,8 +3001,15 @@ export class UIScene extends Phaser.Scene {
     // saf kural: systems/progression.ts (T29: evrim hazırsa rozet yok); G: zarf kuralında tarif bilinmiyorsa çip yok
     const r = this.g.evoRule;
     return r
-      ? Save.apply((sv) => cardEvoHint(this.g, o, r, sv))
-      : evoHint({ w: this.g.w, pas: this.g.pas, banW: this.g.ban?.w }, o); // S2: Mülakat tarifi yasaksa rozet yok
+      ? Save.apply((sv) =>
+          cardEvoHint(
+            { w: this.g.w, pas: this.g.pas, banW: this.g.ban?.w, evoLv: this.g.tier?.evoLv },
+            o,
+            r,
+            sv,
+          ),
+        )
+      : evoHint({ w: this.g.w, pas: this.g.pas, banW: this.g.ban?.w, evoLv: this.g.tier?.evoLv }, o); // S2: Mülakat tarifi yasaksa rozet yok
   }
   /**
    * Kart ikonu (plakanın içi, hedef `px`): silah/pasif/evrim/iyileştirme pixel ikon (ui/icons.ts, tam sayı ölçek);
@@ -3317,7 +3324,12 @@ export class UIScene extends Phaser.Scene {
       name: info.name.replace(/^EVRİM: /, ''),
       desc: info.desc,
       short: shortText(info.desc, shortOf()),
-      rows: deltaRows(o, w),
+      rows: deltaRows(
+        o,
+        w,
+        (id, lv) => pasSv(id, lv, this.g.tier),
+        this.g.tier ? (lv) => tierDmg(lv, this.g.tier) : undefined,
+      ),
       depts,
       ortak,
       evo: this.evoHint(o),
@@ -3355,7 +3367,7 @@ export class UIScene extends Phaser.Scene {
   /** Kart bilgisi. Faz 2 adları onaylı veriden (`f2CardText`); kapalıyken nötr id (görünmez zaten). */
   private cardInfo(o: CardOption): { icon: string; name: string; tag: string; desc: string; color: number } {
     if (o.kind === 'evo') {
-      const v = EVOS.find((x) => x.to === o.id)!;
+      const v = runEvo(o.id, this.g.ban?.w)!; // S3: Mülakat'ta eş pasif `ivP`
       return {
         icon: WD[o.id].icon,
         name: 'EVRİM: ' + WD[o.id].name,
@@ -3370,7 +3382,13 @@ export class UIScene extends Phaser.Scene {
         icon: d.icon,
         name: d.name,
         tag: o.lv ? `SV ${o.lv + 1}` : 'YENİ',
-        desc: banDesc(o.id, o.lv, this.g.ban, d.desc[o.lv]),
+        // S3: kademe 4–5 açıklaması kademe profilinden (wd.json dizisi 3 kademe)
+        desc: banDesc(
+          o.id,
+          o.lv,
+          this.g.ban,
+          tierDesc(this.g.tier, o.id, o.lv, isImza(this.g.kit, o.id)) ?? d.desc[o.lv] ?? '',
+        ),
         color: 0xffd84d,
       };
     }
@@ -3381,7 +3399,7 @@ export class UIScene extends Phaser.Scene {
         icon: d?.icon ?? '',
         name: t?.name ?? d?.name ?? o.id,
         tag: o.lv ? `SV ${o.lv + 1}` : 'YENİ',
-        desc: t?.desc ?? d?.desc ?? '',
+        desc: t?.desc ?? (PD[o.id] ? pasDescK(o.id, pasSv(o.id, 1, this.g.tier)) : (d?.desc ?? '')),
         color: 0x8fb8ff,
       };
     }
@@ -3912,7 +3930,9 @@ export class UIScene extends Phaser.Scene {
     sheet.setPosition(L.form.x, L.form.y);
     c.add(sheet);
     // org şeması (ui/promo-schema.ts): kahraman + silah kutuları, kademe çubuğu; odaktaki satıra göre rozet
-    const boxes = schemaBoxes(g.w),
+    // S3 Mülakat: 5 kadro × 5 kademe (`modes.json tierRules`); kural yoksa bugünkü 4 × 3
+    const tr = g.tier,
+      boxes = tr ? schemaBoxes(g.w, tr.maxW, () => tr.maxLv) : schemaBoxes(g.w),
       P = PERSONA[g.persona],
       ts = titleStep(g.persona, g.p.level),
       schema = drawSchema(this, {

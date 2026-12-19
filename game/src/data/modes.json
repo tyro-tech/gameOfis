@@ -111,11 +111,12 @@
       "quip": { "text": "Görüşme erken bitti. İyiye işaret değil.", "approved": true }
     }
   },
-  "_banRules": "Mod yasak listesi profilleri (Cenk 2026-12-18: Mülakat'ta Sunum Lazeri ve evrimi PROJEKSİYON yok; systems/mode-ban.ts). Mod `ban` alanı birini seçer. none: yasak yok (bugünkü). iv: yalnız Mülakat Günü run'ında (ivOnly; takvimli gün ?iv=0 Hikâye motorudur, bugünkü gibi kalır). w: yasak temel silahlar; evrimleri kendiliğinden yasak (terfi kartı, zarf, karne ipucu, El Kitabı tarif satırı, Evrimler hedef sayısı). swap: yasak silah persona başlangıcında ya da kit yakın listesindeyse yerine geçen (Lodos Erhan yakın: lazer → excel; ikisi de dijital, tek hedefe odaklı, Erhan'ın boss hasarı statıyla uyumlu). range: silah id'si başına hedef arama menzili (px; yoksa silahın bugünkü menzili). S2 Karar 1 (Cenk 2026-12-18, Latte = asa, VS gibi): Mülakat'ta Latte/Venti 140 px tavanı ve dmg/cd cezası kalktı, yay yalnız görünüm.",
+  "_banRules": "Mod yasak listesi profilleri (Cenk 2026-12-18: Mülakat'ta Sunum Lazeri ve evrimi PROJEKSİYON yok; systems/mode-ban.ts). Mod `ban` alanı birini seçer. none: yasak yok (bugünkü). iv: yalnız Mülakat Günü run'ında (ivOnly; takvimli gün ?iv=0 Hikâye motorudur, bugünkü gibi kalır). w: yasak temel silahlar; evrimleri kendiliğinden yasak (terfi kartı, zarf, karne ipucu, El Kitabı tarif satırı, Evrimler hedef sayısı). swap: yasak silah persona başlangıcında ya da kit yakın listesindeyse yerine geçen (Lodos Erhan yakın: lazer → excel; ikisi de dijital, tek hedefe odaklı, Erhan'ın boss hasarı statıyla uyumlu). range: silah id'si başına hedef arama menzili (px; yoksa silahın bugünkü menzili). S2 Karar 1 (Cenk 2026-12-18, Latte = asa, VS gibi): Mülakat'ta Latte/Venti 140 px tavanı ve dmg/cd cezası kalktı, yay yalnız görünüm. ivP (S3, §1.3 evrim eşleri): evos.json ivP alanı bu run'da eş pasifin yerine geçer (Yaka Kartı + Azami Can, Kartvizit + Şans, Kariyer Postu + Adet); diğer modlarda p aynı.",
   "banRules": {
     "none": null,
     "iv": {
       "ivOnly": true,
+      "ivP": true,
       "w": ["lazer"],
       "swap": { "lazer": "excel" },
       "dmg": {
@@ -160,6 +161,72 @@
     "player": null,
     "solid": { "ivOnly": true, "enemies": true, "shots": true, "map": "modern" }
   },
+  "_tierRules": "Kademe, yuva ve kart havuzu profilleri (S3, Cenk 2026-12-18: Karar 2 '5 kademe, 5 + 5', Karar 3 şans, §6 fazlalık; docs/design/research/2026-12-18-vs-function-map.md; systems/tiers.ts tierRuleOf). Mod `tiers` alanı birini seçer. none: bugünkü (3 kademe, balance.json promo; Hikâye, Fazla Mesai, Vaka, eğitim bayt bayt aynı). iv: yalnız Mülakat Günü run'ında (ivOnly). maxLv/pasMaxLv: silah ve pasif kademesi; evoLv: evrim için silah kademesi (son kademe); maxW/maxP: silah ve pasif yuvası. pasK: 3 kademeli ortak pasiflerin (pd.json iv olmayan) kademe değeri katı (5 × 0,6 = eski 3 kademe tavanı; iv pasifler kendi değeriyle). ivPas: pd.json iv pasifleri (Adet, Azami Can, Süre, Mermi Hızı, Zırh, Şans) havuzda. perks false: persona ayrıcalık kartı gelmez (kit stat basamağı kalır). trade false: takaslı pasifler gelmez. step: kademe başına (sv 1..5) silah hasarı ve bekleme katı, wd.json dizisinin son elemanının (sv 3) üstüne. fold: ortak Tadil dalı kartı gelmez (pendingMod), en iyi dalın etkisi lv kademesinde kendiliğinden yürürlüğe girer (fx = wd.json mods fx alanları; zemin ve seken yalnız imzada: Ataş'ın seken dalı katlanmaz). desc: kademe kartı açıklaması (sv sırası; boş = wd.json); fold desc o kademede bunun yerine. luck: Şans (pd.json sans) çarpanları: triple zarf 3'lü şansı × (1 + şans × triple), card4 terfi ekranında 4. kart olasılığı = şans × card4 (zar yalnız şans > 0 iken, cardRng), strong güçlü eşya ağırlığı × (1 + şans × strong). Sayılar Engineer önerisi (S3), Game Designer ayarlar; metin nötr sistem etiketi.",
+  "tierRules": {
+    "none": null,
+    "iv": {
+      "ivOnly": true,
+      "maxLv": 5,
+      "pasMaxLv": 5,
+      "evoLv": 5,
+      "maxW": 5,
+      "maxP": 5,
+      "pasK": 0.6,
+      "ivPas": true,
+      "perks": false,
+      "trade": false,
+      "step": { "dmg": [1, 1, 1, 1.15, 1.3], "cd": [1, 1, 1, 0.95, 0.9] },
+      "fold": {
+        "atas": {
+          "lv": 5,
+          "fx": { "pierceAdd": 2 },
+          "desc": "Ataşlar 2 düşmanı daha deler. Hasar artar, daha sık."
+        },
+        "cay": {
+          "lv": 5,
+          "fx": { "slow": 0.4 },
+          "desc": "Çay alanındaki düşman yavaşlar. Hasar artar, daha sık."
+        },
+        "kase": {
+          "lv": 5,
+          "fx": { "mark": 0.3, "markT": 3 },
+          "desc": "Damgalı düşman 3 sn %30 fazla hasar alır. Hasar artar, daha sık."
+        },
+        "kart": {
+          "lv": 5,
+          "fx": { "rMul": 1.3, "stunFirst": 1 },
+          "desc": "Savuruş uzar; hattaki ilk düşman 1 sn durur. Hasar artar, daha sık."
+        },
+        "latte": {
+          "lv": 5,
+          "fx": { "hopR": 120, "hopDmg": 0.6 },
+          "desc": "İsabet eden latte yakındaki düşmana sıçrar. Hasar artar, daha sık."
+        },
+        "faks": {
+          "lv": 5,
+          "fx": { "pushMul": -0.6, "stun": 0, "dmgMul": 1.15 },
+          "desc": "Faks dalgası düşmanı iter yerine çeker. Hasar artar, daha sık."
+        },
+        "legacy": {
+          "lv": 5,
+          "fx": { "burst": 0.8, "rMul": 3.2, "dmgMul": 5 },
+          "desc": "İz yerine ayak dibinde büyük patlama. Hasar artar, daha sık."
+        },
+        "kartvizit": {
+          "lv": 5,
+          "fx": { "nMul": 2, "dmgMul": 0.9 },
+          "desc": "Kartvizit sayısı iki katına çıkar. Hasar artar, daha sık."
+        },
+        "excel": {
+          "lv": 5,
+          "fx": { "jAdd": 3, "decay": 0.85 },
+          "desc": "+3 sıçrama; her sıçramada biraz söner. Hasar artar, daha sık."
+        }
+      },
+      "desc": ["", "", "", "Hasar +%15, %5 daha sık.", "Hasar +%30, %10 daha sık."],
+      "luck": { "triple": 1, "card4": 1, "strong": 1 }
+    }
+  },
   "modes": [
     {
       "id": "story",
@@ -184,7 +251,8 @@
       "form": "none",
       "resume": false,
       "stay": "day",
-      "walls": "player"
+      "walls": "player",
+      "tiers": "none"
     },
     {
       "id": "survivor",
@@ -209,7 +277,8 @@
       "form": "iv",
       "resume": true,
       "stay": "iv",
-      "walls": "solid"
+      "walls": "solid",
+      "tiers": "iv"
     },
     {
       "id": "overtime",
@@ -234,7 +303,8 @@
       "form": "none",
       "resume": false,
       "stay": "none",
-      "walls": "player"
+      "walls": "player",
+      "tiers": "none"
     },
     {
       "id": "daily",
@@ -259,7 +329,8 @@
       "form": "none",
       "resume": false,
       "stay": "none",
-      "walls": "player"
+      "walls": "player",
+      "tiers": "none"
     },
     {
       "id": "tutorial",
@@ -284,7 +355,8 @@
       "form": "none",
       "resume": false,
       "stay": "none",
-      "walls": "player"
+      "walls": "player",
+      "tiers": "none"
     }
   ]
 }

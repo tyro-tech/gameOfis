@@ -113,6 +113,7 @@ const nf = (v: number, dec = 1) => (Math.round(v * 10 ** dec) / 10 ** dec).toLoc
 function pasTot(id: string, sv: number): string {
   const n = PD[id]?.num;
   if (!n) return '';
+  if (n.unit === '') return `+${nf(n.per * sv)}`;
   if (n.unit === '/sn') {
     const v = n.per * sv;
     return `${v < 0 ? '−' : '+'}${nf(Math.abs(v))}/sn`;
@@ -128,14 +129,23 @@ const fromChips = (p: ChipPart[]): DeltaRow[] => p.map((c) => ({ k: '', b: c.t, 
  * Silah: Hasar a → b (+%x), Alan a → b (+n); yeni silah: Hasar yok → b. Pasif: Etki toplam a → b (fark tek SV).
  * Takaslı/Tadil/departman: veriden çip metni (ad sütunu boş). Perk, can: [] / tek satır.
  */
-export function deltaRows(o: ModelCard, w: Record<string, number> = {}): DeltaRow[] {
+export function deltaRows(
+  o: ModelCard,
+  w: Record<string, number> = {},
+  /** pasifin etkin kademesi (S3 `tiers.pasSv`: Mülakat'ta ortak pasif ölçeklenir); yoksa kademenin kendisi */
+  sv: (id: string, lv: number) => number = (_id, lv) => lv,
+  /** S3 silah kademe hasar katı (`tiers.tierDmg`; 5 kademe, wd.json dizisi 3): verilirse SV L hasarı = dizinin
+   * min(L, uzunluk). öğesi × kat; verilmezse bugünkü satır (bayt bayt) */
+  tm?: (lv: number) => number,
+): DeltaRow[] {
   switch (o.kind) {
     case 'w': {
       const d = WD[o.id];
       if (!d) return [];
       if (!o.lv) return [{ k: 'Hasar', a: 'yok', b: `${d.dmg[0]}`, good: true }];
-      const a = d.dmg[o.lv - 1],
-        b = d.dmg[Math.min(o.lv, d.dmg.length - 1)],
+      const at = (L: number) => Math.round(d.dmg[Math.min(L, d.dmg.length) - 1] * tm!(L)),
+        a = tm ? at(o.lv) : d.dmg[o.lv - 1],
+        b = tm ? at(o.lv + 1) : d.dmg[Math.min(o.lv, d.dmg.length - 1)],
         out: DeltaRow[] = [
           {
             k: 'Hasar',
@@ -175,9 +185,9 @@ export function deltaRows(o: ModelCard, w: Record<string, number> = {}): DeltaRo
       return [
         {
           k: n.stat,
-          a: o.lv ? pasTot(o.id, o.lv) : 'yok',
-          b: pasTot(o.id, o.lv + 1),
-          d: o.lv ? pasTot(o.id, 1) : undefined,
+          a: o.lv ? pasTot(o.id, sv(o.id, o.lv)) : 'yok',
+          b: pasTot(o.id, sv(o.id, o.lv + 1)),
+          d: o.lv ? pasTot(o.id, sv(o.id, 1)) : undefined,
           good: true,
         },
       ];

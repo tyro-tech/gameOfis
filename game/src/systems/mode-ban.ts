@@ -29,6 +29,8 @@ export interface BanRule {
   desc?: Record<string, (string | null)[]>;
   /** silah id'si başına hedef arama menzili (px); yoksa silahın bugünkü menzili (S2 Karar 1: Latte = asa) */
   range?: Record<string, number>;
+  /** S3 §1.3 evrim eşleri: evos.json `ivP` bu run'da eş pasif `p` yerine geçer (`runEvos`) */
+  ivP?: boolean;
 }
 export interface ModeBan {
   /** yasak silah ve evrim id'leri */
@@ -58,8 +60,29 @@ export function banSet(r: BanRule): ModeBan {
     range: { ...r.range },
   };
   memo.set(r, b);
+  // S3: run'da var olan tarifler (yasak düşer; `ivP` kuralında eş pasif yeniden eşlenir), küme kimliğine bağlı
+  EVO_OF.set(
+    w,
+    EVOS.filter((v) => !w.has(v.to)).map((v) => (r.ivP && v.ivP ? { ...v, p: v.ivP } : v)),
+  );
   return b;
 }
+
+const EVO_OF = new WeakMap<ReadonlySet<string>, readonly Evo[]>();
+/**
+ * Run'da var olan tarifler (yasak kümesine göre): yasak evrim düşer, Mülakat'ta (`ivP`) eş pasif yeniden eşlenir (S3
+ * §1.3: Yaka Kartı + Azami Can, Kartvizit + Şans, Kariyer Postu + Adet). Küme yoksa `EVOS` kendisi (bugünkü sıra ve
+ * nesne). Terfi havuzu, zarf, rozet, karne ipucu, tarif satırı ve hedef sayısı hep buradan okur.
+ */
+export function runEvos(ban?: ReadonlySet<string> | null): readonly Evo[] {
+  if (!ban?.size) return EVOS;
+  let l = EVO_OF.get(ban);
+  if (!l) EVO_OF.set(ban, (l = EVOS.filter((v) => !ban.has(v.to))));
+  return l;
+}
+/** Evrimin bu run'daki tarifi (`runEvos`); yoksa evos.json kaydı. */
+export const runEvo = (to: string, ban?: ReadonlySet<string> | null): Evo | undefined =>
+  runEvos(ban).find((v) => v.to === to) ?? EVOS.find((v) => v.to === to);
 
 /**
  * Yalnız Mülakat Günü tarifleri (evos.json `iv`, S2): Mülakat dışı run'ın yasak kümesi. Hikâye/FM/Vaka/eğitim bu

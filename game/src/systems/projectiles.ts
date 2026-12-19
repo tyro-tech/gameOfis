@@ -144,7 +144,9 @@ export function addPuddle(
       ]);
     }
   }
-  s.puddles.push({ ...q, t: 0, tick: 0, dots });
+  // S3 Süre pasifi (Mülakat): birikinti ömrü × durMul; pasifsiz (çarpan 1) aynı nesne
+  const dm = s.p?.durMul ?? 1;
+  s.puddles.push({ ...q, ...(dm !== 1 ? { life: q.life * dm } : {}), t: 0, tick: 0, dots });
   if (s.puddles.length > 40) s.puddles.splice(0, s.puddles.length - 40);
 }
 export function updatePuddles(s: GameScene, dt: number) {
@@ -277,6 +279,12 @@ export function addShot(s: GameScene, shot: Omit<Shot, 'spr'>): Shot {
           .setDepth(1e5)
           .setOrigin(0.5);
   const full = { ...shot, spr } as Shot;
+  // S3 Mermi Hızı pasifi (Mülakat): düz mermi (bumerang/geri dönen hariç) hızı; pasifsiz çarpan 1, dokunulmaz
+  const ms = s.p?.projSpd ?? 1;
+  if (ms !== 1 && full.vx !== undefined && full.vy !== undefined && !full.bo && !full.boom) {
+    full.vx *= ms;
+    full.vy *= ms;
+  }
   s.shots.push(full);
   return full;
 }

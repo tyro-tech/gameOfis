@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { banCd, banDmg, banKit, banOf, banSwap, type ModeBan } from '../systems/mode-ban';
+import { luckOf, pasSv, tierCd, tierDmg, tierRuleOf, type TierRule } from '../systems/tiers';
 import {
   envText,
   evoRuleOf,
@@ -618,6 +619,11 @@ export interface Player {
   revive: number;
   /** "Bir dakikan var mı?": kalan donma süresi (sn) */
   freeze: number;
+  /** S3 Mülakat pasifleri (`recompute`; yoksa etkisiz): Adet +n, Süre katı, Mermi Hızı katı, Şans oranı */
+  nAdd?: number;
+  durMul?: number;
+  projSpd?: number;
+  luck?: number;
 }
 export interface Fx {
   k: 'ring' | 'stamp' | 'lash' | 'chain' | 'fring' | 'pop' | 'burst' | 'px';
@@ -692,6 +698,8 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
   evoRule: EvoRule | null = null;
   /** mod yasak listesi (`systems/mode-ban.ts`); kural yoksa null (bugünkü) */
   ban: ModeBan | null = null;
+  /** S3 kademe/yuva profili (modes.json tiers; Mülakat Günü dışında null: bugünkü 3 kademe) */
+  tier: TierRule | null = null;
   /** Run'da alınan evrimler (kaynak: kart / zarf; bot ve karne ipucu okur) */
   evoLog: { id: string; t: number; src: 'card' | 'zarf' }[] = [];
   /** satır seçimi akışı (D2): diyalog run rng'sini tüketmez, aynı tohum → aynı satırlar */
@@ -1209,6 +1217,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     this.zarfRng = streamRng(this.rng.seed, 'zarf');
     this.evoRule = evoRuleOf(cfg);
     this.ban = banOf(cfg); // mod yasak listesi (modes.json ban; Mülakat: Sunum Lazeri + PROJEKSİYON)
+    this.tier = tierRuleOf(cfg); // S3 5 kademe, 5 + 5 yuva, yeni pasifler (yalnız Mülakat Günü)
     this.evoLog = [];
     this.lineRng = streamRng(this.rng.seed, 'line');
     this.dropRng = streamRng(this.rng.seed, 'drop');
@@ -1690,7 +1699,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
 
   recompute() {
     const p = this.p,
-      L = (id: string) => this.pas[id] || 0,
+      L = (id: string) => pasSv(id, this.pas[id] || 0, this.tier), // S3: Mülakat'ta ortak pasif ×pasK
       P = PERSONA[this.persona];
     const m = this.mod,
       K = (id: string) => this.perks[id] ?? 0,
@@ -1766,7 +1775,12 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
       (this.ot ? otDtk(this.persona) : 1) * // Fazla Mesai'ye özel persona çarpanı (overtime.json dtkBy, T11)
       (1 - this.ofx.fx.dtk) * // Kıdem / Ergonomik Sandalye (R17: Esnek yürürlükteyse Kıdem işlemez)
       (m === 'mecbur' ? 0.85 : 1) *
-      tradeMul(this.pas, 'dtk');
+      tradeMul(this.pas, 'dtk') *
+      pasMul('zirh', L('zirh')); // S3 Zırh (yalnız Mülakat havuzunda; yoksa 1)
+    p.nAdd = Math.round(L('adet'));
+    p.durMul = pasMul('sure', L('sure'));
+    p.projSpd = pasMul('mermihizi', L('mermihizi'));
+    p.luck = luckOf(this.pas, this.tier);
     const old = p.maxHp;
     // twist etkileri: uykusuz -%10, memurluk sınavı hayali +%20
     p.maxHp = Math.round(
@@ -1778,7 +1792,8 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
         (Mo.hp ?? 1) *
         this.dfx.hp *
         tradeMul(this.pas, 'hp') * // Faz 2 takaslı (R8): yoksa 1
-        this.cfx.hp, // R19 Yarı Zamanlı
+        this.cfx.hp * // R19 Yarı Zamanlı
+        pasMul('azamican', L('azamican')), // S3 Azami Can (yalnız Mülakat; yoksa 1)
     );
     if (p.maxHp > old) p.hp += p.maxHp - old;
     if (p.hp > p.maxHp) p.hp = p.maxHp; // takaslı can eksisi max canı düşürebilir
@@ -2346,6 +2361,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     d *= perkHit(this, e, wid);
     d *= f2HitMul(this, e, wid); // Faz 2 departman bonusu (R9); kapalıyken 1, RNG yok
     d *= banDmg(wid, this.ban); // mod silah hasarı (modes.json banRules dmg; Mülakat Latte/Venti), RNG yok
+    d *= tierDmg(this.w[wid], this.tier); // S3 kademe 4–5 hasar katı (kural yoksa 1)
     // Faz D stat basamağı (Erhan boss'a, Timur dururken); kit yoksa 1
     if (e.boss) d *= this.kitBoss;
     if (!this.p.moving) d *= this.kitStand;
@@ -2921,7 +2937,9 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
       // Fitne'nin laf sokması: Moral bozuk iken silah bekleme ×lafCd.cdMul
       // mod atış aralığı (modes.json banRules cd; Mülakat Latte/Venti): kural yoksa ×1, sayı aynı
       this.wt[id] =
-        (this.wt[id] || 0) - (this.bug.moraleT > 0 ? dt / BED.fitne.lafCd!.cdMul : dt) / banCd(id, this.ban);
+        (this.wt[id] || 0) -
+        (this.bug.moraleT > 0 ? dt / BED.fitne.lafCd!.cdMul : dt) /
+          (banCd(id, this.ban) * tierCd(this.w[id], this.tier)); // S3 kademe 4–5 daha sık
       fn(this, id, Math.min(this.w[id], WD[id].dmg.length) - 1, dt);
     }
     this.room?.step(p.x, p.y, this.rt); // oda fiziği: akış alanı (oyuncu hücre değiştirince)
@@ -3070,7 +3088,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
       e.anim += dt;
       if (e.flash > 0) e.flash -= dt;
       if (e.stun > 0) {
-        e.stun -= dt;
+        e.stun -= dt / (this.p.durMul ?? 1); // S3 Süre: sersemletme uzar (yoksa ×1)
         continue;
       }
       if (e.slow > 0) e.slow -= dt;
@@ -4692,7 +4710,9 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
         }) as Extract<ResultFx, { rule: 'interview' }>;
         // ölümde fesih metni (öldüren + kapanış satırları); 18:00 sonrası onaylı run sonu paneli
         // G: karne ipucu (CEO 2026-12-18): bu run'da son kademeye çıkmış, evrimi açılmamış çift; görülen tarif kayda
-        const hv = this.evoRule?.hidden ? karneHint({ w: this.w }, sv, this.ban?.w) : null;
+        const hv = this.evoRule?.hidden
+          ? karneHint({ w: this.w, evoLv: this.tier?.evoLv }, sv, this.ban?.w)
+          : null;
         if (hv) markEvoHint(sv, hv.to);
         hint = hv ? envText('hint', recipeVars(hv)) : null;
         const text = iv.done

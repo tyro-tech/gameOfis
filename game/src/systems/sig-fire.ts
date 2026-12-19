@@ -373,7 +373,7 @@ function charmBurst(s: GameScene, id: string, i: number, from: Enemy, A: AimChar
       hit: new Set(),
       rot: a,
       spin: true,
-      conv: A.sec,
+      conv: A.sec * (s.p.durMul ?? 1), // S3 Süre pasifi (pasifsiz × 1)
     });
   }
 }

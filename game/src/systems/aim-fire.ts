@@ -42,7 +42,7 @@ export function aimFire(s: GameScene, id: string, i: number, M: ModFx | undefine
     base = dirAngle(facingDir(p));
   if (A.by === 'facing') {
     // Ataş: baktığı yöne düz seri, delen (Tadil A tek ağır, B sekme aynen)
-    const n = M?.n ?? lv(W.n, i),
+    const n = M?.n ?? lv(W.n, i) + (s.p.nAdd ?? 0),
       v = M?.spd ?? A.spd;
     for (let k = 0; k < n; k++) {
       const a = fanAngle(base, k, n, A.fan);
@@ -66,7 +66,7 @@ export function aimFire(s: GameScene, id: string, i: number, M: ModFx | undefine
   }
   if (A.by === 'boomerang') {
     // Kartvizit: baktığı yöne yelpaze; yavaşlar, kahramana döner, gidişte ve dönüşte vurur
-    const n = Math.max(1, Math.round(lv(W.n, i) * (M?.nMul ?? 1))),
+    const n = Math.max(1, Math.round((lv(W.n, i) + (s.p.nAdd ?? 0)) * (M?.nMul ?? 1))),
       pierce = lv(W.pierce, i) + (M?.pierceAdd ?? 0);
     for (let k = 0; k < n; k++) {
       const a = fanAngle(base, k, n, A.fan),
@@ -93,7 +93,7 @@ export function aimFire(s: GameScene, id: string, i: number, M: ModFx | undefine
     return true;
   }
   // Ice Latte: yukarı yay çizip baktığı yöne düşer; inişte sıçrama + buz (Tadil A Buzlu Zemin varsa onunki)
-  const n = lv(W.n, i),
+  const n = lv(W.n, i) + (s.p.nAdd ?? 0),
     dmg = lv(W.dmg, i) * (M?.dmgMul ?? 1),
     r = lv(W.r, i) * p.areaMul;
   for (let k = 0; k < n; k++) {

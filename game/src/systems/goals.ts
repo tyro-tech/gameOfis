@@ -30,6 +30,7 @@ import { otUnlocked } from './overtime';
 import { EVO_LV } from './progression';
 import type { SaveData } from './save';
 import { ORDER, UNLOCK, isUnlocked, progress } from './unlocks';
+import { runEvos } from './mode-ban';
 
 /** Evrimi keşfedildi diye işaretle; yeni keşifse true (çağıran kaydı yazar). */
 export function markEvoSeen(sv: Pick<SaveData, 'evoSeen'>, to: string) {
@@ -68,7 +69,8 @@ export function recipes(
 ): Recipe[] {
   const out: Recipe[] = [];
   for (const [id, lv] of Object.entries(w)) {
-    const v = EVOS.find((x) => x.w === id && !ban?.has(x.to)); // yasak tarif (S2: Mülakat dışı run'da Mülakat tarifi) yok
+    // yasak tarif (S2: Mülakat dışı run'da Mülakat tarifi) yok; S3 Mülakat eşleri (`runEvos`)
+    const v = runEvos(ban).find((x) => x.w === id && !ban?.has(x.to));
     if (!v || w[v.to]) continue;
     out.push({ w: v.w, p: v.p, to: v.to, lv, hasP: (pas[v.p] ?? 0) > 0, seen: evoKnown(sv, v.to) });
   }

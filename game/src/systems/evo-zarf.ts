@@ -6,6 +6,7 @@ import { hm } from './interview';
 import type { ModeId } from './mode';
 import { MODES } from './mode';
 import { BAL } from './balance';
+import { runEvos } from './mode-ban';
 import { applyChoice, evoHint, MAX_LV, PAS_MAX_LV, type CardOption, type Loadout } from './progression';
 
 /**
@@ -58,17 +59,12 @@ export function evoLoadout(r: EvoRule | null): Pick<Loadout, 'evoCard' | 'ownW' 
 }
 
 /** Evrime hazır tarifler (silah son kademede ya da üstünde, eş pasif elde, evrim yok), kadro sırasıyla. */
-export function readyEvos(l: Pick<Loadout, 'w' | 'pas' | 'banW'>): Evo[] {
-  const out: Evo[] = [];
+export function readyEvos(l: Pick<Loadout, 'w' | 'pas' | 'banW' | 'evoLv'>): Evo[] {
+  const out: Evo[] = [],
+    lv = l.evoLv ?? BAL.promo.evoLv;
   for (const id of Object.keys(l.w))
-    for (const v of EVOS)
-      if (
-        v.w === id &&
-        !l.banW?.has(v.to) &&
-        (l.w[id] ?? 0) >= BAL.promo.evoLv &&
-        (l.pas[v.p] ?? 0) > 0 &&
-        !l.w[v.to]
-      )
+    for (const v of runEvos(l.banW))
+      if (v.w === id && !l.banW?.has(v.to) && (l.w[id] ?? 0) >= lv && (l.pas[v.p] ?? 0) > 0 && !l.w[v.to])
         out.push(v);
   return out;
 }
@@ -148,7 +144,9 @@ export function zarfItems(
     const low = <T extends string>(ids: T[], lv: (id: T) => number) =>
       ids.reduce<T | null>((b, id) => (b === null || lv(id) < lv(b) ? id : b), null);
     const w = low(
-      Object.keys(x.w).filter((id) => WD[id] && !WD[id].evo && (x.w[id] ?? 0) > 0 && x.w[id] < MAX_LV),
+      Object.keys(x.w).filter(
+        (id) => WD[id] && !WD[id].evo && (x.w[id] ?? 0) > 0 && x.w[id] < (x.maxLv ?? MAX_LV),
+      ),
       (id) => x.w[id],
     );
     if (w && items.length < n) {
@@ -158,7 +156,11 @@ export function zarfItems(
     }
     const p = low(
       Object.keys(x.pas).filter(
-        (id) => PD[id] && !(id in TRADE) && (x.pas[id] ?? 0) > 0 && x.pas[id] < PAS_MAX_LV,
+        (id) =>
+          PD[id] &&
+          !(id in TRADE) &&
+          (x.pas[id] ?? 0) > 0 &&
+          x.pas[id] < Math.min(PD[id].max ?? Infinity, x.pasMaxLv ?? PAS_MAX_LV),
       ),
       (id) => x.pas[id],
     );
@@ -177,7 +179,7 @@ export function zarfItems(
  * karnede görülmüş) çip alır; bilinmiyorsa çip yok (tarif ilk seferde gizli). Kural yoksa bugünkü.
  */
 export function cardEvoHint(
-  l: Pick<Loadout, 'w' | 'pas'>,
+  l: Pick<Loadout, 'w' | 'pas' | 'banW' | 'evoLv'>,
   o: CardOption,
   r: EvoRule | null,
   sv: RecipeSave,
@@ -185,8 +187,8 @@ export function cardEvoHint(
   if (!evoHint(l, o)) return false;
   if (!r?.hidden) return true;
   const known = knownRecipes(sv),
-    lv = BAL.promo.evoLv;
-  return EVOS.some(
+    lv = l.evoLv ?? BAL.promo.evoLv;
+  return runEvos(l.banW).some(
     (v) =>
       known.has(v.to) &&
       !l.w[v.to] &&
@@ -226,15 +228,19 @@ export function markEvoHint(sv: RecipeSave, to: string): boolean {
  * Karne ipucu (CEO 2026-12-18): o run'da silahı son kademeye çıkmış ama evrimi açılmamış (bu run'da da, kayıtta da)
  * çift. Kadro sırasıyla ilki; yoksa null (satır yok). Pasifin elde olması gerekmez: ipucu eşini söyler.
  */
-export function karneHint(l: Pick<Loadout, 'w'>, sv: RecipeSave, ban?: ReadonlySet<string>): Evo | null {
+export function karneHint(
+  l: Pick<Loadout, 'w' | 'evoLv'>,
+  sv: RecipeSave,
+  ban?: ReadonlySet<string>,
+): Evo | null {
   const open = new Set(list(sv.evoSeen));
   for (const id of Object.keys(l.w))
-    for (const v of EVOS)
+    for (const v of runEvos(ban))
       if (
         v.w === id &&
         !ban?.has(v.to) &&
         !ban?.has(v.w) &&
-        (l.w[id] ?? 0) >= BAL.promo.evoLv &&
+        (l.w[id] ?? 0) >= (l.evoLv ?? BAL.promo.evoLv) &&
         !l.w[v.to] &&
         !open.has(v.to)
       )
@@ -252,7 +258,8 @@ export function recipeRows(
     seen = new Set(list(sv.evoHint));
   const rank: Record<RecipeState, number> = { open: 0, seen: 1, locked: 2 };
   // mod yasak listesi (Mülakat: Sunum Lazeri): yasak silahın ya da evrimin tarifi satır olmaz
-  return EVOS.filter((v) => !ban?.has(v.w) && !ban?.has(v.to))
+  return runEvos(ban)
+    .filter((v) => !ban?.has(v.w) && !ban?.has(v.to))
     .map((v) => {
       const st: RecipeState = open.has(v.to) ? 'open' : seen.has(v.to) ? 'seen' : 'locked';
       const vars = recipeVars(v);

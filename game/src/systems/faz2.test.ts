@@ -105,7 +105,7 @@ describe('Faz 2 kapı (metin kuralı)', () => {
     expect(TRADE.mesai.name).toBe('Mesai Uzatma');
   });
   it('eski tablolar bugünkü gibi: PD 6 düz pasif, UPG 8 kalem', () => {
-    expect(Object.keys(PD)).toHaveLength(6);
+    expect(Object.keys(PD).filter((id) => !PD[id].iv)).toHaveLength(6); // S3: Mülakat pasifleri (`iv`) ayrı
     expect(Object.keys(TRADE)).toEqual(['mesai', 'acikkapi', 'multitask', 'odak', 'kosu']);
     expect(Object.keys(UPG)).toHaveLength(8);
     expect(Object.keys(UPG_F2)).toEqual(['kapsam', 'atla']);

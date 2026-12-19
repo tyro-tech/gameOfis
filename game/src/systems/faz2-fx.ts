@@ -10,6 +10,7 @@ import { capCards } from './form';
 import { isImza } from './kits';
 import { banOf, banLoadout } from './mode-ban';
 import { evoLoadout, evoRuleOf } from './evo-zarf';
+import { luckK, tierLoadout, tierRuleOf } from './tiers';
 import { AGENDA, BOSSMOD, DAYRULE, FAZ2, SURVIVOR, type DayEvent } from '../data';
 import { delayBosses, pickBossMods } from './bossmod';
 import type { Enemy, GameScene } from '../scenes/GameScene';
@@ -75,6 +76,8 @@ export const f2Loadout = (
     ...evoLoadout(evoRuleOf(g.cfg)),
     // mod yasak listesi (modes.json ban; Mülakat: Sunum Lazeri + PROJEKSİYON); kural yoksa alan yok
     ...banLoadout(banOf(g.cfg)),
+    // S3 kademe profili (modes.json tiers; Mülakat: 5 kademe, 5 + 5 yuva, yeni pasifler, fazlalık gizli); yoksa alan yok
+    ...tierLoadout(tierRuleOf(g.cfg)),
     // R16: hedefi bitmemiş takaslı havuza girmez, kilitli B şerit olur (madde kapalıyken alan yok = bugünkü)
     ...(gates.goals ? goalLocks(Save.data) : {}),
   };
@@ -83,7 +86,7 @@ const opts = (g: Pick<GameScene, 'f2'>): RollOpts => ({ faz2: true, banned: g.f2
 
 /** Kart sahnesi: terfi kartı çekimlerinin okuduğu alanlar (birim test sahte sahneyle çağırır). */
 export type CardScene = Pick<GameScene, 'w' | 'pas' | 'perks' | 'f2' | 'cardRng' | 'persona'> &
-  Partial<Pick<GameScene, 'lockedB' | 'cfx' | 'kit' | 'form'>>;
+  Partial<Pick<GameScene, 'lockedB' | 'cfx' | 'kit' | 'form' | 'cfg'>>;
 
 /**
  * Terfi kartları. `fresh`: ekran ilk kez açılıyor (yeniden çekme değil) → Tadil teklif sayacı artar. Departman kartı
@@ -105,9 +108,22 @@ export function f2Roll(g: CardScene, fresh: boolean): CardOption[] {
     deptFirst: !!FAZ2.dept.first && !g.f2.deptShown,
   });
   if (fresh) noteOffer(l, o);
+  luckCard(g, l, o);
   if (o.some((x) => x.kind === 'dept')) g.f2.deptShown = true;
   g.lockedB = lockedB(l, o); // R16 kilitli B şeridi (UI; kapalıyken hep null)
   return capCards(o, cap, keep, swap);
+}
+
+/**
+ * S3 Şans (Karar 3): terfi ekranında 4. kart olasılığı `şans × luck.card4`. Zar yalnız şans > 0 iken (Şans pasifi
+ * alınmamış run'da kart akışı bayt bayt aynı), ek kart düz havuzdan (ekrandaki ve çıkarılan kartlar gelmez).
+ */
+function luckCard(g: CardScene, l: Loadout, o: CardOption[]) {
+  const p = luckK(g.pas, tierRuleOf(g.cfg), 'card4');
+  if (!(p > 0) || g.cardRng.next() >= p) return;
+  const ex = new Set([...(g.f2.banned ?? []), ...o.map(cardKey)]),
+    [n] = rollOptions(l, g.cardRng, IMPLEMENTED, g.persona, { ...opts(g), banned: ex, n: 1 });
+  if (n) o.push(n);
 }
 
 /** R9 vuruş: departman çarpanı (sersemletme/yavaşlatma uygulanır). Kapalıyken 1, RNG yok. */

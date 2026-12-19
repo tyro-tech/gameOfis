@@ -16,9 +16,9 @@ const S2 = EVOS.filter((v) => v.iv);
 describe('S2 Mülakat tarifleri (Zımba Teli, Post-it Panosu, Zincir Kaşe)', () => {
   it('üç tarif, evrim temel silahın kimliğini kullanır, eşi var olan pasif', () => {
     expect(S2.map((v) => `${v.w}+${v.p}>${v.to}`).sort()).toEqual([
-      'atas+monitor>zimba',
+      'atas+mermihizi>zimba', // S3: §1.3 eşleri (Mermi Hızı, Süre)
       'kase+terfi>zincirkase',
-      'postit+tepsi>pano',
+      'postit+sure>pano',
     ]);
     for (const v of S2) {
       expect(WD[v.to].base).toBe(v.w);

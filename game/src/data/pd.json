@@ -60,6 +60,49 @@
       "unit": "%"
     }
   },
+  "adet": {
+    "name": "Adet",
+    "icon": "📑",
+    "iv": true,
+    "max": 2,
+    "desc": "Birden çok atan silahlar +{v} adet atar.",
+    "num": { "stat": "Adet", "per": 1, "unit": "" }
+  },
+  "azamican": {
+    "name": "Azami Can",
+    "icon": "❤️",
+    "iv": true,
+    "desc": "Azami can %{v} artar.",
+    "num": { "stat": "Azami can", "per": 20, "unit": "%" }
+  },
+  "sure": {
+    "name": "Süre",
+    "icon": "⏳",
+    "iv": true,
+    "desc": "Sersemletme, birikinti ve taraf değiştirme %{v} uzun sürer.",
+    "num": { "stat": "Süre", "per": 10, "unit": "%" }
+  },
+  "mermihizi": {
+    "name": "Mermi Hızı",
+    "icon": "💨",
+    "iv": true,
+    "desc": "Düz mermiler %{v} hızlı uçar.",
+    "num": { "stat": "Mermi hızı", "per": 10, "unit": "%" }
+  },
+  "zirh": {
+    "name": "Zırh",
+    "icon": "🛡️",
+    "iv": true,
+    "desc": "Alınan hasar %{v} azalır.",
+    "num": { "stat": "Alınan hasar", "per": -6, "unit": "%", "mul": true }
+  },
+  "sans": {
+    "name": "Şans",
+    "icon": "🍀",
+    "iv": true,
+    "desc": "Zarf, 4. kart ve güçlü eşya şansı %{v} artar.",
+    "num": { "stat": "Şans", "per": 10, "unit": "%" }
+  },
   "mesai": {
     "name": "Mesai Uzatma",
     "desc": "Hasar artar. Ücreti candan kesilir.",

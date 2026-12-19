@@ -8,12 +8,14 @@
   {
     "w": "kart",
     "p": "terfi",
+    "ivP": "azamican",
     "to": "vipkart",
     "txt": "Terfi hırsı yaka kartına işledi. Artık tüm kapılar açılıyor."
   },
   {
     "w": "kartvizit",
     "p": "ayakkabi",
+    "ivP": "sans",
     "to": "altinkv",
     "txt": "Kartvizitler geri dönüyor. Senin aramaların asla dönmedi ama olsun."
   },
@@ -32,6 +34,7 @@
   {
     "w": "post",
     "p": "linkedin",
+    "ivP": "adet",
     "to": "viral",
     "txt": "Ağın büyüdü, postun viral oldu. \"Agree?\""
   },
@@ -103,14 +106,14 @@
   },
   {
     "w": "atas",
-    "p": "monitor",
+    "p": "mermihizi",
     "to": "zimba",
     "txt": "Ataş hattı artık sınırsız deler.",
     "iv": true
   },
   {
     "w": "postit",
-    "p": "tepsi",
+    "p": "sure",
     "to": "pano",
     "txt": "Post-it'ler iki halka oldu; değeni savurur.",
     "iv": true

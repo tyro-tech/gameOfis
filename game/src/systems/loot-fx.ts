@@ -1,6 +1,7 @@
 import type Phaser from 'phaser';
 import { Audio } from './audio';
 import { streamRng } from './gen';
+import { luckK } from './tiers';
 import type { Rng } from './rng';
 import { blockOf, planBlock } from './floor-plan';
 import {
@@ -164,7 +165,7 @@ function breakProp(s: GameScene, L: LootRun, p: PropState) {
   L.stats.broke++;
   const def = LOOT.props[p.k];
   const heal = (s.form?.tea ?? 1) * lowHeal(L.rule, s.p.hp / s.p.maxHp); // K2 simidi azaltır; düşük can telafisi artırır
-  const k = dropOf(L.rule, bossOn(s), L.rng.next(), s.t, heal);
+  const k = dropOf(L.rule, bossOn(s), L.rng.next(), s.t, heal, luckK(s.pas, s.tier, 'strong'));
   if (k === 'gem')
     s.addGem(p.x, p.y + 4, Math.max(1, Math.round((L.rule.gemXp ?? 10) * ivDiff(s.t, false).xp)), true);
   else if (k) addPick(s, k, p.x, p.y + 6);

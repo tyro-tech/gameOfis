@@ -5,6 +5,7 @@ import { MOD_PILOT } from './faz3-items';
 import { pairedTags, TAGS } from './tags';
 import { BAL } from './balance';
 import { imzaLv, isImza, kitBranches, nearMul, poolAllowed, KITS, type Kit } from './kits';
+import { runEvos } from './mode-ban';
 
 /**
  * Terfi kartları ve evrim — prototipteki rollOptions() / choose() (v2-game.js 621–639).
@@ -59,6 +60,18 @@ export interface Loadout {
   banW?: ReadonlySet<string>;
   kmod?: Record<string, Branch[]>;
   kTaken?: Record<string, Branch[]>;
+  /**
+   * S3 kademe profili (`systems/tiers.ts tierLoadout`; yoksa bugünkü `promo` 3 kademe): silah/pasif kademe tavanı,
+   * evrim kademesi; `ivPas` pd.json `iv` pasifleri havuzda; `noPerks` persona ayrıcalık kartı yok, `noTrade` takaslı
+   * yok, `noMod` bu silahlara Tadil kartı yok (dal kademe 4–5'e katlanır).
+   */
+  maxLv?: number;
+  pasMaxLv?: number;
+  evoLv?: number;
+  ivPas?: boolean;
+  noPerks?: boolean;
+  noTrade?: boolean;
+  noMod?: ReadonlySet<string>;
 }
 export type Option =
   | { kind: 'evo'; id: string; from: string }
@@ -112,6 +125,7 @@ export function pendingMod(l: Loadout): string | null {
     const lv = l.w[id] ?? 0;
     if (!WD[id].mods || WD[id].evo || !allow.has(id) || lv < FAZ2.mod.lv || l.mod?.[id]) continue;
     if (l.kit?.imza === id) continue; // Faz D: imzada değiştiriciler havuzdan (A/B kilidi yok)
+    if (l.noMod?.has(id)) continue; // S3: dal kademe 4–5'e katlandı (Mülakat)
     if ((l.modOff?.[id] ?? 0) >= FAZ2.mod.offers) continue;
     if (!best || lv > l.w[best]) best = id;
   }
@@ -145,8 +159,8 @@ export function evoParts(cards: readonly CardOption[]): Set<string> {
  * eldedir; ya da yeni pasif kartı, `promo.evoLv`'deki silahın eksik eşidir. Evrim zaten hazırsa (silah eşikte ya da
  * üstünde, pasif elde) rozet yok: evrim kartı o terfide zaten sunulur (T29).
  */
-export function evoHint(l: Pick<Loadout, 'w' | 'pas' | 'banW'>, o: CardOption): boolean {
-  const lv = BAL.promo.evoLv;
+export function evoHint(l: Pick<Loadout, 'w' | 'pas' | 'banW' | 'evoLv'>, o: CardOption): boolean {
+  const lv = l.evoLv ?? BAL.promo.evoLv;
   if (o.kind === 'w')
     return o.lv < lv && o.lv + 1 >= lv && evosOf(l).some((v) => v.w === o.id && !l.w[v.to] && l.pas[v.p]);
   if (o.kind === 'p' && !o.lv)
@@ -158,7 +172,7 @@ export function evoHint(l: Pick<Loadout, 'w' | 'pas' | 'banW'>, o: CardOption): 
  * Run'da var olan tarifler: yasak kümesindeki evrim düşer (S2: yalnız Mülakat tarifleri Mülakat dışı run'da
  * `NON_IV_BAN`'dadır). Yasak yoksa `EVOS` kendisi (bugünkü sıra ve nesne).
  */
-const evosOf = (l: Pick<Loadout, 'banW'>) => (l.banW?.size ? EVOS.filter((v) => !l.banW!.has(v.to)) : EVOS);
+const evosOf = (l: Pick<Loadout, 'banW'>) => runEvos(l.banW);
 
 /** Dolu pasif yuvası sayısı (takaslılar dahil; sv 0 sayılmaz). */
 export const pasCount = (pas: Readonly<Record<string, number>>) =>
@@ -207,7 +221,7 @@ function basePool(
       if (l.banW?.has(id)) continue; // mod yasak listesi (Mülakat: Sunum Lazeri)
       if (!poolAllowed(K, id, !!l.w[id])) continue; // Faz D: yasak, başkasının imzası
       const lv = l.w[id] ?? 0;
-      if (lv < MAX_LV && (lv || wc < (l.maxW ?? maxWeapons()))) {
+      if (lv < (l.maxLv ?? MAX_LV) && (lv || wc < (l.maxW ?? maxWeapons()))) {
         const evoReady = lv > 0 && evos.some((v) => v.w === id && l.pas[v.p]); // E6
         pool.push({
           kind: 'w',
@@ -232,9 +246,10 @@ function basePool(
     const pFull = pasCount(l.pas) >= (l.maxP ?? Infinity);
     for (const id in PD) {
       if (id in TRADE) continue; // `?faz2` nötr kabuğu PD'ye ekler; takaslılar aşağıda kendi ağırlığıyla
+      if (PD[id].iv && !l.ivPas) continue; // S3: Mülakat pasifleri yalnız kademe profilinde
       const lv = l.pas[id] ?? 0;
       if (!lv && K?.yasakP?.includes(id)) continue; // Faz D / FK2: yasak pasif (elindeyse etkilenmez)
-      if (lv < PAS_MAX_LV && (lv || !pFull))
+      if (lv < Math.min(PD[id].max ?? Infinity, l.pasMaxLv ?? PAS_MAX_LV) && (lv || !pFull))
         pool.push({
           kind: 'p',
           id,
@@ -250,7 +265,7 @@ function basePool(
         });
     }
     // R8 takaslı: yeni 0,6 (run'da < 2 takaslı varken), sahip olunan 1,2; 2 farklı takaslıdan sonra yenisi yok
-    if (o.faz2) {
+    if (o.faz2 && !l.noTrade) {
       const tc = tradeCount(l.pas);
       for (const id in TRADE) {
         if (l.lockTrade?.has(id)) continue; // R16: hedefi bitmemiş takaslı
@@ -276,9 +291,10 @@ export function upgradesLeft(
   persona?: string,
   o: RollOpts = {},
 ): number {
-  const perks = Object.entries(persona ? (PERKS[persona] ?? {}) : {}).filter(
-    ([id, d]) => (l.perks?.[id] ?? 0) < d.max,
-  ).length;
+  const perks = l.noPerks
+    ? 0
+    : Object.entries(persona ? (PERKS[persona] ?? {}) : {}).filter(([id, d]) => (l.perks?.[id] ?? 0) < d.max)
+        .length;
   return basePool(l, implemented, persona, o).length + perks;
 }
 /** Havuzdan ağırlıklı çekiş (çekilen havuzdan çıkar). */
@@ -342,7 +358,13 @@ export function rollOptions(
   }
   const out: CardOption[] = [];
   for (const v of evosOf(l))
-    if (l.evoCard !== false && (l.w[v.w] ?? 0) >= BAL.promo.evoLv && l.pas[v.p] && !l.w[v.to] && !out.length)
+    if (
+      l.evoCard !== false &&
+      (l.w[v.w] ?? 0) >= (l.evoLv ?? BAL.promo.evoLv) &&
+      l.pas[v.p] &&
+      !l.w[v.to] &&
+      !out.length
+    )
       out.push({ kind: 'evo', id: v.to, from: v.w });
   // R10 Tadil: evrim yoksa iki dal kartı (A, B) en üstte. R16: B kilitliyse yalnız A (havuzdan bir kart fazla gelir:
   // her Tadil terfisinde 3 seçilebilir kart; kilitli şerit kart değildir, `lockedB`)
@@ -350,7 +372,7 @@ export function rollOptions(
   if (mod) out.push({ kind: 'mod', id: mod, br: 'a' });
   if (mod && !l.lockB?.has(mod)) out.push({ kind: 'mod', id: mod, br: 'b' });
   let perk: CardOption | null = null;
-  if (!mod) {
+  if (!mod && !l.noPerks) {
     const own = Object.entries(persona ? (PERKS[persona] ?? {}) : {}).filter(
       ([id, d]) => (l.perks?.[id] ?? 0) < d.max && !opts.banned?.has(`perk:${id}`),
     );

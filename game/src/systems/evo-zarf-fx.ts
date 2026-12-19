@@ -16,6 +16,7 @@ import {
   type ZarfItem,
   type ZarfSrc,
 } from './evo-zarf';
+import { luckK } from './tiers';
 
 /**
  * Zarf açılış anı (D, survivor-mode §4.2) sahne yapıştırıcısı. Kural ve içerik saf `systems/evo-zarf.ts`; burada yalnız
@@ -44,7 +45,12 @@ export function openZarf(g: GameScene, src: ZarfSrc | undefined) {
   const r = g.evoRule!;
   const s = src ?? 'chain',
     // 3'lü zarı ayrı akıştan (kart/düşüş akışı kaymasın); yalnız kural kaynağında çekilir
-    triple = zarfTriple(r, s, r.from?.includes(s) ? g.zarfRng.next() : NaN),
+    // S3 Şans: 3'lü şansı × (1 + şans × luck.triple) = zar / (1 + …); şans yoksa zar aynen
+    triple = zarfTriple(
+      r,
+      s,
+      r.from?.includes(s) ? g.zarfRng.next() / (1 + luckK(g.pas, g.tier, 'triple')) : NaN,
+    ),
     // evrim zarı (`evoP`, Mülakat): yalnız olasılık < 1 iken ve 3'lü zarından sonra çekilir (kural yoksa akış aynı)
     evoRoll = zarfEvoRolls(r, s) ? g.zarfRng.next() : 0,
     out = zarfItems(f2Loadout(g), r, s, g.t, triple, evoRoll);

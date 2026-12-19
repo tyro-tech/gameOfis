@@ -11,6 +11,7 @@ import { S2_TEX } from '../art/s2-weapon-art';
 import { aimFire, coneOn } from './aim-fire';
 import { bounceFire, charmFire, counterFire } from './sig-fire';
 import { banRange } from './mode-ban';
+import { foldFx } from './tiers';
 import {
   faksRingPx,
   GUST_BEHIND_UY,
@@ -40,7 +41,10 @@ export const modFx = (s: GameScene, id: string): ModFx | undefined => {
   // Faz D imza değiştiricileri: yürürlükteki (en çok 2) dalın birleşik etkisi (systems/kits.ts mergedFx)
   if (ks?.length) return mergedFx(b, ks);
   const br = s.f2?.mod[b];
-  return br ? WD[b]?.mods?.[br]?.fx : undefined;
+  if (br) return WD[b]?.mods?.[br]?.fx;
+  // S3 (Mülakat): ortak Tadil dalı kartla gelmez, katlanan dal `fold.lv` kademesinde (evrim taşır; imza hariç: onun
+  // değiştiricileri kitten). Kural yoksa undefined
+  return s.tier && s.kit?.imza !== b ? foldFx(s.tier, b, WD[id]?.base ? Infinity : s.w?.[id]) : undefined;
 };
 
 /**
@@ -63,6 +67,8 @@ function crowdTargets(s: GameScene, x: number, y: number, n: number, range: numb
 }
 
 /** Seviye dizisinden değer; dizi kısaysa son eleman. Tekil sayıyı da kabul eder (ör. vipkart.stun). */
+/** S3 Adet pasifi (Mülakat): adetli silaha +`p.nAdd`; pasifsiz 0 eklenir (sayı aynı) */
+const nOf = (s: GameScene, v: unknown, i: number): number => num(v, i) + (s.p.nAdd ?? 0);
 const num = (v: unknown, i: number): number =>
   Array.isArray(v) ? (v as number[])[Math.min(i, v.length - 1)] : ((v as number | undefined) ?? 0);
 const TAU = Math.PI * 2;
@@ -127,8 +133,8 @@ export const WEAPONS: Record<string, WeaponFn> = {
     if (s.wt[id] > 0 || aimFire(s, id, i, M)) return; // mod nişanı (modes.json aims): yay
     const R = banRange(id, s.ban, 140); // S2 Karar 1: Mülakat'ta menzil tavanı yok (modes.json banRules range)
     const ts = M?.crowd
-      ? crowdTargets(s, p.x, p.y, num(W.n, i), R, M.crowdR ?? 40)
-      : s.nearest(p.x, p.y, num(W.n, i), R);
+      ? crowdTargets(s, p.x, p.y, nOf(s, W.n, i), R, M.crowdR ?? 40)
+      : s.nearest(p.x, p.y, nOf(s, W.n, i), R);
     if (!ts.length) {
       s.wt[id] = 0.15;
       return;
@@ -239,7 +245,7 @@ export const WEAPONS: Record<string, WeaponFn> = {
       s.wt[id] = M.burst * p.cdMul;
       return;
     }
-    for (let k = 0; k < num(W.n, i); k++) {
+    for (let k = 0; k < nOf(s, W.n, i); k++) {
       const a = s.rng.next() * TAU,
         off = k ? 10 : 0;
       addPuddle(s, {
@@ -266,7 +272,7 @@ export const WEAPONS: Record<string, WeaponFn> = {
       p = s.p;
     if (s.wt[id] > 0) return;
     // "Müdürüm, hallederiz": menzilde boss varsa ilk balon ona (nearest boss önceliği)
-    const ts = s.nearest(p.x, p.y, num(W.n, i), 160);
+    const ts = s.nearest(p.x, p.y, nOf(s, W.n, i), 160);
     if (!ts.length) {
       s.wt[id] = 0.2;
       return;
@@ -306,7 +312,7 @@ export const WEAPONS: Record<string, WeaponFn> = {
       return;
     }
     const base = Math.atan2(t.y - 8 - (p.y - 12), t.x - p.x),
-      n = M?.n ?? num(W.n, i),
+      n = M?.n ?? nOf(s, W.n, i),
       v = M?.spd ?? 170;
     for (let k = 0; k < n; k++) {
       const a = base + (k - (n - 1) / 2) * 0.18;
@@ -362,7 +368,7 @@ export const WEAPONS: Record<string, WeaponFn> = {
     const W = WD[id],
       p = s.p;
     s.orbitA += num(W.sp, i) * dt;
-    const n = num(W.n, i),
+    const n = nOf(s, W.n, i),
       rings = Math.max(1, num(W.rings, 0)),
       push = num(W.push, i),
       hid = W.base ? id : 'postit',
@@ -404,7 +410,7 @@ export const WEAPONS: Record<string, WeaponFn> = {
       p = s.p,
       a0 = (TRAY_A.get(s) ?? 0) + num(W.sp, i) * dt;
     TRAY_A.set(s, a0);
-    const n = num(W.n, i),
+    const n = nOf(s, W.n, i),
       push = num(W.push, i),
       rings = Math.max(1, num(W.rings, 0)),
       dmg = num(W.dmg, i),
@@ -491,7 +497,7 @@ export const WEAPONS: Record<string, WeaponFn> = {
       M = modFx(s, id);
     if (s.wt[id] > 0 || aimFire(s, id, i, M)) return; // mod nişanı: bumerang
     const boom = !!W.boom || !!M?.boom, // Faz D m3 Dönüş Yaparız: kart geri döner (Altın Kartvizit gibi)
-      n = Math.max(1, Math.round(num(W.n, i) * (M?.nMul ?? 1)));
+      n = Math.max(1, Math.round(nOf(s, W.n, i) * (M?.nMul ?? 1)));
     const aim = (e: Enemy) => Math.atan2(e.y - (e.boss ? 12 : 8) - (p.y - 12), e.x - p.x);
     let dir: (k: number) => number;
     if (M?.aim) {
@@ -583,7 +589,7 @@ export const WEAPONS: Record<string, WeaponFn> = {
       return;
     }
     const a0 = Math.atan2(t.y - 8 - (p.y - 12), t.x - p.x),
-      n = num(W.n, i);
+      n = nOf(s, W.n, i);
     for (let k = 0; k < n; k++) {
       const a = a0 + (k - (n - 1) / 2) * (n > 2 ? 0.38 : 0.22);
       s.beams.push({
@@ -612,7 +618,7 @@ export const WEAPONS: Record<string, WeaponFn> = {
       s.wt[id] = 0.3;
       return;
     }
-    for (let k = 0; k < num(W.n, i); k++) {
+    for (let k = 0; k < nOf(s, W.n, i); k++) {
       let best = c[0],
         bn = -1;
       for (let q = 0; q < 10; q++) {
@@ -843,7 +849,7 @@ export const WEAPONS: Record<string, WeaponFn> = {
     );
     if (s.wt[id] > 0) return;
     // Faz D m4 Çift Ajan: iki kat kopya, yarı süre · m3 Paravan: boss `lure` sn kopyayı hedefler
-    const n = Math.max(1, Math.round((num(W.n, i) + (s.perks.ekip ?? 0)) * (M?.nMul ?? 1))),
+    const n = Math.max(1, Math.round((nOf(s, W.n, i) + (s.perks.ekip ?? 0)) * (M?.nMul ?? 1))),
       life = 4 * (M?.lifeMul ?? 1);
     for (let k = 0; k < n; k++) {
       const a = (k / n) * Math.PI * 2 + s.rng.next(),
@@ -866,7 +872,7 @@ export const WEAPONS: Record<string, WeaponFn> = {
       M = modFx(s, id);
     if (counterFire(s, id, i, dt, M)) return; // imza: Mülakat'ta karşı darbe (modes.json aims), diğer modlarda eski
     if (s.wt[id] > 0) return;
-    const ts = s.nearest(p.x, p.y, num(W.n, i) + (s.perks.ustalik ?? 0), 130);
+    const ts = s.nearest(p.x, p.y, nOf(s, W.n, i) + (s.perks.ustalik ?? 0), 130);
     if (!ts.length) {
       s.wt[id] = 0.2;
       return;
@@ -918,7 +924,7 @@ export const WEAPONS: Record<string, WeaponFn> = {
       M = modFx(s, id),
       C = charmFire(s, id, i, dt); // imza: Mülakat'ta dönüştürme (modes.json aims `charm`); diğer modlarda null
     if (s.wt[id] > 0) return;
-    const ts = s.nearest(p.x, p.y, num(W.n, i) + (s.perks.capkin ?? 0), 150);
+    const ts = s.nearest(p.x, p.y, nOf(s, W.n, i) + (s.perks.capkin ?? 0), 150);
     if (!ts.length) {
       s.wt[id] = 0.2;
       return;
@@ -971,7 +977,7 @@ export const WEAPONS: Record<string, WeaponFn> = {
       stun = num(W.stun, i);
     const hid = W.base ? id : 'kase',
       chain = num(W.chain, 0);
-    for (let k = 0; k < (M?.n ?? num(W.n, i)); k++) {
+    for (let k = 0; k < (M?.n ?? nOf(s, W.n, i)); k++) {
       const e = s.rng.pick(c);
       s.addFx({ k: 'stamp', x: e.x, y: e.y - 8, R, T: 0.5 });
       s.query(e.x, e.y - 8, R, (o) => {

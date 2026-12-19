@@ -85,6 +85,12 @@ export interface ModeDef {
    * kat). Bir modu çevirmek tek satır.
    */
   walls: string;
+  /**
+   * Kademe/yuva/kart havuzu profili (S3, Cenk 2026-12-18 Karar 2–3, vs-function-map §6; anahtar `modes.json
+   * tierRules`, `systems/tiers.ts tierRuleOf`): `none` bugünkü (3 kademe), `iv` Mülakat Günü (5 kademe, 5 + 5 yuva,
+   * yeni pasifler + Şans, fazlalık kartları gizli).
+   */
+  tiers: string;
 }
 
 export const CAMERA_IDS = ['classic', 'wide'] as const;
@@ -116,6 +122,7 @@ const KEYS: (keyof ModeDef)[] = [
   'resume',
   'stay',
   'walls',
+  'tiers',
 ];
 const ONE_OF: Partial<Record<keyof ModeDef, readonly unknown[]>> = {
   clock: ['day', 'overtime'],
@@ -132,6 +139,7 @@ const ONE_OF: Partial<Record<keyof ModeDef, readonly unknown[]>> = {
   form: Object.keys(MODES_.formRules),
   stay: Object.keys(MODES_.stayRules),
   walls: Object.keys(MODES_.wallRules),
+  tiers: Object.keys(MODES_.tierRules),
 };
 
 /** `modes.json` doğrulama: bilinmeyen/eksik alan, bilinmeyen değer, eksik ya da çift mod, boş persona listesi. */

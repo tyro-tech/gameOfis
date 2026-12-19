@@ -197,8 +197,16 @@ export function dropTable(rule: LootRule, t: number): Partial<Record<LootDrop, n
  * Kırılabilirden düşen: boss ya da Sizi Ararız sahadayken yalnız can (gap §C); güçlü eşya saatinden önce çıkmaz.
  * `heal`: simit ağırlığı katı (Aday Beyan Formu K2 `tea`; 1 → tablo aynı nesne, bayt bayt). Boss tablosu dokunulmaz.
  */
-export const dropOf = (rule: LootRule, bossOn: boolean, u: number, t = Infinity, heal = 1) =>
-  rollLoot(bossOn ? rule.bossDrops : healW(dropTable(rule, t), heal), u);
+export const dropOf = (rule: LootRule, bossOn: boolean, u: number, t = Infinity, heal = 1, luck = 0) =>
+  rollLoot(bossOn ? rule.bossDrops : luckW(healW(dropTable(rule, t), heal), rule, luck), u);
+
+/** S3 Şans (Karar 3): `strong` eşyaların ağırlığı × (1 + luck); luck 0 ya da güçlü yoksa aynı nesne (bayt bayt). */
+export function luckW(w: Partial<Record<LootDrop, number>>, rule: LootRule, luck: number) {
+  if (!(luck > 0) || !rule.strong?.length) return w;
+  const out = { ...w };
+  for (const k of rule.strong) if (out[k]) out[k] = out[k]! * (1 + luck);
+  return out;
+}
 
 /** Düşük can telafisi katı (`rule.low`; yoksa, can yüksekse ya da bozuk girdide 1). */
 export function lowHeal(rule: Pick<LootRule, 'low'>, hpFrac: number): number {
