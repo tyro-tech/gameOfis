@@ -1359,7 +1359,7 @@
         "gapMin": 170
       },
       "_decor": "Kırılabilirle karışmasın (Cenk 2026-12-18: ortada kırılan eşya fazla olmasın, kafa karıştırmasın): bu katta kırılabilir türlerine (loot.json props: sebil, yazıcı) benzeyen dekor yok; pcooler (lobi dahil: lobby.variant classic lobinin sebilsiz kopyası) ve pprinter kalktı, copier yerine koli. Mülakat'ta sebil ya da yazıcı görürsen kırılabilirdir (zemin halkalı). Saksı, kanepe, kolon asla kırılmaz (sabit engel ya da geçilir dekor; floor-plan.test).",
-      "_floor": "Zemin (Cenk 2026-12-18, seçenek 6: grafit modüler halı + koyu meşe lobi): açık ofis ve atrium floor_graphite, lobi floor_oak_dark, koridor koyu grafit halı; diğer bölgeler aynı. Renkler art/palette.json floor (OFIS dışı: dış görsel indirgemesi aynı kalır). Yoksa üst düzey lobby.floor / corridor (classic, Hikâye bayt bayt aynı).",
+      "_floor": "Zemin (Cenk 2026-12-19, varyant 2: meşe parke + gri halıfleks koridor): açık ofis, atrium ve lobi floor_oak, koridor gri halıfleks; diğer bölgeler aynı. Renkler art/palette.json floor (OFIS dışı: dış görsel indirgemesi aynı kalır). Yoksa üst düzey lobby.floor / corridor (classic, Hikâye bayt bayt aynı).",
       "lobby": {
         "variant": {
           "id": "lobby",
@@ -1383,25 +1383,25 @@
           ]
         },
         "floor": {
-          "tile": "floor_oak_dark",
+          "tile": "floor_oak",
           "pattern": "parquet",
-          "a": "#6a4a32",
-          "b": "#634530"
+          "a": "#b08a62",
+          "b": "#a67f58"
         }
       },
       "corridor": {
         "pattern": "carpet",
-        "a": "#2b2a33",
-        "b": "#2e2d36"
+        "a": "#4a4c56",
+        "b": "#4e505a"
       },
       "zones": {
         "atrium": {
           "weight": 0,
           "floor": {
-            "tile": "floor_graphite",
-            "pattern": "carpet",
-            "a": "#3e3c4a",
-            "b": "#45434f"
+            "tile": "floor_oak",
+            "pattern": "parquet",
+            "a": "#b08a62",
+            "b": "#a67f58"
           },
           "variants": [
             {
@@ -1421,10 +1421,10 @@
         "open": {
           "weight": 34,
           "floor": {
-            "tile": "floor_graphite",
-            "pattern": "carpet",
-            "a": "#3e3c4a",
-            "b": "#45434f"
+            "tile": "floor_oak",
+            "pattern": "parquet",
+            "a": "#b08a62",
+            "b": "#a67f58"
           },
           "variants": [
             {

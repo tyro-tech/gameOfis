@@ -291,10 +291,10 @@ describe('kat planı (F6M)', () => {
 
 describe('modern kat zemini (Cenk 2026-12-18 seçenek 6)', () => {
   it('modern: lobi koyu meşe, açık ofis/atrium grafit, koridor haritanın; classic bayt bayt eski', () => {
-    expect(lobbyFloorOf('modern').tile).toBe('floor_oak_dark');
-    expect(corridorOf('modern')).toEqual({ pattern: 'carpet', a: '#2b2a33', b: '#2e2d36' });
-    expect(planBlock(0, 0, 7, 'modern').floor.tile).toBe('floor_oak_dark');
-    for (const z of ['open', 'atrium']) expect(mapOf('modern')!.zones[z].floor.tile).toBe('floor_graphite');
+    expect(lobbyFloorOf('modern').tile).toBe('floor_oak');
+    expect(corridorOf('modern')).toEqual({ pattern: 'carpet', a: '#4a4c56', b: '#4e505a' });
+    expect(planBlock(0, 0, 7, 'modern').floor.tile).toBe('floor_oak');
+    for (const z of ['open', 'atrium']) expect(mapOf('modern')!.zones[z].floor.tile).toBe('floor_oak');
     expect(lobbyFloorOf(null)).toBe(FLOOR.lobby.floor);
     expect(corridorOf(null)).toBe(FLOOR.corridor);
     expect(planBlock(0, 0, 7).floor).toBe(FLOOR.lobby.floor);

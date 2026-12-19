@@ -73,16 +73,13 @@ const C = {
   pink: '#ffd6de',
   carpet: '#29233a',
 } as const;
-/** zemin tonları (palette.json floor; Cenk 2026-12-18 seçenek 6: grafit modüler halı + koyu meşe lobi) */
+/** zemin tonları (palette.json floor; Cenk 2026-12-19 varyant 2: meşe parke + gri halıfleks koridor) */
 const F = {
-  graphite: '#3e3c4a',
-  graphiteLine: '#45434f',
-  graphiteSeam: '#32303c',
-  graphiteFleck: '#55525f',
-  oakDkAlt: '#634530',
-  oakDkSeam: '#4f3626',
-  oakDkHi: '#7c5a3e',
-  oakDkGrain: '#5c402c',
+  oak: C.woodLt,
+  oakAlt: '#a67f58',
+  oakSeam: C.woodMd,
+  oakHi: '#c49a70',
+  oakGrain: '#9a7a56',
 } as const;
 const GLASS = C.skyLo + '88';
 const GLASS_HI = C.skyHi + 'cc';
@@ -974,24 +971,17 @@ const FLOORS: Record<string, () => Grid> = {
       if (vein) return C.lav;
       return (x * 5 + y * 3) % 11 < 2 ? C.plumHi : C.plum;
     }),
-  // modern kat (Mülakat) açık ofis: grafit modüler karo halı; iki 8×8 yarı dönük ince çizgi, kenarda koyu derz
-  floor_graphite_0: () =>
-    tile((x, y) => {
-      if (x === 15 || y === 15) return F.graphiteSeam;
-      if (speck(x, y) === 7) return F.graphiteFleck;
-      const q = ((x >> 3) + (y >> 3)) & 1;
-      return (q ? x : y) % 3 === 0 ? F.graphiteLine : F.graphite;
-    }),
-  // modern kat lobisi: koyu meşe parke; 4 px tahta sırası, kayan uç derzi, sol üst ışıklı kenar, seyrek damar
-  floor_oak_dark_0: () =>
+  // modern kat (Mülakat) açık ofis, atrium ve lobi: açık meşe parke; 4 px tahta sırası, kayan uç derzi,
+  // sol üst ışıklı kenar, seyrek damar
+  floor_oak_0: () =>
     tile((x, y) => {
       const row = y >> 2,
         off = [0, 10, 5, 13][row],
         yy = y & 3;
-      if (yy === 3 || (x + 16 - off) % 16 === 0) return F.oakDkSeam;
-      if (yy === 0 && speck(x, y) % 3 === 0) return F.oakDkHi;
-      if (speck(x, y) === 5 || speck(x + 3, y) === 11) return F.oakDkGrain;
-      return row & 1 ? F.oakDkAlt : C.woodDk;
+      if (yy === 3 || (x + 16 - off) % 16 === 0) return F.oakSeam;
+      if (yy === 0 && speck(x, y) % 3 === 0) return F.oakHi;
+      if (speck(x, y) === 5 || speck(x + 3, y) === 11) return F.oakGrain;
+      return row & 1 ? F.oakAlt : F.oak;
     }),
 };
 

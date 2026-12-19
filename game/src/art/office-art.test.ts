@@ -43,7 +43,7 @@ describe('office-art (F6N kat planı seti)', () => {
   });
 
   it('zemin karoları 16×16, tamamen dolu ve çizgisiz; ikonlar 12×12', () => {
-    expect(OFFICE_FLOOR_FRAMES.length).toBe(8); // + modern kat: floor_graphite, floor_oak_dark
+    expect(OFFICE_FLOOR_FRAMES.length).toBe(7); // + modern kat: floor_oak
     for (const n of OFFICE_FLOOR_FRAMES) {
       const f = officeArtPixels(n)!;
       expect([f.w, f.h], n).toEqual([16, 16]);
