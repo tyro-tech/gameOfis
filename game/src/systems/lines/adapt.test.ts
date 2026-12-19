@@ -53,6 +53,8 @@ const SOURCES: Record<string, string[]> = {
         });
     return 'open' in T ? one(T) : Object.values(T).flatMap(one);
   }),
+  // satır kapısı varyantları (data/lines/variants.json): motto + Murat havuzu; ölüm metni satır değil
+  variants: Object.values(LEGACY.variants!.variants).flatMap((V) => deep([V.motto, V.murat])),
   vs: Object.values(LEGACY.vs!).flatMap((by) =>
     Object.values(by ?? {}).flatMap((v) =>
       v?.boss?.trim() && v.hero?.trim() ? [v.boss.trim(), v.hero.trim()] : [],
@@ -71,6 +73,7 @@ const SRC_OF: Record<string, string> = {
   ot: 'overtime',
   bossLead: 'bossLead',
   persona: 'persona',
+  variant: 'variants',
   mid: 'mid',
   choice: 'choices',
   vs: 'vs',

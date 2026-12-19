@@ -4,7 +4,7 @@ import { Save, type SaveData } from '../save';
 import { adaptLines } from './adapt';
 import { FLAG_RULES, dayFacts, dayStamp, tourNo } from './day-log';
 import { LineMemory, fesihOf, type StreamOpt } from './memory';
-import { lineOk, type LineRule } from '../line-rule';
+import { lineOk, ruleLines, type LineRule } from '../line-rule';
 import { condOk, eligible, indexLines, pickLine, type LineIndex } from './pick';
 import type { Line, LineMem, PickCtx } from './types';
 
@@ -21,7 +21,9 @@ export interface Policy {
 export const POLICY = POLICY_ as Policy;
 
 const { lines } = adaptLines();
-const FULL = indexLines(lines);
+/** Kapısız defter: varyant satırları (`Line.variant`) yalnız kendi profilinin defterinde */
+const BASE = lines.filter((l) => l.variant === undefined);
+const FULL = indexLines(BASE);
 /**
  * Geçerli satır indeksi. Satır kapısı (`line-rule.ts`, mod verisi `lineRules`) yoksa bütün satırlar (`FULL`); varsa
  * kuralın düşürdükleri dışındakiler. Canlı bağ: okuyucular çağrı anında okur, `setLineRule` run başında kurar.
@@ -39,15 +41,17 @@ export function setLineRule(r: LineRule | null | undefined) {
   let ix = CACHE.get(RULE);
   if (!ix) {
     const R = RULE;
-    ix = indexLines(lines.filter((l) => lineOk(l, R)));
+    ix = indexLines(ruleLines(lines, R));
     CACHE.set(RULE, ix);
   }
   BOOK = ix;
 }
 /** Satır geçerli kapıdan geçiyor mu (banter gibi `ALL_LINES` taraması yapan okuyucular için). */
 export const lineOn = (l: Line | null | undefined) => !!l && lineOk(l, RULE);
-/** Bütün satırlar (kaynak sırasıyla; banter çiftleri gibi tetik taraması için). */
-export const ALL_LINES: readonly Line[] = lines;
+/** Bütün satırlar (kaynak sırasıyla; banter çiftleri gibi tetik taraması için). Varyant satırları hariç. */
+export const ALL_LINES: readonly Line[] = BASE;
+/** Satır kapısı varyantları (`data/lines/variants.json`; yalnız kendi profilinin defterinde). */
+export const VARIANT_LINES: readonly Line[] = lines.filter((l) => l.variant !== undefined);
 export const lineById = (id: string | undefined) => (id === undefined ? undefined : BOOK.id.get(id));
 /** Satırın cevabı (`then` ilk hedefi). */
 export const answerOf = (l: Line | null | undefined) => lineById(l?.then?.[0]);

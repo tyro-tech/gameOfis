@@ -31,6 +31,8 @@ const GUNLUK = ['pazartesiydi', 'salıydı', 'çarşambaydı', 'perşembeydi', '
  */
 export const hitap = (persona: string) =>
   persona === 'pinar' ? 'ablacım' : persona === 'timur' ? 'hocam' : 'abim';
+/** Metindeki {HITAP} → Murat Bey'in hitabı (ara sahne paneli, alıntı, saha balonu aynı çözüm). */
+export const withHitap = (t: string, persona: string) => t.replace('{HITAP}', hitap(persona));
 
 /** Panelin metni: persona sürümü (yoksa Pınar'ınki), Cuma sürümü (tFri), {GUN} → "pazartesiydi"… */
 export function cutText(c: CutPanel, persona: string, dayIdx = Save.dayIdx()): string {
@@ -38,7 +40,7 @@ export function cutText(c: CutPanel, persona: string, dayIdx = Save.dayIdx()): s
   // Murat Bey'in sürümü yoksa Pınar'ınki değil, sürümlerin ortak (persona'sız) baş cümleleri (systems/self-murat.ts)
   const t =
     typeof raw === 'string' ? raw : (raw[persona] ?? (isSelfMurat(persona) ? commonLead(raw) : raw.pinar));
-  return t.replace('{GUN}', GUNLUK[dayIdx]).replace('{HITAP}', hitap(persona));
+  return withHitap(t.replace('{GUN}', GUNLUK[dayIdx]), persona);
 }
 /** Panelin alıntısı (varsa), personaya göre; Cuma'da qFri (varsa). */
 export function cutQuote(
@@ -49,10 +51,10 @@ export function cutQuote(
 ): string {
   const cq = dayIdx === 4 && c.qFri ? c.qFri : c.q;
   if (!cq) return '';
-  if (typeof cq === 'string') return cq.replace('{HITAP}', hitap(persona));
+  if (typeof cq === 'string') return withHitap(cq, persona);
   const q = cq[persona] ?? (isSelfMurat(persona) ? '' : (cq.pinar ?? ''));
   // dizi: her gün bir sonraki (hafta içinde tekrar yok)
-  return (Array.isArray(q) ? (q[day % q.length] ?? '') : q).replace('{HITAP}', hitap(persona));
+  return withHitap(Array.isArray(q) ? (q[day % q.length] ?? '') : q, persona);
 }
 
 /**

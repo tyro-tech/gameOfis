@@ -1,9 +1,10 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import MODES_ from '../data/modes.json';
-import { PERSONA } from '../data';
-import { lineOk, lineRuleOf, loseText, wordHit, type LineRule } from './line-rule';
+import { LOSE, PERSONA } from '../data';
+import { lineOk, lineRuleOf, loseText, ruleLines, variantOf, wordHit, type LineRule } from './line-rule';
 import { MODE_IDS, validateModes } from './mode';
-import { ALL_LINES, BOOK, lineOn, setLineRule } from './lines/book';
+import { ALL_LINES, BOOK, VARIANT_LINES, line, lineOn, setLineRule } from './lines/book';
+import { withHitap } from './cuts';
 import type { Line } from './lines/types';
 
 /** Satır kapısı (Cenk 2026-12-19: "survivor hikâyeden bağımsız olmalı"): saf veri, Phaser yok. */
@@ -72,17 +73,61 @@ describe('line-rule: satır defteri (book.setLineRule)', () => {
     expect(cb).toBeTruthy();
     expect(BOOK.id.has(cb.id)).toBe(false);
     expect(lineOn(cb)).toBe(false);
-    expect(BOOK.id.size).toBe(new Set(kept.map((l) => l.id)).size);
+    expect(BOOK.id.size).toBe(new Set(ruleLines([...ALL_LINES, ...VARIANT_LINES], IV).map((l) => l.id)).size);
     setLineRule(null);
     expect(BOOK).toBe(full);
   });
 });
 
 describe('line-rule: kovulma metni', () => {
-  it('Mülakat: fesih/kapanış yok, gün atıflı ölüm sebebi boş, genel olan kalır', () => {
-    expect(loseText('zombie', IV)).toBe(''); // "Pazartesi sendromu"
-    expect(loseText('can', IV)).toBe(''); // "Ertesi gün: Fesih"
+  it('varyantsız kural: fesih/kapanış yok, gün atıflı ölüm sebebi boş, genel olan kalır', () => {
+    const bare = { ...IV, variant: undefined };
+    expect(loseText('zombie', bare)).toBe(''); // "Pazartesi sendromu"
+    expect(loseText('can', bare)).toBe(''); // "Ertesi gün: Fesih"
     expect(loseText('mail', IV)).toMatch(/Reply-all/);
     expect(loseText('mail', null)).toMatch(/Reply-all/);
+  });
+});
+
+describe('line-rule: Mülakat metin varyantları (data/lines/variants.json, CEO onaylı 2026-12-19)', () => {
+  const KEYS = ['zombie', 'can', 'gradeC', 'gradeD', 'gm', 'm55', 'weekend'];
+  it('ölüm metni: Mülakat yuvaları dolu ve kapıdan geçer; kapısız (Hikâye/FM) eski metin', () => {
+    expect(variantOf(IV)).toBeTruthy();
+    for (const k of KEYS) {
+      const t = loseText(k, IV);
+      expect(t, k).not.toBe('');
+      expect(t, k).not.toBe(LOSE[k]);
+      expect(wordHit(t, IV), k).toBe(false);
+      expect(loseText(k, null), k).toBe(LOSE[k]);
+    }
+    expect(loseText('gradeD', IV)).toBe(loseText('can', IV));
+    expect(loseText(null, IV)).toBe(loseText('zombie', IV));
+    expect(loseText('mail', IV)).toBe(LOSE.mail); // varyantı olmayan anahtar eski metin
+    expect(variantOf(null)).toBeNull();
+    expect(variantOf({ ...IV, variant: undefined })).toBeNull();
+  });
+  it('motto: Erhan ve Mehmet Mülakat defterinde dolu; kapısız defterde eski motto', () => {
+    const motto = (p: string) => line({ ch: 'cut', who: p, on: 'motto' })?.text ?? '';
+    setLineRule(null);
+    expect(motto('erhan')).toMatch(/Cuma/);
+    expect(motto('mehmet')).toMatch(/Kaçınılmaz/); // Hikâye mottosuna dokunulmadı
+    setLineRule(IV);
+    expect(motto('erhan')).toBe('Her şey yeşil. Hiç iyiye işaret değil.');
+    expect(motto('mehmet')).toBe('Fotokopisi olmayan olay yaşanmamıştır.');
+    expect(motto('pinar')).toBe(PERSONA.pinar.q!.replace(/^"|"$/g, '')); // varyantsız persona eski motto
+  });
+  it('Murat varış balonu: Mülakat defterinde yalnız varyant, {HITAP} çözülür; kapısız defterde yok', () => {
+    const hand = (L: readonly Line[]) => L.filter((l) => l.who === 'murat' && l.on === 'hand');
+    expect(hand(ALL_LINES).some((l) => l.variant)).toBe(false);
+    expect(hand(ALL_LINES).length).toBeGreaterThan(10);
+    const iv = hand(ruleLines([...ALL_LINES, ...VARIANT_LINES], IV));
+    expect(iv.map((l) => l.text)).toEqual(['Sizi ararlar {HITAP}. Ben çay getiririm.']);
+    setLineRule(IV);
+    expect(BOOK.id.has(iv[0].id)).toBe(true);
+    setLineRule(null);
+    expect(BOOK.id.has(iv[0].id)).toBe(false);
+    expect(withHitap(iv[0].text, 'pinar')).toBe('Sizi ararlar ablacım. Ben çay getiririm.');
+    expect(withHitap(iv[0].text, 'hale')).toBe('Sizi ararlar abim. Ben çay getiririm.');
+    expect(withHitap(iv[0].text, 'timur')).toBe('Sizi ararlar hocam. Ben çay getiririm.');
   });
 });

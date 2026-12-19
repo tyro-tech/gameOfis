@@ -19,7 +19,7 @@ import { bands, eligible, indexLines, pickLine } from './pick';
 import type { Line, PickCtx } from './types';
 
 const { lines } = adaptLines();
-const ix = indexLines(lines);
+const ix = indexLines(lines.filter((l) => l.variant === undefined)); // kapısız defter (book.ts FULL)
 const texts = (L: readonly Line[]) => L.map((l) => l.text);
 const sorted = (L: readonly string[]) => [...L].sort();
 const uniq = (L: readonly string[]) => sorted([...new Set(L)]);

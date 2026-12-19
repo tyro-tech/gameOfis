@@ -2,6 +2,7 @@ import { BOSS_LEAD, BOSSQ, DIALOG, MID, OVERTIME, PERSONA, QUIP, REPLY, SAY } fr
 import MUH from '../../data/muhabbet.json';
 import POLICY from '../../data/lines/policy.json';
 import COND_PACK from '../../data/lines/conditional.json';
+import { VARIANTS, type LineVariants } from '../line-rule';
 import type { ChoiceData } from '../../data';
 import { CH } from '../choices';
 import { VS_LINES, type VsLines } from '../vs-lines';
@@ -62,6 +63,8 @@ export interface LegacySrc {
   vs?: VsLines;
   /** yeni biçim satır paketleri (data/lines/*.json; `Line` şeması, `then` id ile) */
   packs: Dict<LinePack>;
+  /** satır kapısı varyantları (`data/lines/variants.json`; motto, Murat havuzu; onay kapılı) */
+  variants?: LineVariants;
 }
 /** Yeni biçim paket (ADR 0017 adım 6): satırlar şemada, onay bayrağı dosyada. */
 export interface LinePack {
@@ -83,6 +86,7 @@ export const LEGACY: LegacySrc = {
   choices: CH,
   vs: VS_LINES,
   packs: { 'lines/conditional.json': COND_PACK as unknown as LinePack },
+  variants: VARIANTS,
 };
 
 const isStr = (x: unknown): x is string => typeof x === 'string' && x.trim() !== '';
@@ -257,6 +261,19 @@ export function adaptRaw(src: LegacySrc = LEGACY, all = false): Out {
 
   for (const [id, P] of Object.entries(src.persona))
     if (isStr(P.q)) add(o, `persona.${id}.motto`, 'cut', id, 'motto', P.q.replace(/^"|"$/g, ''));
+
+  // satır kapısı varyantları: yalnız `LineRule.variant` aynı olan run'ın defterinde (line-rule.ts ruleLines)
+  const VS = src.variants;
+  if (VS)
+    gate('lines/variants.json', VS.approved === true, () => {
+      for (const [v, V] of Object.entries(VS.variants)) {
+        for (const [id, t] of Object.entries(V.motto ?? {}))
+          if (isStr(t)) add(o, `variant.${v}.motto.${id}`, 'cut', id, 'motto', t, { variant: v });
+        for (const [kind, L] of Object.entries(V.murat ?? {}))
+          for (const t of strs(L))
+            add(o, `variant.${v}.murat.${kind}`, 'npc', 'murat', kind, t, { variant: v });
+      }
+    });
 
   for (const [key, L] of Object.entries(src.mid)) {
     const who = `mid:${key.split('_')[0]}`;

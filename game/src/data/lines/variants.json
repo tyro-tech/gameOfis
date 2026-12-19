@@ -1,0 +1,24 @@
+{
+  "_": "Satır kapısı profilinin metin varyantları (modes.json lineRules.<profil>.variant → buradaki anahtar; systems/line-rule.ts). Profil açıkken: lose = ölüm metni (lose.json anahtarının yerine), motto = personanın giriş cümlesi (persona.json q yerine), murat = Murat Bey havuzu, tür başına (hand: varış balonu, {HITAP} çözülür); varyant satırı olan yuvanın eski satırları o run'da düşer. Profil kapalıyken (Hikâye, FM, takvimli Survivor) hiçbiri oyuna çıkmaz. iv: Mülakat Günü, CEO ikinci göz onaylı (2026-12-19, docs/production/approvals/2026-12-19-interview-lines.md, ★ seçenekler). approved:false yapılırsa varyantlar kapanır, yuvalar bugünkü gibi susar.",
+  "approved": true,
+  "variants": {
+    "iv": {
+      "lose": {
+        "zombie": "Plaza zombileri seni aralarına aldı. Uyum süreci beklenenden hızlı tamamlandı.",
+        "can": "İK seni %20'lik dilime koydu. Daha işe girmeden. Bu da bir başarı.",
+        "gradeC": "İK seni %20'lik dilime koydu. Daha işe girmeden. Bu da bir başarı.",
+        "gradeD": "İK seni %20'lik dilime koydu. Daha işe girmeden. Bu da bir başarı.",
+        "gm": "CEO \"Sorunuz var mı?\" diye sordu. Saatine baktı. Yokmuş.",
+        "m55": "Kilitçioğlu \"Son bir şey\" dedi. Son şey sendin.",
+        "weekend": "\"İşe başlamadan bir bakarsın\" maili seni buldu. Henüz işe alınmamıştın."
+      },
+      "motto": {
+        "erhan": "Her şey yeşil. Hiç iyiye işaret değil.",
+        "mehmet": "Fotokopisi olmayan olay yaşanmamıştır."
+      },
+      "murat": {
+        "hand": ["Sizi ararlar {HITAP}. Ben çay getiririm."]
+      }
+    }
+  }
+}

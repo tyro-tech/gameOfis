@@ -4,6 +4,7 @@ import type { GameScene } from '../scenes/GameScene';
 import { addPick } from './pickups';
 import { answerDelay, readTime } from './speech';
 import { muratTea } from './choices-fx';
+import { withHitap } from './cuts';
 import { muratTags, pickMurat, pickMuratDry } from './muhabbet';
 import { layerRng } from './gen';
 import { Save } from './save';
@@ -181,7 +182,8 @@ function talk(s: GameScene, n: Npc, dry = false) {
   Save.write(); // günler arası tazelik: mesai yarıda kalsa da görülen satır kayıtta
   n.wait = WAIT;
   // hitap okunma süresi kadar ekranda kalır; fısıltı aynı balonu ancak ondan sonra değiştirir (B3)
-  const hand = pk.hand?.text,
+  // varış balonu {HITAP} taşıyabilir (Mülakat varyantı, data/lines/variants.json): ara sahneyle aynı çözüm
+  const hand = pk.hand ? withHitap(pk.hand.text, s.persona) : undefined,
     handT = hand ? readTime(hand) : 1.1;
   if (hand) s.say(n, hand, handT, 'npc', 'npc');
   if (!pk.item) return;

@@ -155,6 +155,11 @@ export interface Line {
   fx?: Effect[];
   /** kaynağın grup adı (kimlik defteri anahtarı; `id` = grup + '.' + sıra) */
   group: string;
+  /**
+   * Satır kapısı varyantı (`data/lines/variants.json`): yalnız `LineRule.variant` bu olan run'ın defterinde; aynı
+   * yuvanın (kanal + konuşmacı + tetik) eski satırlarının yerini alır. Kapısız defterde (`ALL_LINES`) yok.
+   */
+  variant?: string;
 }
 
 /** Onay kapısı olan kaynak grubu (ADR 0017 §4): `approved: false` iken satırları oyuna çıkmaz. */

@@ -11,6 +11,7 @@ const FIELD: Record<string, keyof LegacySrc> = {
   'muhabbet.json': 'muhabbet',
   'overtime.json': 'overtime',
   'choices.json': 'choices', // seçim sahnesi havuzu (ADR 0021 A3)
+  'lines/variants.json': 'variants', // satır kapısı varyantları (Mülakat motto, Murat varış)
 };
 const withApproved = (file: string, approved: boolean): LegacySrc => {
   if (file in LEGACY.packs)
