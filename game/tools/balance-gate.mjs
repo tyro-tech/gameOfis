@@ -434,11 +434,11 @@ for (const row of todo) {
       (row.err ? ` · **HATA: ${row.err}** (log ${row.log})` : ''),
     '',
   );
-  // FM kazanma (bilgi): balance.mjs `ot.win`, modun tanımıyla (`dawn` Sabahla; `sizi` son saat ya da Sizi Ararız)
+  // FM kazanma (bilgi): balance.mjs `ot.win` (`dawn` Sabahla; Survivor'da FM yok, 2026-12-20)
   if (row.tempo === 'ot') {
     const ok = row.runs.filter((r) => r.ot && r.ot.min >= 0),
       defs = [...new Set(ok.map((r) => r.ot.def ?? 'dawn'))],
-      name = { dawn: 'Sabahla (09:00)', sizi: 'son saat ya da Sizi Ararız' };
+      name = { dawn: 'Sabahla (09:00)' };
     out.push(
       `FM kazanma (${defs.map((d) => name[d] ?? d).join(' / ') || '–'}): ${ok.filter((r) => r.ot.win).length}/${ok.length}` +
         (defs.includes('dawn')

@@ -423,7 +423,7 @@ kişi çağrışımı yok [N §0.3]). Çerçeve mülakat olursa "Sizi Ararız", 
 - **Can:** `H = 10 × (o run'daki CEO (gm) can tavanı) × (oyuncu sv / 15)`. Vuruş başına hasar tavanı canının %0,5'i (patlamayla tek atış yok). Hedef: orta profil 60 sn'de canının < %5'ini indirir; güçlü profil < %15; "aşırı build" (4 evrim + birleşim + Teklif Paketi tam, K0) en erken 90 sn'de yener. **Taslak**, bot `FINALE=1` ile ölçülür.
 - **Dayanma primi:** 18:00 sonrası her 10 sn +%2 ₺ (en çok +%20). Ölüm yine kaçınılmaz ama beceri ödüllenir; Vaka skorunun parçası (§9.8).
 - **Gizli son "Sizi aradık." koşulu:** bir Sizi Ararız'ı devirmek (herhangi mekân, herhangi kademe). Ödül: gizli son kartı [N §0.3, metin taslakta] + başarım 20 (§7.3). Murat'lı varyant (Murat telefon eder) **yalnız Hikâye bitmişse** (`story.done` dolu) gösterilir (Cenk kararı 2026-12-17); yoksa nötr varyant.
-- **Kenar durumları:** (1) 18:00'de oyuncu terfi ekranındaysa ekran kapanır, seçim yapılmamış sayılır; (2) `m55` saati durdurmuşsa 18:00 kilit bitince gelir; (3) ulti 18:00 sonrası çalışır (yavaşlatma Sizi Ararız'a %50 etkili); (4) Fazla Mesai'ye geçiş ("Kal") Survivor'da yok.
+- **Kenar durumları:** (1) 18:00'de oyuncu terfi ekranındaysa ekran kapanır, seçim yapılmamış sayılır; (2) `m55` saati durdurmuşsa 18:00 kilit bitince gelir; (3) ulti 18:00 sonrası çalışır (yavaşlatma Sizi Ararız'a %50 etkili); (4) Fazla Mesai'ye geçiş ("Kal") Survivor'da yok. Cenk 2026-12-20: Survivor'da FM yok, 18:00 → Sizi Ararız (`modes.json` survivor `stay: "none"`).
 - **Kabul:** temizlik 0,6 sn'de biter, sahada 0 sıradan düşman; ikinci Sizi Ararız 20±0,5 sn'de; temas = son (dirilme hariç); 18:00'e ulaşan run ölse de `stageClear` kaydedilir.
 
 ---

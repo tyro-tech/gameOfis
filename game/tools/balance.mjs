@@ -780,11 +780,6 @@ for (const K of STRESS)
           const ot = { hourAt: [0], bossAt: {}, bossSecs: {}, curses: [], dayWin: false, lastHour: 1 };
           for (; f < LIMIT / dt; f++) {
             if (G.over) {
-              // Mülakat 18:00 "Kal?" (2026-12-18): FM ölçülmüyorsa "Git" → Sizi Ararız (bugünkü ölçü yolu)
-              if (G.iv && !G.iv.finale && !G.ot && G.dayDone && !(OTM && ENTRY === 'stay')) {
-                G.dayDone();
-                continue;
-              }
               // ENTRY=stay: gün kazanıldı → "Kal" (kart beklenmez)
               if (OTM && ENTRY === 'stay' && !G.ot && G.t >= 900) {
                 ot.dayWin = true;
@@ -1142,15 +1137,9 @@ for (const K of STRESS)
           const bossSeen = G.bosses.filter((b) => !b.seg).length,
             bossDead = G.bosses.filter((b) => !b.seg && b.dead).length;
           const R = G.ot?.run;
-          // FM kazanma tanımı modun verisinden (modes.json stayRules → G.ot.rule, overtime.ts stayRuleOf; Cenk
-          // 2026-12-19): `evening` (Hikâye) = Sabahla (09:00'a dayandı, how 'dawn'); `sizi` (Mülakat, 3 saat) = son
-          // saate ulaştı ya da Sizi Ararız'a vardı. Kural yoksa (başlık girişi) `evening`.
-          const otDef = G.ot?.rule?.end === 'sizi' ? 'sizi' : 'dawn',
-            otWin = R
-              ? otDef === 'sizi'
-                ? R.phase === 'won' || !!G.iv?.finale || R.hoursDone >= (G.ot.rule?.hours ?? Infinity)
-                : R.phase === 'dawn'
-              : false;
+          // FM kazanma = Sabahla (09:00'a dayandı, how 'dawn'; Cenk 2026-12-19). Survivor'da FM yok (2026-12-20).
+          const otDef = 'dawn',
+            otWin = R ? R.phase === 'dawn' : false;
           return {
             ot: R
               ? {

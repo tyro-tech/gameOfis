@@ -173,7 +173,7 @@ export function installOt(s: Phaser.Scene, g: GameScene, hudY: number) {
     if (g.ot?.run.card) hintCard(s, g);
   };
   const onBreather = (m: OtBreatherMsg) => breatherCard(s, g, m);
-  // Mülakat Günü (stay `end: sizi`): ayrı sonuç kartı yok, sonuç karnede tek satır (`otKarneRows`)
+  // stay `end: sizi` (2026-12-20'den beri hiçbir mod kullanmıyor; Survivor'da FM yok): ayrı sonuç kartı yok
   const onOver = (r: OtResult) =>
     s.time.delayedCall(Audio.silent ? 0 : 500, () =>
       r.entry === 'stay' && g.ot?.rule?.end === 'sizi' ? g.dayDone?.() : resultCard(s, g, r),
@@ -422,19 +422,4 @@ function resultCard(s: Phaser.Scene, g: GameScene, r: OtResult) {
     k.btn('Ana menü', () => Flow.send(g, { type: 'quit' }), false);
   }
   k.done();
-}
-
-/**
- * Mülakat karnesinde fazla mesai satırı (Cenk 2026-12-18, uzantı §2): ulaşılan saat, prim, rekor. Kalınmadıysa satır yok.
- * Düz sistem metni (mizah değil).
- */
-export function otKarneRows(r: OtResult | null | undefined): { label: string; value: string }[] {
-  if (!r) return [];
-  const tag = r.newBest ? ' · rekor' : r.newPer ? ' · kişisel rekor' : '';
-  return [
-    {
-      label: `${otName()} · ${r.clock}${tag}`,
-      value: `+₺${r.pay}${r.how === 'dead' ? ' (yarısı)' : ''}`,
-    },
-  ];
 }

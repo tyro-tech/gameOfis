@@ -250,18 +250,15 @@ try {
     UI.events.on('postupdate', () => window.__vsSeen || latch('frame'));
     const dt = 1 / 20;
     /** `stop(G)` doğruysa o adımdan sonra durur (true döner); run biterse false */
-    /** 18:00 "Kal?" kartı (2026-12-18, FM uzantısı): bu test "Git" der → Sizi Ararız (FM: tests/overtime.mjs) */
-    window.__ivGit = (G) => {
-      if (!(G.over && G.iv && !G.iv.finale && !G.ot && G.dayDone)) return false;
-      window.__ivAsked = (window.__ivAsked ?? 0) + 1;
-      G.dayDone();
-      return true;
-    };
+    // Cenk 2026-12-20: Survivor'da Fazla Mesai yok: 18:00'de "Kal?" kartı (otAsk) çıkmaz, doğrudan Sizi Ararız
+    window.__ivAsked = 0;
+    G.events.on('otAsk', () => window.__ivAsked++);
     window.__ivStep = (stop) => {
-      for (; R.f < 60000 && (!G.over || window.__ivGit(G)); R.f++) {
+      for (; R.f < 60000 && !G.over; R.f++) {
         const f = R.f;
         G.joy = { ox: 200, oy: 400, x: 200 + Math.cos(f / 90) * 50, y: 400 + Math.sin(f / 70) * 50 };
         G.step(dt);
+        if (G.iv.finale && R.finT == null) R.finT = { t: G.t, over: G.over, ot: !!G.ot };
         // akış testi, hayatta kalma değil: geç saat zorluğunda (survivor.json diff) tek adımda 40'tan fazla temas gelebilir
         if (G.p.hp < G.p.maxHp * 0.6 && !G.iv.finale) G.p.hp = G.p.maxHp;
         if (G.choosing) G.choose(G.options[0]);
@@ -367,6 +364,7 @@ try {
       rt: Math.round(G.rt),
       finale: !!G.iv.finale,
       asked: window.__ivAsked ?? 0,
+      finT: R.finT ?? null,
       done: G.iv.done,
       met: G.iv.met,
       clearAt: R.clearAt,
@@ -383,7 +381,10 @@ try {
   });
   console.log(JSON.stringify({ ...run, intros: run.intros.length, bosses: run.bosses }));
   ok(run.done && run.t >= 900, `18:00'e ulaşıldı (mülakat tamamlandı, t ${run.t})`);
-  ok(run.asked === 1, `18:00 "Kal?" kartı bir kez çıktı, "Git" → Sizi Ararız (${run.asked})`);
+  ok(
+    run.asked === 0 && run.finT?.t >= 900 && run.finT.t < 901 && !run.finT.over && !run.finT.ot,
+    `18:00: "Kal?" kartı yok, Sizi Ararız doğrudan 18:00'de (${run.asked}, ${JSON.stringify(run.finT)})`,
+  );
   ok(
     run.rt900 >= 420 && run.rt900 <= 500,
     `7,5 dk run: 18:00 gerçek ${run.rt900} sn (§2.1 hedef 450–510; ölçüm, kapı balance:gate)`,
@@ -461,8 +462,7 @@ try {
         card = G.iv.card;
       G.iv.card = 0;
       // 18:00 olayına kadar simüle et (ölüm yok), sonra ilk Sizi Ararız'ı devir
-      const git = () => G.over && !G.iv.finale && !G.ot && G.dayDone && (G.dayDone(), true); // 18:00 "Kal?" → Git
-      for (let f = 0; f < 60000 && !G.iv.finale && (!G.over || git()); f++) {
+      for (let f = 0; f < 60000 && !G.iv.finale && !G.over; f++) {
         G.joy = { ox: 200, oy: 400, x: 200 + Math.cos(f / 90) * 50, y: 400 + Math.sin(f / 70) * 50 };
         G.step(1 / 20);
         G.p.hp = G.p.maxHp;

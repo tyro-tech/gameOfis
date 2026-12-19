@@ -200,8 +200,6 @@ export interface OverMsg {
     hint?: string | null;
     /** Aday Beyan Formu sonucu (interview-result.ts IvFormFx); kuralsız modda yok */
     form?: IvFormFx | null;
-    /** 18:00 "Kal" ile fazla mesai sonucu (karnede tek satır); kalınmadıysa null */
-    ot?: OtResult | null;
   };
   /** Survivor 2 karne başarım bandı (en çok ACH.max; fazlası Sicil'de) */
   ach?: { shown: AchDef[]; more: number };
@@ -240,8 +238,7 @@ import { layout, needsRebuild } from '../platform/layout-host';
 import { ultiIcon } from '../ui/ulti-art';
 import { UltiReady, ultiButtonLook } from '../ui/ulti-ready';
 import { ULTI_CYAN, ULTI_FILL, UltiReadyView, reducedMotion } from '../ui/ulti-ready-view';
-import { installOt, otClock, otKarneRows } from '../ui/overtime-ui';
-import type { OtResult } from '../systems/overtime-fx';
+import { installOt, otClock } from '../ui/overtime-ui';
 import { installDark } from '../ui/dark-ui';
 import { JoyPad } from '../ui/joy-pad';
 import { HudJuice } from '../ui/hud-juice-view';
@@ -5481,7 +5478,7 @@ export class UIScene extends Phaser.Scene {
       flavour,
       stats,
       cause: rep.cause ? { label: rep.text.cause, name: rep.cause.name } : null,
-      payRows: [...formPayRows(iv.form), ...otKarneRows(iv.ot)],
+      payRows: formPayRows(iv.form),
       best: best
         ? {
             caption: rep.text.best,

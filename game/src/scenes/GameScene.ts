@@ -4777,7 +4777,6 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
         idle: this.pendingLv,
         hint,
         form: fx.form, // Aday Beyan Formu: kademe, ₺ çarpanı, ilk bitiş primi (karne satırları)
-        ot: this.ot?.result ?? null, // 18:00 "Kal" ile fazla mesai: karnede tek satır (saat, prim, rekor)
       },
       ach: fx.ach, // karne başarım bandı (UIScene)
       // E: rapor satırları (mod verisi `karne`; kapalı profilde alan yok). Sim bittikten sonra salt okuma, RNG yok

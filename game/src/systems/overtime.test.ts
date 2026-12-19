@@ -93,10 +93,23 @@ describe('"Kal?" kartı (Cenk 2026-12-02: her kazanılan günde)', () => {
 });
 
 describe('"Kal" mod profili (Cenk 2026-12-18: FM Hikâye/Survivor uzantısı, modes.json stay)', () => {
-  it('Hikâye 6 saat akşam sonu; Survivor Mülakat 3 saat sonra Sizi Ararız; Mülakatsız Survivor gün motoru; diğerleri yok', () => {
+  it('Hikâye 6 saat akşam sonu (Kal? var); Survivor: Kal yok (Cenk 2026-12-20: 18:00 → Sizi Ararız); diğerleri yok', () => {
     expect(stayRuleOf({ mode: 'story' })).toEqual({ hours: 6, end: 'evening' });
-    expect(stayRuleOf({ mode: 'survivor', iv: true })).toEqual({ hours: 3, end: 'sizi' });
-    expect(stayRuleOf({ mode: 'survivor', iv: false })).toEqual({ hours: 6, end: 'evening' });
+    expect(
+      stayOk(
+        {
+          win: true,
+          finale: false,
+          gmStory: false,
+          tutorial: false,
+          inOt: false,
+          off: !stayRuleOf({ mode: 'story' }),
+        },
+        sv(),
+      ),
+    ).toBe(true);
+    expect(stayRuleOf({ mode: 'survivor', iv: true })).toBeNull();
+    expect(stayRuleOf({ mode: 'survivor', iv: false })).toBeNull();
     for (const mode of ['daily', 'tutorial', 'overtime'] as const)
       expect(stayRuleOf({ mode }), mode).toBeNull();
   });
