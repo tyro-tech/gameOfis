@@ -21,7 +21,7 @@ describe('hikâye: gün içi sahne sürümleri (midFor)', () => {
   });
   it("Murat'ın hitabı karaktere göre ({HITAP})", () => {
     expect(hitap('pinar')).toBe('ablacım');
-    expect(hitap('hale')).toBe('ablacım');
+    expect(hitap('hale')).toBe('abim'); // ablacım yalnız Pınar (CLAUDE.md §6)
     expect(hitap('timur')).toBe('hocam');
     expect(hitap('serkan')).toBe('abim');
     expect(cutText(MID.murat_w3[0], 'timur')).toContain('hocam');

@@ -25,9 +25,12 @@ import { STREAM } from './lines/memory';
  * Çizimler art/cutscenes.js'te; panel metinleri prototipten export edilen MORNING/EVENING/EVENING_FRI/MID'de.
  */
 const GUNLUK = ['pazartesiydi', 'salıydı', 'çarşambaydı', 'perşembeydi', 'cumaydı'];
-/** Murat Bey'in hitabı (genel metinlerde {HITAP}): Pınar ve Hale'ye "ablacım", Timur'a "hocam", diğerlerine "abim". */
+/**
+ * Murat Bey'in hitabı (genel metinlerde {HITAP}): yalnız Pınar'a "ablacım" (tek istisna, Cenk 2026-12-12), Timur'a
+ * "hocam", diğerlerine (Hale dahil) "abim".
+ */
 export const hitap = (persona: string) =>
-  persona === 'pinar' || persona === 'hale' ? 'ablacım' : persona === 'timur' ? 'hocam' : 'abim';
+  persona === 'pinar' ? 'ablacım' : persona === 'timur' ? 'hocam' : 'abim';
 
 /** Panelin metni: persona sürümü (yoksa Pınar'ınki), Cuma sürümü (tFri), {GUN} → "pazartesiydi"… */
 export function cutText(c: CutPanel, persona: string, dayIdx = Save.dayIdx()): string {
