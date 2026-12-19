@@ -1437,7 +1437,7 @@ export interface IvRow {
 export interface IvEventDef {
   id: string;
   at: string;
-  form: 'sweep' | 'ring' | 'stream';
+  form: 'sweep' | 'ring' | 'wall' | 'stream';
   type: string;
   n: number;
   doors?: number;
@@ -1495,6 +1495,8 @@ export interface SurvivorData {
   intro: Record<string, string>;
   sweep: { spd: number; rows: number; gapX: number; gapY: number; life: number };
   ring: { spd: number; closeT: number; stop: number; T: number; gap: number };
+  /** sabit duvar (`form: 'wall'`): kuşatmayla aynı alanlar; kapanır, durur, `T` sn sonra dağılır */
+  wall: { spd: number; closeT: number; stop: number; T: number; gap: number };
   warn: number;
   mark: number;
   stream: number;

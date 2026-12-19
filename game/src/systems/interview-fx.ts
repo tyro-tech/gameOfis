@@ -22,8 +22,8 @@ import { budgetNeed, type ModeBudget } from './xp-budget';
 import {
   cardDur,
   ivEventDef,
+  formStep,
   ringPlan,
-  ringR,
   rowAt,
   rowDeficit,
   siziAng,
@@ -43,6 +43,8 @@ import { remember } from './gen';
 import { Save } from './save';
 
 const TAU = Math.PI * 2;
+/** sabit duvar yer işareti (kuşatmanın kırmızısından ayrı: "geçilmez sınır", çelik mavisi) */
+const WALL_COL = 0x8fb4d9;
 
 /** Uyarı rozeti kaynağı: üyeler (süpürme, kuşatma) ya da kapı açısı (akın; üyeler henüz doğmadı). */
 interface IvWarn {
@@ -64,6 +66,8 @@ interface IvMark {
   gaps: number[];
   t: number;
   T: number;
+  /** sabit duvar işareti (ayakta kaldıkça, ayrı renk) */
+  wall?: boolean;
 }
 
 export interface IvRun {
@@ -194,18 +198,30 @@ export function ivEvent(g: GameScene, iv: IvRun, ev: DayEvent) {
       }
       iv.warns.push({ members, from: g.rt, until: g.rt + S.warn + 1, t0: g.rt, icon, n: members.length });
     }
-  } else if (d.form === 'ring') {
-    const plan = ringPlan(v.w, v.h, d.n, moveAng(g), d.gaps ?? 1, S.ring, S.mark, ED[d.type]?.r ?? 8),
+  } else if (d.form === 'ring' || d.form === 'wall') {
+    // kuşatma içe yürür ve serbest kalır; duvar hızlı kapanır, durur, süresi dolunca dağılır (işaret ayakta kalır)
+    const wall = d.form === 'wall',
+      P = wall ? S.wall : S.ring,
+      plan = ringPlan(v.w, v.h, d.n, moveAng(g), d.gaps ?? 1, P, S.mark, ED[d.type]?.r ?? 8),
       cx = g.p.x,
       cy = g.p.y,
       members: Enemy[] = [];
     for (const a of plan.angs) {
       const e = g.spawn(d.type, cx + Math.cos(a) * plan.R0, cy + Math.sin(a) * plan.R0);
-      e.form = { cx, cy, ang: a, plan, T: 0, max: S.ring.T };
+      e.form = { cx, cy, ang: a, plan, T: 0, max: P.T, gone: wall };
       e.wob = 0;
       members.push(e);
     }
-    iv.marks.push({ x: cx, y: cy, R: plan.stop, half: plan.half, gaps: plan.gaps, t: 0, T: S.mark + 0.6 });
+    iv.marks.push({
+      x: cx,
+      y: cy,
+      R: plan.stop,
+      half: plan.half,
+      gaps: plan.gaps,
+      t: 0,
+      T: wall ? P.T : S.mark + 0.6,
+      wall,
+    });
     iv.warns.push({
       members,
       from: g.rt + Math.max(0, S.mark - S.warn),
@@ -322,18 +338,21 @@ export function siziMove(g: GameScene, iv: IvRun, e: Enemy, wdt: number, slowE: 
   e.face = dx < 0 ? -1 : 1;
 }
 
-/** Kuşatma üyesinin hareketi: halka merkezine göre içe yürür, duruşta bekler, süre dolunca serbest kovalar. */
-export function formMove(e: Enemy, wdt: number) {
-  const f = e.form!;
-  f.T += wdt;
-  if (f.T >= f.max) {
+/**
+ * Formasyon üyesinin hareketi (`formStep`): halka merkezine göre içe yürür, duruşta bekler; süre dolunca kuşatma
+ * serbest kovalar, duvar dağılır. Dönüş true: üye sessizce silinmeli (duvar).
+ */
+export function formMove(e: Enemy, wdt: number): boolean {
+  const f = e.form!,
+    q = formStep(f, wdt);
+  if (q === 'gone' || q === 'chase') {
     delete e.form;
-    return;
+    return q === 'gone';
   }
-  const R = ringR(f.plan, f.T);
-  e.x = f.cx + Math.cos(f.ang) * R;
-  e.y = f.cy + Math.sin(f.ang) * R;
+  e.x = q.x;
+  e.y = q.y;
   e.face = Math.cos(f.ang) > 0 ? -1 : 1;
+  return false;
 }
 
 /**
@@ -446,7 +465,7 @@ export function ivDraw(g: GameScene, iv: IvRun, gr: Phaser.GameObjects.Graphics)
   gr.clear();
   for (const m of iv.marks) {
     const a = Math.min(1, m.t / 0.2) * Math.max(0, Math.min(1, (m.T - m.t) / 0.4));
-    gr.lineStyle(2, 0xff5d73, 0.7 * a);
+    gr.lineStyle(2, m.wall ? WALL_COL : 0xff5d73, (m.wall ? 0.55 : 0.7) * a);
     const seg = 18;
     for (let i = 0; i < seg; i++) {
       const a0 = (i / seg) * TAU,

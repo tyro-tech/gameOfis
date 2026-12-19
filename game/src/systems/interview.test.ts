@@ -6,6 +6,7 @@ import {
   cardDur,
   curveAt,
   firstRowT,
+  formStep,
   hm,
   ivBossOrder,
   ivDiff,
@@ -148,6 +149,55 @@ describe('formasyonlar (§2.4)', () => {
   it('kuşatma: bozuk girdi sonsuz döngüye girmez', () => {
     const tiny: SurvivorData['ring'] = { ...S.ring, gap: 1e6 };
     expect(ringPlan(10, 10, 30, 0, 3, tiny, 1.2).angs.length).toBeLessThanOrEqual(30);
+  });
+});
+
+describe('sabit duvar (form: wall)', () => {
+  // dikey iPhone görüşü (oyun birimi): 402×874
+  const w = 402,
+    h = 874,
+    W = S.wall,
+    mr = 8;
+  it('veride: en az bir duvar olayı, her duvarda en az bir boşluk', () => {
+    const walls = S.events.filter((v) => v.form === 'wall');
+    expect(walls.length).toBeGreaterThan(0);
+    for (const v of walls) expect(v.gaps ?? 1).toBeGreaterThanOrEqual(1);
+  });
+  it('görüş dışında kurulur, dikey telefonda kısa kenara sığar, kaçış boşluğu ≥ gap', () => {
+    for (const v of S.events.filter((e) => e.form === 'wall')) {
+      const p = ringPlan(w, h, v.n, Math.PI / 2, v.gaps ?? 1, W, S.mark, mr);
+      expect(p.angs).toHaveLength(v.n);
+      expect(p.R0).toBeGreaterThan(Math.hypot(w, h) / 2);
+      // halka ekranın kısa kenarına sığar (okunur): duruş yarıçapı + gövde ≤ yarım genişlik
+      expect(p.stop + mr).toBeLessThanOrEqual(w / 2);
+      // her boşluğun yayı (duruşta, gövdeler hariç) en az gap: kaçış payı sıfır değil
+      for (const c of p.gaps) {
+        const near = Math.min(...p.angs.map((a) => Math.abs(Math.atan2(Math.sin(a - c), Math.cos(a - c)))));
+        expect(2 * near * p.stop - 2 * mr).toBeGreaterThanOrEqual(W.gap - 1e-6);
+      }
+      // kurulma closeT içinde biter, duvar ayakta kalma süresinden önce
+      expect((p.R0 - p.stop) / p.v).toBeLessThanOrEqual(W.closeT + S.mark + 1e-6);
+      expect((p.R0 - p.stop) / p.v).toBeLessThan(W.T);
+    }
+  });
+  it('durur (ilerlemez), süre dolunca dağılır; kuşatma ise kovalayana döner', () => {
+    const plan = ringPlan(w, h, 40, 0, 2, W, S.mark, mr),
+      f = { cx: 100, cy: 50, ang: plan.angs[3], plan, T: 0, max: W.T, gone: true };
+    const close = (plan.R0 - plan.stop) / plan.v;
+    const a = formStep(f, close + 0.5) as { x: number; y: number },
+      b = formStep(f, 3) as { x: number; y: number };
+    expect(a).toEqual(b);
+    expect(Math.hypot(a.x - f.cx, a.y - f.cy)).toBeCloseTo(plan.stop, 6);
+    expect(formStep(f, W.T)).toBe('gone');
+    const r = { cx: 0, cy: 0, ang: 0, plan, T: 0, max: S.ring.T };
+    expect(formStep(r, S.ring.T)).toBe('chase');
+  });
+  it('bozuk dt (NaN, eksi) zamanı ilerletmez', () => {
+    const plan = ringPlan(w, h, 10, 0, 1, W, S.mark, mr),
+      f = { cx: 0, cy: 0, ang: plan.angs[0], plan, T: 1, max: W.T, gone: true };
+    formStep(f, NaN);
+    formStep(f, -5);
+    expect(f.T).toBe(1);
   });
 });
 

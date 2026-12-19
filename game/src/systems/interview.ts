@@ -324,6 +324,31 @@ export function ringPlan(
 export const ringR = (p: Pick<RingPlan, 'R0' | 'stop' | 'v'>, T: number) =>
   Math.max(p.stop, p.R0 - p.v * Math.max(0, T));
 
+/**
+ * Formasyon üyesinin durumu (`Enemy.form`): halka merkezi sabit (oyuncuyu izlemez), `T` geçen sn, `max` ömür.
+ * `gone`: süre dolunca sessizce dağılır (duvar); yoksa sıradan kovalayana döner (kuşatma).
+ */
+export interface FormState {
+  cx: number;
+  cy: number;
+  ang: number;
+  plan: RingPlan;
+  T: number;
+  max: number;
+  gone?: boolean;
+}
+
+/**
+ * Formasyon adımı (saf): yeni konum; süre dolunca `'chase'` (kuşatma serbest kalır) ya da `'gone'` (duvar dağılır).
+ * Bozuk `dt` (NaN, eksi) zamanı ilerletmez.
+ */
+export function formStep(f: FormState, dt: number): Vec | 'chase' | 'gone' {
+  if (Number.isFinite(dt) && dt > 0) f.T += dt;
+  if (f.T >= f.max) return f.gone ? 'gone' : 'chase';
+  const R = ringR(f.plan, f.T);
+  return { x: f.cx + Math.cos(f.ang) * R, y: f.cy + Math.sin(f.ang) * R };
+}
+
 /** Görüş kutusunda en yakın kenara uzaklık (açı yönünde; `spawn-ring.ts edgeDist`, pay 0). */
 export const viewEdge = (w: number, h: number, a: number) => edgeDist(w, h, a, 0);
 

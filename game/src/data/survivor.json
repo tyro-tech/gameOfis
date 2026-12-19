@@ -32,7 +32,7 @@
     { "at": "17:00", "types": ["bot", "dakika", "mail"], "min": 220, "gap": 0.16 },
     { "at": "17:30", "types": ["kidemli", "torpilli", "fikir", "cal"], "min": 220, "gap": 0.16 }
   ],
-  "_events": "§2.3 imza olaylar (sabit saat). form: sweep | ring | stream (stream = mevcut grup biçimi, kapıdan). doors: kaç kapı (çift süpürmede karşılıklı). gaps: kuşatmada boşluk sayısı. Tip ve kapı tohumdan değil, burada; kapı yönü tohumdan. 2026-12-17: i8 12:30, i9 14:00, i10 16:30 süpürmeleri eklendi (öğleden sonra her yarım-bir saatte bir diziliş); 12:00 sonrası atılan düşmana yer: canlı tavanı 220 kalır.",
+  "_events": "§2.3 imza olaylar (sabit saat). form: sweep | ring | wall | stream (stream = mevcut grup biçimi, kapıdan; wall = sabit duvar, 2026-12-19 i10). doors: kaç kapı (çift süpürmede karşılıklı). gaps: kuşatmada boşluk sayısı. Tip ve kapı tohumdan değil, burada; kapı yönü tohumdan. 2026-12-17: i8 12:30, i9 14:00, i10 16:30 süpürmeleri eklendi (öğleden sonra her yarım-bir saatte bir diziliş); 12:00 sonrası atılan düşmana yer: canlı tavanı 220 kalır.",
   "events": [
     { "id": "i0", "at": "09:40", "form": "sweep", "type": "mail", "n": 20, "doors": 1 },
     { "id": "i1", "at": "10:00", "form": "sweep", "type": "mail", "n": 36, "doors": 1 },
@@ -43,7 +43,7 @@
     { "id": "i9", "at": "14:00", "form": "sweep", "type": "mail", "n": 52, "doors": 1 },
     { "id": "i5", "at": "15:00", "form": "sweep", "type": "fikir", "n": 60, "doors": 1 },
     { "id": "i6", "at": "15:30", "form": "sweep", "type": "yalaka", "n": 96, "doors": 2 },
-    { "id": "i10", "at": "16:30", "form": "ring", "type": "kidemli", "n": 40, "gaps": 2 },
+    { "id": "i10", "at": "16:30", "form": "wall", "type": "kidemli", "n": 40, "gaps": 2 },
     { "id": "i7a", "at": "17:00", "form": "ring", "type": "zombie", "n": 48, "gaps": 1 },
     { "id": "i7b", "at": "17:00", "form": "sweep", "type": "mail", "n": 56, "doors": 1 }
   ],
@@ -84,6 +84,8 @@
   "sweep": { "spd": 55, "rows": 2, "gapX": 12, "gapY": 14, "life": 2 },
   "_ring": "§2.4 kuşatma: görüş dışında kurulur, içe yürür (spd), yarıçap kısa kenarın stop payına inince durur, geri itilmez, T sn sonra dağılır (sıradan kovalayana döner). closeT: içe yürüyüş en çok bu kadar sürsün (spd PC'de 20 sn'de kapanmıyordu; taban hız). gap: boşluk genişliği (birim; 2026-12-17: 80 → 56, kahraman gövdesi 16'nın 3,5 katı, hâlâ geçilir), hareket yönünde açılır.",
   "ring": { "spd": 8, "closeT": 12, "stop": 0.45, "T": 20, "gap": 56 },
+  "_wall": "§2.3/§2.4 sabit duvar (VS dk 21–24 duvarı; vs-function-map §4.2, 2026-12-19): kuşatma gibi görüş dışında kurulur ve closeT sn içinde kısa kenarın stop payına kapanır, sonra yerinde durur (oyuncuyu izlemez, geri itilmez), T sn sonra sessizce dağılır (puan bırakmaz, kovalayana dönmez). Yer işareti duvar ayakta kaldıkça görünür. gap: boşluk genişliği (birim), ilki hareket yönünde; dikey telefonda (402 birim) duruş yarıçapı 181, halka ekrana sığar.",
+  "wall": { "spd": 30, "closeT": 5, "stop": 0.45, "T": 14, "gap": 56 },
   "_warn": "uyarı rozeti grubun görüşe girmesinden bu kadar gerçek sn önce; mark: kuşatmanın yer halkası işareti üyeler görüşe girmeden bu kadar sn önce; stream: akın kaç gerçek sn'de dökülür",
   "warn": 1.2,
   "mark": 1.5,

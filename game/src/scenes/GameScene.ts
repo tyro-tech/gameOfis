@@ -206,7 +206,7 @@ import { storyEvents, withStoryEvents } from '../systems/story-arc';
 import { MetaSettings, PACE, overText, weekScale, type RunResult } from '../systems/meta';
 import type { ResultRule } from '../systems/mode';
 import { applyResult, dayText, ruleOf, type ResultFx, type ShiftResult } from '../systems/run-result';
-import { capTouch, hm, ivDiff, ivEvents, ivTouchCap, type RingPlan } from '../systems/interview';
+import { capTouch, hm, ivDiff, ivEvents, ivTouchCap, type FormState } from '../systems/interview';
 import { resumeApply, resumeEnd, resumeInit, resumeLeave, resumeTick } from '../systems/resume-fx';
 import { ivPay } from '../systems/interview-result';
 import {
@@ -584,7 +584,7 @@ export interface Enemy {
   fleeT?: number;
   // ---- Survivor Mülakat Günü (ADR 0022; systems/interview-fx.ts) ----
   /** kuşatma üyesi: halka merkezi, açısı, planı ve yaşı (gerçek sn); `max` sn sonra dağılır (alan silinir) */
-  form?: { cx: number; cy: number; ang: number; plan: RingPlan; T: number; max: number };
+  form?: FormState;
   /** elit: renk halkalı, büyük, zarf düşürür */
   elite?: boolean;
   /** vuruş başına hasar tavanı (can) */
@@ -3110,8 +3110,9 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
         if (e.life! <= 0) this.kill(e, true);
         rm?.move(e, ox, oy);
       } else if (e.form) {
-        formMove(e, dt); // Mülakat kuşatması: halka içe yürür, duruşta bekler, süre dolunca serbest
-        rm?.move(e, ox, oy);
+        // Mülakat kuşatması / duvarı: halka içe yürür, duruşta bekler; süre dolunca kuşatma serbest, duvar dağılır
+        if (formMove(e, dt)) this.kill(e, true);
+        else rm?.move(e, ox, oy);
       } else if (e.sizi) {
         if (this.iv) siziMove(this, this.iv, e, dt, ultiSlow(this)?.e ?? 1); // Sizi Ararız: kovalar, temas iv kuralı
         rm?.move(e, ox, oy);
