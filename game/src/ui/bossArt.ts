@@ -1091,6 +1091,151 @@ function sizi(bare = false): Bust {
   };
 }
 
+/**
+ * Mute Bey (T31a, Survivor öğle boss'u; iç id `mute`): öğle arasına online toplantı koyan, susmayan müdür. Özgün
+ * çizim, marka/arayüz taklidi yok. Kel tepe + kısa yan saç, başta bant + iki kulaklık + ağzın önüne uzanan
+ * mikrofon, kalın siyah gözlük (camlarda ekran ışığı), açık gri gömlek kolları sıvalı, gevşek bordo kravat, göğüs
+ * cebinde kırmızı kayıt noktası, önde dışa dönük dizüstü (jenerik 2×2 katılımcı kutusu, yüz/logo yok). Ağız açık:
+ * konuşuyor. `bare` değilse arkada sönük katılımcı kutuları. Saha kareleri `art/mute-art.ts`.
+ */
+function mute(bare = false): Bust {
+  const p = new Pix(BUST_W, BUST_H);
+  const GREY: Ramp = ['#5d6370', '#9aa1ad', '#c9ced6', '#e6e9ee'];
+  const BORDO: Ramp = ['#3a0c12', '#6e1a24', '#9a2a34', '#c4505a'];
+  const SET: Ramp = ['#0f1116', '#1d2029', '#2c303c', '#454a5a'];
+  const LIVE = '#5be37d';
+  if (!bare) {
+    // arkada sönük katılımcı kutuları (toplantı ızgarası), biri konuşan yeşil kenarlı
+    const tile = p.region(SHADOWPPL, { flat: true });
+    for (const [x, y] of [
+      [1, 4],
+      [1, 18],
+      [51, 4],
+      [51, 18],
+    ] as [number, number][])
+      p.rect(tile, x, y, 12, 11);
+    p.line(LIVE, 51, 4, 62, 4).line(LIVE, 51, 14, 62, 14).line(LIVE, 51, 4, 51, 14).line(LIVE, 62, 4, 62, 14);
+  }
+  torso(p, GREY);
+  // sıvalı kol kıvrımları (omuz altı, iki yanda)
+  const cuff = p.region(WHITE);
+  p.rect(cuff, 1, 64, 7, 3).rect(cuff, 56, 64, 7, 3);
+  // açık yaka: boyunda ten, iki yaka ucu
+  const vneck = p.region(['#5a2f2a', '#a8604a', '#d9906a', '#f2c09a'], { soft: true });
+  p.poly(vneck, [
+    [26, 48],
+    [38, 48],
+    [32, 57],
+  ]);
+  const collar = p.region(WHITE);
+  p.poly(collar, [
+    [24, 48],
+    [30, 53],
+    [27, 57],
+  ]).poly(collar, [
+    [40, 48],
+    [34, 53],
+    [37, 57],
+  ]);
+  // gevşek bordo kravat: düğüm yakadan aşağıda, gövde sağa kaymış
+  const tie = p.region(BORDO);
+  p.poly(tie, [
+    [31, 55],
+    [35, 55],
+    [35, 58],
+    [37, 66],
+    [34, 69],
+    [32, 66],
+    [33, 58],
+  ]);
+  // göğüs cebi + kayıt noktası (parlar)
+  p.line('#9aa1ad', 41, 57, 48, 57).line('#9aa1ad', 48, 57, 48, 61);
+  p.dots('#ff3b4a', [
+    [44, 59],
+    [45, 59],
+  ]).dots('#ff9aa2', [[44, 58]]);
+  head(p, SKIN);
+  browShade(p, SHADE_SK, 25, 19);
+  // kel tepe parlaması + kısa yan saç (kulaklığın üstünde)
+  p.dots('#fff1dd', [
+    [26, 15],
+    [27, 14],
+    [28, 14],
+  ]);
+  const side = p.region(DARKHAIR);
+  p.rect(side, 18, 20, 3, 5).rect(side, 43, 20, 3, 5);
+  // gözler: camın ardında sıkılmış, yarı kapalı, kaş düz ve çatık
+  const lens = p.region(['#6f9ab4', '#9fc3d6', '#9fc3d6', '#e8f4ff'], { flat: true });
+  p.rect(lens, 22, 26, 7, 5).rect(lens, 35, 26, 7, 5);
+  p.dots('#f4f1e8', [
+    [24, 29],
+    [25, 29],
+    [26, 29],
+    [37, 29],
+    [38, 29],
+    [39, 29],
+  ]);
+  p.dots('#15171c', [
+    [26, 29],
+    [39, 29],
+  ]);
+  p.line('#4a3a3a', 23, 28, 28, 28).line('#4a3a3a', 36, 28, 41, 28); // ağır göz kapağı
+  p.dots('#e8f4ff', [
+    [23, 27],
+    [24, 27],
+    [36, 27],
+    [37, 27],
+  ]);
+  // kalın siyah çerçeve (2 px üst)
+  for (const x0 of [21, 34]) {
+    p.line('#15171c', x0, 25, x0 + 8, 25).line('#15171c', x0, 26, x0 + 8, 26);
+    p.line('#15171c', x0, 31, x0 + 8, 31)
+      .line('#15171c', x0, 25, x0, 31)
+      .line('#15171c', x0 + 8, 25, x0 + 8, 31);
+  }
+  p.line('#15171c', 30, 27, 33, 27);
+  p.line('#241d26', 21, 23, 28, 24).line('#241d26', 43, 23, 36, 24);
+  nose(p, '#a8604a');
+  // ağız: açık, konuşuyor (susmaz)
+  const mouth = p.region(['#2a0c10', '#4a1a1a', '#4a1a1a', '#6e2a2a'], { flat: true });
+  p.rect(mouth, 30, 39, 7, 3);
+  p.line('#f4f1e8', 30, 39, 36, 39);
+  // kulaklık: kafa bandı + iki kulak yastığı + mikrofon kolu
+  const set = p.region(SET);
+  p.shape(set, (x, y) => {
+    const d = ((x - 32) / 14.6) ** 2 + ((y - 26) / 16) ** 2;
+    return d >= 0.74 && d <= 1.16 && y < 24;
+  });
+  p.ellipse(set, 18, 29, 3.6, 5).ellipse(set, 46, 29, 3.6, 5);
+  p.dots(LIVE, [
+    [17, 28],
+    [17, 29],
+  ]);
+  p.line('#2c303c', 19, 34, 23, 38).line('#2c303c', 23, 38, 26, 40).line('#454a5a', 20, 34, 24, 38);
+  const mic = p.region(SET);
+  p.rect(mic, 25, 39, 4, 3);
+  p.dot(26, 40, '#454a5a');
+  // önde dışa dönük dizüstü: kapakta 2×2 katılımcı kutusu, biri konuşan
+  const lap = p.region(STEEL, { flat: true });
+  p.rect(lap, 14, 63, 36, 9);
+  const scr = p.region(['#0b0d14', '#141824', '#141824', '#262d40'], { flat: true });
+  p.rect(scr, 16, 65, 32, 7);
+  const T = ['#3d6a8a', '#6a5a8a', '#4a7a5a', '#8a6a4a'];
+  T.forEach((c, i) => {
+    const tx = 17 + (i % 2) * 15,
+      ty = 66 + Math.floor(i / 2) * 4;
+    for (let y = 0; y < 3; y++) for (let x = 0; x < 14; x++) p.dot(tx + x, ty + y, c);
+  });
+  p.line(LIVE, 32, 66, 45, 66).line(LIVE, 32, 66, 32, 68).line(LIVE, 45, 66, 45, 68);
+  return {
+    canvas: p.render(LIVE),
+    eyes: [
+      [25, 29],
+      [38, 29],
+    ],
+  };
+}
+
 const ART: Record<string, (bare: boolean) => Bust> = {
   gm: () => gm(),
   m55,
@@ -1103,6 +1248,8 @@ const ART: Record<string, (bare: boolean) => Bust> = {
   gmk3: () => gm(KURUL[2]),
   // Sizi Ararız (Survivor 18:00 finali, ADR 0022): VS kartı `bossBust('sizi', true)`
   sizi: (bare) => sizi(bare),
+  // Mute Bey (T31a, Survivor öğle boss'u): VS kartı `bossBust('mute', true)`; bağlantı Engineer'da
+  mute: (bare) => mute(bare),
 };
 
 /** Boss büstü (yoksa null → UIScene eski portreye düşer). `bare`: arka plan figürleri olmadan (VS girişi). */
