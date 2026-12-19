@@ -223,7 +223,7 @@
           "desc": "+3 sıçrama; her sıçramada biraz söner. Hasar artar, daha sık."
         }
       },
-      "desc": ["", "", "", "Hasar +%15, %5 daha sık.", "Hasar +%30, %10 daha sık."],
+      "desc": ["", "", "", "Toplam hasar +%15, %5 daha sık.", "Toplam hasar +%30, %10 daha sık."],
       "luck": { "triple": 1, "card4": 1, "strong": 1 }
     }
   },
