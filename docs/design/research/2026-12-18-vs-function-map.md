@@ -2,12 +2,12 @@
 title: VS işlev eşlemesi — Survivor (Mülakat Günü) silah, pasif, kural ve düşman ilerlemesi
 owner: research-analyst
 status: approved
-updated: 2026-12-18
+updated: 2026-12-19
 ---
 
 # VS işlev eşlemesi (Survivor temel ilkesi)
 
-> Durum: §5.2 kararları **onaylı** (Cenk 2026-12-18); §6 Fazlalık **taslak** (öneri, Cenk'e gider).
+> Durum: §5.2 kararları **onaylı** (Cenk 2026-12-18); §6 Fazlalık **approved, S3'te uygulandı** (Cenk 4'ünü de onayladı; 2026-12-19).
 
 **İlke (Cenk 2026-12-18):** Survivor mantığı VS (Vampire Survivors) ile **birebir aynı işlev**; üstüne OF!İŞ giydirmesi
 (karakter, ad, görünüm, mizah, terim). VS'nin adı, karakteri, görseli oyuna **girmez**; bu belgede yalnız işlev
@@ -241,7 +241,12 @@ Ek (Cenk, aynen): "ayrıca çok fazlalık varsa vs ye göre silah ve yükseltme 
 
 ---
 
-## 6. Fazlalık (taslak, Cenk'e gider)
+## 6. Fazlalık (approved, S3'te uygulandı)
+
+> S3 (2026-12-19), yalnız Survivor (`modes.json` `tierRules.iv`, `game/src/systems/tiers.ts`): persona ayrıcalık kartı
+> gizli, takaslı 5 pasif gizli, Tadil kartı yok (dalı kademe 5'e katlandı), zemin/seken yalnız imzada. 5 kademe, 5 + 5 yuva;
+> yeni pasifler Adet, Azami Can, Süre, Mermi Hızı, Zırh, Şans; evrim eşleri §1.3'e göre (Kartvizit+Şans, Yaka Kartı+Azami
+> Can, Ataş+Mermi Hızı, Post-it+Süre, Kaşe+Terfi Hırsı, Kariyer Postu+Adet). Sayılar engineer taslağı, Game Designer ayarlar.
 
 **Kapsam:** yalnız Survivor (Mülakat Günü) seviye kartı havuzu; Hikâye ve Fazla Mesai havuzu aynı kalır (gizleme
 `banRules.iv` gibi `ivOnly` anahtarıyla). Persona imza silahları ve `../2026-12-18-signature-weapons.md`'deki imza
