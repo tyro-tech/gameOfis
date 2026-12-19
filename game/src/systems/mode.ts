@@ -91,6 +91,12 @@ export interface ModeDef {
    * yeni pasifler + Şans, fazlalık kartları gizli).
    */
   tiers: string;
+  /**
+   * Satır kapısı profili (Cenk 2026-12-19 "survivor hikâyeden bağımsız"; anahtar `modes.json lineRules`,
+   * `systems/line-rule.ts lineRuleOf`): `none` bugünkü (bütün satırlar), `iv` Mülakat Günü (Hikâye'ye bağlı satır,
+   * gün içi ara sahne ve kovulma gösterilmez). Bir modu çevirmek tek satır.
+   */
+  lines: string;
 }
 
 export const CAMERA_IDS = ['classic', 'wide'] as const;
@@ -123,6 +129,7 @@ const KEYS: (keyof ModeDef)[] = [
   'stay',
   'walls',
   'tiers',
+  'lines',
 ];
 const ONE_OF: Partial<Record<keyof ModeDef, readonly unknown[]>> = {
   clock: ['day', 'overtime'],
@@ -140,6 +147,7 @@ const ONE_OF: Partial<Record<keyof ModeDef, readonly unknown[]>> = {
   stay: Object.keys(MODES_.stayRules),
   walls: Object.keys(MODES_.wallRules),
   tiers: Object.keys(MODES_.tierRules),
+  lines: Object.keys(MODES_.lineRules),
 };
 
 /** `modes.json` doğrulama: bilinmeyen/eksik alan, bilinmeyen değer, eksik ya da çift mod, boş persona listesi. */

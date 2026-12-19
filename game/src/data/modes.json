@@ -5,6 +5,59 @@
     "classic": { "zoom": "area", "ring": "classic" },
     "wide": { "zoom": "char", "minCharPx": 30, "charH": 34, "halfView": 190, "ring": "edge" }
   },
+  "_lineRules": "Satır kapısı profilleri (Cenk 2026-12-19: survivor hikâyeden bağımsız; ortak kalan yalnız karakterler, plaza/ofis konusu ve mizah tonu; systems/line-rule.ts lineRuleOf, satır defteri lines/book.ts setLineRule). Mod `lines` alanı birini seçer. none: bütün satırlar (bugünkü). iv: yalnız Mülakat Günü run'ında (ivOnly; takvimli gün ?iv=0 Hikâye motorudur, bugünkü gibi kalır). Satır defterinden (QUIP, REPLY, SAY, dialog.json, bossq, Murat, boss maiyeti, motto) düşenler: groups (grup adı öneki: dialog.json callback'leri, Hikâye seçim/ara sahne/çay ocağı metni), cond (bu koşullardan birini taşıyan satır: gün, hafta, tur, deneme, Fesih geçmişi, ilişki, bayrak, Gün Defteri), tags (bu bağlam etiketlerinden birini isteyen satır; ':' ile biten önek: gün adı, dünkü twist), words (metninde bu sözcükle başlayan bir sözcük geçen satır, Türkçe küçük harf; except ile başlayanlar sayılmaz: gün ve hafta atfı). Uygun satır kalmayan yuva susar (yeni satır yok). mid false: gün içi ara sahne (mid.json; Murat ve boss sahneleri, seçim sahnesi ve ilişki etkisi) oynamaz, olay doğrudan işler. fired false: kovulma sahnesi (fired.json) ve fesih metni (lose.json + kapanış satırları) yok; karne kendi sözünü gösterir.",
+  "lineRules": {
+    "none": null,
+    "iv": {
+      "ivOnly": true,
+      "mid": false,
+      "fired": false,
+      "groups": ["dialog.callback", "dialog.murat_fitne", "b1.", "choice.", "mid.", "hub."],
+      "cond": [
+        "tour",
+        "week",
+        "day",
+        "fesih",
+        "fesihToday",
+        "tries",
+        "deathStreak",
+        "lastDeath",
+        "rel",
+        "flag",
+        "seen",
+        "notSeen",
+        "yWin",
+        "yTries",
+        "yKiller",
+        "yBoss",
+        "yBeat",
+        "yPick",
+        "prevPick",
+        "yCurse",
+        "yAgenda",
+        "personaChanged",
+        "relDelta",
+        "winStreak",
+        "beaten"
+      ],
+      "tags": ["pzt", "sal", "car", "per", "cum", "day:", "mod:"],
+      "words": [
+        "pazartesi",
+        "salı",
+        "çarşamba",
+        "perşembe",
+        "cuma",
+        "pazar",
+        "hafta",
+        "yarın",
+        "dün",
+        "ertesi",
+        "fesih",
+        "kovul"
+      ],
+      "except": ["dünya", "pazarlık", "pazarla", "salın"]
+    }
+  },
   "_evoRules": "Evrim kuralı profilleri (G, survivor-mode §4.2–4.3; systems/evo-zarf.ts). Mod `evo` alanı birini seçer. card: bugünkü (evrim terfi kartından, promo.evoOwnW). zarf: evrim yalnız zarftan; ivOnly = yalnız Mülakat Günü run'ında (takvimli gün ?iv=0 Hikâye motorudur, bugünkü gibi kalır); after: bu oyun saatinden sonra açılan zarf; from: evrim ve 3'lü ödül veren zarf kaynakları (elite, boss; onay zinciri zarfı bugünkü ödül); evoOwnW: eş pasifi eldeki silahın kademe kartı çarpanı (bugün 8); ownW: sahip olunan silahın kademe kartı ağırlık çarpanı (kademe pahalı: tavana çıkarmak kart adamayı ister); triple: zarfın 3'lü çıkma şansı kaynağa göre; hidden: tarifler ilk seferde gizli (EVRİME 1 ADIM / ZARF BEKLİYOR çipi yalnız görülen ya da açılan tarifte, karnede ipucu); lira (Bedo 2026-12-18, loot paketi): zarfa ₺ (prime düz eklenir), one tekli, three 3'lü; full: build doluyken (evrim/kademe kalmadı) zarfın +1 seçim öğesi başına ₺ (can %50 altındaysa onun yerine simit)",
   "evoRules": {
     "card": { "src": "card" },
@@ -252,7 +305,8 @@
       "resume": false,
       "stay": "day",
       "walls": "player",
-      "tiers": "none"
+      "tiers": "none",
+      "lines": "none"
     },
     {
       "id": "survivor",
@@ -278,7 +332,8 @@
       "resume": true,
       "stay": "iv",
       "walls": "solid",
-      "tiers": "iv"
+      "tiers": "iv",
+      "lines": "iv"
     },
     {
       "id": "overtime",
@@ -304,7 +359,8 @@
       "resume": false,
       "stay": "none",
       "walls": "player",
-      "tiers": "none"
+      "tiers": "none",
+      "lines": "none"
     },
     {
       "id": "daily",
@@ -330,7 +386,8 @@
       "resume": false,
       "stay": "none",
       "walls": "player",
-      "tiers": "none"
+      "tiers": "none",
+      "lines": "none"
     },
     {
       "id": "tutorial",
@@ -356,7 +413,8 @@
       "resume": false,
       "stay": "none",
       "walls": "player",
-      "tiers": "none"
+      "tiers": "none",
+      "lines": "none"
     }
   ]
 }

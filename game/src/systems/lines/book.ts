@@ -4,7 +4,8 @@ import { Save, type SaveData } from '../save';
 import { adaptLines } from './adapt';
 import { FLAG_RULES, dayFacts, dayStamp, tourNo } from './day-log';
 import { LineMemory, fesihOf, type StreamOpt } from './memory';
-import { condOk, eligible, indexLines, pickLine } from './pick';
+import { lineOk, type LineRule } from '../line-rule';
+import { condOk, eligible, indexLines, pickLine, type LineIndex } from './pick';
 import type { Line, LineMem, PickCtx } from './types';
 
 /**
@@ -20,7 +21,31 @@ export interface Policy {
 export const POLICY = POLICY_ as Policy;
 
 const { lines } = adaptLines();
-export const BOOK = indexLines(lines);
+const FULL = indexLines(lines);
+/**
+ * Geçerli satır indeksi. Satır kapısı (`line-rule.ts`, mod verisi `lineRules`) yoksa bütün satırlar (`FULL`); varsa
+ * kuralın düşürdükleri dışındakiler. Canlı bağ: okuyucular çağrı anında okur, `setLineRule` run başında kurar.
+ */
+export let BOOK: LineIndex = FULL;
+let RULE: LineRule | null = null;
+const CACHE = new WeakMap<LineRule, LineIndex>();
+/** Run'ın satır kapısını kur (`GameScene.init`, HeroIntro); null = bütün satırlar, bayt bayt bugünkü. */
+export function setLineRule(r: LineRule | null | undefined) {
+  RULE = r ?? null;
+  if (!RULE) {
+    BOOK = FULL;
+    return;
+  }
+  let ix = CACHE.get(RULE);
+  if (!ix) {
+    const R = RULE;
+    ix = indexLines(lines.filter((l) => lineOk(l, R)));
+    CACHE.set(RULE, ix);
+  }
+  BOOK = ix;
+}
+/** Satır geçerli kapıdan geçiyor mu (banter gibi `ALL_LINES` taraması yapan okuyucular için). */
+export const lineOn = (l: Line | null | undefined) => !!l && lineOk(l, RULE);
 /** Bütün satırlar (kaynak sırasıyla; banter çiftleri gibi tetik taraması için). */
 export const ALL_LINES: readonly Line[] = lines;
 export const lineById = (id: string | undefined) => (id === undefined ? undefined : BOOK.id.get(id));

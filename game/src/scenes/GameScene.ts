@@ -302,7 +302,8 @@ import {
 } from '../systems/ulti-fx';
 import { SpeechQueue, type QueueView, type SayReq } from '../systems/lines/queue';
 import type { Channel } from '../systems/lines/types';
-import { LINES, dayCtx } from '../systems/lines/book';
+import { LINES, dayCtx, setLineRule } from '../systems/lines/book';
+import { lineRuleOf, loseText, type LineRule } from '../systems/line-rule';
 import {
   leadHolds,
   leadSpawnMul,
@@ -696,6 +697,8 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
   zarfRng!: Rng;
   /** G: run'ın evrim kuralı (`modes.json evo`); null = bugünkü (evrim terfi kartından) */
   evoRule: EvoRule | null = null;
+  /** Satır kapısı (mod verisi `lineRules`, `line-rule.ts`): Mülakat'ta hikâyeye bağlı satır/sahne yok; null = bugünkü */
+  lineRule: LineRule | null = null;
   /** mod yasak listesi (`systems/mode-ban.ts`); kural yoksa null (bugünkü) */
   ban: ModeBan | null = null;
   /** S3 kademe/yuva profili (modes.json tiers; Mülakat Günü dışında null: bugünkü 3 kademe) */
@@ -1242,6 +1245,8 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     });
     this.talk = new SpeechQueue<Speaker>();
     LINES.beginRun();
+    this.lineRule = lineRuleOf(cfg);
+    setLineRule(this.lineRule); // run'ın satır defteri (kapı yoksa bütün satırlar)
     this.clk.clear(); // önceki run'ın saat kilidi (yarıda kalan giriş kartı) taşınmaz
     this.introReply = null;
     // BL1 Boss lider: bayrak kapalıyken null (hiçbir kanca çalışmaz)
@@ -1648,6 +1653,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     window.addEventListener('keydown', onKey);
     document.addEventListener('visibilitychange', onVis);
     this.events.once('shutdown', () => {
+      setLineRule(null); // menü ve sonraki run kendi kapısını kurar
       Audio.stopMusic();
       window.removeEventListener('keydown', onKey);
       document.removeEventListener('visibilitychange', onVis);
@@ -2044,7 +2050,9 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
   /** Olay: önce varsa ara sahne (MID), sonra eylem. */
   runEvent(ev: DayEvent) {
     // haftaya / görülmüşlüğe göre sürüm (systems/cuts.ts midFor); headless testte görülme kaydedilmez
-    const list = ev.mid ? midFor(ev.mid, !this.manual, this.sliceNow()) : undefined;
+    // satır kapısı `mid: false` (Mülakat): gün içi ara sahne ve seçim sahnesi yok, olay doğrudan işler
+    const list =
+      ev.mid && this.lineRule?.mid !== false ? midFor(ev.mid, !this.manual, this.sliceNow()) : undefined;
     if (list && this.cutsOn()) {
       // Murat Bey önce görünür, sonra sahne (B4): yola çıkar, ekrana girince (cueMurat) sahne açılır; gelmiyorsa
       // (Lafı kes'ten sonraki ziyaret) sahne eskisi gibi hemen
@@ -4581,6 +4589,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
    */
   private fire() {
     if (this.firing || this.over) return;
+    if (this.lineRule?.fired === false) return this.end(false); // satır kapısı: kovulma sahnesi yok (Mülakat)
     try {
       const p = this.p,
         seed = this.rng.seed,
@@ -4718,14 +4727,16 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
         hint = hv ? envText('hint', recipeVars(hv)) : null;
         const text = iv.done
           ? SURVIVOR.text.sizi.end
-          : overText(
-              sv,
-              false,
-              false,
-              null,
-              this.killer,
-              closeLines(sv, firedHour(this.t, null), () => this.rng.next()),
-            );
+          : this.lineRule?.fired === false
+            ? loseText(this.killer, this.lineRule) // fesih/kapanış satırı yok; ölüm sebebi kapıdan geçerse
+            : overText(
+                sv,
+                false,
+                false,
+                null,
+                this.killer,
+                closeLines(sv, firedHour(this.t, null), () => this.rng.next()),
+              );
         return { fx, text };
       });
     Save.write();

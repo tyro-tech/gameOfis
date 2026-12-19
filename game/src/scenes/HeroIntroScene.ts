@@ -6,6 +6,8 @@ import { PERSONA, WD, type PersonaId } from '../data';
 import { Audio } from '../systems/audio';
 import { Flow } from '../systems/flow-director';
 import { introLine } from '../systems/intro-line';
+import { lineRuleOf } from '../systems/line-rule';
+import { setLineRule } from '../systems/lines/book';
 import { readTime } from '../systems/speech';
 import { Save } from '../systems/save';
 import { COL, FONT_BODY, FONT_PIX } from '../ui/theme';
@@ -30,6 +32,15 @@ export class HeroIntroScene extends Phaser.Scene {
   constructor() {
     super('HeroIntro');
   }
+  /** Günün giriş cümlesi; Mülakat'ta mod verisinin satır kapısıyla (`line-rule.ts`), seçimden sonra kapı kalkar. */
+  private dayLine(id: PersonaId) {
+    setLineRule(lineRuleOf({ mode: 'survivor', iv: this.iv }));
+    try {
+      return introLine(id, Save.data.day, Save.data.runs);
+    } finally {
+      setLineRule(null);
+    }
+  }
   create(data: { persona: PersonaId; iv?: boolean }) {
     uiCamera(this);
     this.persona = data.persona;
@@ -41,7 +52,7 @@ export class HeroIntroScene extends Phaser.Scene {
       sa = insets(),
       full = !Save.heroSeen(id), // görülenler kayıtta `seen.hero` (eski `of_hero_seen`)
       // günün giriş cümlesi: her mesai farklı (systems/intro-line.ts), seçim ekranındaki balonla aynı
-      line = introLine(id, Save.data.day, Save.data.runs);
+      line = this.dayLine(id);
     Save.markHero(id);
     const col = HERO_COL[id],
       colN = parseInt(col.slice(1), 16),
@@ -204,8 +215,8 @@ export class HeroIntroScene extends Phaser.Scene {
       below.push(this.add.container(0, 0, [un, udT]).setAlpha(0));
       y = udT.y + udT.height + 12;
     }
-    {
-      // alıntı balonu
+    if (line) {
+      // alıntı balonu (satır kapısı uygun satır bırakmadıysa yok)
       const q = this.add
         .text(W / 2, y + 12, `"${line}"`, {
           fontFamily: FONT_BODY,

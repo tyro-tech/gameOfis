@@ -111,7 +111,8 @@ export function karneCompact(scene: Phaser.Scene, c: Phaser.GameObjects.Containe
     lineSpacing: 2,
     wordWrap: { width: inner },
   });
-  blocks.push({ objs: [flav], h: flav.height });
+  if (o.flavour) blocks.push({ objs: [flav], h: flav.height });
+  else flav.destroy(); // satır kapısı ölüm metni bırakmadıysa (Mülakat) boş blok yer kaplamasın
 
   // üç rakam: ince dikey ayraçlı üç sütun
   {

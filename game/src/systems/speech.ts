@@ -12,6 +12,7 @@ import {
   canSay,
   line,
   lineById,
+  lineOn,
   runCtx,
   say as sayLine,
   streamOpt,
@@ -107,7 +108,11 @@ const BANTER = ALL_LINES.filter((l) => l.ch === 'bark' && l.on.startsWith('bante
   b: l.on.slice('banter:'.length),
   say: l.text,
   answer: answerOf(l)?.text,
+  l,
+  al: answerOf(l),
 }));
+/** Run'ın satır kapısından geçen çiftler (`line-rule.ts`; kapı yoksa hepsi, sıra aynı): cevabı düşen çift de düşer. */
+const banterOn = () => BANTER.filter((p) => lineOn(p.l) && (!p.al || lineOn(p.al)));
 /** Sosyal medya kalıbı süzgeci: yakın geçmişin (id) kalıbından ikinci satır gelmesin. */
 const patternOf = (ids: Iterable<string>): LineMem['gate'] => {
   const recent = [...ids].flatMap((id) => lineById(id)?.text ?? []);
@@ -346,7 +351,7 @@ export class Speech {
     if ((this.banterT -= dt) > 0) return;
     this.banterT = 7 + s.rng.next() * 4;
     if (!this.ambientFree()) return;
-    const pairs = [...BANTER].sort(() => s.lineRng.next() - 0.5);
+    const pairs = banterOn().sort(() => s.lineRng.next() - 0.5);
     for (const pr of pairs) {
       const as = s.en.filter((e) => e.type === pr.a && !e.dead && !e.seg && s.onScreen(e, -20));
       for (const a of as) {
