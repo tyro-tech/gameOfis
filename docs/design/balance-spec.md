@@ -2,7 +2,7 @@
 title: Denge şartnamesi (güç eğrisi, terfi ritmi, boss, zorluk)
 owner: game-designer
 status: draft
-updated: 2026-12-18
+updated: 2026-12-19
 ---
 
 # Denge şartnamesi
@@ -1452,3 +1452,16 @@ Mesai'de Survivor'dan dayanıklı hissedilir, playtest notu.
 **`gapOt` bandı 30–55 → 30–65 (2026-12-18, Game Designer):** FM artık 18:00 "Kal" ile tam build'le başlıyor (havuz dolu, kart değeri düşük); kapı `--full`, N 8×4: orta 58,4, güçlü 56,5 sn, en kısa 41–48 sn (zincir yok). Kart sıklaştırmak tempo ilkesine (kartlar üst üste zincir yapmasın) ters ve dolu build'e boş seçim ekler; bant ölçülen tempoya göre genişledi, veri değişmedi.
 
 **Mülakat zayıf hedefi (Cenk 2026-12-18, seçenek a):** Yan Haklar'sız zayıf 18:00'e ulaşma hedefi %5–15 → %0–5. Telafi Yan Haklar'dan gelir (tam doluyken zayıf %28–59, "öle öle güçlen"). Run içi simit telafisi (`loot.json` `rules.iv.low`) kodda durur, veride kapalı: 7 ayarın hiçbiri ortayı bantta tutup zayıfı yükseltmedi (survivor-mode.md §2.3). Kapı `ivReach.zayif` [0, 0,25] aynı.
+
+**Mülakat zorluk ayarı, tur 2 (2026-12-19, Game Designer):** yalnız `survivor.json` Mülakat verisi; Hikâye ve FM aynı. Kollar: `diff.hp` öğleden sonra ağırlıklı (600: 3 → 3,4; 750: yeni 4,8; 900: 6 → 7), `diff.dmg` (600: 3,4 → 3,6; 750: 4,2 → 4,6; 900: 5 → 5,6), terfi bütçesi `budget.N` 15 → 13 (tempo yalnız seyrelir: ilk 60 sn en çok 2 kart, seçim ekranı arası en kısa 20,1 sn, art arda ekran 0). Ölçüm: `GATE_ROWS=Mülakat GATE_SKILL=0 GATE_FORM=0 npm run balance:gate` (hızlı, 16 koşu/satır, gürültü ±12 puan), KIRMIZI 0.
+
+| K0 | önce (a07346b9) | sonra | hedef |
+| --- | --- | --- | --- |
+| zayıf 18:00 | %13 | %6 | %0–5 (kapı 0–25) |
+| orta 18:00 | %50 | %56 | %30–45 |
+| güçlü 18:00 | %88 | %75 | %50–70 |
+| orta / güçlü kart (picks) | 18 / 21 | 16 / 18 | 13–15 |
+| orta / güçlü evrim | 0,88 / 1,19 | 1,0 / 0,88 | ~1 / ~2 |
+| orta +YH / güçlü +YH 18:00 | %100 / %100 | %100 / %100 | — |
+
+Bulgu: daha dik ikinci deneme (hp 900: 8, dmg 900: 6, N 12) oranları kıpırdatmadı (orta %56, güçlü %75; orta kart 15, orta evrim 0,69), yalnız evrimi düşürdü; geri alındı. Sıradan düşman can/hasar eğrisi Mülakat'ta kazanmayı belirleyen kol değil (temas tavanı `touchCap` 0,6 ölümü sınırlıyor; öğleden sonra hasarın çoğu boss ve temas tavanından). Orta hâlâ bandın üstünde. Açık: sonraki kol boss (`diff.boss`, `bosses.finalHp`) ya da `touchCap.hpPct`; kart sayısının kalan farkı zarf/ikramiye seçimlerinden (ekran 11–13, picks 16–18). Persona bandı (Pınar 4/4, Mahmut 1/4) ayrı iş.
