@@ -71,11 +71,12 @@ describe('mülakat günü: çizelge', () => {
     const finals = new Set(Array.from({ length: 40 }, (_, i) => ivBossOrder(i + 1).final));
     expect(finals.size).toBeGreaterThan(1);
   });
-  it('olaylar: gün halkası/fırtına/boss düşer; 8 imza, 3 elit, 5 boss, 18:00 sonu', () => {
+  it('olaylar: gün halkası/fırtına/boss düşer; 8 imza, 8 elit (S2 zarf ~13), 5 boss, 18:00 sonu', () => {
     const ev = ivEvents(11, EVENTS);
     expect(ev.filter((e) => e.do === 'ring' || e.do === 'storm')).toHaveLength(0);
     expect(ev.filter((e) => e.do === 'iv').map((e) => e.id)).toEqual(S.events.map((v) => v.id));
-    expect(ev.filter((e) => e.do === 'elite')).toHaveLength(3);
+    expect(ev.filter((e) => e.do === 'elite')).toHaveLength(S.elites.length);
+    expect(S.elites.length + S.bosses.at.length).toBeGreaterThanOrEqual(12); // S2 Karar 4: run başına ~13 zarf
     const bs = ev.filter((e) => e.do === 'boss');
     expect(bs.map((e) => e.time)).toEqual([...S.bosses.at, S.bosses.finalAt]);
     expect(bs[bs.length - 1]?.hp).toBe(S.bosses.finalHp);

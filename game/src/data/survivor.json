@@ -47,9 +47,18 @@
     { "id": "i7a", "at": "17:00", "form": "ring", "type": "zombie", "n": 48, "gaps": 1 },
     { "id": "i7b", "at": "17:00", "form": "sweep", "type": "mail", "n": 56, "doors": 1 }
   ],
-  "_elite": "§2.3 elit: sıradan tipin büyütülmüş (sc), can çarpanlı, renk halkalı sürümü; devrilince zarf düşürür. type yoksa o saatin satırından ilk ana tip.",
+  "_elite": "§2.3 elit: sıradan tipin büyütülmüş (sc), can çarpanlı, renk halkalı sürümü; devrilince zarf düşürür. type yoksa o saatin satırından ilk ana tip. S2 Karar 4 (Cenk 2026-12-18): ~13 zarf = 5 boss + 8 elit (09:18 erken elit dahil, boss saatleriyle çakışmaz); evoRun bandı yeniden ölçülür.",
   "elite": { "sc": 1.6, "hp": 12, "ring": "#ffd84d" },
-  "elites": [{ "at": "10:00" }, { "at": "12:00" }, { "at": "14:00" }],
+  "elites": [
+    { "at": "09:18" },
+    { "at": "10:00" },
+    { "at": "11:30" },
+    { "at": "12:00" },
+    { "at": "13:30" },
+    { "at": "14:00" },
+    { "at": "15:00" },
+    { "at": "17:00" }
+  ],
   "_bosses": "§2.3 boss saatleri: 4 boss sırayla bu saatlerde, mülakatçı finalAt'te (can × finalHp). Açık Ofis'te mülakatçı pool'dan tohumla seçilir; kalanlar pool sırasıyla.",
   "bosses": {
     "at": ["11:00", "13:00", "14:45", "16:15"],
