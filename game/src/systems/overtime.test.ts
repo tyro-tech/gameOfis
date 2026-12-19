@@ -109,7 +109,8 @@ describe('"Kal" mod profili (Cenk 2026-12-18: FM Hikâye/Survivor uzantısı, mo
       ),
     ).toBe(true);
     expect(stayRuleOf({ mode: 'survivor', iv: true })).toBeNull();
-    expect(stayRuleOf({ mode: 'survivor', iv: false })).toBeNull();
+    // takvimli gün (?iv=0) Hikâye motoru: testler Kal akışını bununla koşar (ivOnly → else 'day')
+    expect(stayRuleOf({ mode: 'survivor', iv: false })).toEqual({ hours: 6, end: 'evening' });
     for (const mode of ['daily', 'tutorial', 'overtime'] as const)
       expect(stayRuleOf({ mode }), mode).toBeNull();
   });

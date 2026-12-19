@@ -204,10 +204,11 @@
   },
   "_formRules": "Aday Beyan Formu profilleri (survivor-mode.md §8; systems/form.ts). Mod `form` alanı birini seçer. none: form yok (bugünkü; K0). iv: yalnız Mülakat Günü run'ında (ivOnly; takvimli gün ?iv=0 Hikâye motorudur, form yok); kademe tablosu ve metin survivor.json form. Bir modu açmak tek satır.",
   "formRules": { "none": null, "iv": { "ivOnly": true } },
-  "_stayRules": "18:00 Kal? uzantısı profilleri (Cenk 2026-12-18, docs/design/2026-12-18-overtime-extension.md; systems/overtime.ts stayRuleOf). Mod `stay` alanı birini seçer. none: Kal kartı yok (Survivor, Vaka, eğitim, motor profili overtime; Cenk 2026-12-20: Survivor'da FM yok, Mülakat 18:00 → doğrudan Sizi Ararız). day: kazanılan günde Kal; hours saat (18:00 + hours), son saatte 24:00 kararı (Eve git / Sabahla), bitince akşam akışı.",
+  "_stayRules": "18:00 Kal? uzantısı profilleri (Cenk 2026-12-18, docs/design/2026-12-18-overtime-extension.md; systems/overtime.ts stayRuleOf). Mod `stay` alanı birini seçer. none: Kal kartı yok (Vaka, eğitim, motor profili overtime; Cenk 2026-12-20: Survivor'da FM yok, Mülakat 18:00 → doğrudan Sizi Ararız). day: kazanılan günde Kal; hours saat (18:00 + hours), son saatte 24:00 kararı (Eve git / Sabahla), bitince akşam akışı.",
   "stayRules": {
     "none": null,
-    "day": { "hours": 6, "end": "evening" }
+    "day": { "hours": 6, "end": "evening" },
+    "iv": { "ivOnly": true, "else": "day", "hours": 0 }
   },
   "_wallRules": "Oda fiziği profilleri (Cenk 2026-12-18: odaya yalnız kapıdan girilir, dışarıdan atılan içeri etki etmez; systems/walls.ts wallRuleOf, room-solid.ts). Mod `walls` alanı birini seçer. player: bugünkü (yalnız oyuncu duvara çarpar; office-rooms.json collide). solid: yalnız Mülakat Günü run'ında (ivOnly): düşman duvar/cam/katı eşyadan geçmez, kapıya akış alanıyla yönelir (enemies); oyuncu ve düşman mermisi, alan etkisi ve temas duvar/camı geçmez (shots); kat planı office-rooms.json maps.<map> (modern plaza katı, docs/design/2026-12-18-modern-plaza-floor.md). Bir modu çevirmek tek satır.",
   "wallRules": {
@@ -330,7 +331,7 @@
       "ban": "iv",
       "form": "iv",
       "resume": true,
-      "stay": "none",
+      "stay": "iv",
       "walls": "solid",
       "tiers": "iv",
       "lines": "iv"
