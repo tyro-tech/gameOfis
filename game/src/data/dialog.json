@@ -362,7 +362,7 @@
         "Serkan, çay. Hesap defteri burada.",
         "Al Serkan. \"Yoldayım\" deme, buradasın."
       ],
-      "hale": ["Hale abla, çayın.", "Ablacım, çayın. Konuşma, biliyorum."],
+      "hale": ["Hale abla, çayın.", "Abim, çayın. Konuşma, biliyorum."],
       "huseyin": ["Hüseyin abim, çayın.", "Abim, çay terasta mı?"],
       "erhan": ["Erhan abim, çayın.", "Abim, hava nasıl bugün?"],
       "mehmet": ["Mehmet abim, çayın.", "Abim, gözlükle çay olur mu?"],
@@ -445,11 +445,11 @@
         ["Abim, çayı yarım bırakmışsın.", "Async. Dönüp içeceğim."]
       ],
       "hale": [
-        ["Ablacım, kulaklık hep takılı mı?", "Hayır. Bazen çıkarıyorum. Uyurken."],
-        ["Ablacım, bugün nasılsın?", "Buradayım. O kadar."],
-        ["Psst ablacım: yeni toplantı geliyor.", "Reddettim. Henüz gelmeden."],
-        ["Ablacım, çayı tazeledim.", "Tek iyi haber bu."],
-        ["Ablacım, derin bir konu açtılar.", "Yüzme bilmiyorum. Boğulurum."]
+        ["Abim, kulaklık hep takılı mı?", "Hayır. Bazen çıkarıyorum. Uyurken."],
+        ["Abim, bugün nasılsın?", "Buradayım. O kadar."],
+        ["Psst abim: yeni toplantı geliyor.", "Reddettim. Henüz gelmeden."],
+        ["Abim, çayı tazeledim.", "Tek iyi haber bu."],
+        ["Abim, derin bir konu açtılar.", "Yüzme bilmiyorum. Boğulurum."]
       ],
       "huseyin": [
         ["Hüseyin abim, teras müsait.", "Beş dakika. Gruba yazayım."],

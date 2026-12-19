@@ -27,10 +27,10 @@
     ],
     "hand@persona:serkan+mod:muratkus": ["Al Serkan. Yarısı bu hafta gelir."],
     "hand@persona:hale": [
-      "Ablacım, çayın. Bildirim yok, söz.",
-      "Ablacım, çay. Kendimi sessize aldım.",
+      "Abim, çayın. Bildirim yok, söz.",
+      "Abim, çay. Kendimi sessize aldım.",
       "Hale abla, çay. Cevap beklemiyorum.",
-      "Ablacım, çayın. Spoiler: sıcak."
+      "Abim, çayın. Spoiler: sıcak."
     ],
     "hand@persona:huseyin": [
       "Hüseyin abim, çayın. Tutanağa geçsin.",
@@ -263,11 +263,11 @@
     "talk@persona:serkan+mood:kolpa": [
       ["Serkan, yine bir kolpa kokusu var.", "Abi bu strateji. Kolpanın kurumsalı."]
     ],
-    "talk@persona:hale+mood:neyse": [["Ablacım, şeker koydum, karıştırmadım.", "Neyse. Karışır zaten."]],
+    "talk@persona:hale+mood:neyse": [["Abim, şeker koydum, karıştırmadım.", "Neyse. Karışır zaten."]],
     "talk@persona:hale+mood:bugundegil": [
-      ["Ablacım, İK seni bir dakika istiyor.", "Bugün değil. Yarın da değil."]
+      ["Abim, İK seni bir dakika istiyor.", "Bugün değil. Yarın da değil."]
     ],
-    "talk@persona:hale+mood:sessizmod": [["Ablacım, sessizce bırakıyorum.", "Teşekkürler. Sessizce."]],
+    "talk@persona:hale+mood:sessizmod": [["Abim, sessizce bırakıyorum.", "Teşekkürler. Sessizce."]],
     "talk@persona:huseyin+mood:tutanakgunu": [
       ["Abim, bugün tutanak havasındasın.", "Bu cümleni de tutanağa aldım."]
     ],

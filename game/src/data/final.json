@@ -97,7 +97,7 @@
       "sc": "cay",
       "meta": "17:58 · ÇAY OCAĞI",
       "t": "Murat Bey defteri önüne koydu. Son sayfa sensin: kaç şeker, kaçta çıktın, kime ne dedin.",
-      "q": "Yarından itibaren sen yazarsın ablacım."
+      "q": "Yarından itibaren sen yazarsın {HITAP}."
     },
     {
       "sc": "cay",
@@ -127,7 +127,7 @@
       "sc": "inbox",
       "meta": "18:01 · TÜM ŞİRKETE",
       "t": "Herkese yanıtla. 24. kat aynı anda okudu. Kim kaçta okudu, kimse saymadı.",
-      "q": "Bunu hangi sütuna yazacağımı bilmiyorum ablacım."
+      "q": "Bunu hangi sütuna yazacağımı bilmiyorum {HITAP}."
     },
     {
       "sc": "inbox",

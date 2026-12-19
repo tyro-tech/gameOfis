@@ -54,3 +54,25 @@ describe('onay kapısı (tek test, her kaynak)', () => {
     expect(sources({ ...LEGACY.muhabbet, approved: false })).toHaveLength(1);
   });
 });
+
+// Kanon (kök CLAUDE.md §6, Cenk 2026-12-12): Murat Bey "ablacım" yalnız Pınar'a der; diğerlerine "abim" (genel metinde {HITAP}).
+const DATA = import.meta.glob<unknown>('../../data/**/*.json', { eager: true, import: 'default' });
+describe('Murat hitabı', () => {
+  it('"ablacım" yalnız Pınar bağlamında (anahtar pinar / persona:pinar / when.persona [pinar])', () => {
+    const bad: string[] = [];
+    const isPinar = (k: string) => k === 'pinar' || /persona:pinar(\+|$)/.test(k);
+    const walk = (v: unknown, path: string[], pinar: boolean): void => {
+      if (typeof v === 'string') {
+        if (!pinar && /ablacım/i.test(v)) bad.push(`${path.join('.')}: ${v}`);
+      } else if (Array.isArray(v)) v.forEach((x, i) => walk(x, [...path, String(i)], pinar));
+      else if (v && typeof v === 'object') {
+        const o = v as Record<string, unknown>;
+        const when = o.when as { persona?: string[] } | undefined;
+        const here = pinar || (when?.persona?.length === 1 && when.persona[0] === 'pinar');
+        for (const [k, x] of Object.entries(o)) walk(x, [...path, k], here || isPinar(k));
+      }
+    };
+    for (const [file, json] of Object.entries(DATA)) walk(json, [file.replace('../../data/', '')], false);
+    expect(bad).toEqual([]);
+  });
+});
