@@ -1465,3 +1465,17 @@ Mesai'de Survivor'dan dayanıklı hissedilir, playtest notu.
 | orta +YH / güçlü +YH 18:00 | %100 / %100 | %100 / %100 | — |
 
 Bulgu: daha dik ikinci deneme (hp 900: 8, dmg 900: 6, N 12) oranları kıpırdatmadı (orta %56, güçlü %75; orta kart 15, orta evrim 0,69), yalnız evrimi düşürdü; geri alındı. Sıradan düşman can/hasar eğrisi Mülakat'ta kazanmayı belirleyen kol değil (temas tavanı `touchCap` 0,6 ölümü sınırlıyor; öğleden sonra hasarın çoğu boss ve temas tavanından). Orta hâlâ bandın üstünde. Açık: sonraki kol boss (`diff.boss`, `bosses.finalHp`) ya da `touchCap.hpPct`; kart sayısının kalan farkı zarf/ikramiye seçimlerinden (ekran 11–13, picks 16–18). Persona bandı (Pınar 4/4, Mahmut 1/4) ayrı iş.
+
+**Mülakat zorluk ayarı, tur 3 (2026-12-19, Game Designer):** yalnız `survivor.json` Mülakat verisi; Hikâye ve FM aynı, kart temposu kuralları aynı. Kollar: boss canı `diff.boss` 3 → 6, mülakatçı `bosses.finalHp` 1,25 → 2, temas tavanı `touchCap.hpPct` 0,6 → 0,66 (tam sarılan kahraman tam candan en erken ~1,5 sn'de düşer; ≥ 1,5 sn şartı korunur). Ölçüm: `GATE_ROWS=Mülakat GATE_SKILL=0 GATE_FORM=0 GATE_YH=0 GATE_N=8 npm run balance:gate` (32 koşu/satır, gürültü ±9 puan), KIRMIZI 0. Ara ölçüm (yalnız boss ×1,5: `diff.boss` 4,5, `finalHp` 1,6) oranları kıpırdatmadı (orta %56, güçlü %72); boss canı tek başına yetmedi, temas tavanıyla birlikte orta banda indi.
+
+| K0 (32 koşu/satır) | önce (tur 2) | sonra | hedef |
+| --- | --- | --- | --- |
+| zayıf 18:00 | %6 | %3 | %0–5 |
+| orta 18:00 | %56 | %44 | %30–45 |
+| güçlü 18:00 | %75 | %72 | %50–70 (sınırda, +2) |
+| orta / güçlü kart (picks) | 16 / 18 | 14 / 19 | 13–15 |
+| orta / güçlü evrim | 1,0 / 0,88 | 0,69 / 0,94 | ~1 / ~2 |
+| orta persona (Pınar/Mahmut/İbrahim/Serkan) | Pınar 4/4, Mahmut 1/4 (16 koşu) | 6/8, 3/8, 3/8, 2/8 | — |
+| güçlü persona (aynı sıra) | — | 6/8, 7/8, 6/8, 4/8 | — |
+
+Bulgu: kayıpların yarısı temas, yarısı boss (orta: `can` saldırısı en büyük kaynak); ölüm genelde tam candan tek saat içinde. Açık: güçlü kart 19 (hedef 13–15) ve güçlü evrim 0,94 (~2) bu kollarla düzelmez (kart farkı zarf/ikramiye; evrim modes.json `evoRules`); orta evrim 0,69 bandın alt kıyısında. Persona bandı (orta Pınar 6/8, Serkan 2/8) ayrı iş.
