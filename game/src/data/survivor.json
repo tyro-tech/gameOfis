@@ -154,6 +154,8 @@
   },
   "_touchCap": "Temas tavanı (Bedo 2026-12-18; CEO: 0,05 sn'de 115 can bitmesi haksız ölüm): saniyelik toplam temas hasarı en çok azami canın hpPct'si, zırh (dtk) tavandan sonra (systems/interview.ts ivTouchCap/capTouch, GameScene temas adımı; diğer modlarda alan okunmaz, Infinity = bugünkü davranış). 0,66 (tur 3, 2026-12-19; eski 0,6): tamamen sarılan kahraman tam candan en erken ~1,5 sn'de düşer (boss saldırısı ayrı), oyuncu kaçmayı dener. Önce 17:30'da 39 temas ~2300 hasar/sn (115 can 0,05 sn). Ölçüm: 0,5 ile 0,65 arasında ulaşma farkı gürültü içinde (orta %38–41); 0,6 = 2 sn hedefine yakın, ≥ 1,5 sn şartı.",
   "touchCap": { "hpPct": 0.66 },
+  "_dtkBy": "Mülakat'a özel persona alınan hasar çarpanı (Bedo 2026-12-19, Cenk: karakter farkı; systems/interview.ts ivDtk, GameScene p.dtk; yalnız Survivor, FM dtkBy ile aynı desen, Hikâye ve FM okumaz). Temas tavanından sonra da işler (capTouch × dtk). Hedef: orta oyuncuda her persona 18:00'e %35–55.",
+  "dtkBy": { "pinar": 1.2, "mahmut": 1, "ibo": 1, "serkan": 0.85 },
   "_card": "§6 mülakat kartı süresi (gerçek sn): ilk görüş, sonra; dokununca geçer. Kart açıkken dünya ve saat donuk.",
   "card": { "first": 2, "next": 1.2 },
   "venue": "acik",

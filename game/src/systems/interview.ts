@@ -68,6 +68,12 @@ export function ivTouchCap(S: Pick<SurvivorData, 'touchCap'> = SURVIVOR): number
   return typeof c === 'number' && c > 0 ? c : Infinity;
 }
 
+/**
+ * Mülakat'a özel persona alınan hasar çarpanı (`survivor.json dtkBy`, yalnız Survivor; Fazla Mesai `otDtk` ile aynı
+ * desen). Persona farkını Mülakat'ta daraltır; imza saldırısı ve Hikâye/FM aynı. Alan ya da persona yoksa 1.
+ */
+export const ivDtk = (persona: string, S: Pick<SurvivorData, 'dtkBy'> = SURVIVOR) => S.dtkBy?.[persona] || 1;
+
 /** Bu adımın temas hasarı `d` (dtk dahil), tavan `hpPct` (Infinity = sınırsız, `d` aynen döner). */
 export function capTouch(d: number, dt: number, maxHp: number, dtk: number, hpPct: number): number {
   return hpPct === Infinity ? d : Math.min(d, hpPct * maxHp * dt * dtk);

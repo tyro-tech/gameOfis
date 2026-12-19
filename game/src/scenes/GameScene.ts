@@ -206,7 +206,7 @@ import { storyEvents, withStoryEvents } from '../systems/story-arc';
 import { MetaSettings, PACE, overText, weekScale, type RunResult } from '../systems/meta';
 import type { ResultRule } from '../systems/mode';
 import { applyResult, dayText, ruleOf, type ResultFx, type ShiftResult } from '../systems/run-result';
-import { capTouch, hm, ivDiff, ivEvents, ivTouchCap, type FormState } from '../systems/interview';
+import { capTouch, hm, ivDiff, ivDtk, ivEvents, ivTouchCap, type FormState } from '../systems/interview';
 import { resumeApply, resumeEnd, resumeInit, resumeLeave, resumeTick } from '../systems/resume-fx';
 import { ivPay } from '../systems/interview-result';
 import {
@@ -1785,6 +1785,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
       (Mo.dtk ?? 1) *
       P.dmgTaken *
       (this.ot ? otDtk(this.persona) : 1) * // Fazla Mesai'ye özel persona çarpanı (overtime.json dtkBy, T11)
+      (this.iv ? ivDtk(this.persona) : 1) * // Mülakat'a özel persona çarpanı (survivor.json dtkBy)
       (1 - this.ofx.fx.dtk) * // Kıdem / Ergonomik Sandalye (R17: Esnek yürürlükteyse Kıdem işlemez)
       (m === 'mecbur' ? 0.85 : 1) *
       tradeMul(this.pas, 'dtk') *

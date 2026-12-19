@@ -1514,6 +1514,8 @@ export interface SurvivorData {
   };
   /** Temas tavanı (systems/interview.ts `ivTouchCap`, `capTouch`): saniyelik temas hasarı en çok azami canın `hpPct`'si (zırhtan önce) */
   touchCap?: { hpPct?: number };
+  /** Mülakat'a özel persona alınan hasar çarpanı (systems/interview.ts `ivDtk`; yoksa 1) */
+  dtkBy?: Record<string, number>;
   /** Köprülü persona koşulunun Mülakat sayısı (Aday Beyan Formu yokken; systems/unlocks.ts `UNLOCK[id].iv`) */
   bridge?: { nuri?: number };
   venue: string;

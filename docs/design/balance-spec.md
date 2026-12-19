@@ -1478,4 +1478,16 @@ Bulgu: daha dik ikinci deneme (hp 900: 8, dmg 900: 6, N 12) oranları kıpırdat
 | orta persona (Pınar/Mahmut/İbrahim/Serkan) | Pınar 4/4, Mahmut 1/4 (16 koşu) | 6/8, 3/8, 3/8, 2/8 | — |
 | güçlü persona (aynı sıra) | — | 6/8, 7/8, 6/8, 4/8 | — |
 
+**Mülakat persona farkı (2026-12-19, Game Designer; Cenk: "karakter farkı"):** yalnız Mülakat verisi; Hikâye ve FM aynı, imza saldırısı ve kart temposu aynı. Kol: yeni `survivor.json dtkBy` (Mülakat'a özel persona alınan hasar çarpanı, `systems/interview.ts ivDtk`, FM `dtkBy` ile aynı desen; temas tavanından sonra da işler): Pınar 1,2 · Mahmut 1 · İbrahim 1 · Serkan 0,85. Ölçüm aynı komut (`GATE_ROWS=Mülakat GATE_SKILL=0 GATE_FORM=0 GATE_YH=0 GATE_N=8`, persona başına 8 koşu, gürültü ±2/8), KIRMIZI 0. Ara tur (Pınar 1,2 · Mahmut/İbrahim 0,95 · Serkan 0,8): orta 4/4/4/4 ama toplam %50 (hedef üstü); Mahmut ve İbrahim'in dokunuşu geri alındı.
+
+| K0, 18:00'e ulaşma (Pınar/Mahmut/İbrahim/Serkan) | önce (tur 3) | sonra | hedef |
+| --- | --- | --- | --- |
+| orta persona | 6/8, 3/8, 3/8, 2/8 | 4/8, 3/8, 3/8, 3/8 | her biri %35–55 |
+| orta toplam | %44 | %41 | %30–45 |
+| güçlü persona | 6/8, 7/8, 6/8, 4/8 | 7/8, 6/8, 6/8, 3/8 | — |
+| güçlü toplam | %72 | %69 | %50–70 |
+| zayıf toplam | %3 | %3 | %0–5 |
+
+Açık: güçlüde Serkan 3/8 geride kaldı (gürültü payı içinde, tek tur); bir sonraki Mülakat ölçümünde izlenir.
+
 Bulgu: kayıpların yarısı temas, yarısı boss (orta: `can` saldırısı en büyük kaynak); ölüm genelde tam candan tek saat içinde. Açık: güçlü kart 19 (hedef 13–15) ve güçlü evrim 0,94 (~2) bu kollarla düzelmez (kart farkı zarf/ikramiye; evrim modes.json `evoRules`); orta evrim 0,69 bandın alt kıyısında. Persona bandı (orta Pınar 6/8, Serkan 2/8) ayrı iş.

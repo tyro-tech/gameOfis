@@ -10,6 +10,7 @@ import {
   hm,
   ivBossOrder,
   ivDiff,
+  ivDtk,
   ivEvents,
   ivTouchCap,
   ringPlan,
@@ -314,6 +315,20 @@ describe('Mülakat Günü zorluğu (survivor.json diff)', () => {
     expect(ivDiff(0, true).hp).toBe(D.boss ?? 1);
     expect(ivDiff(800, true)).toEqual({ hp: D.boss ?? 1, dmg: 1, spd: 1, xp: 1 });
     expect(ivDiff(500, false, {})).toEqual({ hp: 1, dmg: 1, spd: 1, xp: 1 });
+  });
+});
+
+describe('Mülakat persona alınan hasar çarpanı (survivor.json dtkBy)', () => {
+  it('alan ya da persona yoksa 1', () => {
+    expect(ivDtk('pinar', {})).toBe(1);
+    expect(ivDtk('nuri', { dtkBy: { pinar: 1.2 } })).toBe(1);
+  });
+  it('veri ana personaları ölçülü tutar (0,5–1,5)', () => {
+    for (const id of ['pinar', 'mahmut', 'ibo', 'serkan']) {
+      const k = ivDtk(id, SURVIVOR);
+      expect(k).toBeGreaterThanOrEqual(0.5);
+      expect(k).toBeLessThanOrEqual(1.5);
+    }
   });
 });
 
