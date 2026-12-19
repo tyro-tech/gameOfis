@@ -151,6 +151,8 @@ if (FULL && TG.full.ot)
         ...TG.profiles[pk],
         MODE: 'overtime',
         ENTRY: 'stay', // 2026-12-18: FM yalnız 18:00 "Kal" ile (başlık girişi kalktı); 1. hafta Cuma + Kal
+        // Hikâye FM kazanma = Sabahla (how 'dawn', 2026-12-19): bot 24:00'te eve gitmez, 09:00'a dayanmayı dener
+        STAY_NIGHT: '1',
         N: String(TG.full.ot.n),
         S0: '1',
       },
@@ -432,6 +434,19 @@ for (const row of todo) {
       (row.err ? ` · **HATA: ${row.err}** (log ${row.log})` : ''),
     '',
   );
+  // FM kazanma (bilgi): balance.mjs `ot.win`, modun tanımıyla (`dawn` Sabahla; `sizi` son saat ya da Sizi Ararız)
+  if (row.tempo === 'ot') {
+    const ok = row.runs.filter((r) => r.ot && r.ot.min >= 0),
+      defs = [...new Set(ok.map((r) => r.ot.def ?? 'dawn'))],
+      name = { dawn: 'Sabahla (09:00)', sizi: 'son saat ya da Sizi Ararız' };
+    out.push(
+      `FM kazanma (${defs.map((d) => name[d] ?? d).join(' / ') || '–'}): ${ok.filter((r) => r.ot.win).length}/${ok.length}` +
+        (defs.includes('dawn')
+          ? ` · 24:00 eve gidiş ${ok.filter((r) => r.ot.how === 'won' && r.ot.def !== 'sizi').length}/${ok.length} (kazanma sayılmaz)`
+          : ''),
+      '',
+    );
+  }
   out.push('| Ölçü | Değer | Hedef | Durum |', '| --- | --- | --- | --- |');
   for (const c of row.checks)
     out.push(`| ${label(c.id)} | ${fmtIv(c.id, c.v)} | ${fmtR(c.id, c.rg)} | ${c.st} |`);

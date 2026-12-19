@@ -1142,12 +1142,23 @@ for (const K of STRESS)
           const bossSeen = G.bosses.filter((b) => !b.seg).length,
             bossDead = G.bosses.filter((b) => !b.seg && b.dead).length;
           const R = G.ot?.run;
+          // FM kazanma tanımı modun verisinden (modes.json stayRules → G.ot.rule, overtime.ts stayRuleOf; Cenk
+          // 2026-12-19): `evening` (Hikâye) = Sabahla (09:00'a dayandı, how 'dawn'); `sizi` (Mülakat, 3 saat) = son
+          // saate ulaştı ya da Sizi Ararız'a vardı. Kural yoksa (başlık girişi) `evening`.
+          const otDef = G.ot?.rule?.end === 'sizi' ? 'sizi' : 'dawn',
+            otWin = R
+              ? otDef === 'sizi'
+                ? R.phase === 'won' || !!G.iv?.finale || R.hoursDone >= (G.ot.rule?.hours ?? Infinity)
+                : R.phase === 'dawn'
+              : false;
           return {
             ot: R
               ? {
                   min: R.clockMin(),
                   hour: R.hour,
                   how: R.phase,
+                  win: otWin,
+                  def: otDef,
                   hoursDone: R.hoursDone,
                   hourAt: ot.hourAt,
                   end: f * dt,
@@ -1184,7 +1195,7 @@ for (const K of STRESS)
             lead: G.lead ? { ...G.lead.n } : null, // BL1 Boss lider sayaçları (BL=1)
             bossSeen,
             bossDead,
-            win: G.over && G.t >= 900,
+            win: R ? otWin : G.over && G.t >= 900, // FM koşusunda modun FM kazanma tanımı (yukarıda)
             stuck: !G.over,
             zoom: G.cameras.main.zoom, // PHONE=1 + IV=1: 3 (geniş kamera); DPR 1: 1
             ofx: G.ofx?.fx, // UP: run'da geçerli Teklif Paketi / Özlük toplam etkisi (tavanlı)
@@ -1360,6 +1371,8 @@ if (OTM) {
       `${ok.filter((r) => r.ot.how === 'won' || r.ot.min >= 360).length}/${ok.length}`,
       'Sabahçı',
       `${ok.filter((r) => r.ot.how === 'dawn').length}/${ok.length}`,
+      `kazanma(${[...new Set(ok.map((r) => r.ot.def))].join('/') || '-'})`,
+      `${ok.filter((r) => r.ot.win).length}/${ok.length}`,
       'takılı',
       ok.filter((r) => !['won', 'dead', 'dawn'].includes(r.ot.how)).length,
     );
