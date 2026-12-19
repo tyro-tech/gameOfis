@@ -5,6 +5,8 @@
 // (hasar yok), sonra `beam` sn ışın; içinde kalan bir kez vurulur, hattın dışına çıkan hiç vurulmaz. Uyarı ve ışın
 // ekranda isabet hattının üstünde görünür (piksel yoklaması: hattın bandında camgöbeği piksel, öncesine göre).
 // Diğer saldırı sayaçları ileri itilir, maiyet her adım temizlenir: yalnız lazer ölçülür (`damagePlayer` sarılır).
+// T31 (Cenk 2026-12-19): aynı dosyada kısa Survivor Mute Bey kontrolü (Mülakat run'ı, `iv: true`): doğar (`boss_mute`
+// dokusu), saldırır (davet/sessize alanı ya da paylaş bandı + `invite` maiyeti), ölür. Uzun koşu yok.
 // Kullanım: node game/tests/bedo-laser.mjs [--dist <dist>]
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -211,7 +213,97 @@ async function run(pg, tag) {
   ok(h.length === 1 && h[0].bt >= T, `${tag}: ışına giren oyuncu vuruldu (${h.length})`);
 }
 
+/** T31: Survivor'da Mute Bey doğar, saldırır, ölür (telefon, Mülakat run'ı). */
+async function muteCheck() {
+  const ctx = await b.newContext({ viewport: { width: 393, height: 852 }, deviceScaleFactor: 1 });
+  const pg = await ctx.newPage();
+  pg.on('pageerror', (e) => errs.push(`PAGE ${e.message}`));
+  pg.on('console', (m) => m.type() === 'error' && errs.push(`CONSOLE ${m.text()}`));
+  await pg.goto(`http://localhost:${port}/?test&modes=0&ocak=0&seed=7`);
+  await pg.waitForFunction(() => window.__ofis?.scene.getScenes(true).length > 0, null, { timeout: 30000 });
+  await pg.evaluate((sv) => {
+    localStorage.clear();
+    localStorage.setItem('of_mute', '1');
+    localStorage.setItem('of_ride', '0');
+    localStorage.setItem('of_save_phaser_v1', JSON.stringify(sv));
+  }, SAVE);
+  await pg.reload();
+  await pg.waitForFunction(() => window.__ofis?.scene.isActive('Title'), null, { timeout: 30000 });
+  await pg.waitForTimeout(800);
+  for (let k = 0; k < 4; k++) {
+    await pg.evaluate(() =>
+      window.__ofis.scene
+        .getScene('Title')
+        .scene.start('Game', { persona: 'pinar', seed: 7, manual: true, iv: true }),
+    );
+    const up = await pg
+      .waitForFunction(() => window.__ofis?.scene.isActive('Game'), null, { timeout: 6000 })
+      .then(() => true)
+      .catch(() => false);
+    if (up) break;
+  }
+  await pg.waitForFunction(() => window.__ofis?.scene.isActive('UI'), null, { timeout: 30000 });
+  await pg.waitForTimeout(600);
+  console.log('▶ Survivor Mute Bey (telefon)');
+  const r = await pg.evaluate(() => {
+    const G = window.__ofis.scene.getScene('Game'),
+      U = window.__ofis.scene.getScene('UI'),
+      p = G.p;
+    const hits = [];
+    const orig = G.damagePlayer.bind(G);
+    G.damagePlayer = (d, src, atk) => (hits.push({ src, atk }), orig(d, src, atk));
+    G.spawnT = 1e9;
+    for (const e of [...G.en]) if (!e.dead) G.kill(e, true);
+    G.step(1 / 60);
+    G.runEvent({ t: G.t, do: 'boss', type: 'mute', time: '00:00', quote: '' });
+    U.intro?.destroy();
+    U.intro = undefined;
+    G.holdForReveal(false);
+    G.slowmo = 0;
+    const boss = () => G.bosses.find((e) => e.type === 'mute' && !e.dead && !e.seg);
+    const bo = boss();
+    const out = {
+      iv: !!G.cfg?.iv,
+      spawned: !!bo,
+      tex: bo?.spr?.texture?.key ?? null,
+      name: null,
+      zone: 0,
+      band: 0,
+      minions: 0,
+      dead: false,
+    };
+    const seen = new Set();
+    for (let i = 0; i < 60 * 14 && boss(); i++) {
+      const b0 = boss();
+      b0.x = p.x - 70;
+      b0.y = p.y;
+      b0.kbx = b0.kby = 0;
+      p.hp = p.maxHp;
+      if (Object.keys(b0.atk?.zone ?? {}).length) out.zone++;
+      if (G.bands.some((x) => x.src === 'mute')) out.band++;
+      for (const e of G.en) if (!e.dead && e.minion === 'mute' && e.type === 'invite') seen.add(e);
+      G.step(1 / 60);
+    }
+    out.minions = seen.size;
+    out.atkHits = [...new Set(hits.filter((h) => h.src === 'mute').map((h) => h.atk))];
+    const b1 = boss();
+    if (b1) G.kill(b1);
+    for (let i = 0; i < 30; i++) G.step(1 / 60);
+    out.dead = !boss() && !G.bosses.some((e) => e.type === 'mute' && !e.dead);
+    return out;
+  });
+  ok(r.iv, "Mute: Mülakat run'ı (iv)");
+  ok(r.spawned && r.tex === 'boss_mute', `Mute: doğdu, doku ${r.tex}`);
+  ok(r.zone > 0, `Mute: davet/sessize alanı kuruldu (${r.zone} adım)`);
+  ok(r.band > 0, `Mute: paylaş bandı kuruldu (${r.band} adım)`);
+  ok(r.minions > 0, `Mute: invite maiyeti doğdu (${r.minions})`);
+  ok(r.dead, 'Mute: öldü');
+  console.log(`  · Mute isabet eden saldırılar: ${r.atkHits.join(', ') || '-'}`);
+  await ctx.close();
+}
+
 try {
+  await muteCheck();
   for (const [tag, vw, vh] of [
     ['telefon', 393, 852],
     ['PC', 1920, 1080],
@@ -259,4 +351,4 @@ if (fails.length) {
   console.error('T27 BEDO lazer testi KIRMIZI:', fails);
   process.exit(1);
 }
-console.log('T27 BEDO lazer testi YEŞİL');
+console.log('T27 BEDO lazer + T31 Mute Bey testi YEŞİL');

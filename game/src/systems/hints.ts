@@ -21,6 +21,11 @@ export const HINT_IDS = [
   'bedoLaser',
   // C kırılabilir (Mülakat): ilk kırılabilir ekrana girince bir kez (loot.json kural `tip`; CEO onaylı 2026-12-18)
   'loot',
+  // T31 Mute Bey (Survivor öğle boss'u) saldırı ipuçları: davet, paylaşım, sessize (CEO onaylı 2026-12-19,
+  // approvals/2026-12-19-mute-bey.md); giriş kartına iliştirilir (systems/intro-tips.ts, en çok 2)
+  'muteDavet',
+  'mutePaylas',
+  'muteSessize',
 ] as const;
 /**
  * Faz 2 ilk-kez ipuçları (R8–R13: takaslı, departman, Tadil, boss maddesi, Kapsam Dışı; Öğle Arası F6B'de silindi). Metin

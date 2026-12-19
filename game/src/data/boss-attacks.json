@@ -59,6 +59,17 @@
       "rage": 0.85,
       "say": true,
       "color": "#ff9f43"
+    },
+    "mute": {
+      "every": 5,
+      "count": 2,
+      "type": "invite",
+      "t0": 4,
+      "tele": 800,
+      "rx": 36,
+      "ry": 26,
+      "rage": 0.85,
+      "color": "#5be37d"
     }
   },
   "bosses": {
@@ -328,6 +339,61 @@
         "dmg": 8,
         "fx": { "sfx": "boom" },
         "color": "#ff9f43"
+      }
+    ],
+    "mute": [
+      {
+        "id": "lead",
+        "shape": "retinue",
+        "lazy": true,
+        "noDelay": true,
+        "t0": 0.6,
+        "cd": 1,
+        "tele": 600,
+        "kind": ["cal"],
+        "color": "#5be37d"
+      },
+      {
+        "id": "davet",
+        "shape": "zone",
+        "t0": 2.5,
+        "cd": 6,
+        "tele": 900,
+        "r": 18,
+        "ry": 0.7,
+        "dmg": 8,
+        "bark": "davet",
+        "barkP": 0.5,
+        "tip": "muteDavet",
+        "fx": { "sfx": "boom" },
+        "color": "#5be37d"
+      },
+      {
+        "id": "paylas",
+        "shape": "band",
+        "t0": 5,
+        "cd": 7,
+        "tele": 1300,
+        "w": 56,
+        "dmg": 10,
+        "bark": "paylas",
+        "tip": "mutePaylas",
+        "fx": { "shake": [160, 2], "sfx": "boom" },
+        "color": "#5be37d"
+      },
+      {
+        "id": "sessize",
+        "shape": "zone",
+        "t0": 8,
+        "cd": 8,
+        "tele": 900,
+        "r": 26,
+        "ry": 0.7,
+        "dmg": 4,
+        "slow": [0.6, 2],
+        "bark": "sessize",
+        "tip": "muteSessize",
+        "color": "#5be37d"
       }
     ]
   }

@@ -15,7 +15,10 @@
     "bossmod": "Bu madde yalnız bu boss'a, yalnız bugün.",
     "kapsam": "Bir kart seç: bu mesai bir daha gelmez.",
     "bedoLaser": "Konumunuz kaydedildi. Hattan yana çık.",
-    "loot": "Eşyayı kır, düşeni al. Tutanak tutulmaz."
+    "loot": "Eşyayı kır, düşeni al. Tutanak tutulmaz.",
+    "muteDavet": "Davet yere düştü. Kabul etmeden çekil.",
+    "mutePaylas": "Paylaşılan alandan çık. Herkes görüyor.",
+    "muteSessize": "Halka seni sessize alır. Yavaşlarsın."
   },
   "sicilEvo": {
     "title": "Onaylı Prosedürler",

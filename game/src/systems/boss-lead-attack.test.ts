@@ -15,7 +15,7 @@ import { runAttacks } from './bosses';
  */
 
 /** G3 (2026-12-11): beş boss da lider (F2C pilotu Hayro + İK idi) */
-const PILOT = ['kuyruk', 'can', 'bedo', 'gm', 'm55'];
+const PILOT = ['kuyruk', 'can', 'bedo', 'gm', 'm55', 'mute']; // T31 Mute Bey (Survivor) de lider
 
 type Fake = Partial<Enemy> & { type: string; x: number; y: number };
 const enemy = (o: Fake) => ({ hp: 10, maxhp: 10, spd: 30, dmgMul: 1, dead: false, ...o }) as unknown as Enemy;
@@ -33,6 +33,9 @@ function scene(lead: boolean, boss: Enemy, others: Enemy[], vis = false) {
     rng: { next: () => 0.5 },
     events: { emit: (k: string) => ev.push(k) },
     enemySay: () => {},
+    // saldırı bağırışı (bossq atk; Mute Bey davet/paylaş/sessize): balon yan etkisi yok sayılır
+    say: () => {},
+    speech: { heard: () => {} },
     // diğer saldırılar (tepsi, not yelpazesi, bant) uzun adımlarda ateşlenir: görsel/hasar yan etkisi yok sayılır
     add: {
       image: () => {

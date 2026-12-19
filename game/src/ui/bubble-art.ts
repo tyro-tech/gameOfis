@@ -241,6 +241,7 @@ export const BOSS_SHORT: Record<string, string> = {
   can: 'İK',
   m55: 'KİLİTÇİOĞLU',
   gm: 'CEO',
+  mute: 'MUTE BEY',
 };
 export function plateName(type: string, name: string | undefined, full: string | undefined) {
   if (name && full && name !== full) return name;

@@ -71,6 +71,24 @@
       "Zimmetine 18'lik proje çakınca kim olduğumu anlarsın."
     ]
   },
+  "mute": {
+    "tip": "Davetten kaç, paylaşımdan çık. Susmaz.",
+    "first": "Herkes geldiyse başlayalım. Yemekli.",
+    "atk": {
+      "davet": "Davet gönderildi!",
+      "paylas": "Paylaşıyorum, bir saniye!",
+      "sessize": "Sizi sessize alıyorum!"
+    },
+    "death": "Bağlantım koptu. Davet tekrarlanıyor.",
+    "lines": [
+      "Sesiniz gelmiyor. Ben devam ediyorum.",
+      "Bir dakika sürecek. Kırkıncı dakikadayız.",
+      "Yemeğinizi yiyerek katılabilirsiniz.",
+      "Son slayt. Sonra bir son slayt daha.",
+      "Bekleme odasındakileri içeri alıyorum.",
+      "Kayıttayız. Sessizliğiniz de kayıtta."
+    ]
+  },
   "m55": {
     "tip": "O ayakta kaldıkça saat ilerlemez.",
     "lines": [

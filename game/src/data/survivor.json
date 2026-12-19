@@ -64,7 +64,7 @@
     "at": ["11:00", "13:00", "14:45", "16:15"],
     "finalAt": "17:30",
     "finalHp": 2,
-    "pool": ["kuyruk", "can", "bedo", "gm", "m55"]
+    "pool": ["mute", "can", "bedo", "gm", "m55"]
   },
   "_skip": "mülakat gününde çizelgeden düşen gün olayları (events.json do): halka, fırtına ve boss yerine imza olaylar ve mülakat boss saatleri gelir. 18:00 sonu (end) kalır: Sizi Ararız başlar.",
   "skip": ["ring", "storm", "boss"],

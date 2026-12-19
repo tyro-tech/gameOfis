@@ -331,7 +331,7 @@ export function drawBossTells(s: GameScene, g: Phaser.GameObjects.Graphics) {
       }
     }
   }
-  drawBands(s);
+  drawBands(s, g, F);
   GmTellArt.end(s);
   BossTellArt.end(s);
 }
@@ -341,12 +341,22 @@ export function drawBossTells(s: GameScene, g: Phaser.GameObjects.Graphics) {
  * ekran beyaz yok); son %40 sık dama, vuruştan sonra iki kare sık kalır, isabet şeridi `can_band_hit` ayrı (fx).
  * Genişlik = vuruş genişliği `w` (40, şerit 40).
  */
-function drawBands(s: GameScene) {
+function drawBands(s: GameScene, g: Phaser.GameObjects.Graphics, F: number) {
   if (!s.bands.length) return;
   const wv = s.cameras.main.worldView;
   for (const b of s.bands) {
     const u = Math.min(1, b.t / b.T);
     if (b.hit && b.t - b.T > BAND_AFTER) continue;
+    if (b.src !== 'can') {
+      // T31 Mute Bey "paylaş": İK'nın dama şeridi değil, boss renginde ekran boyu dikdörtgen (vuruş genişliği `w`);
+      // dolgu uyarı boyunca koyulaşır, kenarlar opak, vuruşta bir an dolu
+      const c = col(bossHex(b.src)),
+        x0 = b.x - b.w / 2;
+      g.fillStyle(c, b.hit ? 0.55 : 0.08 + 0.3 * u).fillRect(x0, wv.y, b.w, wv.height);
+      g.lineStyle(F, 0x15171c, 1).strokeRect(x0 - F, wv.y - F, b.w + 2 * F, wv.height + 2 * F);
+      g.lineStyle(F, c, 1).strokeRect(x0, wv.y, b.w, wv.height);
+      continue;
+    }
     const fr = bandFrame(b.t, u, !!b.hit);
     for (const y of bandTiles(wv.y, wv.height)) BossTellArt.add(s, 'can_band_tell', fr, b.x, y);
   }
@@ -717,6 +727,21 @@ function busyStep(s: GameScene, e: Enemy, d: AtkDef, st: AtkState, dt: number): 
   return null;
 }
 
+/**
+ * T31 "sessize": alan kahramanı `k` hız çarpanıyla `t` sn yavaşlatır (üst üste binmez: en güçlü çarpan, en uzun süre).
+ * Mahmut ultisi (dokunulmazlık) ve seçim sonrası bağışıklıkta işlemez; geçersiz değer yok sayılır.
+ */
+export function zoneSlow(
+  s: Pick<GameScene, 'atkSlowT' | 'atkSlowK' | 'ultiShield' | 'pickGrace'>,
+  v: [number, number],
+) {
+  const [k, t] = v;
+  if (s.ultiShield > 0 || s.pickGrace > 0) return;
+  if (!(k > 0 && k < 1) || !(t > 0)) return;
+  s.atkSlowK = s.atkSlowT > 0 ? Math.min(s.atkSlowK, k) : k;
+  s.atkSlowT = Math.max(s.atkSlowT, t);
+}
+
 /** Gecikmeli alan (zone): oyuncunun o anki yerine düşer, `tele` sonra içindeyse bir kez; açıkken sayaç durur. */
 function zoneStep(s: GameScene, e: Enemy, d: AtkDef, st: AtkState, dt: number) {
   const z = st.zone[d.id],
@@ -730,6 +755,7 @@ function zoneStep(s: GameScene, e: Enemy, d: AtkDef, st: AtkState, dt: number) {
       if (inZone(p.x, p.y, z.x, z.y, d.r!, d.ry!)) {
         s.damagePlayer(d.dmg!, e.type, d.id, z);
         heroHit(s, 'boss_hit');
+        if (d.slow) zoneSlow(s, d.slow);
       }
       feel(s, d.fx);
       delete st.zone[d.id];
@@ -935,7 +961,7 @@ export function updateBossProjectiles(s: GameScene, dt: number) {
       b.hit = true;
       feel(s, b.fx);
       // T8b: bant vuruşu kahraman hizasında, ayak çizgisinde (kahramanın arkasında); isabette gövde kıvılcımı
-      pxFx(s, 'can_band_hit', b.x, p.y, p.y - 0.5);
+      if (b.src === 'can') pxFx(s, 'can_band_hit', b.x, p.y, p.y - 0.5);
       if (inBand(p.x, b.x, b.w)) {
         // oda fiziği: bandı atan boss'la arada duvar varsa işlemez
         s.damagePlayer(

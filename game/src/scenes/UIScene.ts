@@ -273,6 +273,7 @@ import {
   type NoticeBox,
 } from '../ui/notice-strip';
 import { dailyOver, type DailyOverMsg } from '../ui/daily-ui';
+import { spriteFrame } from '../ui/portrait';
 
 /** HUD + terfi kartları + mesai sonu ekranı. Oyun sahnesinin üstünde, zoom'suz çalışır. */
 /**
@@ -2468,7 +2469,10 @@ export class UIScene extends Phaser.Scene {
             .text(0, 0, 'ÖĞRENDİ', { fontFamily: FONT_PIX, fontSize: fs, color: TAG_INK })
             .setOrigin(0, 0)
             .setDepth(6),
-          icon: this.add.image(0, 0, 'sp', `${ED[e.type].spr}_0`).setDepth(6),
+          icon: (() => {
+            const f = spriteFrame(this, ED[e.type].spr); // T31: kodla çizilmiş boss (boss_mute) da
+            return this.add.image(0, 0, f.key, f.frame).setDepth(6);
+          })(),
           dist: this.add
             .text(0, 0, '', {
               fontFamily: FONT_PIX,

@@ -136,7 +136,7 @@ describe('ölüm metni öldürene göre (karne "Çıkış sebebi" ile aynı kayn
     expect(LOSE.dasher).not.toBe(LOSE.zombie);
   });
   it('öldürebilen her sıradan düşman kendi metnine sahip (bilinen boşluk: Sizi Ararız, Şahmeran)', () => {
-    const KNOWN_GAP = ['sizi', 'sahmeran'];
+    const KNOWN_GAP = ['sizi', 'sahmeran', 'invite']; // invite: T31 Mute Bey maiyeti, ölüm metni onayda yok (Narrative)
     const missing = Object.entries(ED as Record<string, { boss?: unknown }>)
       .filter(([id, e]) => !id.startsWith('_') && e && typeof e === 'object' && !e.boss)
       .map(([id]) => id)

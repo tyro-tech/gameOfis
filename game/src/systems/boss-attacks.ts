@@ -100,6 +100,8 @@ export interface AtkDef {
   xpMul?: number;
   /** summon: T10 boss maiyeti (doğan birim `Enemy.minion`) */
   minion?: boolean;
+  /** zone (T31 Mute Bey "sessize"): içindeyken vurulan kahraman [hız çarpanı, sn] yavaşlar */
+  slow?: [number, number];
   /** laser (T27): hat uzunluğu (px, boss ayağından) */
   len?: number;
   /** laser: ışının tutulduğu süre (sn; uyarı `tele` bittikten sonra) */

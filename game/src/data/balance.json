@@ -230,11 +230,13 @@
     },
     "_hpW": "boss canı tür ağırlığı (yoksa 1; Fazla Mesai hariç). K12 (Cenk 2026-12-09, balance-spec §9/9): 12:00 Hayro Şef kısa kanca: giriş kartı, söz ve imza saldırısı tam, can kısa (hedef orta oyuncuda 10–15 sn); öğleden sonra boss'ları asıl karşılaşma, değişmez",
     "hpW": {
-      "kuyruk": 0.6
+      "kuyruk": 0.6,
+      "mute": 0.6
     },
     "_enter": "boss görüş kutusunun İÇİNDE, kenara yakın doğar (yoksa ekran dışı halka; Fazla Mesai hariç). inset/vy enemy.opening ile aynı anlam. K12: 12:00 boss ölüm süresinin ~%75'i yaklaşmaydı (ilk vuruş doğuştan 14–22 sn sonra); kanca hemen başlasın",
     "enter": {
-      "kuyruk": { "inset": 30, "vy": 0.55 }
+      "kuyruk": { "inset": 30, "vy": 0.55 },
+      "mute": { "inset": 30, "vy": 0.55 }
     },
     "_hold": "F5O (Cenk 2026-12-09 'her bossta zaman durmalı'): boss sahadayken (devrilene dek) oyun saati durur, mesai bitmez. Sonsuz kilit olmasın: doğuştan bu kadar simülasyon sn sonra saat yine akar (F5X: 95 → 40, gün boss dahil ~5–6 dk), boss sahada kalır (boss lider süresi + serbest kalma ile aynı: 90 + 5). Fazla Mesai hariç (kendi saati).",
     "hold": { "quick": 40 }

@@ -921,6 +921,9 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
   /** düşman mermileri ve İK'nın not bantları */
   ebul: EnemyBullet[] = [];
   bands: Band[] = [];
+  /** boss alanının kahramanı yavaşlatması (T31 Mute Bey "sessize"; zone `slow`): kalan sn + hız çarpanı */
+  atkSlowT = 0;
+  atkSlowK = 1;
   /** boss girişinde ağır çekim süresi (sn, dünya ×0,3) */
   slowmo = 0;
   /** terfi seçiminden sonra: dünya yavaşlaması ve hasar almama kalan süresi (sn; systems/pick-grace.ts) */
@@ -1350,6 +1353,8 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
       bosses: [],
       ebul: [],
       bands: [],
+      atkSlowT: 0,
+      atkSlowK: 1,
       slowmo: 0,
       pickSlow: 0,
       pickGrace: 0,
@@ -1878,7 +1883,9 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
           ? `zw_${look}`
           : !this.textures.get('sp').has(`${sk}_walk_0`) && this.textures.exists(`bug_${sk}`)
             ? `bug_${sk}`
-            : 'sp';
+            : !this.textures.get('sp').has(`${sk}_0`) && this.textures.exists(`boss_${sk}`)
+              ? `boss_${sk}` // T31: kodla çizilmiş boss (Mute Bey, art/mute-art.ts)
+              : 'sp';
     const spr = this.add.sprite(
       x,
       y,
@@ -2913,6 +2920,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
       p.freeze -= dt;
       ix = iy = 0;
     }
+    if (this.atkSlowT > 0) this.atkSlowT -= dt; // T31 sessize alındı: süre dolunca hız döner
     p.moving = il > 0.05 && p.freeze <= 0;
     this.camK = camStep(this.camSt, p.moving, dt, this.form.cam); // K8 Kamera Her Yerde (kapalıyken 1)
     if (p.moving) {
@@ -2920,6 +2928,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
       const sm =
         (this.rule === 'sal' && this.t < 200 ? 0.85 : 1) *
         (this.kAura ? 0.7 : 1) *
+        (this.atkSlowT > 0 ? this.atkSlowK : 1) *
         (this.persona === 'huseyin' ? 1 : this.bugSlow) *
         (this.storyT > 0 ? 1.1 + 0.1 * (this.perks.story ?? 0) : 1);
       const tw = this.rt < this.tailUntil ? 1 + this.tailMul : 1; // Lodos m2
@@ -3522,6 +3531,12 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
         const want = (e.wind ?? 0) > 0 ? 'kuyrukA' : 'kuyruk',
           cur = e.spr.anims.currentAnim?.key;
         if (cur !== want && this.anims.exists(want)) e.spr.play(want);
+      }
+      // Mute Bey (T31): açık alanı (davet/sessize) ya da paylaşım bandı uyarıdayken konuşma karesi, sonra yürüyüş
+      if (e.type === 'mute' && e.atk && this.anims.exists('muteA')) {
+        const on = Object.keys(e.atk.zone).length > 0 || this.bands.some((b) => b.src === 'mute' && !b.hit),
+          want = on ? 'muteA' : 'mute';
+        if (e.spr.anims.currentAnim?.key !== want) e.spr.play(want);
       }
       // Deadline Koşucusu: evresine göre kare (art/dasher-art.ts dasher_walk|tele|dash|tired); yalnız çizim, RNG yok
       if (e.dsh) {

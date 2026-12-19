@@ -183,6 +183,21 @@
       "hero": "Bütçeyi ben bilirim abim. Şekeri de."
     }
   },
+  "mute": {
+    "pinar": { "boss": "Kameranız açık. Latte de görünüyor.", "hero": "Latte story'de. Siz değilsiniz." },
+    "mahmut": {
+      "boss": "Sessizdesiniz. Mikrofon sol altta.",
+      "hero": "Biliyorum. Bilerek bastım. Deftere yazın."
+    },
+    "ibo": {
+      "boss": "Donuyorsunuz. İnternetinizi kontrol edin.",
+      "hero": "İnterneti ben kurdum. Donan sizsiniz."
+    },
+    "serkan": {
+      "boss": "Bir dakikanızı alacağım. Öğle arasından.",
+      "hero": "Abi dakikam faturalı. Öğle arası çift."
+    }
+  },
   "m55": {
     "pinar": {
       "boss": "Kısa bir iş. Beş dakika sürmez.",

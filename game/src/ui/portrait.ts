@@ -9,7 +9,8 @@ export function portraitFrame(scene: Phaser.Scene, type: string, spr: string, ri
   if (scene.textures.get('sp').has(`portrait_${type}`)) return { key: 'sp', frame: `portrait_${type}` };
   const key = `portrait_${type}`;
   if (!scene.textures.exists(key)) {
-    const fr = scene.textures.getFrame('sp', `${spr}_0`),
+    const f0 = spriteFrame(scene, spr),
+      fr = scene.textures.getFrame(f0.key, f0.frame),
       PAD = 2,
       w = fr.cutWidth + PAD * 2,
       h = fr.cutHeight + PAD * 2,
@@ -35,6 +36,19 @@ export function portraitFrame(scene: Phaser.Scene, type: string, spr: string, ri
     scene.textures.addCanvas(key, cv);
   }
   return { key, frame: undefined };
+}
+
+/**
+ * Bir ED sprite'ının ilk karesi: atlas `sp` (`<spr>_0`), yoksa kodla çizilmiş doku (`boss_<spr>` boss, `bug_<spr>`
+ * böcek/maiyet; T31 Mute Bey `art/mute-art.ts`). Hiçbiri yoksa atlas adı (Phaser eksik kare dokusu, çökmez).
+ */
+export function spriteFrame(scene: Phaser.Scene, spr: string): { key: string; frame: string } {
+  const frame = `${spr}_0`,
+    T = scene.textures;
+  if (T.get('sp').has(frame)) return { key: 'sp', frame };
+  for (const key of [`boss_${spr}`, `bug_${spr}`])
+    if (T.exists(key) && T.get(key).has(frame)) return { key, frame };
+  return { key: 'sp', frame };
 }
 
 export function hexRgb(hex: string): [number, number, number] {
