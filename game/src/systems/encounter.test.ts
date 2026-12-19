@@ -192,12 +192,10 @@ describe('encounter: VS girişi zamanlaması (F2A; boss sözü + kahraman cevab�
         expect(p.replyAt - p.heroAt!).toBeLessThanOrEqual(VS.heroInMs);
         expect(p.holdMs - (p.replyAt + vsTypeMs(hero, VS.replyTypeMs))).toBeGreaterThanOrEqual(1200);
         expect(p.holdMs - p.replyAt).toBeGreaterThanOrEqual(Math.round(readTime(hero) * 1000));
-        // F6V: tam yazıldıktan SONRA okuma süresi kadar; ne süre ne dokunuş ne tuş bundan önce kapatır
+        // F6V: süre tam yazıldıktan SONRA okuma süresi kadar bekler (geçiş oyuncunun elinde, T30)
         const typedR = p.replyAt + vsTypeMs(hero, VS.replyTypeMs);
         expect(p.replyRead - typedR).toBeGreaterThanOrEqual(Math.round(readTime(hero) * 1000));
         expect(p.holdMs).toBeGreaterThanOrEqual(p.replyRead);
-        expect(p.arm).toBeGreaterThanOrEqual(p.replyRead);
-        expect(p.keyArm).toBeGreaterThanOrEqual(p.replyRead);
       } else expect(p.replyRead).toBe(0);
     }
   });
@@ -218,18 +216,16 @@ describe('encounter: VS girişi zamanlaması (F2A; boss sözü + kahraman cevab�
     expect(vsTypeMs('ab')).toBe(VS.typeLead + 2 * VS.typeMax);
     expect(vsTypeMs('x'.repeat(100))).toBe(VS.typeLead + 100 * VS.typeMin);
   });
-  it('dokunuş geçişi VS damgasından ve cevap okunduktan sonra açılır (F5O; F6V: Pınar sözü okunmadan kesiliyordu)', () => {
-    for (const r of ['', 'Ben kuyrukta beklemem.', 'Ben kuyrukta beklemem, kuyruk beni bekler.']) {
-      const p = vsPlan(line, r);
-      expect(p.arm).toBe(Math.max(p.stampAt! + VS.armAfterStamp, p.replyRead));
-      expect(p.arm).toBeGreaterThan(Math.max(p.heroAt!, p.replyAt, p.stampAt!));
-      expect(p.arm).toBeLessThanOrEqual(p.holdMs);
-      // PC tuşu bilinçli basış: cevapsız kartta erken açılır, cevaplıda cevap okunduktan sonra
-      expect(p.keyArm).toBe(r ? Math.max(VS.arm, p.replyRead) : VS.arm);
-      expect(p.keyArm).toBeGreaterThanOrEqual(400);
-    }
-    // cevapsız kartta dokunuş geçişi kart kendiliğinden kapanmadan açılır
-    expect(vsPlan(line).arm).toBeLessThan(vsPlan(line).holdMs);
+  it('T30: geçiş (dokunuş ve Enter/Space/Esc) ilk 0,4 sn kilitli, sonra her sürümde açık; kilit süreden önce biter', () => {
+    expect(VS.skipLock).toBeGreaterThanOrEqual(300);
+    expect(VS.skipLock).toBeLessThanOrEqual(500);
+    for (const short of [false, true])
+      for (const r of ['', 'Ben kuyrukta beklemem.', 'Ben kuyrukta beklemem, kuyruk beni bekler.']) {
+        const p = vsPlan(line, r, short);
+        expect(p.arm).toBe(VS.skipLock);
+        expect(p.keyArm).toBe(VS.skipLock);
+        expect(p.arm).toBeLessThan(p.holdMs);
+      }
   });
   it('tavan sonlu (INTRO_REPLY_MAX < 10 sn)', () => {
     const long = 'Kotalar belli: yüzde on üstün, yüzde yetmiş ortalama, yüzde yirmi yolcu, itiraz yok.';
@@ -245,8 +241,6 @@ describe('encounter: VS girişi zamanlaması (F2A; boss sözü + kahraman cevab�
     expect(p.replyAt).toBeGreaterThanOrEqual(p.heroAt! + VS.s.heroInMs); // büst yerine oturdu
     expect(p.replyRead).toBe(p.replyAt + Math.round(readTime(reply) * 1000)); // daktilo yok: çarpınca tam metin
     expect(p.holdMs).toBe(p.replyRead);
-    expect(p.arm).toBeGreaterThanOrEqual(p.replyRead);
-    expect(p.keyArm).toBeGreaterThanOrEqual(p.replyRead);
     // tam sürümden yine kısa (şimşek, daktilo, hareket, damga yok)
     expect(p.holdMs).toBeLessThan(vsPlan(line, reply).holdMs);
   });

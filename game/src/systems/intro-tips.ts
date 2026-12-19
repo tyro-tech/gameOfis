@@ -4,6 +4,7 @@ import { F2_HINT_IDS, HINT_IDS, hintSeen, type HintId } from './hints';
 import {
   VS_K_MIN,
   VS_SPIKE,
+  bubBox,
   overlap,
   vsBand,
   vsFrame,
@@ -293,3 +294,36 @@ export function introFit(
 }
 
 const fin = (v: number, d: number) => (Number.isFinite(v) ? v : d);
+
+/**
+ * T30: VS kartını geçme etiketinin ("Geç ▸ Enter" / "Geç ▸ Dokun", `ui/vs-skip.ts`) kutusu: sağ alt köşe, güvenli alanın
+ * `INTRO_EDGE` içinde, eski "Dokun" satırının yüksekliğinde (`L.hint.y`, yerleşim o satırı zaten ayırır). İpuçlarına
+ * (gri/sarı), gündem plakasına, iki balona, iki büste ve ayırıcı şeride (`vsBand`) değerse null: çizilmez, kart yine
+ * geçilir. `w`, `h`: ölçülen etiket. `repH`: kahraman balonu boyu (yoksa 0). Saf (intro-tips.test).
+ */
+export function skipHintBox(inp: VsIn, fit: IntroFit, repH: number, w: number, h: number): Rect | null {
+  const W = fin(inp.W, 1),
+    sr = fin(inp.safe.right, 0),
+    L = fit.L,
+    bw = Math.max(1, fin(w, 1)),
+    bh = Math.max(1, fin(h, 1)),
+    box: Rect = {
+      x: Math.round(W - sr - INTRO_EDGE - bw),
+      y: Math.round(fin(L.hint.y, 0) - bh / 2),
+      w: bw,
+      h: bh,
+    };
+  if (box.x < fin(inp.safe.left, 0) + INTRO_EDGE) return null;
+  const rects: (Rect | null)[] = [
+    fit.plate,
+    fit.lead,
+    fit.tips,
+    repH > 0 ? { ...fit.heroBub, h: repH + VS_SPIKE } : null,
+    L.bossBub.h > 0 ? bubBox(L.bossBub) : null,
+    heroBox(L),
+    { x: L.boss.x - L.sc, y: L.boss.y - L.sc, w: L.bw + 2 * L.sc, h: L.bh + 2 * L.sc },
+  ];
+  if (rects.some((q) => q && overlap(box, q, 2))) return null;
+  const band = vsBand(L, box.x, box.x + box.w);
+  return box.y + box.h < band.top || box.y > band.bottom ? box : null;
+}

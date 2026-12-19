@@ -5,7 +5,7 @@ import { layout as screenLayout } from '../platform/layout-host';
 import { Audio } from '../systems/audio';
 import { VS, vsPlan, vsTypePer, type VsPlan } from '../systems/encounter';
 import { hasMarkup, plain } from '../systems/markup';
-import { introFit } from '../systems/intro-tips';
+import { introFit, skipHintBox } from '../systems/intro-tips';
 import { vsSay } from '../systems/vs-lines';
 import { Access } from './access';
 import { bossBust } from './bossArt';
@@ -13,10 +13,10 @@ import { bustKey } from './bust-face';
 import { CHAT_STRIP, chatRuns, chatTagInk, chatTailAt, type ChatPaint, type ChatRun } from './chat-bubble';
 import { clipShape } from './clip';
 import { HERO_COL } from './heroArt';
-import { onConfirm } from './keys';
 import { portraitFrame } from './portrait';
 import { RichText } from './rich-text';
 import { COL, FONT_BODY, FONT_PIX } from './theme';
+import { vsSkipKey, vsSkipLabel } from './vs-skip';
 import {
   bgTexture,
   burstFx,
@@ -61,8 +61,9 @@ import {
  * çakar (halka dalgası). Laflar `data/vs-lines.json` (boss × persona, onaylı); çift yoksa bugünkü onaylı satırlar
  * (`bossQuote` + `answerIn`). Zaman çizelgesi ve okuma normu `systems/encounter.ts vsPlan`. Kısa sürüm (aynı boss'la
  * 2. karşılaşmadan sonra) ≤ 1,2 sn: yalnız boss girişi + tek laf. Parlama lokal (şimşek çevresi), tam ekran flaş yok;
- * hareketi azalt (sarsıntı kapalı ya da `prefers-reduced-motion`): çakma, titreşim, iz, sarsıntı yok. Kartta başlayan
- * dokunuş (ya da Enter/Space) geçer. Dünya saati kilidi çağıranda (`hold`, clock-lock `intro`).
+ * hareketi azalt (sarsıntı kapalı ya da `prefers-reduced-motion`): çakma, titreşim, iz, sarsıntı yok. T30: ilk
+ * `VS.skipLock` ms'den sonra kartta başlayan dokunuş ya da Enter/Space/Esc geçer (normal kapanış yolu, `skip` kancası
+ * ağır çekimi bitirir); köşede "Geç ▸ Enter" / "Geç ▸ Dokun". Dünya saati kilidi çağıranda (`hold`, clock-lock `intro`).
  */
 export interface VsIntroMsg {
   type: string;
@@ -91,6 +92,8 @@ export interface VsIntroOpts {
   tips?: readonly string[];
   /** kart tamamen kapandı (yok edildi) */
   done?: (c: Phaser.GameObjects.Container) => void;
+  /** T30: oyuncu kartı geçti (dokunuş/tuş; süre değil). Kapanış normal yoldan sürer; çağıran ağır çekimi bitirir */
+  skip?: () => void;
 }
 
 /** {fade} parçasının alfası, açık zeminli balonda (UIScene ile aynı) */
@@ -529,8 +532,9 @@ export function buildVsIntro(scene: Phaser.Scene, m: VsIntroMsg, o: VsIntroOpts)
   }
   const vsK = scene.add.container(L.vs.x, L.vs.y, [vsBack, vsMid, vsTop]).setRotation(L.vs.rot).setAlpha(0),
     ringG = scene.add.graphics();
+  // T30: geçme etiketi (UI etiketi, mizah satırı değil): sağ alt köşe; ipucu/plaka/balon/büst/şeride değerse çizilmez
   const hint = scene.add
-    .text(L.hint.x, L.hint.y, 'Dokun · mesaiye dön', {
+    .text(0, 0, vsSkipLabel(screenLayout.current.input === 'touch'), {
       fontFamily: FONT_BODY,
       fontSize: big ? '14px' : '12px',
       fontStyle: '800',
@@ -538,15 +542,15 @@ export function buildVsIntro(scene: Phaser.Scene, m: VsIntroMsg, o: VsIntroOpts)
       stroke: '#15111c',
       strokeThickness: 3,
     })
-    .setOrigin(0.5)
+    .setOrigin(0)
     .setAlpha(0);
-  let low = Math.max(fit.low, heroBub ? fit.heroBub.y + repH + VS_SPIKE : 0);
   if (plate && fit.plate) {
     plate.setPosition(fit.plate.x, fit.plate.y + 12).setAlpha(0);
     plate.setData('y0', fit.plate.y);
-    low = Math.max(low, fit.plate.y + fit.plate.h);
   }
-  if (low > L.hintTop - 4 || short) hint.setVisible(false); // içerik ipucu satırına taşarsa (kart yine dokununca kapanır)
+  const hintBox = skipHintBox(inp, fit, heroBub ? repH : 0, Math.ceil(hint.width), Math.ceil(hint.height));
+  if (hintBox) hint.setPosition(hintBox.x, hintBox.y);
+  else hint.setVisible(false); // yer yoksa çizilmez (kart yine geçilir)
 
   c.add([
     dim,
@@ -852,7 +856,7 @@ export function buildVsIntro(scene: Phaser.Scene, m: VsIntroMsg, o: VsIntroOpts)
       }
     });
   }
-  at(plan.arm + 300, () => tw({ targets: hint, alpha: 1, duration: 200 }));
+  at(plan.keyArm, () => tw({ targets: hint, alpha: 1, duration: 160 })); // T30: kilit bitince belirir
   if (plate) {
     const pAt = short ? plan.sayAt : (plan.stampAt ?? plan.sayAt) + 250;
     at(pAt, () => {
@@ -1006,6 +1010,7 @@ export function buildVsIntro(scene: Phaser.Scene, m: VsIntroMsg, o: VsIntroOpts)
     evAt.close = el; // test: kapanışın kartın saatindeki anı ve nedeni (F6V)
     c.setData('closeBy', by);
     offKey();
+    if (by !== 'timer') o.skip?.(); // T30: geçildi (ağır çekim de biter)
     typing = rTyping = false;
     const out = plan.outMs,
       dist = Math.max(W, H) * 0.5;
@@ -1026,11 +1031,9 @@ export function buildVsIntro(scene: Phaser.Scene, m: VsIntroMsg, o: VsIntroOpts)
     o.hold(false);
   };
   // D1 (QA B2 dersi): yalnız geçiş açıldıktan SONRA başlayan dokunuş kapatır; önceden basılı joystick parmağı kalkınca
-  // değil. F5O hata (Cenk: "boss lafı geliyor sonra kesiliyor"): dokunuş geçişi VS damgasından sonra açılır; oyuncu
-  // sürüklemeye devam etmek için parmağını kaldırıp yeniden basınca kart kahraman ve karşı laf gelmeden kapanıyordu.
-  // Kartın kendi saatiyle (`el`): Phaser zamanlayıcısı yükte yavaşlar, sıra ile geçiş aynı saatte kalsın.
-  // F6V: geçiş kahramanın cevabı tam yazılıp okunduktan sonra (`plan.replyRead`); kapatan, kartta başlayan AYNI
-  // dokunuşun kalkışı (basılı kalan joystick parmağı, ikinci parmak inerken kalkarsa kartı kapatmaz).
+  // değil; kapatan, kartta başlayan AYNI dokunuşun kalkışı (ikinci parmak inerken kalkan joystick parmağı kapatmaz).
+  // T30 (Cenk 2026-12-19): geçiş `VS.skipLock` (0,4 sn) sonra açılır; eski F5O/F6V gecikmesi (VS damgası, cevap okundu)
+  // kalktı. Kartın kendi saatiyle (`el`): Phaser zamanlayıcısı yükte yavaşlar, sıra ile geçiş aynı saatte kalsın.
   at(plan.arm, () => {
     if (done) return;
     let id = -1;
@@ -1044,7 +1047,17 @@ export function buildVsIntro(scene: Phaser.Scene, m: VsIntroMsg, o: VsIntroOpts)
     c.setData('armed', true); // test
   });
   at(plan.keyArm, () => {
-    if (!done) offKey = onConfirm(scene, () => close('key')); // PC: Enter / Space (cevap okunduktan sonra)
+    const kb = scene.input.keyboard;
+    if (done || !kb) return;
+    // PC: Enter / Space / Esc (ui/vs-skip.ts)
+    const h = (e: KeyboardEvent) => {
+      if (!vsSkipKey(e.key, e.repeat) || done) return;
+      e.preventDefault(); // tuş tüketildi: aynı Esc molayı açmasın (GameScene `defaultPrevented`)
+      close('key');
+    };
+    kb.on('keydown', h);
+    offKey = () => kb.off('keydown', h);
+    c.once('destroy', offKey);
   });
   c.setData('holdMs', plan.holdMs).setData('outMs', plan.outMs); // test
   c.setData('replyAt', reply ? plan.replyAt : null); // test

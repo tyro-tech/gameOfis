@@ -6,7 +6,8 @@
 //   sırası boss → laf → kahraman → karşı laf → VS (Survivor'da çok kez görülmüş olsa da; sayaç mod başına)
 // - kart açıkken saat ve dünya donuk (düşman yerinde, `cutting`)
 // - kart kapandıktan sonra boss yaşarken saat ilerlemez ve mesai bitmez; boss ölünce saat yeniden akar
-// - F6V: kahramanın balonu tam metinle en az okuma süresi kadar ekranda; erken Enter kartı cevap okunmadan kapatmaz
+// - T30 (Cenk 2026-12-19): Enter kartı geçer (kilit 0,4 sn): kart süreden önce kapanır, ağır çekim biter (normal hız),
+//   boss sahada; ilk boss'ta Esc de geçer ve molayı açmaz
 // - sayaç `story:<tür>` anahtarıyla yazılır; aynı boss Hikâye'de 3. kez: kısa sürüm; F6V: kahraman girince cevabını
 //   tam metinle söyler ve kart cevap okunana dek açık (eskiden sessiz girip ~1 sn'de kapanıyordu: "sözü gelmeden kesildi")
 // Geçme şartı: tüm kontroller OK ve "ERR []".
@@ -152,10 +153,10 @@ try {
       card.t === before.t && still && card.cutting && card.world,
       `${type}: kart açıkken saat ve dünya donuk (t ${before.t} → ${card.t}, düşman yerinde ${still})`,
     );
-    // F6V: kart kapanana dek izle; damgadan hemen sonra Enter cevabı kesmemeli (cevap okununca tuş açılır)
+    // T30: kart kapanana dek izle; VS damgasından sonra Enter (ilk boss'ta Esc) kartı geçer
     await pg.evaluate(() => {
       const I = window.__ofis.scene.getScene('UI').intro,
-        w = (window.__rd = { at: I.getData('evAt'), read: I.getData('replyRead'), by: null });
+        w = (window.__rd = { at: I.getData('evAt'), hold: I.getData('holdMs'), by: null });
       const tick = () => {
         if (!I.active) return;
         w.by = I.getData('closeBy') ?? w.by;
@@ -163,19 +164,25 @@ try {
       };
       requestAnimationFrame(tick);
     });
-    await pg.keyboard.press('Enter');
+    const key = type === BOSSES[0][0] ? 'Escape' : 'Enter';
+    await pg.keyboard.press(key);
     await pg.waitForFunction(
       () => !window.__ofis.scene.getScene('UI').intro && !window.__ofis.scene.getScene('Game').revealing,
       null,
       { timeout: T_WAIT },
     );
-    const rd = await pg.evaluate(() => window.__rd);
+    const rd = await pg.evaluate(() => {
+      const G = window.__ofis.scene.getScene('Game');
+      return {
+        ...window.__rd,
+        slowmo: G.slowmo,
+        paused: G.paused,
+        boss: G.bosses.some((e) => !e.dead && !e.seg),
+      };
+    });
     ok(
-      rd.at.replyTyped != null &&
-        rd.at.close - rd.at.replyTyped >= READ_MIN &&
-        rd.at.close >= rd.read - 1 &&
-        rd.by === 'timer',
-      `${type}: Pınar'ın balonu tam metinle ≥ okuma süresi ekranda, erken Enter kesmedi (yazıldı ${Math.round(rd.at.replyTyped)} → kapandı ${Math.round(rd.at.close)} ms, plan ${rd.read}, ${rd.by})`,
+      rd.by === 'key' && rd.at.close < rd.hold && rd.slowmo <= 0 && !rd.paused && rd.boss,
+      `${type}: ${key} kartı geçti, ağır çekim bitti, mola açılmadı, boss sahada (kapandı ${Math.round(rd.at.close)} / ${rd.hold} ms, ${JSON.stringify({ by: rd.by, slowmo: rd.slowmo, paused: rd.paused, boss: rd.boss })})`,
     );
     // kart kapandı, boss sahada: saat bekler (boss kilidi), mesai bitmez
     const h0 = await pg.evaluate(() => {

@@ -8,6 +8,7 @@ import {
   heroBox,
   introFit,
   introTips,
+  skipHintBox,
 } from './intro-tips';
 import {
   VS_BRANCH_W,
@@ -365,3 +366,42 @@ describe('introFit (T24) ekran bazında', () => {
     expect(f.lead).toBeNull();
   });
 });
+
+// --- T30: "Geç ▸ …" etiketi köşede, hiçbir şeye değmez ---
+describe.each([...PHONES, ['PC 1280×720', dev(1280, 720, 1, 0, 0)] as [string, VsIn]])(
+  'skipHintBox (T30): %s',
+  (_n, inp) => {
+    const HW = 84,
+      HH = 18;
+    it('sağ alt köşede, ekranın içinde; ipucuna, plakaya, balona, büste ve ayırıcı şeride değmez', () => {
+      let shown = 0;
+      for (const plate of [true, false])
+        for (const tips of [TIPS, []])
+          for (const rep of [REP, 0]) {
+            const f = introFit(inp, {
+                sayH: SAY,
+                repH: rep,
+                plate: plate ? plateH : null,
+                colTop,
+                tipsH: tips.length ? (w, px) => textH(tips, w, px) : null,
+              }),
+              b = skipHintBox(inp, f, rep, HW, HH);
+            if (!b) continue;
+            shown++;
+            expect(inside(b, inp)).toBe(true);
+            expect(b.x + b.w).toBe(inp.W - INTRO_EDGE);
+            for (const r of [f.plate, f.tips, f.lead, heroBox(f.L)]) if (r) expect(overlap(b, r)).toBe(false);
+            if (rep) expect(overlap(b, { ...f.heroBub, h: rep + VS_SPIKE })).toBe(false);
+            const band = vsBand(f.L, b.x, b.x + b.w);
+            expect(b.y + b.h < band.top || b.y > band.bottom).toBe(true);
+          }
+      // 390 ve PC'de olağan kartta (ipucu yok, iki laf) etiket görünür
+      if (inp.W >= 390) expect(shown).toBeGreaterThan(0);
+    });
+    it('ölçü bozuksa çökmez', () => {
+      const f = introFit(inp, { sayH: SAY, repH: REP, plate: null, colTop, tipsH: null });
+      expect(() => skipHintBox(inp, f, NaN, NaN, NaN)).not.toThrow();
+      expect(skipHintBox(inp, f, REP, inp.W * 2, HH)).toBeNull();
+    });
+  },
+);

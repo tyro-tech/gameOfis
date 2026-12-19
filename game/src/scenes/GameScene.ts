@@ -1640,6 +1640,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     this.paused = false;
     // ESC / P: mola aç-kapa · uygulama arka plana geçince (telefon kilidi, gelen arama) otomatik mola
     const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented) return; // T30: tuşu başka katman tüketti (boss VS kartını Esc ile geçmek molayı açmaz)
       if (e.code === 'Escape' || e.code === 'KeyP') {
         if (this.paused) this.resume();
         else this.pause();

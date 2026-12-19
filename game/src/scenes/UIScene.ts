@@ -1925,7 +1925,8 @@ export class UIScene extends Phaser.Scene {
    * Boss VS girişi (vizyon §7, ADR 0018 §6, kart F2A; ui/vs-intro.ts): çapraz bölme, boss sağ üstte, kahraman sol
    * altta (PC: sol/sağ); boss sözü, sonra kahramanın cevabı kendi yarısında. Dünya durur (GameScene.holdForReveal,
    * saat kilidi `intro`); süre `systems/encounter.ts vsPlan` (2,5 sn hedef, iki laf okunmuyorsa READ normuyla uzar;
-   * kısa sürüm ≤ 1 sn). Dokununca geçilir; ardından spawnBoss'un ağır çekimi sürer.
+   * kısa sürüm ≤ 1 sn). Ardından spawnBoss'un ağır çekimi sürer. T30: 0,4 sn sonra dokunuş ya da Enter/Space/Esc kartı
+   * geçer, ağır çekimi de bitirir.
    */
   private showBossIntro(m: BossIntroMsg) {
     try {
@@ -1939,6 +1940,10 @@ export class UIScene extends Phaser.Scene {
         tips: tips.map((t) => t.text),
         done: (c) => {
           if (this.intro === c) this.intro = undefined;
+        },
+        // T30: geçilince boss ağır çekimi de biter (oyun hemen normal hız); halka, ok ve ipucu kaydı normal yoldan
+        skip: () => {
+          this.g.slowmo = 0;
         },
       });
       // sütuna sığmadıysa (dar ekran) görüldü sayılmaz: sonraki karşılaşmada yeniden denenir

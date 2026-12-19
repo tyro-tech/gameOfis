@@ -4,11 +4,11 @@
 // --mute-audio, of_mute=1). Gerçek akış (manual yok). Bekleme: koşul + üst sınır, sabit süre bütçesi yok.
 // Senaryolar (fare ve dokunmatik, `hasTouch` + CDP dokunuş olayları):
 //   1) sürekli basılı sürüklerken boss gelir: tam sıra boss → laf → kahraman → karşı laf → VS bitmeden kart kapanmaz
-//   2) kart açılmadan basılan parmak kart açıkken kalkar ve hemen yeniden basar (sürüklemeye devam refleksi):
-//      kart kapanmaz
-//   3) VS'den ve kahramanın cevabı okunduktan sonra yeni dokunuş kartı kapatır (geç çalışır)
-// F6V (Cenk 2026-12-11: "pınarın kendisi geliyor ama sözü gelmeden kesilip hemen oyuna geçiyor"): basılı/sürükleyen
-// parmak kartı hiç kapatmaz (süre kapatır); kahramanın balonu tam metinle en az okuma süresi kadar ekranda kalır.
+//   2) kart açılmadan basılan parmak kart açıkken kalkar ve yeniden basar: kartı yalnız geçiş açıldıktan (T30:
+//      `VS.skipLock` 0,4 sn) SONRA başlayan dokunuş kapatır, önceden basılı parmağın kalkışı değil (D1)
+//   3) geçiş açıldıktan sonra yeni dokunuş kartı hemen kapatır (T30, Cenk 2026-12-19: "telefonda geç diyebilmeliyim")
+// F6V: basılı/sürükleyen parmak kartı hiç kapatmaz (süre kapatır); süre kapatırken kahramanın balonu tam metinle en az
+// okuma süresi kadar ekranda kalır.
 // Geçme şartı: tüm kontroller OK ve "ERR []".
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -214,56 +214,46 @@ try {
     await up();
     await closeAll();
 
-    // 2) kart açılmadan basılı parmak, kart açılınca kalkar ve hemen yeniden basar (refleks): kart kapanmaz
+    // 2) kart açılmadan basılı parmak, kart açılınca kalkar ve yeniden basar: geçiş açılmadan (0,4 sn) başlayan basış
+    // ya da önceden basılı parmağın kalkışı kapatmaz; kapatan dokunuş oyunun gördüğü anda geçiş açıktı (D1, T30)
     await down(201, 600);
     await frames(3);
     await watch();
     await boss('can', 433.34, '13:20');
     await pg.waitForFunction(() => window.__vsw.seen);
-    const lifts = [];
-    // geçiş açılana dek (VS damgası ve cevap okunduktan sonra) yeni dokunuşlar kartı kapatmamalı; F6V: refleks
-    // cevap yazılıp bittikten sonra da sürer (eskiden damga + 0,3 sn'de açılıyor, Pınar'ın sözü okunmadan kesiliyordu)
-    for (let i = 0; i < 80 && !(await pg.evaluate(() => window.__vsw.closed || window.__vsw.armed)); i++) {
-      // kart açıkken kaldır-bas: sürüklemeye devam refleksi (her biri birkaç kare)
+    for (let i = 0; i < 80 && !(await pg.evaluate(() => window.__vsw.closed)); i++) {
       await up();
       await frames(2);
-      // yalnız geçiş kapalıyken yeniden bas (açıldıktan sonra başlayan dokunuş kapatır: senaryo 3)
-      if (await pg.evaluate(() => window.__ofis.scene.getScene('UI').intro?.getData('armed'))) break;
+      if (await pg.evaluate(() => window.__vsw.closed)) break;
       await down(190 + (i % 8) * 6, 610);
-      await frames(4);
-      await move(200 + (i % 8) * 6, 590);
-      lifts.push(await pg.evaluate(() => window.__vsw.el));
+      await frames(2);
     }
     await up().catch(() => {});
-    await pg.waitForFunction(() => window.__vsw.closed || window.__vsw.ev.includes('vs'));
+    await pg.waitForFunction(() => window.__vsw.closed);
     w = await pg.evaluate(() => window.__vsw);
-    // cevaplı kartta geçiş cevap okununca açılır, süre de o an dolabilir: kapandıysa yalnız süre, cevap okunduktan sonra.
-    // Yük altında (load 40) döngünün "geçiş açık mı" sorusu ile yeniden basış arasında saniyeler geçebiliyor: basış
-    // geçiş açıldıktan SONRA başlarsa kartı kapatması doğru (senaryo 3). O yüzden dokunuşla kapanış, kapatan basışı
-    // oyun geçiş açıkken gördüyse ve cevap okunduysa kabul; geçiş öncesi başlayan basışın kapatması yine kırmızı.
     const lastDown = w.downs.at(-1);
     ok(
-      (!w.closed ||
-        (w.by === 'timer' && readOk(w)) ||
-        (w.by === 'tap' && lastDown?.armed === true && readOk(w))) &&
-        w.ev.join() === FULL &&
-        w.at.replyTyped != null,
-      `${tag} 2: kart açıkken kaldır-bas refleksi tam sırayı kesmez (dokunuşlar el ${lifts.map(Math.round).join('/')} ms; ${JSON.stringify(w)})`,
+      (w.by === 'tap' && lastDown?.armed === true && w.at.close >= 400) || (w.by === 'timer' && readOk(w)),
+      `${tag} 2: geçişi yalnız kilitten (0,4 sn) sonra kartta başlayan dokunuş yapar (${JSON.stringify({ by: w.by, close: w.at.close, downs: w.downs })})`,
     );
+    await closeAll();
 
-    // 3) VS'den sonra (geçiş açıldı) yeni dokunuş kartı kapatır
-    await pg.waitForFunction(() => window.__vsw.closed || window.__vsw.armed);
-    if (!(await pg.evaluate(() => window.__vsw.closed))) {
-      await down(201, 650);
-      await frames(2);
-      await up();
-    }
+    // 3) T30: geçiş açılınca (0,4 sn) yeni dokunuş kartı hemen kapatır; boss ağır çekimi biter, boss sahada
+    await watch();
+    await boss('gm', 700, '16:00');
+    await pg.waitForFunction(() => window.__vsw.armed || window.__vsw.closed);
+    await down(201, 650);
+    await frames(2);
+    await up();
     await pg.waitForFunction(() => window.__vsw.closed, null, { timeout: 15000 }).catch(() => {});
     w = await pg.evaluate(() => window.__vsw);
-    // cevaplı kartta geçiş cevap okununca açılır, süre de çoğu zaman o an dolar: dokunuş ya da süre kapatır
+    const g3 = await pg.evaluate(() => {
+      const G = window.__ofis.scene.getScene('Game');
+      return { slowmo: G.slowmo, boss: G.bosses.some((e) => !e.dead && !e.seg) };
+    });
     ok(
-      w.closed && (w.by === 'tap' || w.by === 'timer') && readOk(w),
-      `${tag} 3: VS ve cevap okunduktan sonra dokunuş kartı kapatır (${JSON.stringify(w)})`,
+      w.closed && w.by === 'tap' && w.at.close < w.hold && g3.slowmo <= 0 && g3.boss,
+      `${tag} 3: kilitten sonra dokunuş kartı geçer, ağır çekim biter, boss sahada (${JSON.stringify({ by: w.by, close: w.at?.close, hold: w.hold, ...g3 })})`,
     );
     await pg.waitForFunction(() => !window.__ofis.scene.getScene('Game').revealing);
     await ctx.close();

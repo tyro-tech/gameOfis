@@ -125,7 +125,7 @@ export interface VsLayout extends VsFrame {
   bossCol: Col;
   heroCol: Col;
   vs: Pt & { rot: number; size: number };
-  /** "Dokun · mesaiye dön" satırının merkezi; balonlar/plaka bunun üstüne taşarsa gizlenir (`hintTop`) */
+  /** geçme etiketi satırının yüksekliği (T30 "Geç ▸ …", sağ köşede: `intro-tips.ts skipHintBox`); `hintTop` ayrılır */
   hint: Pt;
   hintTop: number;
   /** gündem maddesi plakası sol üst köşesi ve genişliği (yüksekliği çağıran bilir) */

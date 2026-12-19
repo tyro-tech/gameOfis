@@ -164,8 +164,10 @@ export const INTRO_REPLY_MAX =
  * cevap TAM YAZILDIKTAN sonra da `readTime(reply)` kadar (`replyRead`) bekler, her laf tam yazılı en az `lineMin`;
  * tavan `INTRO_REPLY_MAX`.
  *
- * Geçiş (F6V, Cenk 2026-12-11: "pınarın kendisi geliyor ama sözü gelmeden kesilip hemen oyuna geçiyor"): dokunuş ve
- * PC tuşu, kahramanın cevabı okunmadan (`replyRead`) kartı kapatamaz; dokunuş ayrıca VS damgasından sonra açılır.
+ * Geçiş (T30, Cenk 2026-12-19: "pc de entere basınca yada telefonda geç diyebilmeliyim"): kart açıldıktan
+ * `skipLock` ms sonra PC'de Enter/Space/Esc, telefonda kartta başlayan dokunuş kartı (ve boss ağır çekimini) erkenden
+ * bitirir; kilit kazara geçişe karşı. Eski F6V/F5O kuralı (geçiş cevap okununca / VS damgasından sonra açılır) bununla
+ * kalktı; süre kendiliğinden kapatırken okuma normu (`replyRead`) aynı.
  *
  * Kısa sürüm (aynı boss'la `shortAfter` karşılaşmadan sonra, `vsShort`; sayaç mod başına, F5O): boss girişi + tek laf
  * (daktilo yok), kahraman alt yarıya girer (`s.heroAt`, hareket yok; F5O: alt yarı boş kalmasın), VS damgası yok.
@@ -200,10 +202,8 @@ export const VS = {
   heroInMs: 300,
   stampAfter: 420,
   outMs: 220,
-  /** PC tuşu (Enter/Space) kartı bu andan sonra kapatabilir (bilinçli basış) */
-  arm: 900,
-  /** dokunuş: VS damgası oturduktan bu kadar sonra (parmak sürüklemeye devam ederken sırayı kesmesin) */
-  armAfterStamp: 300,
+  /** T30: geçiş kilidi (ms, kartın kendi saatiyle): bu andan sonra tuş ya da kartta başlayan dokunuş kartı geçer */
+  skipLock: 400,
   s: {
     boltAt: 0,
     bossAt: 0,
@@ -215,7 +215,6 @@ export const VS = {
     /** kahraman girişi → cevap balonu (tam metin; büst yerine oturdu) */
     replyAfter: 200,
     outMs: 150,
-    arm: 400,
   },
 } as const;
 
@@ -244,13 +243,9 @@ export interface VsPlan {
   /** çıkışın başladığı an (ms); kartın toplam süresi `holdMs + outMs` */
   holdMs: number;
   outMs: number;
-  /**
-   * dokunuşun kartı kapatabildiği an (ms; kartta başlayan dokunuş kuralı). Tam sürümde VS damgasından sonra
-   * (F5O hata: 0,9 sn'de açılan geçiş, sürüklemeye devam eden parmağın yeni dokunuşuyla kartı boss lafından
-   * hemen sonra kesiyordu); kısa sürümde ilk 0,4 sn kapalı.
-   */
+  /** dokunuşun kartı geçebildiği an (ms; kartta başlayan dokunuş kuralı, D1): `VS.skipLock` (T30) */
   arm: number;
-  /** PC tuşu (Enter/Space) geçişinin açıldığı an (ms) */
+  /** PC tuşu (Enter/Space/Esc) geçişinin açıldığı an (ms): `VS.skipLock` (T30) */
   keyArm: number;
   /** iki laf 2,5 sn hedefe sığdı mı (sığmadıysa READ normuyla uzadı) */
   fits: boolean;
@@ -306,8 +301,8 @@ export function vsPlan(line: string, reply = '', short = false): VsPlan {
       stampAt: null,
       holdMs,
       outMs: k.outMs,
-      arm: Math.max(k.arm, replyRead),
-      keyArm: Math.max(k.arm, replyRead),
+      arm: VS.skipLock,
+      keyArm: VS.skipLock,
       fits: !r,
     };
   }
@@ -338,8 +333,8 @@ export function vsPlan(line: string, reply = '', short = false): VsPlan {
     stampAt,
     holdMs: Math.min(INTRO_REPLY_MAX, Math.max(target, need)),
     outMs: VS.outMs,
-    arm: Math.max(stampAt + VS.armAfterStamp, replyRead),
-    keyArm: Math.max(VS.arm, replyRead),
+    arm: VS.skipLock,
+    keyArm: VS.skipLock,
     fits: need <= target,
   };
 }
