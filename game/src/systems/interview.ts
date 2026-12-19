@@ -131,15 +131,27 @@ export function ivBossOrder(seed: number, S: Pick<SurvivorData, 'bosses'> = SURV
   return { order, final };
 }
 
-/** Tek gün olay çizelgesi: gün olaylarından halka/fırtına/boss düşer, imza olaylar + elitler + boss saatleri girer. */
+/** Bir oyun dakikası (oyun sn): boss dakikası penceresi (`ivEvents`). */
+export const IV_MIN = minT(1);
+
+/**
+ * Tek gün olay çizelgesi: gün olaylarından halka/fırtına/boss düşer, imza olaylar + elitler + boss saatleri girer.
+ * Boss dakikası boş kalır: boss saatinin bir oyun dakikası içine düşen gün olayı (bant, Murat, hediye) boss'tan bir
+ * dakika sonraya kayar (saat boss ayaktayken durur: olay boss düşünce, susturma kapısından gelir); tip bandı tipin
+ * ilk satırını geçecekse bir dakika öncesine.
+ */
 export function ivEvents(seed: number, base: readonly DayEvent[], S: SurvivorData = SURVIVOR): DayEvent[] {
   const out: DayEvent[] = [];
   const bossOf = (type: string) => base.find((e) => e.do === 'boss' && e.type === type);
+  const bossT = [...S.bosses.at, S.bosses.finalAt].map(hm);
   for (const e of base) {
     if (S.skip.includes(e.do)) continue;
-    const ty = e.do === 'banner' && e.q ? S.intro[e.q] : undefined;
+    const ty = e.do === 'banner' && e.q ? S.intro[e.q] : undefined,
+      lim = ty ? firstRowT(ty, S) : Infinity;
     // tip bandı, tip satırlarda erken geliyorsa o ana çekilir (oyuncu tipi ilk gördüğünde bandı da görür)
-    const t = ty ? Math.min(e.t, firstRowT(ty, S)) : e.t;
+    let t = Math.min(e.t, lim);
+    const b = e.do === 'end' ? undefined : bossT.find((x) => Math.abs(t - x) < IV_MIN);
+    if (b !== undefined) t = b + IV_MIN > lim ? b - IV_MIN : b + IV_MIN;
     out.push({ ...e, t });
   }
   // T21: boss ayaktayken de ertelenmez (sabit saat; boss-hush.ts PASS_DO), kart değil, kendi uyarı rozeti var
