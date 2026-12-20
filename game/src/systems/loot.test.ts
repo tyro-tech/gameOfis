@@ -89,12 +89,40 @@ describe('kırılabilir yeri (spotOf)', () => {
     // sep 1: 3×3 komşulukta bir aday kalır → blok payı ~p/(1+8p)·…; kabaca p'nin üçte biri
     expect(n / tot).toBeGreaterThan(IV.block.p * 0.2);
     expect(n / tot).toBeLessThan(IV.block.p * (IV.block.sep ? 0.6 : 1.2));
-    // tek tür (Cenk 2026-12-20, VS meşalesi): Mülakat'ta yalnız Su Sebili, Arşiv Bodrumu dahil
-    expect([...kinds]).toEqual(['sebil']);
-    expect(IV.kinds).toEqual(['sebil']);
-    expect(propsFor('arsiv', IV)).toEqual(['sebil']);
+    // tek tür (Cenk 2026-12-20, VS meşalesi): Mülakat'ta yalnız Çöp Kovası, Arşiv Bodrumu dahil
+    expect([...kinds]).toEqual(['cop']);
+    expect(IV.kinds).toEqual(['cop']);
+    expect(propsFor('arsiv', IV)).toEqual(['cop']);
     expect(propsFor('acik')).not.toContain('koli');
     expect(propsFor('arsiv')).toContain('koli');
+  });
+  it('edge: kırılabilir VS meşalesi gibi duvar dibine / eşya kenarına yaslanır (tohumlu, aynı blok aynı yer)', () => {
+    expect(IV.block.edge).toBeGreaterThan(IV.block.pad);
+    const FREE: LootRule = { ...IV, block: { ...IV.block, edge: undefined } };
+    let near = 0,
+      nearFree = 0,
+      n = 0,
+      nFree = 0;
+    for (const seed of [3, 11, 42])
+      for (let i = -5; i <= 5; i++)
+        for (let j = -5; j <= 5; j++) {
+          const plan = planBlock(i, j, seed),
+            a = spotOf(i, j, seed, IV, 'acik', plan),
+            b = spotOf(i, j, seed, FREE, 'acik', plan);
+          if (a) {
+            n++;
+            if (blocked(plan, a.x, a.y, IV.block.edge!)) near++;
+            expect(blocked(plan, a.x, a.y, IV.block.pad)).toBe(false);
+            expect(spotOf(i, j, seed, IV, 'acik')).toEqual(a);
+          }
+          if (b) {
+            nFree++;
+            if (blocked(plan, b.x, b.y, IV.block.edge!)) nearFree++;
+          }
+        }
+    expect(n).toBe(nFree); // edge yalnız yeri seçer, sayıyı değiştirmez
+    expect(near / n).toBeGreaterThan(0.85);
+    expect(near / n).toBeGreaterThan(nearFree / nFree);
   });
   it('blocksNear: (2n+1)² blok', () => {
     expect(blocksNear(0, 0, 2)).toHaveLength(25);
@@ -235,6 +263,14 @@ describe('ilk-kez ipucu (loot, veri kapısı)', () => {
 });
 
 describe('kareler (art/loot-art.ts)', () => {
+  it('Mülakat kırılabiliri küçük (VS meşalesi boyu, Cenk 2026-12-20): kahramanın yarısı kadar, sebilden küçük', () => {
+    for (const k of IV.kinds!) {
+      const p = LOOT_FRAMES[`${k}_0`]();
+      expect(p.h, k).toBeLessThanOrEqual(20);
+      expect(p.h * p.w, k).toBeLessThan(LOOT_FRAMES.sebil_0().h * LOOT_FRAMES.sebil_0().w * 0.5);
+      expect(LOOT.props[k].r, k).toBeLessThan(LOOT.props.sebil.r);
+    }
+  });
   it('her kırılabilirde _0/_1, her yeni eşyada _0; dış çizgi #15171c', () => {
     for (const k of PROP_IDS)
       expect(Object.keys(LOOT_FRAMES)).toEqual(expect.arrayContaining([`${k}_0`, `${k}_1`]));
@@ -378,7 +414,8 @@ describe('tek, net kırılabilir (Cenk 2026-12-20: VS meşalesi gibi, ekranda 2�
   });
   it('üç sınıf (Cenk 2026-12-20): engel yalnız büyük ve okunaklı, küçük eşya soluk süs; classic katta süs yok', () => {
     const m = mapOf('modern')!;
-    expect([...m.solid].sort()).toEqual(['column', 'exec_desk', 'meeting_table', 'pdesk', 'sofa']);
+    // tur 2 (Cenk 2026-12-20 'engeller azaltılmalı'): kanepe ve yönetici masası da süs; masa adası sayısı azaldı
+    expect([...m.solid].sort()).toEqual(['column', 'meeting_table', 'pdesk']);
     for (const k of [
       'pouf',
       'pchair',
@@ -388,6 +425,8 @@ describe('tek, net kırılabilir (Cenk 2026-12-20: VS meşalesi gibi, ekranda 2�
       'shelf',
       'server_rack',
       'foosball',
+      'sofa',
+      'exec_desk',
     ]) {
       const d = decorOf(k, 'modern');
       expect(d, k).not.toBeNull();

@@ -187,6 +187,48 @@ function koli(broken: boolean) {
   return p;
 }
 
+/**
+ * Çöp Kovası (15×20; Mülakat'ın tek kırılabiliri, VS meşalesi boyunda: kahramanın yarısı): hafif daralan açık
+ * plastik kova (her zemin renginde okunur), koyu ağız çemberi, ağzından taşan buruşuk kâğıt, gövdede arıza bandı.
+ * Kırık: kova yan yatmış, kâğıtlar saçılmış. Engineer yer tutucusu (2026-12-20); Artist cilası açık.
+ */
+function cop(broken: boolean) {
+  const p = new Pix(15, 20);
+  const body = p.region(PLASTIC),
+    paper = p.region(PAPER);
+  if (!broken) {
+    p.poly(body, [
+      [2, 8],
+      [13, 8],
+      [12, 18],
+      [3, 18],
+    ]);
+    p.line('#2c3240', 2, 8, 12, 8); // ağız çemberi
+    p.line('#8a93a3', 5, 10, 5, 16).line('#8a93a3', 9, 10, 9, 16); // oluklar
+    p.ellipse(paper, 5.5, 6, 2.4, 2);
+    p.ellipse(paper, 9.5, 5.2, 2.4, 2.2);
+    p.line('#9aa0aa', 9, 4, 10, 6).dot(5, 6, '#9aa0aa'); // buruşukluk
+    band(p, 3, 12, 9, 2);
+  } else {
+    p.poly(body, [
+      [1, 13],
+      [11, 11],
+      [12, 18],
+      [2, 18],
+    ]);
+    p.line('#2c3240', 12, 11, 12, 18); // yan yatmış ağız
+    p.ellipse(paper, 13, 17, 1.6, 1.4);
+    p.ellipse(paper, 6, 9.5, 2, 1.4);
+    p.dots('#eef1f5', [
+      [1, 10],
+      [14, 12],
+    ]);
+    band(p, 3, 15, 7);
+    p.line(CRACK, 5, 13, 6, 16);
+  }
+  return p;
+}
+
 /** Kare adı → çizim (saf; DOM yok, `pixels()` testte okunur). */
 export const LOOT_FRAMES: Record<string, () => Pix | Frame> = {
   sebil_0: () => sebil(false),
@@ -195,6 +237,8 @@ export const LOOT_FRAMES: Record<string, () => Pix | Frame> = {
   yazici_1: () => yazici(true),
   koli_0: () => koli(false),
   koli_1: () => koli(true),
+  cop_0: () => cop(false),
+  cop_1: () => cop(true),
   ...PICK_FRAMES, // yere düşen eşyalar (`pickup-art.ts`): ₺, simit, Tümünü Sil, Ortak Klasör, Sistem Bakımda
 };
 

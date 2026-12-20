@@ -1338,13 +1338,13 @@
   "_maps": "Harita (kat planı) profilleri: anahtar modes.json wallRules.<profil>.map; yoksa üstteki zones (classic, bugünkü). floor-plan.ts planBlock(bi, bj, seed, map).",
   "maps": {
     "modern": {
-      "_doc": "Modern plaza katı (docs/design/2026-12-18-modern-plaza-floor.md, Cenk onaylı 2026-12-18): yalnız modes.json wallRules.solid.map = modern olan run (Mülakat Günü); Hikâye ve diğer modlar üstteki zones (classic) ile bayt bayt aynı. spine: bi mod every = 0 olan blok sütunu hep atrium (geniş omurga, 4 kolon); lobi (0,0) yine merkezde. Diğer bloklar zones ağırlığıyla, aynı tip yan yana gelmez (classic kuralı); seyrek kafes (mutfak/sunucu) yok. solid: oyuncu ve düşmana katı eşya anahtarları (Cenk 2026-12-20 üç sınıf: masa adası, toplantı/yönetici masası, kolon, kanepe; raf, sunucu, langırt artık süs; bitki, puf, koli, sandalye, jardiniyer geçilir, bkz. _decorStyle); kutu sizes boyunda, mermi ve alan etkisi eşyadan geçer (yalnız duvar/cam keser). Engel yoğunluğu sınırı obstacle (systems/floor-density.ts ölçer, floor-density.test kapısı, 240×240 hücre × 4 tohum): katı eşya hücre payı ≤ areaMax (Inlaid Library tahmini ~%4), eşya kümeleri arası ortalama aralık sqrt(alan/küme) ≥ gapMin birim (~5 kahraman boyu; Inlaid Library tahmini 6–8); VS açık haritaları (Mad Forest, Inlaid Library) tahmini docs/design/research/2026-12-18-vs-function-map.md.",
+      "_doc": "Modern plaza katı (docs/design/2026-12-18-modern-plaza-floor.md, Cenk onaylı 2026-12-18): yalnız modes.json wallRules.solid.map = modern olan run (Mülakat Günü); Hikâye ve diğer modlar üstteki zones (classic) ile bayt bayt aynı. spine: bi mod every = 0 olan blok sütunu hep atrium (geniş omurga, 4 kolon); lobi (0,0) yine merkezde. Diğer bloklar zones ağırlığıyla, aynı tip yan yana gelmez (classic kuralı); seyrek kafes (mutfak/sunucu) yok. solid: oyuncu ve düşmana katı eşya anahtarları (Cenk 2026-12-20 üç sınıf, tur 2: masa adası, toplantı masası, kolon; kanepe ve yönetici masası süs; raf, sunucu, langırt artık süs; bitki, puf, koli, sandalye, jardiniyer geçilir, bkz. _decorStyle); kutu sizes boyunda, mermi ve alan etkisi eşyadan geçer (yalnız duvar/cam keser). Engel yoğunluğu sınırı obstacle (systems/floor-density.ts ölçer, floor-density.test kapısı, 240×240 hücre × 4 tohum): katı eşya hücre payı ≤ areaMax (Inlaid Library tahmini ~%4), eşya kümeleri arası ortalama aralık sqrt(alan/küme) ≥ gapMin birim (~5 kahraman boyu; Inlaid Library tahmini 6–8); VS açık haritaları (Mad Forest, Inlaid Library) tahmini docs/design/research/2026-12-18-vs-function-map.md.",
       "spine": {
         "every": 3,
         "zone": "atrium"
       },
-      "solid": ["pdesk", "meeting_table", "exec_desk", "column", "sofa"],
-      "_decorStyle": "Üç sınıf (Cenk 2026-12-20: 'yolu kesen, dağınık küçük eşya çok, kafa karışıyor'): kırılabilir tek tür (loot.json rules.iv.kinds), engel yalnız büyük ve okunaklı olanlar (duvar/cam, kolon, masa adası, toplantı ve yönetici masası, kanepe: solid; raf, sunucu dolabı, langırt geçilir süse döndü), süs decor.keys: soluk ve koyu çizilir (alpha + tint çarpımı), gölgesi yok, içinden geçilir, kırılmaz; oyuncu etkileşimli sanmasın (office.ts). Yalnız bu harita (Mülakat Günü); classic katta alan yok, Hikâye ve FM bayt bayt aynı.",
+      "solid": ["pdesk", "meeting_table", "column"],
+      "_decorStyle": "Üç sınıf (Cenk 2026-12-20: 'yolu kesen, dağınık küçük eşya çok, kafa karışıyor'): kırılabilir tek tür (loot.json rules.iv.kinds), engel yalnız büyük ve okunaklı olanlar (duvar/cam, kolon, masa adası, toplantı masası: solid; raf, sunucu dolabı, langırt geçilir süse döndü; tur 2 'engeller azaltılmalı, VS yoğunluğu': kanepe ve yönetici masası da süs, açık ofis ikinci, depo ve baskı odası masa adası kalktı → katı eşya payı %3,0 → %1,4, duvar %2,1; floor-density 4 tohum), süs decor.keys: soluk ve koyu çizilir (alpha + tint çarpımı), gölgesi yok, içinden geçilir, kırılmaz; oyuncu etkileşimli sanmasın (office.ts). Yalnız bu harita (Mülakat Günü); classic katta alan yok, Hikâye ve FM bayt bayt aynı.",
       "decor": {
         "alpha": 0.6,
         "tint": "#8c8f9a",
@@ -1359,7 +1359,9 @@
           "shelf",
           "prack",
           "server_rack",
-          "foosball"
+          "foosball",
+          "sofa",
+          "exec_desk"
         ]
       },
       "obstacle": {
@@ -1439,7 +1441,6 @@
               "id": "open-m",
               "items": [
                 ["@island4", 84, 100],
-                ["@island4", 84, 214],
                 ["pplant", 24, 24]
               ],
               "rooms": [
@@ -1605,8 +1606,7 @@
                 ["server_rack", 52, 58],
                 ["shelf", 88, 54],
                 ["box_stack", 210, 40],
-                ["box_stack", 262, 110],
-                ["@island4", 200, 214]
+                ["box_stack", 262, 110]
               ],
               "rooms": [
                 {
@@ -1645,8 +1645,7 @@
                 ["box_stack", 40, 24],
                 ["shelf", 84, 26],
                 ["shelf", 122, 26],
-                ["pboard", 250, 36],
-                ["@island4", 84, 190]
+                ["pboard", 250, 36]
               ]
             }
           ]

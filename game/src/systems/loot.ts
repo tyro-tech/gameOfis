@@ -11,7 +11,7 @@ import { hm } from './interview';
  * Sahne tarafı `loot-fx.ts`, çizim `art/loot-art.ts`.
  */
 
-export type PropId = 'sebil' | 'yazici' | 'koli';
+export type PropId = 'sebil' | 'yazici' | 'koli' | 'cop';
 export type LootPick = 'simit' | 'sil' | 'klasor' | 'bakim';
 /** Kırılabilirden düşen: zemin eşyası, ₺ (`lira`, prime) ya da büyük XP gem'i (`gem`) */
 export type LootDrop = LootPick | 'lira' | 'gem';
@@ -25,7 +25,7 @@ export interface LootRule {
    * p: blok başına zar; sep: seyreltme (varsa): |Δbi|, |Δbj| ≤ sep komşu bloklarda zarı daha küçük (öncelikli) aday
    * varsa bu blok boş kalır. sep 1 → telefon görüşünde (≤ 2 × 4 blok) en çok 2 kırılabilir.
    */
-  block: { p: number; skip0: boolean; tries: number; pad: number; sep?: number };
+  block: { p: number; skip0: boolean; tries: number; pad: number; sep?: number; edge?: number };
   /** kırılan kırılabilirin aynı yerde dönmesi, gerçek sn (görüş dışındayken) */
   respawn: number;
   drops: Partial<Record<LootDrop, number>>;
@@ -169,12 +169,17 @@ export function spotOf(
   }
   const k = kinds[r.int(kinds.length)];
   const room = plan.room;
+  // edge: VS meşalesi gibi duvar dibi / eşya kenarı / yol kıyısı; o pay içinde boş aday yoksa ilk boş aday
+  let free: PropSpot | null = null;
   for (let i = 0; i < B.tries; i++) {
     const x = Math.round(room.x + B.pad + r.next() * (room.w - 2 * B.pad)),
       y = Math.round(room.y + B.pad + r.next() * (room.h - 2 * B.pad));
-    if (!blocked(plan, x, y, B.pad)) return { id: `${bi},${bj}`, k, x, y };
+    if (blocked(plan, x, y, B.pad)) continue;
+    const at = { id: `${bi},${bj}`, k, x, y };
+    if (!B.edge || blocked(plan, x, y, B.edge)) return at;
+    free ??= at;
   }
-  return null;
+  return free;
 }
 
 /** bloğun ham kırılabilir zarı (spotOf ilk çekişi; seyreltme komşuları için) */
