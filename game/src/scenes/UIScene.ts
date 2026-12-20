@@ -209,6 +209,7 @@ export interface OverMsg {
 import { HERO_COL } from '../ui/heroArt';
 import { COL, FONT_BODY, FONT_PIX, FONT_VHS, button } from '../ui/theme';
 import { BossBar } from '../ui/boss-bar';
+import { pickBossTarget } from '../systems/boss-target';
 import { WaveWarnView } from '../ui/wave-warn';
 import type { Rect, WarnOut } from '../ui/wave-warn-place';
 import { wavesWarnings, type WarnSrc } from '../systems/waves-fx';
@@ -385,6 +386,8 @@ export class UIScene extends Phaser.Scene {
   private plates = new Map<Enemy, { x: number; y: number; w: number; h: number }>();
   /** F5D HUD v2 boss çubuğu, T10'dan beri yine HUD'da (`hud.v2.boss`; bayrak kapalıyken yok) */
   private bossBar?: BossBar;
+  /** HUD boss çubuğunun bu kare gösterdiği boss (zıplama koruması için bir sonraki kareye taşınır) */
+  barBoss?: Enemy;
   private intro?: Phaser.GameObjects.Container;
   private pauseBox?: Phaser.GameObjects.Container;
   /** dünya üstü yazılar (balon, hasar sayısı): ekran katmanında, tam sayı pikselde */
@@ -488,6 +491,7 @@ export class UIScene extends Phaser.Scene {
     this.bossUi = new Map();
     this.plates = new Map();
     this.bossBar = undefined;
+    this.barBoss = undefined;
     this.bossHush = false;
     this.warnV = undefined;
     this.warnForce = null;
@@ -2571,8 +2575,15 @@ export class UIScene extends Phaser.Scene {
     if (up && !this.bossHush) this.hushForBoss();
     this.bossHush = up;
     if (this.bossBar) {
-      // ilk ayaktaki boss (seg hariç); evre II = öfke
-      const e = [...alive][0],
+      // birden çok boss: son vurulan, yoksa en yakın (seg hariç; `systems/boss-target.ts`); evre II = öfke
+      const e = (this.barBoss = pickBossTarget(
+          [...alive],
+          this.g.lastHitBoss,
+          this.barBoss,
+          this.g.rt,
+          this.g.p.x,
+          this.g.p.y,
+        )),
         was = this.bossBar.visible;
       this.bossBar.update(
         e

@@ -478,6 +478,8 @@ export interface Enemy {
   nearSaid?: boolean;
   /** Bedo: bağışık silahla son vuruş (rt); UIScene plakada küçük "ÖĞRENDİ" (FB5) */
   immHit?: number;
+  /** boss/Sizi: son isabet anı (rt); HUD boss çubuğu hedefi (`systems/boss-target.ts`) */
+  hitAt?: number;
   /**
    * Faz E seçim etkileri (systems/choices-fx.ts bossKick): öfkeli (devirince prim, ek zarf) ve öfkeli evreden başlar;
    * öfke eşiği (Bedo, varsayılan yarı can); giriş kalkanı yok; oyuncuya hasar çarpanı; bant hasarı çarpanı (sakin
@@ -907,6 +909,8 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
   psOl: Phaser.GameObjects.Image | null = null;
   en: Enemy[] = [];
   bosses: Enemy[] = [];
+  /** oyuncunun en son vurduğu boss/Sizi (ölmüş olabilir); HUD boss çubuğu bunu izler (`systems/boss-target.ts`) */
+  lastHitBoss?: Enemy;
   /** mod kamerası (1b, `ui/camera-mode.ts`; init'te `cameraFor(cfg)`): zoom kuralı + doğuş halkası */
   cam: CameraDef = CAMERAS.classic;
   /** doğuş halkası dikeyde de görüş kutusu kenarı mı (`cam.ring === 'edge'`; `view().edge`, `spawnDist`) */
@@ -1357,6 +1361,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
       options: [],
       en: [],
       bosses: [],
+      lastHitBoss: undefined,
       ebul: [],
       bands: [],
       atkSlowT: 0,
@@ -2359,6 +2364,12 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     }
     return vis;
   }
+  /** HUD boss çubuğu hedefi: son isabet (segment, gövdeden ayrı çubuk değil, sayılmaz). Yalnız kayıt, RNG yok. */
+  markBossHit(e: Enemy) {
+    if (e.seg) return;
+    e.hitAt = this.rt;
+    this.lastHitBoss = e;
+  }
   /** Prototipteki hitEnemy: rastgele ±%10, Torpilli zırhı (sersemken yok), geri itme, hasar yazısı, istatistik. */
   hit(e: Enemy, dmg: number, kx: number, ky: number, wid: string, quiet = false) {
     if (e.dead || e.ally) return; // Nuri'nin tarafına geçenlere silah işlemez
@@ -2407,6 +2418,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     const half = e.hp >= e.maxhp * 0.5;
     e.hp -= d;
     e.flash = 0.08;
+    if (e.boss || e.sizi) this.markBossHit(e);
     if (e.boss && !e.seg) this.ultiBar?.onBossHit(e, d / e.maxhp); // ulti: boss vuruşu doldurur (boss başına tavanlı)
     // boss evresi değişti (canın yarısı: Bedo öfkelenir, GM halka atar…): kısa renk flaşı (kozmetik)
     if (e.boss && !e.seg && half && e.hp < e.maxhp * 0.5 && e.hp > 0) this.bossPhase(e);
@@ -4404,6 +4416,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     const half = e.hp >= e.maxhp * 0.5;
     e.hp -= d;
     e.flash = 0.12;
+    if (e.boss || e.sizi) this.markBossHit(e);
     if (boss && half && e.hp < e.maxhp * 0.5 && e.hp > 0) this.bossPhase(e);
     this.floatText(
       e.x,

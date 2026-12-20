@@ -309,6 +309,54 @@ try {
       return false;
     };
   });
+  // 0) Sahada iki boss: HUD boss çubuğu son vurulanı izler, kısa sürede zıplamaz (systems/boss-target.ts).
+  // İsabet `markBossHit` ile işaretlenir (RNG yok, simülasyon aynı kalır); çubuk çizilen karede okunur.
+  const two = await pg.evaluate(() =>
+    window.__ivStep(
+      (G) => !!G.iv.finale || G.bosses.filter((e) => !e.dead && e.hp > 0 && !e.seg).length >= 2,
+    ),
+  );
+  const pair = two
+    ? await pg.evaluate(() => {
+        const G = window.__ofis.scene.getScene('Game'),
+          [a, b] = G.bosses.filter((e) => !e.dead && e.hp > 0 && !e.seg);
+        if (!b) return null;
+        window.__ivPair = [a, b];
+        G.markBossHit(a);
+        return { a: a.type, b: b.type };
+      })
+    : null;
+  if (pair) {
+    const barOf = () =>
+      pg.evaluate(() => {
+        const U = window.__ofis.scene.getScene('UI'),
+          [a, b] = window.__ivPair;
+        return {
+          who: U.barBoss === a ? 'a' : U.barBoss === b ? 'b' : null,
+          name: U.bossBar?.name?.text ?? null,
+          vis: !!U.bossBar?.visible,
+        };
+      });
+    await frames(pg, 4);
+    const s1 = await barOf();
+    await pg.evaluate(() => window.__ofis.scene.getScene('Game').markBossHit(window.__ivPair[1]));
+    await frames(pg, 4);
+    const s2 = await barOf();
+    await pg.evaluate(() => {
+      const G = window.__ofis.scene.getScene('Game');
+      window.__ivPair[0].hitAt = G.rt - 5; // a artık vurulmuyor: zıplama payı doldu
+    });
+    await frames(pg, 4);
+    const s3 = await barOf();
+    ok(
+      s1.vis &&
+        s1.who === 'a' &&
+        s2.who === 'a' &&
+        s3.who === 'b' &&
+        (pair.a === pair.b || s1.name !== s3.name),
+      `iki boss: çubuk son vurulanı izler, aynı anda vurulunca zıplamaz, ad değişir (${JSON.stringify({ pair, s1, s2, s3 })})`,
+    );
+  } else console.log('NOT: 18:00 öncesi sahada iki boss birlikte olmadı; çubuk hedefi denetimi koşulmadı');
   // 1) 18:00: VS kartı UIScene'de açık (manual kipte kart gerçek saatle oynar, ~1 sn)
   const atFin = await pg.evaluate(() => window.__ivStep((G) => !!G.iv.finale));
   ok(atFin, '18:00 finaline ulaşıldı');
