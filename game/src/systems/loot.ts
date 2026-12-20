@@ -32,6 +32,11 @@ export interface LootRule {
   bossDrops: Partial<Record<LootDrop, number>>;
   /** düşmandan düşen eşyanın bu moddaki karşılığı (`pickups.ts rollDrop`; eşik ve zar aynı) */
   swap: Record<string, string>;
+  /**
+   * kırılabilir türleri (VS meşalesi gibi tek, hep aynı görünen tür; Cenk 2026-12-20). Yoksa mekânın bütün türleri.
+   * Mekânda listedeki tür yoksa kırılabilir de yok.
+   */
+  kinds?: PropId[];
   /** ilk kırılabilir ekrana girince bir kez gösterilen ilk-kez ipucu (`hints.ts` kimliği; yoksa ipucu yok) */
   tip?: string;
   /** güçlü eşyalar: `strongAfter` (oyun saati "HH:MM") öncesi kırılabilirden çıkmaz, zar kalanlarla */
@@ -100,11 +105,14 @@ export function lootRuleOf(cfg: { mode: ModeId; iv?: boolean } | null | undefine
   return r;
 }
 
-/** Bu mekânda kurulabilen kırılabilirler (venues yoksa her mekân; Arşiv Kolisi yalnız Arşiv Bodrumu). */
-export function propsFor(venue: string): PropId[] {
+/**
+ * Bu mekânda kurulabilen kırılabilirler (venues yoksa her mekân; Arşiv Kolisi yalnız Arşiv Bodrumu). `rule.kinds`
+ * varsa yalnız o türler (Mülakat: tek tür).
+ */
+export function propsFor(venue: string, rule?: Pick<LootRule, 'kinds'> | null): PropId[] {
   return PROP_IDS.filter((id) => {
     const v = LOOT.props[id].venues;
-    return !v || v.includes(venue);
+    return (!v || v.includes(venue)) && (!rule?.kinds || rule.kinds.includes(id));
   });
 }
 
@@ -142,7 +150,7 @@ export function spotOf(
 ): PropSpot | null {
   const B = rule.block;
   if (B.skip0 && bi === 0 && bj === 0) return null;
-  const kinds = propsFor(venue);
+  const kinds = propsFor(venue, rule);
   if (!kinds.length) return null;
   const r = streamRng(seed, `loot:${bi},${bj}`);
   const u = r.next();

@@ -116,6 +116,8 @@ interface RawMap {
   spine?: { every: number; zone: string };
   /** oyuncu ve düşmana katı eşya anahtarları (mermi geçer) */
   solid: string[];
+  /** süs (2026-12-20): bu eşyalar soluk/koyu çizilir, gölgesiz; içinden geçilir, kırılmaz (`decorOf`) */
+  decor?: { alpha: number; tint: string; keys: string[] };
   /** engel yoğunluğu kapısı: telefon ekranı başına katı engel alanı payı tavanı */
   obstacle: { areaMax: number; gapMin: number };
   /** haritanın lobi zemini (yoksa üst düzey `lobby.floor`) */
@@ -153,6 +155,15 @@ const POOL: [ZoneId, number][] = Object.entries(FLOOR.zones)
   .map(([id, z]) => [id, z.weight]);
 /** harita profili (`maps.<id>`); bilinmeyen ya da yok → null (classic: `zones`, bugünkü kat) */
 export const mapOf = (map?: string | null): RawMap | null => (map && FLOOR.maps?.[map]) || null;
+/**
+ * Süs eşyası çizimi (yalnız haritanın `decor` listesi, katı olmayan): alpha + tint çarpımı, gölge yok. Haritasız
+ * (classic) ya da listede yoksa null: bugünkü çizim, Hikâye bayt bayt aynı.
+ */
+export function decorOf(key: string, map?: string | null): { alpha: number; tint: number } | null {
+  const d = mapOf(map)?.decor;
+  if (!d || !d.keys.includes(key) || mapOf(map)!.solid.includes(key)) return null;
+  return { alpha: d.alpha, tint: parseInt(d.tint.slice(1), 16) };
+}
 /** koridor zemini: haritanınki, yoksa classic `corridor` (Hikâye bayt bayt aynı) */
 export const corridorOf = (map?: string | null): FloorStyle => mapOf(map)?.corridor ?? FLOOR.corridor;
 /** lobi zemini: haritanınki, yoksa classic `lobby.floor` */

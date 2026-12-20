@@ -27,9 +27,10 @@ import {
   swapPick,
   sweepable,
   tipDue,
+  type LootRule,
 } from './loot';
 import { hintText } from './hints';
-import { lobbyVariantOf, mapOf, planBlock } from './floor-plan';
+import { decorOf, lobbyVariantOf, mapOf, planBlock } from './floor-plan';
 import { hm } from './interview';
 import { LOOT_FRAMES } from '../art/loot-art';
 import { OUTLINE } from '../ui/pixelkit';
@@ -88,7 +89,10 @@ describe('kırılabilir yeri (spotOf)', () => {
     // sep 1: 3×3 komşulukta bir aday kalır → blok payı ~p/(1+8p)·…; kabaca p'nin üçte biri
     expect(n / tot).toBeGreaterThan(IV.block.p * 0.2);
     expect(n / tot).toBeLessThan(IV.block.p * (IV.block.sep ? 0.6 : 1.2));
-    expect([...kinds].sort()).toEqual(['sebil', 'yazici']);
+    // tek tür (Cenk 2026-12-20, VS meşalesi): Mülakat'ta yalnız Su Sebili, Arşiv Bodrumu dahil
+    expect([...kinds]).toEqual(['sebil']);
+    expect(IV.kinds).toEqual(['sebil']);
+    expect(propsFor('arsiv', IV)).toEqual(['sebil']);
     expect(propsFor('acik')).not.toContain('koli');
     expect(propsFor('arsiv')).toContain('koli');
   });
@@ -322,9 +326,9 @@ describe('loot paketi (Bedo 2026-12-18)', () => {
   });
 });
 
-describe('seyrek kırılabilir (Cenk 2026-12-18: ortada kırılan eşya fazla olmasın)', () => {
-  it('telefon görüşünde (402×874, modern kat) en çok 2, çoğu an 0–1', () => {
-    const h = [0, 0, 0, 0];
+describe('tek, net kırılabilir (Cenk 2026-12-20: VS meşalesi gibi, ekranda 2–4)', () => {
+  it('telefon görüşünde (402×874, modern kat) çoğu an 2–4, nadiren 0 ya da 6+', () => {
+    const h = [0, 0, 0, 0, 0, 0, 0];
     let tot = 0;
     for (let s = 0; s < 8; s++)
       for (let i = 0; i < 40; i++)
@@ -339,24 +343,27 @@ describe('seyrek kırılabilir (Cenk 2026-12-18: ortada kırılan eşya fazla ol
             'acik',
             'modern',
           );
-          h[Math.min(n, 3)]++;
+          h[Math.min(n, 6)]++;
           tot++;
         }
-    expect(h[3]).toBe(0);
-    expect((h[0] + h[1]) / tot).toBeGreaterThan(0.95);
+    // ölçüm (p 0,8 sep 0): 2–4 %83, 0–1 %12, 5+ %5, ort 2,7
+    expect((h[2] + h[3] + h[4]) / tot).toBeGreaterThan(0.75);
+    expect(h[0] / tot).toBeLessThan(0.03);
+    expect(h[6] / tot).toBeLessThan(0.03);
   });
-  it('seyreltme komşuyu kaldırır: bitişik iki blokta aynı anda kırılabilir yok', () => {
+  it('seyreltme (sep 1, veri seçeneği) komşuyu kaldırır: bitişik iki blokta aynı anda kırılabilir yok', () => {
+    const SEP: LootRule = { ...IV, block: { ...IV.block, p: 0.3, sep: 1 } };
     for (const seed of [3, 11, 42])
       for (let i = -6; i <= 6; i++)
         for (let j = -6; j <= 6; j++) {
-          if (!spotOf(i, j, seed, IV, 'acik')) continue;
+          if (!spotOf(i, j, seed, SEP, 'acik')) continue;
           for (const [di, dj] of [
             [1, 0],
             [0, 1],
             [1, 1],
             [1, -1],
           ])
-            expect(spotOf(i + di, j + dj, seed, IV, 'acik'), `${seed} ${i},${j}`).toBeNull();
+            expect(spotOf(i + di, j + dj, seed, SEP, 'acik'), `${seed} ${i},${j}`).toBeNull();
         }
   });
   it('büyük eşya (saksı, kanepe, kolon, masa) asla kırılabilir değil; modern katta kırılabilire benzeyen dekor yok', () => {
@@ -368,5 +375,26 @@ describe('seyrek kırılabilir (Cenk 2026-12-18: ortada kırılan eşya fazla ol
         for (const it of v.items ?? []) expect(look, `${v.id} ${it[0]}`).not.toContain(it[0]);
     for (const it of lobbyVariantOf('modern').items ?? []) expect(look, `lobi ${it[0]}`).not.toContain(it[0]);
     expect(lobbyVariantOf(null).items?.some((it) => it[0] === 'pcooler')).toBe(true);
+  });
+  it('üç sınıf (Cenk 2026-12-20): engel yalnız büyük ve okunaklı, küçük eşya soluk süs; classic katta süs yok', () => {
+    const m = mapOf('modern')!;
+    expect([...m.solid].sort()).toEqual(['column', 'exec_desk', 'meeting_table', 'pdesk', 'sofa']);
+    for (const k of [
+      'pouf',
+      'pchair',
+      'pplant',
+      'planter',
+      'box_stack',
+      'shelf',
+      'server_rack',
+      'foosball',
+    ]) {
+      const d = decorOf(k, 'modern');
+      expect(d, k).not.toBeNull();
+      expect(d!.alpha).toBeLessThan(1);
+      expect(decorOf(k, null), k).toBeNull(); // Hikâye/FM bugünkü çizim
+    }
+    for (const k of m.solid) expect(decorOf(k, 'modern'), k).toBeNull();
+    for (const k of PROP_IDS) expect(m.decor!.keys as string[]).not.toContain(k);
   });
 });

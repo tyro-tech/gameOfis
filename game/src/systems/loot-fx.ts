@@ -194,7 +194,7 @@ function guarantee(s: GameScene, L: LootRun) {
   L.guaranteed = true;
   if (L.stats.broke > 0) return;
   for (const p of L.props.values()) if (p.broke === null && s.onScreen(p, -TIP_IN)) return;
-  const k = propsFor(L.venue)[0];
+  const k = propsFor(L.venue, L.rule)[0];
   if (!k) return;
   const pl = s.p,
     dir = facingDir(pl),

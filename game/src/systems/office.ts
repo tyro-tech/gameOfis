@@ -8,6 +8,7 @@ import {
   blockOf,
   col,
   corridorOf,
+  decorOf,
   doorCells,
   lobbyFloorOf,
   mapOf,
@@ -263,7 +264,7 @@ export class Office {
     top.fillStyle(0x000000, 0.25);
     for (const it of plan.items) {
       const s = src(it.key);
-      if (!s) continue;
+      if (!s || decorOf(it.key, this.map)) continue; // süs gölgesiz (modern kat; classic'te süs yok)
       const f = scene.textures.getFrame(s, `${it.key}_0`);
       top.fillEllipse(it.x, it.y + f.height / 2 - 1, f.width * 0.9, 4);
     }
@@ -288,6 +289,8 @@ export class Office {
       // `office` eşyaları alt orta çapalı (F6N kuralı): veri merkez verir, ayak = merkez + yarım boy
       if (s === 'office') m.setOrigin(0.5, 1).setY(it.y + m.height / 2);
       m.setDepth(-9e5 + it.y * 0.01);
+      const dc = decorOf(it.key, this.map);
+      if (dc) m.setAlpha(dc.alpha).setTint(dc.tint); // süs: soluk ve koyu, etkileşimli sanılmasın
       if ((FLOOR.anim[it.key] ?? 1) > 1) m.setData('k', it.key);
       imgs.push(m);
       // ışık (G4, Katana Zero yaklaşımı): masadaki monitörlerin yumuşak mavi parıltısı, additive; masayla
