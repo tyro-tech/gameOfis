@@ -120,6 +120,22 @@ try {
     );
     ok(p.stamp === 1, `Survivor+mülakat: İÇ İLAN damgası (${p.stamp})`);
     if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, 'aday-title.png') });
+    // T32: gerçek zamanlı (manual değil) Survivor run'ı ?test'te 09:00 açılış müziğini hiç kurmaz (ses düğümü yok)
+    await pg.evaluate(() =>
+      window.__ofis.scene.getScene('Title').scene.start('Game', { persona: 'pinar', seed: 7, iv: true }),
+    );
+    await pg.waitForFunction(
+      () => window.__ofis.scene.isActive('UI') && window.__ofis.scene.getScene('Game').p,
+    );
+    await frames(pg, 10);
+    const bell = await pg.evaluate(() => {
+      const G = window.__ofis.scene.getScene('Game');
+      return { mode: G.cfg.mode, iv: !!G.iv, manual: G.manual, bell: G.bell };
+    });
+    ok(
+      bell.mode === 'survivor' && bell.iv && !bell.manual && bell.bell === null,
+      `T32: ?test Survivor run'ında açılış müziği kurulmaz (${JSON.stringify(bell)})`,
+    );
     await ctx.close();
   }
   // mülakat kapalı (?iv=0): bugünkü başlık ve düz lakap (2026-12-18: Fazla Mesai mod değil, menü satırı kalktı)

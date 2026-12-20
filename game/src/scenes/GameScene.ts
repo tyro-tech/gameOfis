@@ -39,6 +39,7 @@ import { blockOf, nearestDoor, zoneAt } from '../systems/floor-plan';
 import type { FiredSceneData } from './FiredScene';
 import { ALIASED } from '../ui/frame-alias';
 import { Audio } from '../systems/audio';
+import { OpeningBell, bellOn } from '../systems/opening-bell';
 import {
   bossHex,
   ED,
@@ -1074,6 +1075,8 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
   waves: WaveDirector | null = null;
   /** Survivor Mülakat Günü (ADR 0022; `RunConfig.iv`): kart, imza olaylar, 18:00 finali; kapalıyken null */
   iv: IvRun | null = null;
+  /** T32 Survivor 09:00 açılış müziği (çan + riff; systems/opening-bell.ts); diğer modlarda ve sessizde null */
+  private bell: OpeningBell | null = null;
   /** Mülakat temas tavanı (survivor.json touchCap; diğer modlarda Infinity = bugünkü davranış) */
   ivCap = Infinity;
   /**
@@ -1212,6 +1215,9 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     // F4H: takvim kapsamı run'ın Hikâye diliminden (yönetmen sabah kurar; doğrudan Game açan test/bot için güvence)
     Save.apply((sv) => useScope(sv, this.sliceNow() ? 'story' : 'survivor'));
     this.manual = dbg.manual;
+    this.bell = bellOn({ ...cfg, manual: this.manual, silent: Audio.silent, muted: Audio.muted })
+      ? new OpeningBell()
+      : null;
     this.juiceLive = !this.manual;
     this.feel = new HeroFeel();
     this.psRed = false;
@@ -1661,6 +1667,8 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     this.events.once('shutdown', () => {
       setLineRule(null); // menü ve sonraki run kendi kapısını kurar
       Audio.stopMusic();
+      this.bell?.stop(0.2);
+      this.bell = null;
       window.removeEventListener('keydown', onKey);
       document.removeEventListener('visibilitychange', onVis);
     });
@@ -2758,9 +2766,13 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
       this.dark =
         Math.abs(dk) < 0.01 ? dTo : this.dark + Math.sign(dk) * Math.min(Math.abs(dk), ms * this.darkRate);
     this.render();
+    const playing = !this.over && !this.dying && !this.cutting && !this.paused && !this.manual,
+      bossOn = this.bosses.some((b) => !b.dead && !b.seg);
+    // T32: 09:00 açılışı çalarken normal müzik bekler, bitince (ya da kesilince) devralır
+    const bell = this.bell?.tick({ playing, boss: bossOn, choosing: this.choosing }, sec) ?? false;
     Audio.music({
-      playing: !this.over && !this.dying && !this.cutting && !this.paused && !this.manual,
-      boss: this.bosses.some((b) => !b.dead && !b.seg),
+      playing: playing && !bell,
+      boss: bossOn,
       choosing: this.choosing,
       hold: this.hold,
       t: this.t,
