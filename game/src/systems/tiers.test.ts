@@ -39,8 +39,8 @@ describe('kademe profili yalnız Mülakat', () => {
       expect(luckK({ sans: 3 }, r, 'card4')).toBe(0);
     }
   });
-  it('Mülakat: 5 kademe, 5 silah + 5 pasif yuvası, evrim 5. kademede', () => {
-    expect(IVL).toMatchObject({ maxLv: 5, pasMaxLv: 5, evoLv: 5, maxW: 5, maxP: 5, ivPas: true });
+  it('Mülakat: 5 kademe, 5 silah + 5 pasif yuvası, evrim 4. kademede (Bedo 2026-12-20)', () => {
+    expect(IVL).toMatchObject({ maxLv: 5, pasMaxLv: 5, evoLv: 4, maxW: 5, maxP: 5, ivPas: true });
     expect(IVL.noPerks && IVL.noTrade).toBe(true);
   });
   it('kademe 4–5 hasar artar, bekleme kısalır; 1–3 aynı', () => {

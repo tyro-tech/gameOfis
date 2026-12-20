@@ -1491,3 +1491,15 @@ Bulgu: daha dik ikinci deneme (hp 900: 8, dmg 900: 6, N 12) oranları kıpırdat
 Açık: güçlüde Serkan 3/8 geride kaldı (gürültü payı içinde, tek tur); bir sonraki Mülakat ölçümünde izlenir.
 
 Bulgu: kayıpların yarısı temas, yarısı boss (orta: `can` saldırısı en büyük kaynak); ölüm genelde tam candan tek saat içinde. Açık: güçlü kart 19 (hedef 13–15) ve güçlü evrim 0,94 (~2) bu kollarla düzelmez (kart farkı zarf/ikramiye; evrim modes.json `evoRules`); orta evrim 0,69 bandın alt kıyısında. Persona bandı (orta Pınar 6/8, Serkan 2/8) ayrı iş.
+
+**Mülakat evrim sayısı (2026-12-20, Game Designer; Cenk: "Evet, evrim"):** yalnız Mülakat verisi (`modes.json tierRules.iv`, `ivOnly`); Hikâye ve FM bayt bayt aynı, düşman/boss sayıları ve kart temposu aynı. Kol: evrim için gereken silah kademesi `tierRules.iv.evoLv` 5 → 4 (evrim yine yalnız 12:00 sonrası elit/boss zarfından, `evoRules.zarf` aynı). Neden: koşu dökümünde bot 5 silah yuvasına dağılıyor, silahlar mesai sonunda çoğunlukla 2–4. kademede; darboğaz zarf değil kademe. Ara tur (zarf kolu: `evoP.elite` 0,5 → 1, `evoOwnW` 3 → 5) evrimi kıpırdatmadı (orta 0,66, güçlü 0,78), geri alındı. Ölçüm: `GATE_ROWS=Mülakat GATE_SKILL=0 GATE_FORM=0 GATE_YH=0 GATE_N=8 npm run balance:gate` (32 koşu/satır, gürültü ±9 puan), KIRMIZI 0.
+
+| K0 Mülakat | önce | sonra | hedef |
+| --- | --- | --- | --- |
+| evrim/run orta · güçlü | 0,63 · 0,97 | 0,94 · 1,41 | orta ~1 (0,7–1,6) · güçlü ~2 (1,3–2,5) |
+| 18:00'e ulaşma zayıf · orta · güçlü | %0 · %41 · %63 | %0 · %41 · %69 | %0–5 · %30–45 · %50–70 |
+| orta persona (Pınar/Mahmut/İbrahim/Serkan) | 5/8, 2/8, 4/8, 2/8 | 5/8, 2/8, 3/8, 3/8 | her biri %35–55 (±1/8) |
+| seçim (picks) orta · güçlü | 17 · 19 | 17 · 19 | — |
+| ilk 60 sn en çok kart · ekran arası en kısa · art arda ekran | 2 · 20,1 sn · 0 | 2 · 20,1 sn · 0 | ≤ 3 · ≥ 20 sn · 0 |
+
+Açık: güçlü ~2'ye veriyle ulaşılmadı (1,41): güçlü bot kart seçimi ortayla aynı, fark yalnız hasar; bot değiştirilmedi. Güçlü ulaşma %69 bandın üst kıyısında, evrimi daha erken açmak (`evoRules.zarf.after`) ya da `evoP` 1 onu taşırabilir.
