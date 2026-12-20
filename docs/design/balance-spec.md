@@ -1503,3 +1503,17 @@ Bulgu: kayıpların yarısı temas, yarısı boss (orta: `can` saldırısı en b
 | ilk 60 sn en çok kart · ekran arası en kısa · art arda ekran | 2 · 20,1 sn · 0 | 2 · 20,1 sn · 0 | ≤ 3 · ≥ 20 sn · 0 |
 
 Açık: güçlü ~2'ye veriyle ulaşılmadı (1,41): güçlü bot kart seçimi ortayla aynı, fark yalnız hasar; bot değiştirilmedi. Güçlü ulaşma %69 bandın üst kıyısında, evrimi daha erken açmak (`evoRules.zarf.after`) ya da `evoP` 1 onu taşırabilir.
+
+**Mülakat kesme hissi, tur 4 (2026-12-20, Game Designer; Cenk: "12'den sonra normal zombi bile kesilmiyor"):** yalnız `survivor.json` Mülakat verisi; Hikâye ve FM bayt bayt aynı, `dtkBy`/evrim/kırılabilir ve boss canı (`diff.boss` 6, `finalHp` 2) aynı. Zorluk candan sayıya: `diff.hp` 450/600/750/900: 2 · 3,4 · 4,8 · 7 → 1,1 · 1,3 · 1,45 · 1,7 (ortak taban 1 + t/300 ile çarpılır); `diff.xp` canla birlikte (450/600/900: 1,3 · 1,6 · 2,1 → 1,05 · 1,1 · 1,3; kart temposu aynı); öğleden sonra satır `min` +20–40 (canlı tavanı 220 ortak, aşılmaz), `gap` kısaldı, `fill` 0,25 → 0,4; stream/kuşatma/duvar `n` +%20–35 (süpürme `n` aynı: sıra eni telefonda görüşü kapatmasın). Ölçüm: `GATE_ROWS=Mülakat GATE_SKILL=0 GATE_FORM=0 GATE_YH=0 GATE_N=8 npm run balance:gate` (32 koşu/satır, gürültü ±9 puan), KIRMIZI 0. Vuruş sayısı geçici bot sayacıyla (`G.hit` sarmalı, commit edilmedi): öldürülen sıradan düşman başına isabet eden vuruş, üç profil birlikte.
+
+| K0 Mülakat | önce | sonra | hedef |
+| --- | --- | --- | --- |
+| sıradan düşman başına vuruş 12 · 13 · 14 · 15 · 16:00 | 1,56 · 1,92 · 2,88 · 3,17 · 4,36 | 1,28 · 1,47 · 1,92 · 1,77 · 2,13 | 1–2 |
+| zombi başına vuruş 12 · 14 · 16:00 (zombi canı) | 1,26 (37) · 1,65 (85) · 2,62 (197) | 1,16 (25) · 1,16 (40) · 1,27 (62) | 1–2 |
+| saat başı devirme, 12:00–17:00 ortalaması | 205 | 281 | daha çok |
+| 18:00'e ulaşma zayıf · orta · güçlü | %0 · %34 · %81 | %3 · %38 · %75 | %0–5 · %30–45 · %50–70 |
+| 17:00 canlı düşman (medyan) | 219 | 215 | ~220 (tavan) |
+| seçim orta · güçlü · ilk 60 sn en çok · ekran arası en kısa | 15 · 18 · 2 · 20,1 sn | 14 · 19 · 2 · 20,1 sn | 10–16 · ≤ 3 · ≥ 20 sn |
+| evrim/run orta · güçlü | 1,0 · 1,1 | 0,9 · 1,1 | 0,7–1,6 · 1,3–2,5 |
+
+Açık: güçlü %75 bandın 5 puan üstünde (önce %81); ekrandaki toplanmamış puan (`gemScr`) orta 14 → 25 (UYARI, önce de bant dışı): daha çok devirme daha çok yer puanı; birleştirme ya da mıknatıs ayrı iş. Zayıf bot 15:00 sonrası zombiyi hâlâ 2,5–3 vuruşta keser (DMGX 0,8).

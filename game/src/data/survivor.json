@@ -11,24 +11,24 @@
   "pasMax": 5,
   "_rows": "§2.3 yarım saat satırları (at = HH:MM; min = görüşte/yolda tutulacak en az canlı sıradan düşman, gap = doğuş aralığı gerçek sn, types = Açık Ofis ana tipleri (boş = günün tip havuzu), breath = nefes: grup doğmaz). mix: dalga tipinin satırın ana tiplerinden gelme payı; fill: eksik canlı sayısının her doğuşta kapatılan payı.",
   "mix": 0.6,
-  "fill": 0.25,
+  "fill": 0.4,
   "rows": [
     { "at": "09:00", "types": ["zombie"], "min": 12, "gap": 1.0 },
     { "at": "09:30", "types": ["zombie", "mail"], "min": 25, "gap": 0.9 },
     { "at": "10:00", "types": ["zombie", "wa"], "min": 35, "gap": 0.8 },
     { "at": "10:30", "types": ["yalaka", "mail"], "min": 30, "gap": 0.6 },
     { "at": "11:00", "types": ["wa", "yalaka"], "min": 15, "gap": 1.0, "breath": true },
-    { "at": "11:30", "types": ["zombie", "cal"], "min": 90, "gap": 0.5 },
-    { "at": "12:00", "types": ["wa", "zombie", "fikir"], "min": 100, "gap": 0.4 },
-    { "at": "12:30", "types": ["dakika"], "min": 130, "gap": 0.35 },
+    { "at": "11:30", "types": ["zombie", "cal"], "min": 110, "gap": 0.45 },
+    { "at": "12:00", "types": ["wa", "zombie", "fikir"], "min": 140, "gap": 0.3 },
+    { "at": "12:30", "types": ["dakika"], "min": 170, "gap": 0.25 },
     { "at": "13:00", "types": ["dakika"], "min": 20, "gap": 1.0, "breath": true },
-    { "at": "13:30", "types": ["bot", "mail", "onay"], "min": 150, "gap": 0.3 },
-    { "at": "14:00", "types": ["torpilli", "kidemli"], "min": 150, "gap": 0.3 },
+    { "at": "13:30", "types": ["bot", "mail", "onay"], "min": 190, "gap": 0.22 },
+    { "at": "14:00", "types": ["torpilli", "kidemli"], "min": 190, "gap": 0.22 },
     { "at": "14:30", "types": ["bot", "cal"], "min": 25, "gap": 1.0, "breath": true },
-    { "at": "15:00", "types": ["cal", "fikir", "onay"], "min": 180, "gap": 0.2 },
-    { "at": "15:30", "types": ["hediye", "yalaka", "torpilli"], "min": 200, "gap": 0.2 },
+    { "at": "15:00", "types": ["cal", "fikir", "onay"], "min": 210, "gap": 0.16 },
+    { "at": "15:30", "types": ["hediye", "yalaka", "torpilli"], "min": 220, "gap": 0.16 },
     { "at": "16:00", "types": ["kidemli", "dakika"], "min": 30, "gap": 1.0, "breath": true },
-    { "at": "16:30", "types": ["kidemli", "torpilli", "onay"], "min": 200, "gap": 0.2 },
+    { "at": "16:30", "types": ["kidemli", "torpilli", "onay"], "min": 220, "gap": 0.16 },
     { "at": "17:00", "types": ["bot", "dakika", "mail"], "min": 220, "gap": 0.16 },
     { "at": "17:30", "types": ["kidemli", "torpilli", "fikir", "cal"], "min": 220, "gap": 0.16 }
   ],
@@ -37,14 +37,14 @@
     { "id": "i0", "at": "09:40", "form": "sweep", "type": "mail", "n": 20, "doors": 1 },
     { "id": "i1", "at": "10:00", "form": "sweep", "type": "mail", "n": 36, "doors": 1 },
     { "id": "i2", "at": "10:30", "form": "ring", "type": "yalaka", "n": 40, "gaps": 1 },
-    { "id": "i3", "at": "12:00", "form": "stream", "type": "wa", "n": 40, "doors": 2 },
+    { "id": "i3", "at": "12:00", "form": "stream", "type": "wa", "n": 56, "doors": 2 },
     { "id": "i8", "at": "12:30", "form": "sweep", "type": "zombie", "n": 44, "doors": 1 },
-    { "id": "i4", "at": "13:30", "form": "ring", "type": "onay", "n": 44, "gaps": 1 },
+    { "id": "i4", "at": "13:30", "form": "ring", "type": "onay", "n": 60, "gaps": 1 },
     { "id": "i9", "at": "14:00", "form": "sweep", "type": "mail", "n": 52, "doors": 1 },
     { "id": "i5", "at": "15:00", "form": "sweep", "type": "fikir", "n": 60, "doors": 1 },
     { "id": "i6", "at": "15:30", "form": "sweep", "type": "yalaka", "n": 96, "doors": 2 },
-    { "id": "i10", "at": "16:30", "form": "wall", "type": "kidemli", "n": 40, "gaps": 2 },
-    { "id": "i7a", "at": "17:00", "form": "ring", "type": "zombie", "n": 48, "gaps": 1 },
+    { "id": "i10", "at": "16:30", "form": "wall", "type": "kidemli", "n": 48, "gaps": 2 },
+    { "id": "i7a", "at": "17:00", "form": "ring", "type": "zombie", "n": 64, "gaps": 1 },
     { "id": "i7b", "at": "17:00", "form": "sweep", "type": "mail", "n": 56, "doors": 1 }
   ],
   "_elite": "§2.3 elit: sıradan tipin büyütülmüş (sc), can çarpanlı, renk halkalı sürümü; devrilince zarf düşürür. type yoksa o saatin satırından ilk ana tip. S2 Karar 4 (Cenk 2026-12-18): ~13 zarf = 5 boss + 8 elit (09:18 erken elit dahil, boss saatleriyle çakışmaz); evoRun bandı yeniden ölçülür.",
@@ -118,15 +118,15 @@
     "r": 14,
     "dmg": 999
   },
-  "_diff": "Mülakat Günü zorluk tırmanışı (Bedo 2026-12-17, yeniden ayar 2026-12-18 A/dasher/G+D/Yan Haklar main'de + temas tavanı; yalnız Survivor: systems/interview.ts ivDiff, GameScene.spawn; ortak balance/ed sayıları değişmez). Eğriler [oyun t, kat] noktaları arası doğrusal (09:00 = 0, 18:00 = 900), sıradan düşmana doğuşta: hp can, dmg temas hasarı, spd hız, xp düşürdüğü XP (canla birlikte artar: terfi temposu T39/T40 korunur). boss: boss canı katı (Sizi Ararız kendi formülüyle). Hedef (CEO, telefon z3, Aday Beyan Formu K0): zayıf %5–15, orta %20–35, güçlü %50–70; Yan Haklar tam orta %75–88. Kol seçimi ölçümle: can (öldürme sınavı) Yan Haklar farkını daraltır, temas açar → temas erken kalkar (10:30 ×1,2 → 13:30 ×2,6 → 18:00 ×5), can ölçülü (×6), hız geç saatte ×1,45, boss canı ×6 (tur 3, 2026-12-19; eski ×3). Temas tavanı (touchCap) kalabalıkta hasarı kestiği için temas katı artık sınırlı kol: tavanla temas ×4,2 → ×5,6 ulaşmayı değiştirmedi (orta %41 / %41). Ölçüm (balance:gate, telefon z3, iki tohum seti × 32, güçlü K 0,75; önce = main 1789b72): ulaşma zayıf %25 → %0, orta %75 → %38–41, güçlü %88 → %63–69; Yan Haklar tam orta %100 → %78–81, güçlü %100 → %84–97, zayıf %50 → %28–31. Orta hedefin üst kıyısında, zayıf altında: bot zayıfı (alınan ×2) 12:00 civarı düşüyor, ikisi aynı eğriyle birlikte tutmuyor (açık soru survivor-mode §2.3). Oda fiziği + modern kat (2026-12-18, Engineer; 32 koşu, σ ≈ %9): orta 18:00 oranı main %34 → oda fiziği %53–56. Mülakat kolu denendi, gürültü dışına çıkmadı: hp ×1,25 11:00 sonrası %69, dmg ×1,2 %53 (temas tavanı dmg kolunu keser), spd ×1,08 %41 sonra tam kapıda %56; sayı değişmedi, karar Designer’da (açık soru).",
+  "_diff": "Mülakat Günü zorluk tırmanışı (Bedo 2026-12-17, yeniden ayar 2026-12-18 A/dasher/G+D/Yan Haklar main'de + temas tavanı; yalnız Survivor: systems/interview.ts ivDiff, GameScene.spawn; ortak balance/ed sayıları değişmez). Eğriler [oyun t, kat] noktaları arası doğrusal (09:00 = 0, 18:00 = 900), sıradan düşmana doğuşta: hp can, dmg temas hasarı, spd hız, xp düşürdüğü XP (canla birlikte artar: terfi temposu T39/T40 korunur). boss: boss canı katı (Sizi Ararız kendi formülüyle). Hedef (CEO, telefon z3, Aday Beyan Formu K0): zayıf %5–15, orta %20–35, güçlü %50–70; Yan Haklar tam orta %75–88. Kol seçimi ölçümle: can (öldürme sınavı) Yan Haklar farkını daraltır, temas açar → temas erken kalkar (10:30 ×1,2 → 13:30 ×2,6 → 18:00 ×5), can ölçülü (×6), hız geç saatte ×1,45, boss canı ×6 (tur 3, 2026-12-19; eski ×3). Temas tavanı (touchCap) kalabalıkta hasarı kestiği için temas katı artık sınırlı kol: tavanla temas ×4,2 → ×5,6 ulaşmayı değiştirmedi (orta %41 / %41). Ölçüm (balance:gate, telefon z3, iki tohum seti × 32, güçlü K 0,75; önce = main 1789b72): ulaşma zayıf %25 → %0, orta %75 → %38–41, güçlü %88 → %63–69; Yan Haklar tam orta %100 → %78–81, güçlü %100 → %84–97, zayıf %50 → %28–31. Orta hedefin üst kıyısında, zayıf altında: bot zayıfı (alınan ×2) 12:00 civarı düşüyor, ikisi aynı eğriyle birlikte tutmuyor (açık soru survivor-mode §2.3). Oda fiziği + modern kat (2026-12-18, Engineer; 32 koşu, σ ≈ %9): orta 18:00 oranı main %34 → oda fiziği %53–56. Mülakat kolu denendi, gürültü dışına çıkmadı: hp ×1,25 11:00 sonrası %69, dmg ×1,2 %53 (temas tavanı dmg kolunu keser), spd ×1,08 %41 sonra tam kapıda %56; sayı değişmedi, karar Designer’da (açık soru). Tur 4 (2026-12-20, Cenk \"12'den sonra normal zombi bile kesilmiyor\"): zorluk candan sayıya. hp 450/600/750/900: 2/3,4/4,8/7 → 1,1/1,3/1,45/1,7 (taban 1 + t/300 ile çarpılır), xp eğrisi canla birlikte indi (600: 1,6 → 1,1; kart temposu aynı), öğleden sonra satır min +20–40 / gap kısaldı, fill 0,25 → 0,4, stream/ring/duvar n +%20–35 (süpürme n aynı: sıra eni görüşü kapatmasın). Bot (32 koşu/profil) 12:00–16:00 sıradan düşman başına vuruş 1,6–4,4 → 1,3–2,1, zombi 1,3–2,6 → 1,2–1,3; devirme ~%40 arttı.",
   "diff": {
     "hp": [
       [0, 1],
-      [150, 1.15],
-      [450, 2],
-      [600, 3.4],
-      [750, 4.8],
-      [900, 7]
+      [150, 1.05],
+      [450, 1.1],
+      [600, 1.3],
+      [750, 1.45],
+      [900, 1.7]
     ],
     "dmg": [
       [0, 1],
@@ -146,9 +146,9 @@
     "xp": [
       [0, 1],
       [150, 1.05],
-      [450, 1.3],
-      [600, 1.6],
-      [900, 2.1]
+      [450, 1.05],
+      [600, 1.1],
+      [900, 1.3]
     ],
     "boss": 6
   },
