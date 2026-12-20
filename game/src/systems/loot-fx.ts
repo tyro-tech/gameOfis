@@ -7,6 +7,7 @@ import { blockOf, planBlock } from './floor-plan';
 import {
   LOOT,
   blocksNear,
+  breakSay,
   canRespawn,
   dropOf,
   lowHeal,
@@ -21,7 +22,9 @@ import {
   type LootRule,
   type PropId,
   type PropSpot,
+  type SayMem,
 } from './loot';
+import { readTime } from './speech';
 import { LOOT_TEX } from '../art/loot-art';
 import type { GameScene } from '../scenes/GameScene';
 import type { RunConfig } from './run-config';
@@ -72,6 +75,9 @@ export interface LootRun {
   /** kat planı profili (oda fiziği haritası; yoksa bugünkü plan) */
   map: string | null;
   rng: Rng;
+  /** kırılma sözü zarı (ayrı akış `loot-say`: düşüş zarı kaymaz) ve hafızası (`rule.say`) */
+  sayRng: Rng;
+  say: SayMem;
   /** oyuncunun bloğu (değişince yakın bloklar yeniden kurulur) */
   bi: number;
   bj: number;
@@ -108,6 +114,8 @@ export function makeLoot(
     seed: s.rng.seed,
     map,
     rng: streamRng(s.rng.seed, 'loot'),
+    sayRng: streamRng(s.rng.seed, 'loot-say'),
+    say: { at: -Infinity, last: -1 },
     bi: NaN,
     bj: NaN,
     props: new Map(),
@@ -173,6 +181,9 @@ function breakProp(s: GameScene, L: LootRun, p: PropState) {
   s.addFx({ k: 'pop', x: p.x, y: p.y - 8, R: 14, T: 0.3 });
   const line = lineOf(def);
   if (line) s.floatText(p.x, p.y - 26, line, '#e8e8e8', 1, undefined, 1.6);
+  // kırılma sözü: kahraman balonu (`rule.say` ihtimal + cooldown, aynı satır art arda yok; tek konuşma kuyruğu)
+  const brk = breakSay(L.rule, def, L.say, s.rt, () => L.sayRng.next());
+  if (brk) s.say(s.p, brk, readTime(brk), 'hero');
   Audio.sfx('hit', { vary: 120 });
 }
 

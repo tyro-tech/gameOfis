@@ -7,6 +7,7 @@ import {
   PROP_IDS,
   blocked,
   blocksNear,
+  breakSay,
   canRespawn,
   dropOf,
   healW,
@@ -35,6 +36,7 @@ import { hm } from './interview';
 import { LOOT_FRAMES } from '../art/loot-art';
 import { OUTLINE } from '../ui/pixelkit';
 import { PERSONA } from '../data';
+import { Rng } from './rng';
 
 const IV = lootRuleOf({ mode: 'survivor', iv: true })!;
 
@@ -435,5 +437,51 @@ describe('tek, net kırılabilir (Cenk 2026-12-20: VS meşalesi gibi, ekranda 2�
     }
     for (const k of m.solid) expect(decorOf(k, 'modern'), k).toBeNull();
     for (const k of PROP_IDS) expect(m.decor!.keys as string[]).not.toContain(k);
+  });
+});
+
+describe('Çöp Kovası kırılma sözü (rules.iv.say, props.cop.says)', () => {
+  const COP = LOOT.props.cop;
+  it('veri: yalnız Mülakat kuralında; satırlar ≤ 40, tekrarsız, kural ≥ 20 sn cooldown', () => {
+    expect(IV.say).toEqual({ p: 0.25, cd: 20 });
+    expect(IV.say!.cd).toBeGreaterThanOrEqual(20);
+    for (const k of Object.keys(LOOT.rules)) if (k !== 'iv') expect(LOOT.rules[k]?.say).toBeUndefined();
+    expect(COP.approved).toBe(true);
+    expect(COP.says!.length).toBeGreaterThanOrEqual(4);
+    expect(new Set(COP.says).size).toBe(COP.says!.length);
+    for (const l of COP.says!) expect([...l].length, l).toBeLessThanOrEqual(40);
+  });
+  it('kural ya da onay yoksa söz yok ve zar çekilmez (Hikâye/FM: loot none)', () => {
+    let n = 0;
+    const r = () => (n++, 0);
+    const m = { at: -Infinity, last: -1 };
+    expect(breakSay(null, COP, m, 100, r)).toBeNull();
+    expect(breakSay({}, COP, m, 100, r)).toBeNull();
+    expect(breakSay(IV, { ...COP, approved: false }, m, 100, r)).toBeNull();
+    expect(breakSay(IV, LOOT.props.sebil, m, 100, r)).toBeNull();
+    expect(n).toBe(0);
+  });
+  it('ihtimal ~%25, aradan en az cd sn, aynı satır art arda yok', () => {
+    const rng = new Rng(7),
+      m = { at: -Infinity, last: -1 };
+    let tries = 0,
+      said = 0,
+      prev: string | null = null,
+      prevAt = -Infinity;
+    // her 1 sn bir kırılma: cooldown kapalıyken zar çekilmez
+    for (let t = 0; t < 40000; t++) {
+      const due = t - m.at >= IV.say!.cd;
+      const l = breakSay(IV, COP, m, t, () => rng.next());
+      if (due) tries++;
+      if (!l) continue;
+      said++;
+      expect(t - prevAt).toBeGreaterThanOrEqual(IV.say!.cd);
+      expect(l).not.toBe(prev);
+      expect(COP.says).toContain(l);
+      prev = l;
+      prevAt = t;
+    }
+    expect(said / tries).toBeGreaterThan(0.22);
+    expect(said / tries).toBeLessThan(0.28);
   });
 });

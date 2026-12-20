@@ -19,10 +19,11 @@
       "lira": 2,
       "gemXp": 12,
       "guarantee": { "by": 100, "d": 64 },
-      "halo": true
+      "halo": true,
+      "say": { "p": 0.25, "cd": 20 }
     }
   },
-  "_props": "Kırılabilirler. r: kırma yarıçapı (dünya birimi). venues: yalnız bu mülakat mekânlarında (survivor.json venues); yoksa her mekânda. line: kırılınca yerinde çıkan söz (approved iken). hb: El Kitabı Mekânlar sekmesi 'Ofis Eşyaları' satırı (approved iken; CEO onaylı 2026-12-18, approvals/2026-12-18-survivor-text-gaps.md).",
+  "_props": "Kırılabilirler. r: kırma yarıçapı (dünya birimi). venues: yalnız bu mülakat mekânlarında (survivor.json venues); yoksa her mekânda. line: kırılınca yerinde çıkan söz (approved iken). says: kırılma sözü havuzu, kahraman balonu; kural `say` varsa (p ihtimal, cd gerçek sn cooldown, aynı satır art arda yok; Mülakat 0,25 / 20 sn, onay approvals/2026-12-20-cop-break-lines.md). hb: El Kitabı Mekânlar sekmesi 'Ofis Eşyaları' satırı (approved iken; CEO onaylı 2026-12-18, approvals/2026-12-18-survivor-text-gaps.md).",
   "props": {
     "sebil": {
       "name": "Su Sebili",
@@ -41,6 +42,13 @@
     "cop": {
       "name": "Çöp Kovası",
       "r": 6,
+      "says": [
+        "taslak_son_v7. Yine son değilmiş.",
+        "Kâğıt, kâğıt, onaylı bütçe.",
+        "Geçen çeyreğin stratejisi. Buruşuk.",
+        "Bütün feedback'ler buradaymış.",
+        "Usulüne uygun imha. Okunmadan."
+      ],
       "hb": "Kırılınca ödül düşürür.",
       "approved": true
     },

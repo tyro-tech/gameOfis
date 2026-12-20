@@ -53,6 +53,11 @@ export interface LootRule {
   /** büyük gem'in altında parlayan halka */
   halo?: boolean;
   /**
+   * kırılma sözü: kırılınca `p` ihtimalle kahraman balonu (`PropDef.says`, approved iken); aradan en az `cd` gerçek sn,
+   * aynı satır art arda yok. Yoksa söz balonu yok (zar da çekilmez).
+   */
+  say?: { p: number; cd: number };
+  /**
    * zayıf oyuncu telafisi: can oranı `hp` altındayken kırılabilirin simit ağırlığı × `simit` (boss tablosu aynı) ve
    * sıradan düşman `foe` ihtimalle oyuncunun ayağına simit bırakır (`foeDrops` false iken; zar zaten çekiliyor, RNG sayısı
    * aynı); `until` oyun saatinden sonra düşman simidi yok, `max` run başına en çok. `lv` geride kalan oyuncu şartı:
@@ -71,6 +76,8 @@ export interface PropDef {
   name: string;
   r: number;
   line?: string;
+  /** kırılma sözü havuzu (kahraman balonu; `rule.say` varsa ve approved iken) */
+  says?: string[];
   /** El Kitabı satırı (approved iken) */
   hb?: string;
   approved?: boolean;
@@ -311,6 +318,36 @@ export function tipDue(
   if (given || !rule?.tip) return null;
   for (const p of props) if (p.broke === null && seen(p)) return rule.tip;
   return null;
+}
+
+/** Kırılma sözü hafızası: son balon anı (`rt`) ve son satırın sırası. */
+export interface SayMem {
+  at: number;
+  last: number;
+}
+
+/**
+ * Kırılma sözü (saf): `rule.say` ve onaylı `says` yoksa null, zar çekilmez. Cooldown dolmadıysa null, zar çekilmez.
+ * `rng()` önce ihtimal, tutarsa satır (son satır dışındakilerden). Söylenince `mem` güncellenir.
+ */
+export function breakSay(
+  rule: Pick<LootRule, 'say'> | null | undefined,
+  def: Pick<PropDef, 'says' | 'approved'> | undefined,
+  mem: SayMem,
+  now: number,
+  rng: () => number,
+): string | null {
+  const S = rule?.say,
+    pool = def?.approved ? (def.says ?? []) : [];
+  if (!S || !pool.length || now - mem.at < S.cd) return null;
+  if (rng() >= S.p) return null;
+  const n = pool.length,
+    skip = n > 1 && mem.last >= 0 && mem.last < n ? 1 : 0;
+  let i = Math.min(n - 1 - skip, Math.floor(rng() * (n - skip)));
+  if (skip && i >= mem.last) i++;
+  mem.at = now;
+  mem.last = i;
+  return pool[i];
 }
 
 /** El Kitabı satırı: onaylıysa `hb` (`{n}` → T; T yoksa `{n}`'li satır gösterilmez), değilse null (yalnız ad). */
