@@ -53,6 +53,11 @@ export interface LootRule {
   /** büyük gem'in altında parlayan halka */
   halo?: boolean;
   /**
+   * gem tavanı (VS mekaniği, `gem-cap.ts`): yerde toplanmamış gem bu sayıya ulaşınca yeni düşen gem çıkmaz, değeri tek
+   * taşma gem'ine eklenir. Yoksa tavan yok.
+   */
+  gemCap?: number;
+  /**
    * kırılma sözü: kırılınca `p` ihtimalle kahraman balonu (`PropDef.says`, approved iken); aradan en az `cd` gerçek sn,
    * aynı satır art arda yok. Yoksa söz balonu yok (zar da çekilmez).
    */

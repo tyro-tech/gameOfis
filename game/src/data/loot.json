@@ -20,6 +20,8 @@
       "gemXp": 12,
       "guarantee": { "by": 100, "d": 64 },
       "halo": true,
+      "_gemCap": "Gem tavanı (Cenk 2026-12-20, VS mekaniği; systems/gem-cap.ts): yerde toplanmamış gem bu sayıya ulaşınca yeni düşen gem sahneye çıkmaz, değeri sahadaki tek eflatun taşma gem'ine eklenir (ilk taşmada son devrilen düşmanın yerinde doğar, toplanınca hepsini verir). Büyük gem (kasa, kırılabilir) tavana girmez. XP birebir korunur, zar yok.",
+      "gemCap": 28,
       "say": { "p": 0.25, "cd": 20 }
     }
   },

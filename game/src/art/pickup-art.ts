@@ -383,3 +383,29 @@ export function gemPix(color: number, size: number): Pix {
 export function gemCanvas(color: number, size: number) {
   return gemPix(color, size).render();
 }
+
+/** Taşma gem'i rengi (eflatun; küçük mavi / orta yeşil / büyük altın gem'den ayrışır) */
+const OVF_RAMP: Ramp = ['#4f1a63', '#8f37ad', '#d06cf0', '#f6c8ff'];
+/**
+ * Taşma gem'i (Cenk 2026-12-20, `systems/gem-cap.ts`): üç kristallik eflatun küme, arkada iki küçük, önde büyük
+ * kristal (21×17). Mekanik VS'den, görünüş bizim: tek kristal değil, yığılmış kâğıt gibi küme. Dış çizgi, ışık sol üst.
+ */
+export function ovfGemPix(): Pix {
+  const p = new Pix(21, 17);
+  const diamond = (cx: number, cy: number, hx: number, hy: number) =>
+    p.poly(p.region(OVF_RAMP), [
+      [cx, cy - hy - 0.5],
+      [cx + hx + 0.5, cy],
+      [cx, cy + hy + 0.5],
+      [cx - hx - 0.5, cy],
+    ]);
+  diamond(5.5, 9.5, 3, 4); // arka sol
+  diamond(15.5, 9.5, 3, 4); // arka sağ
+  diamond(10.5, 8.5, 5, 7); // ön büyük
+  for (let x = 7; x < 14; x++) p.dot(x, 8, x < 10.5 ? OVF_RAMP[3] : OVF_RAMP[1]);
+  p.dot(9, 3, '#ffffff');
+  p.dot(8, 4, '#ffffff');
+  p.dot(4, 7, '#ffffff');
+  return p;
+}
+export const ovfGemCanvas = () => ovfGemPix().render();

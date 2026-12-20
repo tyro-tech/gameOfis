@@ -330,7 +330,8 @@ import type { DailyPlan } from '../systems/daily';
 import { ptAttach, ptEnd } from '../systems/playtest-fx';
 import type { PtRecorder } from '../systems/playtest-log';
 import { addVfxTexture } from '../art/vfx-art';
-import { gemCanvas } from '../art/pickup-art';
+import { gemCanvas, ovfGemCanvas } from '../art/pickup-art';
+import { liveGems, routeGem } from '../systems/gem-cap';
 import {
   PXFX_TEX,
   heroHit,
@@ -951,6 +952,8 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     seal?: boolean;
     /** T30g altın gem (kasa gem'i ya da değer ≥ drop.tier.big): toplanınca kısa parlama */
     gold?: boolean;
+    /** taşma gem'i (`systems/gem-cap.ts`, loot `gemCap`): tavan üstü gem'lerin değeri burada birikir */
+    ovf?: boolean;
     o: Phaser.GameObjects.Image;
   }[] = [];
   /** 300 gem üstü taşan puan; bir sonraki toplanan gemle birlikte gelir */
@@ -2647,6 +2650,22 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
   }
   addGem(x: number, y: number, v: number, big = false) {
     if (otMergeGem(this, x, y, v)) return; // Fazla Mesai: yerde en çok 150 kâğıt, üstü en yakınla birleşir
+    // gem tavanı (VS mekaniği, loot `gemCap`; kuralsız modda tavan yok): tavan üstü gem tek taşma gem'inde birikir
+    const cap = big ? undefined : this.loot?.rule.gemCap;
+    if (cap) {
+      const ov = this.gems.find((g) => g.ovf && !g.got),
+        route = routeGem(liveGems(this.gems), cap, !!ov);
+      if (route === 'add') {
+        ov!.v += v;
+        return;
+      }
+      if (route === 'spawn') {
+        if (!this.textures.exists('gem_ovf')) this.textures.addCanvas('gem_ovf', ovfGemCanvas());
+        const o = this.add.image(x, y, 'gem_ovf').setDepth(-1000);
+        this.gems.push({ x, y, v, o, gold: true, ovf: true });
+        return;
+      }
+    }
     // kristal gem (`art/pickup-art.ts`): değere göre küçük mavi / orta yeşil / büyük altın, boy da kademeli
     // (systems/gem-drop.ts gemTier). Kasa gem'i büyük boy; kırılabilirden düşen (loot `halo`) bir kademe daha büyük
     const tier = gemTier(v, big, BAL.drop),
