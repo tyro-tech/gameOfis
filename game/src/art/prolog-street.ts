@@ -669,7 +669,7 @@ export function blackScene(id: PersonaId): PrologScene {
       if (on)
         // telefonun altı karanlığa karışır (basamaklı)
         s.blit(face(!open), 144 - fx, 74 - fy).each(
-          (c, _, y) => mix(c, 0, Math.min(1, (((y - 158) >> 4) + 1) / 4)),
+          (c, _, y) => mix(c, 0, 1 - (1 - Math.min(8, ((y - 158) >> 3) + 1) / 8) ** 2),
           [-SIDE, 158, PW + SIDE, PH + BOT],
         );
       // telefon: önde, ekranı kameraya dönük
