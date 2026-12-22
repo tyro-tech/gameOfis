@@ -3,6 +3,8 @@ import { F3_GOALS, type GoalCat, type GoalDef } from '../data';
 import { goalTitle, goalsOf, gt, reqName, unlockName, type GoalView } from '../systems/goals';
 import type { SaveData } from '../systems/save';
 import { ICON_N, goalIconKey, sealKey } from './goals-art';
+import { KIT, num } from './kit-ink';
+import { panel, tag } from './kit-parts';
 import { FONT_BODY, FONT_PIX } from './theme';
 
 /**
@@ -15,11 +17,24 @@ export const INK = '#1b1724',
   /** kâğıt/kutucuk üstünde 5,3–5,9:1 (UX: eski MUTED 4,42:1 idi) */
   MUTED2 = '#5f5873',
   OK_GREEN = '#1d5c37',
-  OK_BG = 0xdfe9d4,
   BAR = 0x3a66d6,
   BAR_BG = 0xd2cab8,
   DASH = 0x6b6478;
 
+/** Hedef/başarım satırının zemini: form hücresi (`ui/kit-parts.ts` row); biten nane tonlu, kilitli kum */
+export function goalCell(
+  scene: Phaser.Scene,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  st: 'open' | 'done' | 'locked',
+) {
+  const c = panel(scene, 'row', x, y, w, h);
+  if (c instanceof Phaser.GameObjects.NineSlice && st !== 'open')
+    c.setTint(st === 'done' ? 0xd6f0dc : 0xece2cc);
+  return c;
+}
 /** kategori rengi (renk körü güvenli: simge ve ad da taşır) */
 export const CAT_COL: Record<GoalCat, number> = {
   persona: 0xffb3c8,
@@ -177,9 +192,7 @@ export function goalRow(
     },
   );
   const h = Math.max(64, sub.y + sub.height + (v.done || v.locked ? 10 : 18) - y);
-  const bg = scene.add.rectangle(x, y, w, h, v.done ? OK_BG : 0xe9e3d6).setOrigin(0);
-  objs.push(bg);
-  if (v.done) objs.push(scene.add.rectangle(x, y, 4, h, 0x1f8a4c).setOrigin(0));
+  objs.push(goalCell(scene, x, y, w, h, v.done ? 'done' : v.locked ? 'locked' : 'open'));
   if (v.locked) objs.push(dash2(scene.add.graphics(), x, y, w, h));
   else if (o.near && !v.done)
     objs.push(
@@ -193,10 +206,10 @@ export function goalRow(
   const seal = v.done ? sealOf(v.def) : null;
   if (seal) objs.push(sealImage(scene, seal, x + 8 + box / 2, by + box / 2));
   else if (v.done) {
-    objs.push(scene.add.rectangle(x + 8, by, box, box, 0x1f8a4c).setOrigin(0));
+    objs.push(tag(scene, x + 8, by, box, box, KIT.good));
     objs.push(glyph(scene, 'check', x + 8 + box / 2, by + box / 2, 0xffffff));
   } else if (v.locked) {
-    objs.push(scene.add.rectangle(x + 8, by, box, box, 0xd2cab8).setOrigin(0));
+    objs.push(tag(scene, x + 8, by, box, box, '#d2cab8'));
     objs.push(glyph(scene, 'lock', x + 8 + box / 2, by + box / 2, 0x5f5873));
   } else objs.push(catBox(scene, v.def.cat, x + 8, by, box));
   objs.push(title, sub);
@@ -345,8 +358,8 @@ export function tipBalloon(
     .text(bx + bw - P, barY + 14, gt('tap'), { fontFamily: FONT_BODY, fontSize: '12px', color: MUTED2 })
     .setOrigin(1, 0);
   const bh = tap.y + tap.height + P - by;
-  const paper = scene.add.rectangle(bx, by, bw, bh, 0xf4f0e6).setOrigin(0).setStrokeStyle(2, 0x1b1724);
-  const tail = scene.add.triangle(cx, by - 8, 0, 10, 10, 0, 20, 10, 0xf4f0e6).setOrigin(0.5, 0);
+  const paper = panel(scene, 'note', bx, by, bw + 2, bh + 3);
+  const tail = scene.add.triangle(cx, by - 8, 0, 10, 10, 0, 20, 10, num(KIT.paperHi)).setOrigin(0.5, 0);
   c.add([
     paper,
     tail,
@@ -417,14 +430,8 @@ export function doneRow(scene: Phaser.Scene, x: number, y: number, w: number, de
   // mühür hedefi: ✓ yerine kırmızı damga basılır (aynı animasyon)
   const seal = sealOf(def);
   if (seal) check.add(sealImage(scene, seal, 0, 0));
-  else check.add([scene.add.rectangle(0, 0, 30, 30, 0x1f8a4c), glyph(scene, 'check', 0, 0, 0xffffff)]);
-  const objs: Phaser.GameObjects.GameObject[] = [
-    scene.add.rectangle(x, y, w, h, OK_BG).setOrigin(0),
-    scene.add.rectangle(x, y, 4, h, 0x1f8a4c).setOrigin(0),
-    check,
-    title,
-    sub,
-  ];
+  else check.add([tag(scene, -15, -15, 30, 30, KIT.good), glyph(scene, 'check', 0, 0, 0xffffff)]);
+  const objs: Phaser.GameObjects.GameObject[] = [goalCell(scene, x, y, w, h, 'done'), check, title, sub];
   return { objs, h, check };
 }
 
@@ -436,6 +443,6 @@ export function badge(scene: Phaser.Scene, x: number, y: number, n: number) {
       .text(0, 0, s, { fontFamily: FONT_BODY, fontSize: '12px', fontStyle: '900', color: '#ffffff' })
       .setOrigin(0.5, 0.52),
     w = Math.max(20, t.width + 10);
-  c.add([scene.add.rectangle(0, 0, w, 20, 0xd63a52).setStrokeStyle(2, 0x15171c), t]);
+  c.add([tag(scene, -Math.round(w / 2), -11, w, 22, KIT.red), t]);
   return c;
 }

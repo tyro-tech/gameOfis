@@ -5,6 +5,9 @@ import { Haptic } from '../platform/haptics';
 import { Audio } from '../systems/audio';
 import { BTN_H, DEPTH, GAP, PAD, boxOf, escTo, sheet } from './lobby-desk';
 import { markModal } from './keys';
+import { KIT, num } from './kit-ink';
+import { panel, stampImg, type Face } from './kit-parts';
+import { DIM_INK, dealRow, leaf } from './kit-sheet';
 import { ScrollArea } from './scroll-area';
 import { COL, FONT_BODY, FONT_PIX, button } from './theme';
 
@@ -40,8 +43,7 @@ export interface FormHooks {
 }
 
 const ROW_MIN = 52,
-  STAMP_MS = 650,
-  STAMP_RED = 0xa50f26;
+  STAMP_MS = 650;
 
 export function formSheet(scene: Phaser.Scene, k: FormHooks) {
   const T = FORM.text,
@@ -70,20 +72,20 @@ export function formSheet(scene: Phaser.Scene, k: FormHooks) {
 
   let y = S.y + PAD;
   const title = scene.add.text(x0, y, T.title, {
-    fontFamily: FONT_BODY,
-    fontSize: '18px',
-    fontStyle: '800',
-    color: COL.ink,
+    fontFamily: FONT_PIX,
+    fontSize: '24px',
+    color: COL.paperInk,
   });
-  y += Math.ceil(title.height) + 4;
+  title.setY(y - 4);
+  y += Math.ceil(title.height) - 2;
   const sub = scene.add.text(x0, y, T.sub, {
     fontFamily: FONT_BODY,
     fontSize: '13px',
     fontStyle: '700',
-    color: COL.muted,
+    color: COL.paperInk,
     wordWrap: { width: inner, useAdvancedWrap: true },
   });
-  y += Math.ceil(sub.height) + 8;
+  y += Math.ceil(sub.height) + 14;
   root.add([title, sub]);
 
   // altta: risk notu + İmzala
@@ -93,13 +95,14 @@ export function formSheet(scene: Phaser.Scene, k: FormHooks) {
         fontFamily: FONT_BODY,
         fontSize: '12px',
         fontStyle: '700',
-        color: COL.muted,
+        color: COL.paperInk,
         wordWrap: { width: inner, useAdvancedWrap: true },
       })
       .setOrigin(0, 1);
   root.add(risk);
   const areaTop = y,
-    areaH = Math.max(80, risk.y - Math.ceil(risk.height) - GAP - areaTop);
+    areaH = Math.max(80, risk.y - Math.ceil(risk.height) - GAP - 6 - areaTop);
+  root.addAt(leaf(scene, S.x, areaTop, w, areaTop + areaH), 2);
 
   const rows: FormRow[] = Save.apply((sv) => formRows(sv, k.venue, k.persona));
   let sel = Save.apply((sv) => pickOf(sv, k.venue));
@@ -114,18 +117,19 @@ export function formSheet(scene: Phaser.Scene, k: FormHooks) {
     scene.events.off('update', sync);
     area.destroy();
   });
-  const marks: { k: number; bg: Phaser.GameObjects.Rectangle; box: Phaser.GameObjects.Graphics }[] = [];
+  const marks: { k: number; sel: Face; box: Phaser.GameObjects.Graphics }[] = [];
   const paintSel = () => {
     for (const m of marks) {
       const on = m.k === sel;
-      m.bg
-        .setFillStyle(on ? 0x3b3256 : 0x241f33, 1)
-        .setStrokeStyle(on ? 2 : 1, on ? COL.postitN : 0x3a3350, 1);
+      m.sel.setVisible(on);
+      // onay kutusu: kâğıtta mürekkep kare; seçili olan kırmızı kalemle işaretli
       m.box
         .clear()
-        .lineStyle(2, on ? COL.postitN : 0x6b6478, 1)
-        .strokeRect(0, 0, 18, 18);
-      if (on) m.box.fillStyle(COL.postitN, 1).fillRect(4, 4, 10, 10);
+        .fillStyle(num(KIT.ink), 1)
+        .fillRect(0, 0, 20, 20)
+        .fillStyle(0xffffff, 1)
+        .fillRect(2, 2, 16, 16);
+      if (on) m.box.fillStyle(num(KIT.red), 1).fillRect(5, 5, 10, 10);
     }
     probe.sel = sel;
   };
@@ -139,64 +143,59 @@ export function formSheet(scene: Phaser.Scene, k: FormHooks) {
   let yy = 2;
   probe.rows = [];
   for (const r of rows) {
-    const dim = r.locked ? 0.55 : 1,
-      tx = x0 + 32,
-      tw = inner - 32 - 10,
+    const tx = x0 + 40,
+      tw = inner - 40 - 12,
+      ink = (c: string) => (r.locked ? DIM_INK : c),
       parts: Phaser.GameObjects.GameObject[] = [];
-    const head = scene.add
-      .text(tx, yy + 8, r.name ? `${r.label} · ${r.name}` : r.label, {
-        fontFamily: FONT_BODY,
-        fontSize: '15px',
-        fontStyle: '800',
-        color: COL.ink,
-        wordWrap: { width: tw - 64, useAdvancedWrap: true },
-      })
-      .setAlpha(dim);
+    const head = scene.add.text(tx, yy + 8, r.name ? `${r.label} · ${r.name}` : r.label, {
+      fontFamily: FONT_BODY,
+      fontSize: '15px',
+      fontStyle: '800',
+      color: ink(COL.paperInk),
+      wordWrap: { width: tw - 64, useAdvancedWrap: true },
+    });
     const mult = scene.add
       .text(x0 + inner - 10, yy + 8, r.mult, {
         fontFamily: FONT_PIX,
         fontSize: '16px',
-        color: r.locked ? COL.muted : COL.postit,
+        color: ink(KIT.good),
       })
       .setOrigin(1, 0);
     let ly = yy + 8 + Math.ceil(head.height) + 3;
     parts.push(head, mult);
     const line = (s: string, color: string, size = 13, style = '700') => {
       if (!s) return;
-      const t = scene.add
-        .text(tx, ly, s, {
-          fontFamily: FONT_BODY,
-          fontSize: `${size}px`,
-          fontStyle: style,
-          color,
-          wordWrap: { width: tw, useAdvancedWrap: true },
-          lineSpacing: 1,
-        })
-        .setAlpha(r.locked && color !== COL.postit ? dim : 1);
+      const t = scene.add.text(tx, ly, s, {
+        fontFamily: FONT_BODY,
+        fontSize: `${size}px`,
+        fontStyle: style,
+        color,
+        wordWrap: { width: tw, useAdvancedWrap: true },
+        lineSpacing: 1,
+      });
       parts.push(t);
       ly += Math.ceil(t.height) + 2;
     };
-    if (r.decl) line(`“${r.decl}”`, '#d8d0ea', 13, 'italic 700');
-    line(r.eff, COL.alarm);
-    if (r.locked) line(`🔒 ${r.lock}`, COL.postit, 12, '800');
-    else if (r.first) line(r.first, COL.mint, 12, '800');
+    if (r.decl) line(`“${r.decl}”`, ink(KIT.soft), 13, 'italic 700');
+    line(r.eff, r.locked ? '#8a3a49' : KIT.bad);
+    if (r.locked) line(`🔒 ${r.lock}`, KIT.link, 12, '800');
+    else if (r.first) line(r.first, KIT.good, 12, '800');
     const rh = Math.max(ROW_MIN, ly - yy + 6);
-    const bg = scene.add
-      .rectangle(x0, yy, inner, rh, 0x241f33, 1)
-      .setOrigin(0)
-      .setInteractive({ useHandCursor: !r.locked });
+    const bg = dealRow(scene, r.locked ? 'locked' : 'buy', x0, yy, inner, rh);
+    bg.setInteractive({ useHandCursor: !r.locked });
     bg.on('pointerup', (p: Phaser.Input.Pointer) => area.tapOk(p) && pick(r));
     const box = scene.add
-      .graphics()
-      .setPosition(x0 + 8, yy + 10)
-      .setAlpha(dim);
-    area.content.add([bg, box, ...parts]);
-    marks.push({ k: r.k, bg, box });
+        .graphics()
+        .setPosition(x0 + 11, yy + 10)
+        .setAlpha(r.locked ? 0.45 : 1),
+      mark = panel(scene, 'sel', x0 - 1, yy - 1, inner + 2, rh + 2);
+    area.content.add([bg, box, ...parts, mark]);
+    marks.push({ k: r.k, sel: mark, box });
     probe.rows.push({ k: r.k, locked: r.locked, box: { x: x0, y: yy, w: inner, h: rh } });
     yy += rh + 6;
   }
   area.setContentHeight(yy);
-  area.fades(COL.panel, DEPTH + 2);
+  area.fades(num(KIT.paper), DEPTH + 2);
   paintSel();
   // seçili satır görünür olsun (K5 seçiliyken telefonda liste ortasında)
   const cur = probe.rows.find((r) => r.k === sel);
@@ -213,26 +212,27 @@ export function formSheet(scene: Phaser.Scene, k: FormHooks) {
     Haptic.medium();
     // ONAYLANDI damgası: panelin ortasına yukarıdan iner (×1,9 → ×1), sonra akış
     const st = scene.add.container(S.x + w / 2, S.y + h / 2).setDepth(DEPTH + 5);
-    const label = scene.add
-      .text(0, 0, T.stamp, { fontFamily: FONT_PIX, fontSize: '32px', color: '#ffffff' })
-      .setOrigin(0.5);
-    const bw = Math.ceil(label.width) + 28,
-      bh = Math.ceil(label.height) + 16;
+    // kaşe ×2, dar panelde ×1 (tam sayı ölçek); listenin üstünde okunsun diye altında ayrı bir kâğıt fiş
+    const mark = stampImg(scene, T.stamp, KIT.good);
+    if (mark.displayWidth > w - 40) mark.setScale(1);
     st.add([
-      scene.add.rectangle(0, 0, bw, bh, STAMP_RED, 0.92).setStrokeStyle(3, 0xffffff, 0.9),
-      label,
+      mark,
       scene.add
-        .text(0, bh / 2 + 6, T.tier.replace('{n}', String(k0)), {
+        .text(0, mark.displayHeight / 2 + 4, T.tier.replace('{n}', String(k0)), {
           fontFamily: FONT_BODY,
           fontSize: '13px',
           fontStyle: '800',
           color: '#ffffff',
-          backgroundColor: '#a50f26',
+          backgroundColor: KIT.good,
           padding: { x: 6, y: 2 },
         })
         .setOrigin(0.5, 0),
     ]);
-    st.setAngle(-8).setScale(1.9).setAlpha(0);
+    const veil = panel(scene, 'note', S.x + w / 2, S.y + h / 2 + 8, w - 26, mark.displayHeight + 68)
+      .setOrigin(0.5)
+      .setDepth(DEPTH + 4);
+    root.once('destroy', () => veil.destroy());
+    st.setScale(1.9).setAlpha(0);
     root.once('destroy', () => st.destroy());
     scene.tweens.add({ targets: st, scale: 1, alpha: 1, duration: 130, ease: 'Quad.easeIn' });
     probe.stamped = true;

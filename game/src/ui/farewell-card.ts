@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { COL, FONT_BODY, FONT_PIX } from './theme';
 import { frame } from './frames';
 import { markModal } from './keys';
+import { KIT } from './kit-ink';
 
 /** veda kartı satırı (T6; CEO onaylı 2026-12-13, docs/production/approvals/2026-12-13-plaza-quit.md seçenek 1) */
 // satır cümlede kırılır ("Yarın" ile "09:00" ayrı satıra düşmesin)
@@ -42,7 +43,7 @@ export function farewellCard(
       fontFamily: FONT_BODY,
       fontSize: '13px',
       fontStyle: '800',
-      color: '#5a5373',
+      color: KIT.soft,
     })
     .setOrigin(0.5);
   root.add([shade, card, t, hint]);

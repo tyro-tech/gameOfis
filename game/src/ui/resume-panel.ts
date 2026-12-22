@@ -9,6 +9,7 @@ import { Save } from '../systems/save';
 import { cancelSnap, readSnap, resumeOn, snapHour, type RunSnap } from '../systems/run-snap';
 import { Flow } from '../systems/flow-director';
 import { ivOn } from '../systems/interview';
+import { KIT } from './kit-ink';
 import { BTN_H, GAP, PAD, boxOf, escTo, sheet } from './lobby-desk';
 import { markModal } from './keys';
 import { COL, FONT_BODY, FONT_PIX, button } from './theme';
@@ -80,7 +81,7 @@ function card(
     texts: Phaser.GameObjects.Text[] = [];
   let hgt = PAD;
   if (head) {
-    const t = scene.add.text(0, 0, head, { fontFamily: FONT_PIX, fontSize: '16px', color: COL.postit });
+    const t = scene.add.text(0, 0, head, { fontFamily: FONT_PIX, fontSize: '24px', color: COL.paperInk });
     texts.push(t);
     hgt += t.height + GAP;
   }
@@ -89,7 +90,7 @@ function card(
       fontFamily: FONT_BODY,
       fontSize: i === 0 && head ? '13px' : '15px',
       fontStyle: i === 0 && head ? '800' : 'normal',
-      color: i === 0 && head ? '#b9b2cf' : '#f2eee6',
+      color: i === 0 && head ? KIT.soft : COL.paperInk,
       wordWrap: { width: inner },
       lineSpacing: 3,
     });
@@ -97,7 +98,7 @@ function card(
     hgt += t.height + GAP;
   }
   hgt += GAP + btns.length * (BTN_H + GAP) + PAD - GAP;
-  const sh = sheet(scene, W, H, w, hgt);
+  const sh = sheet(scene, W, H, w, hgt, 'paper');
   let y = sh.y + PAD;
   for (const t of texts) {
     t.setPosition(sh.x + PAD, y);

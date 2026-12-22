@@ -1,8 +1,10 @@
 import Phaser from 'phaser';
 import { uiInsets } from '../platform/screen';
 import { iconImage } from './icons';
-import { frame } from './frames';
 import { focusable } from './keys';
+import { KIT, num } from './kit-ink';
+import { panel, tag } from './kit-parts';
+import { causeRow, earnBox, iconCell, nextRow, verdict } from './kit-sheet';
 import { RESULT_FOOT, resultFit } from './result-fit';
 import { ScrollArea } from './scroll-area';
 import { COL, FONT_BODY, FONT_PIX } from './theme';
@@ -64,7 +66,7 @@ export interface CompactOut {
   probe: { hdr: number; sum: number; det: number; view: number; scroll: boolean };
 }
 
-const MUTED = '#6b6480';
+const MUTED = KIT.soft;
 const GAP0 = 12;
 const TOGGLE_H = 44;
 const PAD_B = 10;
@@ -114,46 +116,42 @@ export function karneCompact(scene: Phaser.Scene, c: Phaser.GameObjects.Containe
   if (o.flavour) blocks.push({ objs: [flav], h: flav.height });
   else flav.destroy(); // satır kapısı ölüm metni bırakmadıysa (Mülakat) boş blok yer kaplamasın
 
-  // üç rakam: ince dikey ayraçlı üç sütun
+  // "ne kazandın": sayan rakam (prim) büyük, ötekiler yanında küçük
   {
-    const n = Math.max(1, o.stats.length),
-      sw = inner / n,
-      objs: Phaser.GameObjects.GameObject[] = [];
-    o.stats.forEach((s, i) => {
-      const x = left + i * sw + (i ? 10 : 0);
-      const k = txt(scene, x, 0, s.k, 12, MUTED, '600');
-      const v = scene.add.text(x, 17, s.v, { fontFamily: FONT_PIX, fontSize: '24px', color: s.color ?? ink });
-      // sütuna sığmazsa küçült (kesme yok)
-      const room = sw - (i ? 10 : 0) - 6;
-      if (v.width > room) v.setScale(room / v.width);
-      if (s.count) o.count(v, s.count.to, s.count.fmt, s.count.delay);
-      objs.push(k, v);
-      if (i) objs.push(scene.add.rectangle(left + i * sw, 2, 1, 44, 0xcfc6ae).setOrigin(0));
-    });
-    blocks.push({ objs, h: 46 });
+    const big = o.stats.find((s) => s.count) ?? o.stats[0],
+      e = earnBox(
+        scene,
+        left,
+        0,
+        inner,
+        { k: big.k, v: big.v },
+        o.stats.filter((s) => s !== big),
+      );
+    if (big.count) o.count(e.val, big.count.to, big.count.fmt, big.count.delay);
+    blocks.push(e);
   }
-  if (o.cause) {
-    const l = txt(scene, left, 1, o.cause.label, 12, MUTED, '600');
-    const nm = txt(scene, left + inner, 0, o.cause.name, o.fs(14), '#a50f26').setOrigin(1, 0);
-    blocks.push({ objs: [l, nm], h: 20 });
-  }
+  // "neden bitti"
+  if (o.cause) blocks.push(causeRow(scene, left, 0, inner, o.cause.label, o.cause.name, o.fs(14)));
+  const keyN = blocks.length; // buraya kadarı ilk bakışta görünmesi gerekenler
   for (const r of o.payRows ?? []) {
     const l = txt(scene, left, 1, r.label, 12, MUTED, '600');
     const v = scene.add
-      .text(left + inner, 0, r.value, { fontFamily: FONT_PIX, fontSize: '16px', color: '#1d5c37' })
+      .text(left + inner, 0, r.value, { fontFamily: FONT_PIX, fontSize: '16px', color: KIT.good })
       .setOrigin(1, 0)
       .setName('payRow');
     blocks.push({ objs: [l, v], h: 20 });
   }
   if (o.best) {
     const b = o.best,
-      objs: Phaser.GameObjects.GameObject[] = [scene.add.rectangle(left, 0, inner, 1, 0xcfc6ae).setOrigin(0)];
+      objs: Phaser.GameObjects.GameObject[] = [
+        scene.add.rectangle(left, 0, inner, 1, num(KIT.line)).setOrigin(0),
+      ];
     const cap = txt(scene, left, 10, b.caption.toLocaleUpperCase('tr-TR'), 12, MUTED).setLetterSpacing(1);
     const cell = 38,
       cy = 10 + cap.height + 6 + cell / 2;
     objs.push(
       cap,
-      scene.add.rectangle(left + cell / 2, cy, cell, cell, 0x29233a).setStrokeStyle(1, 0x4a4262),
+      iconCell(scene, left + cell / 2, cy, cell),
       iconImage(scene, b.id, left + cell / 2, cy, 36, b.icon),
     );
     const share = txt(scene, left + inner, cy, b.share, 16, ink).setOrigin(1, 0.5);
@@ -163,18 +161,9 @@ export function karneCompact(scene: Phaser.Scene, c: Phaser.GameObjects.Containe
     objs.push(nm, share);
     blocks.push({ objs, h: cy + cell / 2 - 0 });
   }
-  if (o.hint) {
-    const t = scene.add.text(left, 0, o.hint, {
-      fontFamily: FONT_BODY,
-      fontSize: `${o.fs(12)}px`,
-      fontStyle: '700',
-      color: '#5b4a8a',
-      lineSpacing: 1,
-      wordWrap: { width: inner },
-      maxLines: 2,
-    });
-    blocks.push({ objs: [t], h: t.height });
-  }
+  // "sıradaki adım"
+  const next = o.hint ? nextRow(scene, left, 0, inner, o.hint, o.fs(12), 0, 3) : null;
+  if (next) blocks.push(next);
   if (o.badgeLine) {
     const bl = o.badgeLine,
       h = 28;
@@ -185,12 +174,7 @@ export function karneCompact(scene: Phaser.Scene, c: Phaser.GameObjects.Containe
     const room = inner - 14 - head.width - 22;
     if (t.width > room && room > 0) t.setScale(Math.max(0.7, room / t.width));
     blocks.push({
-      objs: [
-        scene.add.rectangle(left, 0, inner, h, 0x1e1a2b).setOrigin(0),
-        scene.add.rectangle(left, 0, 4, h, 0xffd84d).setOrigin(0),
-        head,
-        t,
-      ],
+      objs: [panel(scene, 'strip', left, 0, inner + 3, h + 3), head, t],
       h,
     });
   }
@@ -207,6 +191,9 @@ export function karneCompact(scene: Phaser.Scene, c: Phaser.GameObjects.Containe
     bodyView = fit.view - hdr - 6 - 8 - TOGGLE_H - PAD_B,
     y0 = top + hdr + 6;
 
+  // kısa ekranda gövde kayar: sıradaki adım ekranın altında kalmasın, sebebin hemen altına çıkar
+  if (next && sumH > bodyView) blocks.splice(keyN, 0, ...blocks.splice(blocks.indexOf(next), 1));
+
   // aralığı kalan boşluğa yay (en çok +30 px blok başına); sığmıyorsa taban aralık
   const spare = Math.max(0, bodyView - sumH),
     gap = GAP0 + (blocks.length > 1 ? Math.min(30, Math.floor(spare / (blocks.length - 1))) : 0);
@@ -222,28 +209,14 @@ export function karneCompact(scene: Phaser.Scene, c: Phaser.GameObjects.Containe
   const sumUsed = yy;
 
   // ---- kâğıt, başlık, damga ----
-  c.add(frame(scene, 0, top + bh / 2, cw, bh, 'paper'));
+  c.add(panel(scene, 'paper', -cw / 2, top, cw + 3, bh + 4));
   for (const h of head) {
     (h as Phaser.GameObjects.Text).y += top;
     c.add(h);
   }
-  const stamp = scene.add
-    .text(cw / 2 - 18, top + 40, o.win ? 'ONAYLANDI' : 'REDDEDİLDİ', {
-      fontFamily: FONT_PIX,
-      fontSize: '16px',
-      color: o.win ? '#1f8a4c' : '#d63a52',
-      padding: { x: 6, y: 3 },
-    })
-    .setOrigin(1, 0.5)
-    .setAngle(-12);
-  const sb = stamp.getBounds();
-  c.add(
-    scene.add
-      .rectangle(stamp.x - sb.width / 2, stamp.y, sb.width + 4, sb.height + 2)
-      .setStrokeStyle(2, o.win ? 0x1f8a4c : 0xd63a52)
-      .setAngle(-12),
-  );
-  c.add(stamp);
+  const room = Math.min(150, inner * 0.44),
+    stamp = verdict(scene, 0, top + 38, o.win ? 'ONAYLANDI' : 'REDDEDİLDİ', o.win, room);
+  c.add(stamp.setX(Math.round(cw / 2 - 12 - stamp.width / 2)));
 
   // ---- gövde: özet ↔ ayrıntılar (aynı alan) ----
   const needScroll = (h: number) => h > bodyView + 0.5;
@@ -252,12 +225,12 @@ export function karneCompact(scene: Phaser.Scene, c: Phaser.GameObjects.Containe
   const mount = (body: Phaser.GameObjects.Container, h: number) => {
     if (needScroll(h)) {
       // içerik penceresi: gövde alanı; PC: fare tekerleği, sürükleme, PageUp/PageDown/Home/End
-      sa = new ScrollArea(scene, W / 2 - cw / 2 + 4, y0, cw - 8, bodyView);
+      sa = new ScrollArea(scene, W / 2 - cw / 2 + 4, y0, cw - 10, bodyView);
       sa.content.setX(W / 2).setDepth(30);
       body.setPosition(0, 0).setVisible(true);
       sa.content.add(body);
       sa.setContentHeight(h);
-      sa.fades(COL.paper, 30);
+      sa.fades(num(KIT.paper), 30);
       const kb = scene.input.keyboard,
         keys = (e: KeyboardEvent) => sa?.key(e.key, false);
       kb?.on('keydown', keys);
@@ -309,7 +282,7 @@ export function karneCompact(scene: Phaser.Scene, c: Phaser.GameObjects.Containe
     else chev.fillTriangle(cx - 5, cyy - 3, cx + 5, cyy - 3, cx, cyy + 3);
   };
   drawChev(false);
-  row.add([scene.add.rectangle(left, 0, inner, 1, 0xcfc6ae).setOrigin(0), hit, lab, chev]);
+  row.add([scene.add.rectangle(left, 0, inner, 1, num(KIT.line)).setOrigin(0), hit, lab, chev]);
   if (o.badge > 0) {
     const bt = scene.add
       .text(0, 0, String(Math.min(99, o.badge)), {
@@ -321,7 +294,7 @@ export function karneCompact(scene: Phaser.Scene, c: Phaser.GameObjects.Containe
       .setOrigin(0.5, 0.52);
     const bw = Math.max(20, bt.width + 10),
       bx = left + inner - bw / 2 - 4,
-      bg = scene.add.rectangle(bx, TOGGLE_H / 2, bw, 20, 0xd63a52).setStrokeStyle(2, 0x15171c);
+      bg = tag(scene, Math.round(bx - bw / 2), TOGGLE_H / 2 - 11, bw, 22, KIT.red);
     bt.setPosition(bx, TOGGLE_H / 2);
     row.add([bg, bt]);
     row.setData('badge', [bg, bt]);

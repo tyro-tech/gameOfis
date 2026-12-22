@@ -16,6 +16,8 @@ import { Haptic } from '../platform/haptics';
 import { frame } from './frames';
 import { BTN_H, DEPTH, GAP, PAD, boxOf, escTo, page, scrollKeys, sheet, type PageHooks } from './lobby-desk';
 import { markModal } from './keys';
+import { KIT, num } from './kit-ink';
+import { DIM_INK, offFace, pips } from './kit-sheet';
 import { ScrollArea } from './scroll-area';
 import { COL, FONT_BODY, FONT_PIX, button } from './theme';
 
@@ -61,7 +63,7 @@ export function offerPanel(scene: Phaser.Scene, k: PageHooks) {
   k.probe.open = 'offer';
   // kasa (sağ üst, başlık hizası)
   const goldT = scene.add
-    .text(P.x + P.w - PAD, P.y + PAD + 2, '', { fontFamily: FONT_PIX, fontSize: '16px', color: COL.postit })
+    .text(P.x + P.w - PAD, P.y + PAD + 2, '', { fontFamily: FONT_PIX, fontSize: '16px', color: COL.paperInk })
     .setOrigin(1, 0);
   root.add(goldT);
   let y = P.bodyTop;
@@ -71,11 +73,11 @@ export function offerPanel(scene: Phaser.Scene, k: PageHooks) {
       fontFamily: FONT_BODY,
       fontSize: '13px',
       fontStyle: '700',
-      color: COL.muted,
+      color: COL.paperInk,
       wordWrap: { width: inner, useAdvancedWrap: true },
     });
     root.add(t);
-    y += Math.ceil(t.height) + 8;
+    y += Math.ceil(t.height) + 6;
   }
   // şema 12 göç bandı: bir kez
   const mig = Save.apply((sv) => offerView(sv, []).migrated);
@@ -99,7 +101,7 @@ export function offerPanel(scene: Phaser.Scene, k: PageHooks) {
     Save.write();
   }
   // altta: Tümünü İade Et (Kapat'ın üstü)
-  const refY = P.bodyBot - BTN_H / 2 + 2,
+  const refY = P.bodyBot - BTN_H / 2 + 8,
     ref = button(
       scene,
       Math.round(P.x + P.w / 2),
@@ -112,8 +114,9 @@ export function offerPanel(scene: Phaser.Scene, k: PageHooks) {
     );
   root.add(ref);
   probe.refund = boxOf(ref, inner, BTN_H);
-  const top = y,
-    areaH = Math.max(60, refY - BTN_H / 2 - GAP - top);
+  const top = y + 8,
+    areaH = Math.max(60, refY - BTN_H / 2 - GAP - 4 - top);
+  P.sheetFrom(top, top + areaH);
   let area: ScrollArea | null = null,
     first: Phaser.GameObjects.GameObject | undefined;
 
@@ -147,47 +150,39 @@ export function offerPanel(scene: Phaser.Scene, k: PageHooks) {
     let yy = 2;
     first = undefined;
     for (const r of v.rows) {
-      const dim = r.state === 'locked' ? 0.5 : 1,
+      const lockedRow = r.state === 'locked',
         name = scene.add
           .text(0, yy, r.name, {
             fontFamily: FONT_BODY,
             fontSize: '15px',
             fontStyle: '800',
-            color: COL.ink,
+            color: lockedRow ? DIM_INK : COL.paperInk,
             wordWrap: { width: lw, useAdvancedWrap: true },
           })
-          .setX(a.x)
-          .setAlpha(dim);
+          .setX(a.x);
       let ly = yy + Math.ceil(name.height) + 2;
       const lockDef = r.lock ? ACH.goals.find((g) => g.id === r.lock) : undefined,
-        desc = scene.add
-          .text(a.x, ly, lockDef ? achHint(lockDef) : r.desc, {
-            fontFamily: FONT_BODY,
-            fontSize: '13px',
-            fontStyle: '700',
-            color: lockDef ? COL.postit : COL.muted,
-            wordWrap: { width: lw, useAdvancedWrap: true },
-            lineSpacing: 1,
-          })
-          .setAlpha(lockDef ? 0.85 : 1);
+        desc = scene.add.text(a.x, ly, lockDef ? achHint(lockDef) : r.desc, {
+          fontFamily: FONT_BODY,
+          fontSize: '13px',
+          fontStyle: '700',
+          color: lockDef ? KIT.link : KIT.soft,
+          wordWrap: { width: lw, useAdvancedWrap: true },
+          lineSpacing: 1,
+        });
       ly += Math.ceil(desc.height) + 5;
       // rütbe kutucukları + rütbe başı etki
-      const pips = scene.add.graphics().setAlpha(dim);
-      for (let i = 0; i < r.max; i++) {
-        const on = i < r.rank;
-        pips.fillStyle(on ? (r.off ? 0x6b6478 : 0x5be0a3) : 0x3a3350, 1).fillRect(a.x + i * 13, ly, 10, 10);
-      }
+      const boxes = pips(scene, a.x, ly, r.rank, r.max, 11, 14, r.off ? '#8a8399' : KIT.mint);
       const per = scene.add
-        .text(a.x + r.max * 13 + 6, ly + 5, r.per, {
+        .text(a.x + r.max * 14 + 6, ly + 5, r.per, {
           fontFamily: FONT_BODY,
           fontSize: '12px',
           fontStyle: '800',
-          color: COL.mint,
+          color: lockedRow ? DIM_INK : KIT.good,
         })
-        .setOrigin(0, 0.5)
-        .setAlpha(dim);
+        .setOrigin(0, 0.5);
       ly += 14;
-      c.add([name, desc, pips, per]);
+      c.add([name, desc, boxes, per]);
       // sağ sütun: fiyat / durum + düğme
       const rh = Math.max(ly - yy, 22 + BTN_H),
         bx = a.x + inner - BTN_W / 2,
@@ -202,7 +197,14 @@ export function offerPanel(scene: Phaser.Scene, k: PageHooks) {
             fontFamily: r.state === 'buy' || r.state === 'poor' ? FONT_PIX : FONT_BODY,
             fontSize: r.state === 'buy' || r.state === 'poor' ? '16px' : '12px',
             fontStyle: '800',
-            color: r.state === 'poor' ? COL.alarm : r.state === 'locked' || r.off ? COL.muted : COL.postit,
+            color:
+              r.state === 'poor'
+                ? KIT.bad
+                : r.state === 'full' && !r.off
+                  ? KIT.good
+                  : r.state === 'buy'
+                    ? COL.paperInk
+                    : DIM_INK,
           })
           .setOrigin(0.5, 0),
       );
@@ -210,28 +212,31 @@ export function offerPanel(scene: Phaser.Scene, k: PageHooks) {
       if (r.state !== 'locked') {
         const label =
             r.state === 'full' ? (r.off ? ot('on') : ot('off')) : r.state === 'poor' ? ot('poor') : ot('buy'),
-          b = button(
-            scene,
-            Math.round(bx),
-            Math.round(by),
-            BTN_W,
-            BTN_H,
-            label,
-            ((p?: Phaser.Input.Pointer) => (!p || a.tapOk(p)) && act(r)) as () => void,
-            r.state === 'buy',
-          );
+          // parası yetmeyen kalem düğme değil: gri, düz yüz (basılmaz, odak almaz)
+          b =
+            r.state === 'poor'
+              ? offFace(scene, Math.round(bx), Math.round(by), BTN_W, BTN_H, label)
+              : button(
+                  scene,
+                  Math.round(bx),
+                  Math.round(by),
+                  BTN_W,
+                  BTN_H,
+                  label,
+                  ((p?: Phaser.Input.Pointer) => (!p || a.tapOk(p)) && act(r)) as () => void,
+                  r.state === 'buy',
+                );
         fit(b, BTN_W);
-        if (r.state === 'poor') b.setAlpha(0.45);
         c.add(b);
-        first ??= b.list[0] as Phaser.GameObjects.GameObject;
+        if (r.state !== 'poor') first ??= b.list[0] as Phaser.GameObjects.GameObject;
         btn = { x: Math.round(bx - BTN_W / 2), y: Math.round(top + by - BTN_H / 2), w: BTN_W, h: BTN_H };
       }
       probe.rows.push({ id: r.id, state: r.state, rank: r.rank, off: r.off, btn });
       yy += rh + ROW_GAP;
-      c.add(scene.add.rectangle(a.x, yy - ROW_GAP / 2, inner, 1, 0x3a3350, 1).setOrigin(0));
+      c.add(scene.add.rectangle(a.x, yy - ROW_GAP / 2, inner, 1, num(KIT.line), 1).setOrigin(0));
     }
     area.setContentHeight(yy);
-    area.fades(0x1e1a2b, DEPTH + 2);
+    area.fades(num(KIT.paper), DEPTH + 2);
     if (keep) area.scrollTo(keep); // alımdan sonra liste yerinde kalır
   };
 
@@ -246,17 +251,17 @@ export function offerPanel(scene: Phaser.Scene, k: PageHooks) {
         fontFamily: FONT_BODY,
         fontSize: '15px',
         fontStyle: '800',
-        color: COL.ink,
+        color: COL.paperInk,
         wordWrap: { width: w - 2 * PAD, useAdvancedWrap: true },
         lineSpacing: 2,
       }),
       amt = scene.add.text(0, 0, `₺${thousands(paid)}`, {
         fontFamily: FONT_PIX,
         fontSize: '24px',
-        color: COL.mint,
+        color: KIT.good,
       }),
       h = PAD + Math.ceil(body.height) + 10 + 30 + 14 + BTN_H + PAD,
-      S = sheet(scene, k.W, k.H, w, h);
+      S = sheet(scene, k.W, k.H, w, h, 'paper');
     S.root.setDepth(DEPTH + 10);
     body.setPosition(S.x + PAD, S.y + PAD);
     amt.setPosition(S.x + PAD, S.y + PAD + Math.ceil(body.height) + 8);

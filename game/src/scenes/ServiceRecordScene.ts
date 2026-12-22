@@ -45,6 +45,9 @@ import {
   type GoalTextKey,
 } from '../systems/goals';
 import { MUTED2, catBox, chip, goalRow, sealBand } from '../ui/goals-ui';
+import { KIT, num } from '../ui/kit-ink';
+import { bar, desk, panel } from '../ui/kit-parts';
+import { dossier, tabStrip, verdict } from '../ui/kit-sheet';
 import { dashRect, recipeIcons, seenView } from '../ui/recipe-row';
 import { faz1Text } from '../systems/hints';
 import { faz3On, gradeBest, gradeMax, gradeOpen, gradeText } from '../systems/faz3';
@@ -66,10 +69,10 @@ import type { HubEntry } from '../systems/flow-machine';
  */
 /** R16: Hedefler'e taşınan persona kilitleri (Karne satırı Hedefler'e bağlanır; Mahmut ve İbrahim Karne'de kalır) */
 const GOALS_PERSONA = new Set(F3_GOALS.goals.filter((g) => g.cat === 'persona').map((g) => g.unlock.persona));
-const PAPER = 0xf4f0e6,
+const PAPER = num(KIT.paper),
   INK = '#1b1724',
-  MUTED = '#6b6478',
-  RED = '#d63a52';
+  MUTED: string = KIT.soft,
+  RED: string = KIT.bad;
 
 const fmtTime = (s: number) => {
   const h = Math.floor(s / 3600),
@@ -109,6 +112,7 @@ export class ServiceRecordScene extends Phaser.Scene {
       cw = G ? G.w : Math.min(420, W - 20),
       left = G ? G.x : W / 2 - cw / 2;
     this.cameras.main.setBackgroundColor(COL.bg);
+    desk(this, W, H);
     const sv = Save.data,
       st = sv.stats ?? emptyStats();
     // R16 Yıllık Hedefler (madde kapalıyken bugünkü tek sayfa): iki sekme KARNE · HEDEFLER
@@ -132,25 +136,22 @@ export class ServiceRecordScene extends Phaser.Scene {
           ? sa.top + 10
           : Math.max(sa.top + 10, backBottom(bb)),
       tabsOn = tabList.length > 1,
-      tabH = tabsOn ? 44 : 22;
-    if (tabsOn) this.tabs(left, top, cw, tab, d, tabList, sv);
+      tabH = tabsOn ? 48 : 34;
+    const areaH = G ? G.btn.y - 16 - top - tabH : H - top - tabH - 70 - sa.bottom;
+    // karton dosya + kâğıt yaprak: sekmeler yaprağın üst kenarında (ui/kit-sheet.ts)
+    dossier(this, left - 6, top + tabH - 30, cw + 12, areaH + 40);
+    if (tabsOn) this.tabs(left, top, cw, tab, d, tabList, sv, areaH);
     else {
-      // dosya kapağı sekmesi + başlık (sabit, kaydırılmaz)
-      this.add.rectangle(left + 14, top, 150, 22, 0xd8cdb2).setOrigin(0);
-      this.add.text(left + 24, top + 4, 'PERSONEL SİCİL DOSYASI', {
+      // dosya kapağı başlığı (sabit, kaydırılmaz)
+      this.add.text(left + 12, top + tabH - 24, 'PERSONEL SİCİL DOSYASI', {
         fontFamily: FONT_BODY,
         fontSize: '12px',
         fontStyle: '800',
-        color: '#5a4a2e',
+        color: INK,
       });
+      panel(this, 'paper', left - 3, top + tabH - 5, cw + 9, areaH + 13);
     }
-    const area = new ScrollArea(
-      this,
-      left,
-      top + tabH,
-      cw,
-      G ? G.btn.y - 16 - top - tabH : H - top - tabH - 70 - sa.bottom,
-    );
+    const area = new ScrollArea(this, left, top + tabH, cw, areaH);
     const c = area.content;
     const add = <T extends Phaser.GameObjects.GameObject>(o: T) => {
       c.add(o);
@@ -193,21 +194,9 @@ export class ServiceRecordScene extends Phaser.Scene {
 
     // --- başlık + GİZLİ damgası
     y += 18;
-    txt(left + P, y, 'Sicil Dosyası', { fontFamily: FONT_PIX, fontSize: '32px' });
-    const stamp = txt(left + cw - P - 6, y + 4, 'GİZLİ', {
-      fontSize: '16px',
-      fontStyle: '900',
-      color: RED,
-      padding: { x: 6, y: 2 },
-    })
-      .setOrigin(1, 0)
-      .setAngle(-8);
-    add(
-      this.add
-        .rectangle(stamp.x - stamp.width / 2, stamp.y + stamp.height / 2, stamp.width + 4, stamp.height + 2)
-        .setStrokeStyle(2, 0xd63a52)
-        .setAngle(-8),
-    );
+    const ttl = txt(left + P, y, 'Sicil Dosyası', { fontFamily: FONT_PIX, fontSize: '32px' });
+    const stamp = add(verdict(this, 0, y + 16, 'GİZLİ', false, cw - P * 2 - ttl.width - 8));
+    stamp.setX(Math.round(left + cw - P - stamp.width / 2));
     y += 38;
     // R16: kazanılan mühürler GİZLİ damgasının altında küçük damgalar
     if (gOn) {
@@ -291,7 +280,7 @@ export class ServiceRecordScene extends Phaser.Scene {
     tiles.forEach(([k, v], i) => {
       const x = colX + (i % tc) * (tw + 8),
         ty = y + Math.floor(i / tc) * 52;
-      add(this.add.rectangle(x, ty, tw, 46, 0xe9e3d6).setOrigin(0));
+      add(panel(this, 'row', x, ty, tw, 47));
       txt(x + 10, ty + 6, k, { fontSize: '12px', fontStyle: '800', color: MUTED });
       txt(x + 10, ty + 21, v, { fontFamily: FONT_PIX, fontSize: '16px' });
     });
@@ -315,8 +304,10 @@ export class ServiceRecordScene extends Phaser.Scene {
         col = HERO_COL[id as PersonaId] ?? '#a79fbd',
         y0 = y;
       let rowH = 62;
-      const rowBg = add(this.add.rectangle(colX, y, colW, rowH, 0xe9e3d6).setOrigin(0)),
-        rowBar = add(this.add.rectangle(colX, y, 4, rowH, parseInt(col.slice(1), 16)).setOrigin(0));
+      const rowBg = add(panel(this, 'row', colX, y, colW, rowH)),
+        rowBar = add(
+          this.add.rectangle(colX + 2, y + 5, 4, rowH - 10, parseInt(col.slice(1), 16)).setOrigin(0),
+        );
       if (playable) {
         // büst portresi (ui/bust-face.ts): kafa + omuz, tam sayı ölçek; kilitliyse siluet
         const img = add(bustImage(this, id, colX + 8, y + 5, 44, 52));
@@ -358,7 +349,7 @@ export class ServiceRecordScene extends Phaser.Scene {
               {
                 fontSize: '12px',
                 fontStyle: '800',
-                color: '#a0642a',
+                color: '#7a4a12',
                 wordWrap: { width: colW - 66 },
               },
             ).setName(`gradeBadge:${id}`);
@@ -386,8 +377,10 @@ export class ServiceRecordScene extends Phaser.Scene {
         const ug = unlockGoal(id, sv),
           bw = colW - 70;
         txt(x, y + 25, ug.hint, { fontSize: '12px', color: MUTED });
-        add(this.add.rectangle(x, y + 44, bw, 8, 0xd2cab8).setOrigin(0));
-        add(this.add.rectangle(x, y + 44, Math.max(2, bw * ug.frac), 8, 0x5be0a3).setOrigin(0));
+        const b = bar(this, x, y + 43, bw, 11, num(KIT.mint));
+        b.fill.width = Math.max(2, (bw - 2) * ug.frac);
+        b.sync();
+        b.parts.forEach((o) => add(o));
         txt(x + bw, y + 40, ug.text, {
           fontSize: '12px',
           fontStyle: '800',
@@ -395,7 +388,7 @@ export class ServiceRecordScene extends Phaser.Scene {
         }).setOrigin(1, 1);
       }
       rowBg.setSize(colW, rowH);
-      rowBar.setSize(4, rowH);
+      rowBar.setSize(4, rowH - 10);
       y += rowH + 6;
     }
     y += 8;
@@ -419,7 +412,7 @@ export class ServiceRecordScene extends Phaser.Scene {
       }).setOrigin(1, 0);
       const iw = colW;
       for (const v of found) {
-        add(this.add.rectangle(colX, y, iw, 44, 0xe9e3d6).setOrigin(0));
+        add(panel(this, 'row', colX, y, iw, 45));
         const ic = recipeIcons(this, colX + 8, y + 22, seenView(v), 24);
         ic.objs.forEach((o) => add(o));
         const tx = ic.right + 10,
@@ -456,8 +449,8 @@ export class ServiceRecordScene extends Phaser.Scene {
     for (const type of Object.keys(BOSSC)) {
       const b = st.boss[type],
         E = ED[type];
-      add(this.add.rectangle(colX, y, colW, 40, 0xe9e3d6).setOrigin(0));
-      add(this.add.rectangle(colX, y, 4, 40, parseInt(BOSSC[type].slice(1), 16)).setOrigin(0));
+      add(panel(this, 'row', colX, y, colW, 41));
+      add(this.add.rectangle(colX + 2, y + 5, 4, 31, parseInt(BOSSC[type].slice(1), 16)).setOrigin(0));
       txt(colX + 12, y + 5, E.name ?? type, { fontSize: '12px', fontStyle: '900', color: INK });
       txt(colX + 12, y + 21, b ? `${b.kills} kez yenildi · en hızlı ${fmtSec(b.best)}` : 'Henüz yenilmedi.', {
         fontSize: '12px',
@@ -520,59 +513,56 @@ export class ServiceRecordScene extends Phaser.Scene {
     d: SicilData,
     list: SicilTab[],
     sv: SaveData,
+    areaH: number,
   ) {
-    const n = list.length,
-      tw = (cw - 2 * (n - 1)) / n,
-      done = goalsOf(sv)?.done.length ?? 0,
-      unseen = unseenGoals(sv);
-    list.forEach((k, i) => {
-      const on = k === tab,
-        x = left + i * (tw + 2),
-        r = this.add
-          .rectangle(x, top, tw, 44, on ? PAPER : 0xd8cdb2)
-          .setOrigin(0)
-          .setName(`tab:${k}`);
-      const label = this.add
-        .text(x + tw / 2, top + 22, tabLabel(k).toLocaleUpperCase('tr'), {
-          fontFamily: FONT_BODY,
-          // üç sekmede (Başarımlar) dar telefonda "HEDEFLER 11/25" sekme sınırına taşıyordu
-          fontSize: n > 2 ? '12px' : '13px',
-          fontStyle: '900',
-          color: on ? INK : '#4d3f27',
-        })
-        .setOrigin(0.5)
-        .setLetterSpacing(n > 2 ? 0.5 : 1.5);
-      if (k === 'ach') {
-        const un = achUnseen(sv).length;
-        if (un && tab !== 'ach') {
-          const c = chip(this, 0, top + 22, `+${un}`, '#d63a52').setOrigin(0, 0.5),
-            wAll = label.width + 6 + c.width;
-          label.setX(x + tw / 2 - wAll / 2 + label.width / 2);
-          c.setX(label.x + label.width / 2 + 6);
-        }
+    const done = goalsOf(sv)?.done.length ?? 0,
+      unseen = unseenGoals(sv),
+      un = achUnseen(sv).length,
+      // sekmenin sağındaki çipler: HEDEFLER sayaç (+ görülmemiş), BAŞARIMLAR görülmemiş
+      chips = list.map((k): [string, string?][] =>
+        k === 'goals'
+          ? [
+              [`${done}/${F3_GOALS.goals.length}`],
+              ...(tab === 'karne' && unseen ? [[`+${unseen}`, KIT.red] as [string, string]] : []),
+            ]
+          : k === 'ach' && un && tab !== 'ach'
+            ? [[`+${un}`, KIT.red]]
+            : [],
+      ),
+      made = chips.map((cs) => cs.map(([s, col]) => chip(this, 0, 0, s, col).setOrigin(0, 0.5))),
+      go = (i: number) => {
+        if (list[i] === tab) return;
+        Flow.refresh(this, {
+          tab: list[i],
+          open: d.open ?? null,
+          hub: d.hub,
+          lobby: d.lobby,
+        } satisfies SicilData);
+      },
+      strip = tabStrip(
+        this,
+        left + 2,
+        top + 43,
+        cw - 4,
+        list.map((k, i) => ({
+          id: k,
+          label: tabLabel(k).toLocaleUpperCase('tr'),
+          extra: made[i].reduce((a, c) => a + c.width + 5, 0),
+        })),
+        go,
+      );
+    panel(this, 'paper', left - 3, top + 43, cw + 9, areaH + 13);
+    this.children.bringToTop(strip.on);
+    this.children.bringToTop(strip.top);
+    strip.paint(list.indexOf(tab));
+    strip.items.forEach((it, i) => {
+      let x = it.text.x + it.text.width / 2 + 5;
+      for (const c of made[i]) {
+        c.setPosition(Math.round(x), it.text.y);
+        this.children.bringToTop(c);
+        x += c.width + 5;
       }
-      if (k === 'goals') {
-        const c = chip(this, 0, top + 22, `${done}/${F3_GOALS.goals.length}`).setOrigin(0, 0.5),
-          extra =
-            tab === 'karne' && unseen
-              ? chip(this, 0, top + 22, `+${unseen}`, '#d63a52').setOrigin(0, 0.5)
-              : null,
-          wAll = label.width + 8 + c.width + (extra ? 4 + extra.width : 0);
-        label.setX(x + tw / 2 - wAll / 2 + label.width / 2);
-        c.setX(label.x + label.width / 2 + 8);
-        extra?.setX(c.x + c.width + 4);
-      }
-      if (!on) {
-        const go = () =>
-          Flow.refresh(this, {
-            tab: k,
-            open: d.open ?? null,
-            hub: d.hub,
-            lobby: d.lobby,
-          } satisfies SicilData);
-        r.setInteractive({ useHandCursor: true }).on('pointerup', go);
-        focusable(this, r, go);
-      } else focusable(this, r, () => {});
+      focusable(this, it.hit, () => go(i));
     });
   }
 
@@ -669,11 +659,11 @@ export class ServiceRecordScene extends Phaser.Scene {
       if (!vs.length) continue;
       const on = open === cat,
         y0 = y,
-        hb = add(this.add.rectangle(lx, y, colW, 44, 0xe9e3d6).setOrigin(0).setName(`acc:${cat}`));
+        hb = add(panel(this, 'row', lx, y, colW, 45).setName(`acc:${cat}`));
       if (on)
         add(
           this.add
-            .rectangle(lx + 1, y + 1, colW - 2, 42)
+            .rectangle(lx + 1, y + 1, colW - 2, 43)
             .setOrigin(0)
             .setStrokeStyle(2, 0x1b1724),
         );

@@ -1,12 +1,13 @@
 import Phaser from 'phaser';
-import { KIT } from './kit-ink';
+import { KIT, num } from './kit-ink';
+import { panel } from './kit-parts';
+import { earnBox, verdict } from './kit-sheet';
 import { PERSONA, DAYS, clockStr } from '../data';
 import { uiInsets as insets } from '../platform/screen';
 import { view } from '../platform/screen';
 import { dailyText, dateLabel, type DailyEnd, type DailyPlan } from '../systems/daily';
 import { Flow } from '../systems/flow-director';
 import { Save } from '../systems/save';
-import { frame } from './frames';
 import { focusScope, onBack } from './keys';
 import { COL, FONT_BODY, FONT_PIX, button } from './theme';
 
@@ -26,7 +27,7 @@ export function dailyOver(scene: Phaser.Scene, d: DailyOverMsg, win: boolean, t:
     left = -cw / 2 + 18,
     inner = cw - 36,
     ink = COL.paperInk,
-    muted = '#6b6480';
+    muted: string = KIT.soft;
   let armed = false;
   const guard = (fn: () => void) => () => {
     if (armed) fn();
@@ -68,14 +69,21 @@ export function dailyOver(scene: Phaser.Scene, d: DailyOverMsg, win: boolean, t:
     4,
   );
   put(txt(`${PERSONA[d.plan.persona].lakap} · ${DAYS[d.plan.dayIdx]}`, 13, '#3c3650', '700'), 12);
-  // puan (büyük) + devir · çıkış · seviye
-  parts.push(txt('Puan', 12, muted, '700').setY(y));
-  const score = scene.add
-    .text(left + inner, y - 8, tr(d.score), { fontFamily: FONT_PIX, fontSize: '32px', color: ink })
-    .setOrigin(1, 0)
-    .setName('dailyScore');
-  parts.push(score);
-  y += 34;
+  // puan (büyük) + prim; altında devir · çıkış · seviye
+  const e = earnBox(
+    scene,
+    left,
+    y,
+    inner,
+    { k: 'Puan', v: tr(d.score), color: ink },
+    [{ k: 'Prim', v: `+₺${tr(d.prim)}` }],
+    { good: win, bigShare: 0.6 },
+  );
+  e.val.setName('dailyScore');
+  const prim = e.objs[e.objs.length - 1] as Phaser.GameObjects.Text;
+  prim.setName('dailyPrim').setColor(d.prim > 0 ? KIT.good : muted);
+  parts.push(...e.objs);
+  y += e.h + 10;
   const stats: [string, string][] = [
     ['Devir', tr(d.kills)],
     ['Çıkış saati', clockStr(t)],
@@ -90,32 +98,20 @@ export function dailyOver(scene: Phaser.Scene, d: DailyOverMsg, win: boolean, t:
   });
   y += 44;
   // bugünün en iyisi + seri (rakam ve işaretle de taşınır: renk tek başına değil)
-  parts.push(scene.add.rectangle(left, y, inner, 1, 0xcfc6ae).setOrigin(0));
+  parts.push(scene.add.rectangle(left, y, inner, 1, num(KIT.line)).setOrigin(0));
   y += 8;
   put(
     txt(
       d.newBest ? `★ ${dailyText('daily.end.best')}` : dailyText('daily.end.same', { n: d.best }),
       14,
-      d.newBest ? '#1d5c37' : ink,
+      d.newBest ? KIT.good : ink,
     ).setName('dailyBest'),
     4,
   );
   put(txt(dailyText('daily.streak', { n: d.streak }), 12, muted, '700'), 10);
-  // prim: ilk denemede ×0,5 (K16), sonra 0; kural satırı her zaman
-  parts.push(txt('Prim', 12, muted, '400').setY(y));
-  parts.push(
-    scene.add
-      .text(left + inner, y - 5, `+₺${tr(d.prim)}`, {
-        fontFamily: FONT_PIX,
-        fontSize: '24px',
-        color: d.prim > 0 ? '#1f8a4c' : '#8a8399',
-      })
-      .setOrigin(1, 0)
-      .setName('dailyPrim'),
-  );
-  y += 24;
+  // prim: ilk denemede ×0,5 (K16), sonra 0 (üstteki hücrede); kural satırı her zaman
   put(
-    txt(dailyText('daily.rule'), 12, '#a0642a', 'italic', FONT_BODY)
+    txt(dailyText('daily.rule'), 12, '#7a4a12', 'italic', FONT_BODY)
       .setWordWrapWidth(inner)
       .setName('dailyRule'),
     4,
@@ -131,22 +127,9 @@ export function dailyOver(scene: Phaser.Scene, d: DailyOverMsg, win: boolean, t:
   );
   const bh = y + 132,
     top = Math.max(12 + insets().top, (H - bh) / 2);
-  const paper = frame(scene, 0, top + bh / 2, cw, bh, 'paper');
-  const stamp = scene.add
-    .text(cw / 2 - 18, top + 40, win ? 'ONAYLANDI' : 'REDDEDİLDİ', {
-      fontFamily: FONT_PIX,
-      fontSize: '16px',
-      color: win ? '#1f8a4c' : '#d63a52',
-      padding: { x: 6, y: 3 },
-    })
-    .setOrigin(1, 0.5)
-    .setAngle(-12);
-  const sb = stamp.getBounds();
-  const box = scene.add
-    .rectangle(stamp.x - sb.width / 2, stamp.y, sb.width + 4, sb.height + 2)
-    .setStrokeStyle(2, win ? 0x1f8a4c : 0xd63a52)
-    .setAngle(-12);
-  c.add([paper, box, stamp]);
+  const paper = panel(scene, 'paper', -cw / 2, top, cw + 3, bh + 4),
+    stamp = verdict(scene, 0, top + 36, win ? 'ONAYLANDI' : 'REDDEDİLDİ', win, Math.min(150, inner * 0.44));
+  c.add([paper, stamp.setX(Math.round(cw / 2 - 12 - stamp.width / 2))]);
   for (const o of parts) (o as Phaser.GameObjects.Text).setY((o as Phaser.GameObjects.Text).y + top);
   c.add(parts);
   // tek dokunuşla yeniden deneme (aynı vaka; prim artık 0)

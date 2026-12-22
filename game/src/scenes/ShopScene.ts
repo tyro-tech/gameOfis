@@ -3,7 +3,6 @@ import { focusable, onBack } from '../ui/keys';
 import { backButton, backBoxOf } from '../ui/back-button';
 import { backBottom, backClear } from '../ui/back-box';
 import { iconImage } from '../ui/icons';
-import { frame } from '../ui/frames';
 import { uiCamera, view } from '../platform/screen';
 import { uiInsets as insets } from '../platform/screen';
 import { FAZ3, PD, UPG, UPG_F2, UPG_F3, UPG_ORDER, type PersonaId } from '../data';
@@ -33,6 +32,9 @@ import type { SheetGrid } from '../ui/layout';
 import { Access } from '../ui/access';
 import { keyHintsShown } from '../ui/key-hint-pref';
 import { keyHints } from '../ui/key-hints';
+import { KIT, num } from '../ui/kit-ink';
+import { desk } from '../ui/kit-parts';
+import { DIM_INK, dealFace, dealRow, dossier, leaf, pips, type DealState } from '../ui/kit-sheet';
 
 /**
  * Özlük Hakları (İK portalı) ve Hafta Sonu — prototipteki openShop()/renderShop().
@@ -86,17 +88,18 @@ export class ShopScene extends Phaser.Scene {
       // yatay telefonda başlık düğmenin sağında kalır (itme yok)
       dy = this.weekend || backClear(bb, left) ? 0 : Math.max(0, backBottom(bb) - (sa.top + 26));
     this.cameras.main.setBackgroundColor(COL.bg);
+    desk(this, W, H);
     const n0 = this.children.list.length;
     this.add.text(left, 26, this.weekend ? 'HAFTA SONU · CUMARTESİ 11:20' : 'İK PORTALI · ÖZLÜK HAKLARI', {
       fontFamily: FONT_BODY,
       fontSize: '12px',
       fontStyle: '800',
-      color: COL.muted,
+      color: COL.paperInk,
     });
     this.add.text(left, 44, this.weekend ? 'Hafta sonu' : 'Özlük Hakları', {
       fontFamily: FONT_PIX,
       fontSize: '32px',
-      color: COL.ink,
+      color: COL.paperInk,
     });
     const intro = this.add.text(
       left,
@@ -104,22 +107,29 @@ export class ShopScene extends Phaser.Scene {
       this.weekend
         ? 'Uyandın ve hemen telefona baktın. Kimse yazmamış. Bu daha da endişe verici. Biriktirdiğin primi özlük haklarına yatır; İK bunlara "yan haklar" diyor, çünkü asıl haklar yan odada.'
         : 'İK portalı. Primlerini kalıcı haklara çevir. Her şey hak edilir; bazı şeyler sadece daha pahalıya hak edilir.',
-      { fontFamily: FONT_BODY, fontSize: '14px', color: '#d9d3e6', wordWrap: { width: cw }, lineSpacing: 2 },
+      {
+        fontFamily: FONT_BODY,
+        fontSize: '14px',
+        color: COL.paperInk,
+        wordWrap: { width: cw },
+        lineSpacing: 2,
+      },
     );
-    let y = 86 + intro.height + 10;
+    let y = 86 + intro.height + 14;
     if (this.weekend) {
       this.cdMin = 30 * 60 + 40;
       this.cdText = this.add.text(left, y, '', {
         fontFamily: FONT_BODY,
         fontSize: '13px',
-        color: COL.postit,
+        fontStyle: '800',
+        color: '#8a1024',
       });
       this.tickCountdown();
       this.time.addEvent({ delay: 1000, loop: true, callback: () => this.tickCountdown() });
       y += 24;
     }
     this.gold = this.add
-      .text(left + cw, 50, '', { fontFamily: FONT_PIX, fontSize: '24px', color: COL.postit })
+      .text(left + cw, 50, '', { fontFamily: FONT_PIX, fontSize: '24px', color: COL.paperInk })
       .setOrigin(1, 0);
     // başlık bloğu çentik payı kadar aşağı
     for (const o of this.children.list.slice(n0))
@@ -137,12 +147,15 @@ export class ShopScene extends Phaser.Scene {
       };
       const y0 = y + sa.top + dy;
       let row = contractRow(this, left, y0, cw, u);
-      y += row.h + 8;
+      y += row.h + 14;
     }
     // satır alanı (kaydırılabilir; düğmenin üstünde biter). Sürükleme dokunuş sayılmaz (`tapOk`).
     const top = y + sa.top + dy,
-      btnTop = H - 46 - sa.bottom - 25;
-    this.area = new ScrollArea(this, left - 4, top, cw + 8, Math.max(60, btnTop - 8 - top)).fades(COL.bg);
+      btnTop = H - 46 - sa.bottom - 25,
+      areaH = Math.max(60, btnTop - 14 - top);
+    // karton dosya: üstte başlık + prim, kâğıt yaprakta kalemler (ui/kit-sheet.ts); en arkada durur
+    this.under(n0, left, 18 + sa.top + dy, cw, top, areaH);
+    this.area = new ScrollArea(this, left - 1, top, cw + 2, areaH).fades(num(KIT.paper));
     this.rows = this.area.content;
     this.render();
     const close = () => this.close();
@@ -163,6 +176,9 @@ export class ShopScene extends Phaser.Scene {
       // sayfa Geri düğmesinin sağında kalıyorsa yan yana; dar pencerede düğmenin altından başlar
       top = this.weekend || backClear(bb, left) ? G.top : Math.max(G.top, backBottom(bb));
     this.cameras.main.setBackgroundColor(COL.bg);
+    const vw = view(this);
+    desk(this, vw.width, vw.height);
+    const n0 = this.children.list.length;
     // kompakt (1366×768, 1280×720): üst etiket satırı düşer, kalemlere yer kalır
     const eyebrow = !layout.current.compact,
       ty = eyebrow ? top + 20 : top;
@@ -171,15 +187,15 @@ export class ShopScene extends Phaser.Scene {
         fontFamily: FONT_BODY,
         fontSize: '12px',
         fontStyle: '800',
-        color: COL.muted,
+        color: COL.paperInk,
       });
     this.add.text(left, ty, this.weekend ? 'Hafta sonu' : 'Özlük Hakları', {
       fontFamily: FONT_PIX,
       fontSize: '32px',
-      color: COL.ink,
+      color: COL.paperInk,
     });
     this.gold = this.add
-      .text(left + cw, ty + 4, '', { fontFamily: FONT_PIX, fontSize: '24px', color: COL.postit })
+      .text(left + cw, ty + 4, '', { fontFamily: FONT_PIX, fontSize: '24px', color: COL.paperInk })
       .setOrigin(1, 0);
     const q = typeof location !== 'undefined' ? location.search : '',
       contract = itemOn('contract', q),
@@ -194,7 +210,7 @@ export class ShopScene extends Phaser.Scene {
       {
         fontFamily: FONT_BODY,
         fontSize: '14px',
-        color: '#d9d3e6',
+        color: COL.paperInk,
         wordWrap: { width: introW },
         lineSpacing: 2,
       },
@@ -205,7 +221,8 @@ export class ShopScene extends Phaser.Scene {
       this.cdText = this.add.text(left, leftBottom + 8, '', {
         fontFamily: FONT_BODY,
         fontSize: '13px',
-        color: COL.postit,
+        fontStyle: '800',
+        color: '#8a1024',
       });
       this.tickCountdown();
       this.time.addEvent({ delay: 1000, loop: true, callback: () => this.tickCountdown() });
@@ -225,10 +242,10 @@ export class ShopScene extends Phaser.Scene {
       rightBottom = y1 + row.h;
     }
     const areaTop = Math.ceil(Math.max(leftBottom, rightBottom)) + 16,
-      areaBottom = G.btn.y - 16;
-    this.area = new ScrollArea(this, left - 4, areaTop, cw + 8, Math.max(60, areaBottom - areaTop)).fades(
-      COL.bg,
-    );
+      areaBottom = G.btn.y - 24,
+      areaH = Math.max(60, areaBottom - areaTop);
+    this.under(n0, left, top - 10, cw, areaTop, areaH);
+    this.area = new ScrollArea(this, left - 1, areaTop, cw + 2, areaH).fades(num(KIT.paper));
     this.rows = this.area.content;
     this.render();
     const close = () => this.close(),
@@ -247,6 +264,14 @@ export class ShopScene extends Phaser.Scene {
         'left',
       );
     this.back(close);
+  }
+
+  /** Dosya + yaprak, `from` sırasına (yazıların altına) girer. `y`: dosyanın üstü, `top`/`h`: kaydırılan alan. */
+  private under(from: number, left: number, y: number, cw: number, top: number, h: number) {
+    const x = left - 8,
+      w = cw + 19, // satırların sağı yaprağın konturuna binmesin
+      parts = [dossier(this, x, y, w, top + h + 14 - y), leaf(this, x, top, w, top + h, 5)];
+    parts.forEach((o, i) => this.children.moveTo(o, from + i));
   }
 
   /** Sol üst ortak Geri düğmesi + Esc (ui/back-button.ts). Hafta sonunda düğme yok, Esc "Pazartesi'ye dön". */
@@ -344,7 +369,7 @@ export class ShopScene extends Phaser.Scene {
               fontFamily: FONT_BODY,
               fontSize: '12px',
               fontStyle: '800',
-              color: COL.muted,
+              color: KIT.soft,
             })
             .setOrigin(0, 0.5)
             .setLetterSpacing(1),
@@ -361,31 +386,30 @@ export class ShopScene extends Phaser.Scene {
         cost = Save.cost(id),
         can = !lockV && !max && Save.data.gold >= cost,
         y0 = y;
-      const bg = frame(this, left + cw / 2, y + FH / 2, cw, FH, 'dark'); // pixel panel (ui/frames.ts)
+      // R17 Zimmet alınmış: düğme seçili pasif (ikon + ▸), dokununca sıradaki; seviye satırında pasifin adı
+      const zim = f3 && id === 'zimmet' && lv > 0,
+        live = can || zim,
+        // üç hâl renk + biçimle ayrılır: alınır (sarı düğme) · yetmez (çökük kutu, kırmızı fiyat) · alınmış (yeşil kaşe)
+        st: DealState = lockV ? 'locked' : live ? 'buy' : max ? 'done' : 'poor',
+        inkA = lockV ? DIM_INK : COL.paperInk;
+      const bg = dealRow(this, st, left, y, cw, FH);
       const ic = iconImage(this, id, left + 24, y + (tall ? 25 : FH / 2), 36, u.icon); // pixel ikon (ui/icons.ts)
       const nm = this.add.text(left + 44, y + ny, u.name, {
         fontFamily: FONT_BODY,
         fontSize: '14px',
         fontStyle: '800',
-        color: COL.ink,
+        color: inkA,
       });
       const ds = this.add.text(left + 44, y + dy, desc, {
         fontFamily: FONT_BODY,
         fontSize: '12px',
-        color: lockV ? '#c9c1f5' : COL.muted,
+        color: lockV ? KIT.link : KIT.soft,
         ...(tall ? { wordWrap: { width: descW } } : {}),
       });
       // seviye: çizilmiş kutucuklar (dolu sarı, boş koyu; 9 px "■□" karakterleri okunmuyordu); uzun hücrede ikonun altında
       const pipX = tall ? left + 24 - Math.round((u.max * pipStep - 1) / 2) : left + 44,
         pipY = tall ? y + 50 : y + ly + 4;
-      const lvl = this.add.container(pipX, pipY);
-      for (let k = 0; k < u.max; k++)
-        lvl.add(
-          this.add
-            .rectangle(k * pipStep, 0, pip, pip, k < lv ? COL.postitN : 0x2c2640)
-            .setOrigin(0, 0.5)
-            .setStrokeStyle(1, k < lv ? 0xc9a227 : 0x4a4262),
-        );
+      const lvl = pips(this, pipX, pipY - Math.round(pip / 2), lv, u.max, pip, pipStep);
       const bx = left + cw - bw / 2 - 8,
         by = y + FH / 2,
         extra: Phaser.GameObjects.GameObject[] = [];
@@ -395,16 +419,21 @@ export class ShopScene extends Phaser.Scene {
       if (!G)
         for (let t = ds.text; t.length > 1 && ds.width > dsRoom;)
           ds.setText((t = t.slice(0, -1)).trimEnd() + '…');
-      // R17 Zimmet alınmış: düğme seçili pasif (ikon + ▸), dokununca sıradaki; seviye satırında pasifin adı
-      const zim = f3 && id === 'zimmet' && lv > 0;
-      const live = can || zim;
-      const bb = frame(this, bx, by, bw, Math.min(34, FH - 8), live ? 'btn' : 'btn2');
+      const [bb, price] = dealFace(
+        this,
+        st === 'locked' ? 'poor' : st,
+        bx,
+        by,
+        bw,
+        Math.min(36, FH - 6),
+        zim || lockV ? '' : max ? 'TAMAM' : `₺${cost}`,
+      );
       let bt: Phaser.GameObjects.GameObject;
       if (zim) {
         const pid = zimmetId(Save.data);
-        bt = iconImage(this, pid, bx - 10, by, 24, PD[pid]?.icon ?? '');
+        bt = iconImage(this, pid, bx - 10, by - 2, 24, PD[pid]?.icon ?? '');
         const tri = this.add.graphics().fillStyle(0x1b1724, 1);
-        tri.fillTriangle(bx + 20, by, bx + 14, by - 6, bx + 14, by + 6);
+        tri.fillTriangle(bx + 20, by - 2, bx + 14, by - 8, bx + 14, by + 4);
         extra.push(
           tri,
           this.add
@@ -416,21 +445,12 @@ export class ShopScene extends Phaser.Scene {
                 fontFamily: FONT_BODY,
                 fontSize: '12px',
                 fontStyle: '800',
-                color: COL.postit,
+                color: KIT.link,
               },
             )
             .setOrigin(0, 0.5),
         );
-      } else if (lockV) bt = glyph(this, 'lock', bx, by, 0x8a82a3);
-      else
-        bt = this.add
-          .text(bx, by, max ? 'TAMAM' : `₺${cost}`, {
-            fontFamily: max ? FONT_BODY : FONT_PIX, // fiyat: ₺ ve rakamlar Tiny5 (main.ts "OF Rakam")
-            fontSize: max ? '13px' : '16px',
-            fontStyle: '800',
-            color: can ? COL.paperInk : COL.muted,
-          })
-          .setOrigin(0.5);
+      } else bt = lockV ? glyph(this, 'lock', bx - 2, by, 0x5f5873) : price;
       const act = zim
         ? () => {
             cycleZimmet(Save.data);
@@ -457,8 +477,8 @@ export class ShopScene extends Phaser.Scene {
           ry = y + ny + 9,
           rg = this.add.graphics();
         if (on || okSw) {
-          rg.lineStyle(2, on ? 0x5be0a3 : 0x8a82a3, 1).strokeCircle(rx, ry, 5);
-          if (on) rg.fillStyle(0x5be0a3, 1).fillCircle(rx, ry, 2.5);
+          rg.lineStyle(2, on ? num(KIT.good) : 0x5f5873, 1).strokeCircle(rx, ry, 5);
+          if (on) rg.fillStyle(num(KIT.good), 1).fillCircle(rx, ry, 2.5);
           extra.push(rg);
         }
         if (on)
@@ -468,7 +488,7 @@ export class ShopScene extends Phaser.Scene {
                 fontFamily: FONT_BODY,
                 fontSize: '12px',
                 fontStyle: '800',
-                color: '#5be0a3',
+                color: KIT.good,
               })
               .setOrigin(0, 0.5),
           );
@@ -489,8 +509,9 @@ export class ShopScene extends Phaser.Scene {
           focusable(this, z, sw, { id: `shop:twin:${id}`, box: bg, onFocus: reveal });
         }
       }
-      if (lockV) [ic, nm, lvl].forEach((o) => o.setAlpha(0.45));
+      if (lockV) ic.setAlpha(0.45);
       this.rows.add([bg, ic, nm, ds, lvl, bb, bt, ...extra]);
+      if (bt !== price) price.destroy();
       if (G) ci++;
       else yy += RH;
     }

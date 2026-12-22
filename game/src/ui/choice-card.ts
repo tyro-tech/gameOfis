@@ -123,18 +123,19 @@ function deltaLine(
   out: Phaser.GameObjects.GameObject[],
   colK: number,
 ): number {
-  const col = r.good ? GOOD : BAD;
+  // ayrıntı yüzü kâğıt üstünde: koyu yeşil/kırmızı (≥ 4,5:1), soluk satır mürekkep grisi
+  const col = r.good ? KIT.good : KIT.bad;
   if (!r.k) {
     const t = txt(s, x, y, r.b, size, col, '800', { wordWrap: { width: w, useAdvancedWrap: true } });
     out.push(t);
     return t.height;
   }
-  const k = txt(s, x, y, r.k, size, MUTED);
+  const k = txt(s, x, y, r.k, size, KIT.soft);
   out.push(k);
   // ad uzunsa (ör. "Toplama menzili") değerler alt satıra iner; fark sığmazsa düşer (renk + işaret zaten sonra'da)
   let cx = x + Math.max(colK, k.width + 8),
     ly = y;
-  const aw = r.a !== undefined ? txt(s, 0, 0, `${r.a} →`, size, MUTED) : null,
+  const aw = r.a !== undefined ? txt(s, 0, 0, `${r.a} →`, size, KIT.soft) : null,
     bw = txt(s, 0, 0, r.b, size, col),
     need = (aw ? aw.width + 6 : 0) + bw.width;
   if (cx + need > x + w) {
@@ -289,14 +290,17 @@ function chipRow(s: Phaser.Scene, r: DeltaRow, c: Phaser.GameObjects.Container, 
 }
 
 /**
- * Ayrıntı içeriği (§3.9): koyu zemin üstü, genişlik `w`; üstten: bant (AYRINTI · nadirlik · tür), plaka + ad +
+ * Ayrıntı içeriği (§3.9): kâğıt yüz üstü, genişlik `w`; üstten: bant (AYRINTI · nadirlik · tür), plaka + ad +
  * tam açıklama, tüm sayı satırları (en çok 6), departman satırları (rozet + bonus durumu), ORTAK PROJE notu. Sol üst
  * (0, 0) kökenli nesneler ve yükseklik.
  */
 export function detailBody(s: Phaser.Scene, f: FaceIn, w: number, maxH = Infinity): FaceOut {
   const out: Phaser.GameObjects.GameObject[] = [],
     bh = 26;
-  out.push(s.add.rectangle(0, 0, w, bh, RARITY_COL[f.rarity]).setOrigin(0, 0));
+  out.push(
+    s.add.rectangle(0, 0, w, bh, RARITY_COL[f.rarity]).setOrigin(0, 0),
+    s.add.rectangle(0, bh, w, 2, INK_N).setOrigin(0, 0),
+  );
   const dx = diamonds(s, w - 10, bh / 2, f.rarity, out);
   const head = txt(s, 10, bh / 2, `AYRINTI · ${RARITY_NAME[f.rarity]} · ${f.type}`, 12, INK)
     .setOrigin(0, 0.5)
@@ -312,17 +316,18 @@ export function detailBody(s: Phaser.Scene, f: FaceIn, w: number, maxH = Infinit
   plate(s, tmp, 12 + ps / 2, bh + 12 + ps / 2, ps, out);
   const tx = 12 + ps + 14,
     room = w - tx - 12;
-  const name = txt(s, tx, bh + 10, f.name, 20, COL.ink);
+  const name = txt(s, tx, bh + 10, f.name, 20, INK);
   for (let fs = 19; name.width > room && fs >= 14; fs--) name.setFontSize(fs);
   out.push(name);
-  const d = txt(s, tx, bh + 10 + name.height + 2, f.desc, 14, COL.ink, '600', {
+  const d = txt(s, tx, bh + 10 + name.height + 2, f.desc, 14, INK, '600', {
     lineSpacing: 3,
     wordWrap: { width: room, useAdvancedWrap: true },
   });
   out.push(d);
   let y = Math.max(bh + 12 + ps + 8, d.y + d.height + 8) + 4;
-  if (f.rows.length) {
-    out.push(txt(s, 12, y, 'ŞU AN → SONRA', 12, MUTED).setLetterSpacing(0.8));
+  // PC kart yüzünde başlık + tek satır sığmıyorsa bölüm hiç açılmaz (yarım yazı yok)
+  if (f.rows.length && y + 40 <= maxH - 6) {
+    out.push(txt(s, 12, y, 'ŞU AN → SONRA', 12, KIT.soft).setLetterSpacing(0.8));
     y += 18;
     for (const r of f.rows.slice(0, 6)) {
       if (y + 22 > maxH - 6) break; // PC kart yüzünde yer bitti (sığan satırlar)
@@ -336,7 +341,7 @@ export function detailBody(s: Phaser.Scene, f: FaceIn, w: number, maxH = Infinit
     const bw = deptBadge(s, dd, 12, y, 22, out, true),
       bl = bonusLine(dd);
     if (bl) {
-      const t = txt(s, 12 + bw + 8, y + 11, bl, 13, COL.ink, '600').setOrigin(0, 0.5);
+      const t = txt(s, 12 + bw + 8, y + 11, bl, 13, INK, '600').setOrigin(0, 0.5);
       if (t.x + t.width > w - 8) t.setWordWrapWidth(w - 8 - t.x, true);
       out.push(t);
     }

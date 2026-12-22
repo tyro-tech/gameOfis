@@ -16,11 +16,12 @@ import { faz2On } from '../systems/faz2';
 import { faz3On, gradeFx, gradeMax, gradeOpen, gradePick, gradeText, setGradePick } from '../systems/faz3';
 import { flagOf, hintSeen, hintText, type HintId } from '../systems/hints';
 import { Save } from '../systems/save';
-import { frame } from '../ui/frames';
 import { onBack } from '../ui/keys';
 import { Access } from '../ui/access';
 import { COL, FONT_BODY, FONT_PIX, button } from '../ui/theme';
-import { TONE, drawRadio, effRow, noteIcon, noteSize, toneMark, MARK_W } from '../ui/agenda-art';
+import { drawRadio, effRow, noteIcon, noteSize, toneMark, MARK_W } from '../ui/agenda-art';
+import { KIT, num } from '../ui/kit-ink';
+import { desk, panel, type Face } from '../ui/kit-parts';
 import { Flow } from '../systems/flow-director';
 
 /**
@@ -38,15 +39,15 @@ import { Flow } from '../systems/flow-director';
  * seçili, çerçeveli = açık, soluk = kilitli). Not ≥ 1 iken "Lanetsiz" yok (lanet zorunlu), Esc ilk laneti başlatır.
  * Not değişince kart yeniden kurulur (seçili lanet korunur). Öğrenme: final tutanağı `grade.open` satırı.
  */
-const CREAM = 0xf5f1ff,
-  EDGE = 0x4a4260;
+/** masa zemininde küçük başlık yazısı (≥ 7:1) */
+const ON_DESK = '#ece6ff';
 export class AgendaScene extends Phaser.Scene {
   private persona: PersonaId = 'pinar';
   private next: { scene: string; data?: object } = { scene: 'Game' };
   private sel = 0;
   private opts: (CurseItem | null)[] = [null];
   private cards: {
-    bg: Phaser.GameObjects.Rectangle;
+    mark: Face;
     radio: Phaser.GameObjects.Graphics;
     rx: number;
     ry: number;
@@ -113,6 +114,7 @@ export class AgendaScene extends Phaser.Scene {
       bottom = (hasCurse && !touch ? hintY - 12 : btnY - 25 - 10) - 4,
       top = 18 + sa.top;
     this.cameras.main.setBackgroundColor(COL.bg);
+    desk(this, W, H);
     const grp = this.add.container(0, 0);
     const txt = (x: number, y: number, s: string, st: Phaser.Types.GameObjects.Text.TextStyle) => {
       const t = this.add.text(x, y, s, { fontFamily: FONT_BODY, ...st });
@@ -137,7 +139,7 @@ export class AgendaScene extends Phaser.Scene {
       left,
       top,
       `MESAİ KARTI · ${DAYS[Save.dayIdx()].toLocaleUpperCase('tr')} · HAFTA ${Save.weekNo()}`,
-      { fontSize: '12px', fontStyle: '800', color: COL.muted },
+      { fontSize: '12px', fontStyle: '800', color: ON_DESK },
     );
     let y = top + kicker.height + 10;
 
@@ -145,11 +147,11 @@ export class AgendaScene extends Phaser.Scene {
     const nsz = noteSize(3),
       tx = left + pad + nsz.w + 14,
       tw = cw - (tx - left) - pad;
-    const lbl = txt(tx, y + 12, 'GÜNÜN GÜNDEMİ', { fontSize: '12px', fontStyle: '800', color: COL.muted });
+    const lbl = txt(tx, y + 12, 'GÜNÜN GÜNDEMİ', { fontSize: '12px', fontStyle: '800', color: KIT.soft });
     const title = txt(tx, lbl.y + lbl.height + 2, ag.t, {
       fontFamily: FONT_PIX,
       fontSize: Access.fs(26),
-      color: COL.ink,
+      color: COL.paperInk,
       wordWrap: { width: tw },
     });
     let ey = title.y + title.height + 6;
@@ -160,18 +162,18 @@ export class AgendaScene extends Phaser.Scene {
       const qt = txt(tx, title.y + title.height + 3, quip, {
         fontSize: Access.fs(12),
         fontStyle: 'italic',
-        color: COL.muted,
+        color: KIT.soft,
       });
       fitLines(qt, quip, tw, 2);
       ey = qt.y + qt.height + 7;
     }
     for (const p of effParts(ag.eff)) {
-      const r = effRow(this, tx, ey, tw, p, TONE[p.tone].hex, parseInt(Access.fs(13)));
+      const r = effRow(this, tx, ey, tw, p, COL.paperInk, parseInt(Access.fs(13)), true);
       grp.add(r.objs);
       ey += r.h + 3;
     }
     const bh = Math.max(ey - y + 9, nsz.h + 28);
-    grp.addAt(frame(this, W / 2, y + bh / 2, cw, bh, 'dark'), 1);
+    grp.addAt(panel(this, 'paper', left, y, cw + 2, bh + 3), 1);
     grp.add(noteIcon(this, left + pad, y + 16, 3));
     y += bh;
     const at = tip('agenda', left, y + 8);
@@ -181,17 +183,22 @@ export class AgendaScene extends Phaser.Scene {
     if (hasCurse) {
       y += 18;
       // R20 Not ≥ 1: lanet zorunlu, "isteğe bağlı" yazmaz
-      txt(left, y, this.forced ? 'MESAİ LANETİ' : 'MESAİ LANETİ · İSTEĞE BAĞLI', {
+      const lh = txt(left, y, this.forced ? 'MESAİ LANETİ' : 'MESAİ LANETİ · İSTEĞE BAĞLI', {
         fontSize: '12px',
         fontStyle: '800',
-        color: COL.muted,
+        color: ON_DESK,
       });
       // lanet primi yalnız kazanınca ödenir (agendaPay); ödül satırında yazmıyor, burada kuru not
-      txt(left + cw, y, 'Prim yalnız kazanırsan', {
+      const note = txt(left + cw, y, 'Prim yalnız kazanırsan', {
         fontSize: '12px',
         fontStyle: '800',
-        color: COL.muted,
+        color: ON_DESK,
       }).setOrigin(1, 0);
+      // dar ekranda (320) başlıkla çakışmaz: alt satıra, sola iner
+      if (note.x - note.width < lh.x + lh.width + 8) {
+        y += 16;
+        note.setPosition(left, y).setOrigin(0);
+      }
       y += 22;
       // Not ≥ 1 iken "Lanet isteğe bağlı" ipucu çelişir: gösterilmez (görülmedi sayılır, Not 0'da çıkar)
       if (!this.forced) y += tip('curse', left, y);
@@ -206,7 +213,7 @@ export class AgendaScene extends Phaser.Scene {
         const name = txt(cx, ty, `${num}${c ? c.t : 'Lanetsiz'}`, {
           fontSize: Access.fs(16),
           fontStyle: '800',
-          color: COL.ink,
+          color: COL.paperInk,
           wordWrap: { width: cw - pad * 2 - 28 },
         });
         ty += name.height + 5;
@@ -218,8 +225,8 @@ export class AgendaScene extends Phaser.Scene {
         };
         const fs = parseInt(Access.fs(13));
         if (c) {
-          add(effRow(this, cx, ty, cw - pad * 2, { s: c.risk, tone: 'bad' }, TONE.bad.hex, fs));
-          add(effRow(this, cx, ty, cw - pad * 2, { s: c.odul, tone: 'good' }, TONE.good.hex, fs));
+          add(effRow(this, cx, ty, cw - pad * 2, { s: c.risk, tone: 'bad' }, KIT.bad, fs, true));
+          add(effRow(this, cx, ty, cw - pad * 2, { s: c.odul, tone: 'good' }, COL.paperInk, fs, true));
         } else
           add(
             effRow(
@@ -228,21 +235,22 @@ export class AgendaScene extends Phaser.Scene {
               ty,
               cw - pad * 2,
               { s: 'Ek risk yok, ek prim yok.', tone: 'none' },
-              COL.muted,
+              KIT.soft,
               fs,
+              true,
             ),
           );
         const ch = ty - 3 - cy + cpad;
-        const bg = this.add
-          .rectangle(left, cy, cw, ch, 0x1e1a2b)
-          .setOrigin(0)
-          .setStrokeStyle(2, EDGE)
-          .setInteractive({ useHandCursor: true })
-          .on('pointerup', () => this.select(i));
+        // kâğıt fiş; seçili olan kırmızı kalemle çerçeveli (ui/kit-ink.ts sel)
+        const bg = panel(this, 'note', left, cy, cw + 2, ch + 3)
+            .setInteractive({ useHandCursor: true })
+            .on('pointerup', () => this.select(i)),
+          mark = panel(this, 'sel', left - 3, cy - 3, cw + 6, ch + 6);
         grp.addAt(bg, 1);
+        grp.add(mark);
         const radio = this.add.graphics();
         grp.add(radio);
-        this.cards.push({ bg, radio, rx: left + cw - pad - 16, ry: cy + cpad - 1 });
+        this.cards.push({ mark, radio, rx: left + cw - pad - 16, ry: cy + cpad - 1 });
         y = cy + ch + gap;
       });
       y -= gap;
@@ -268,7 +276,7 @@ export class AgendaScene extends Phaser.Scene {
       txt(left + MARK_W + 10, y, `Mesai lanetleri ${CURSE_FROM_RUNS + 1}. mesaide açılır.`, {
         fontSize: '13px',
         fontStyle: '800',
-        color: COL.muted,
+        color: ON_DESK,
       });
       y += 20;
     }
@@ -291,7 +299,7 @@ export class AgendaScene extends Phaser.Scene {
             fontFamily: FONT_BODY,
             fontSize: '12px',
             fontStyle: '800',
-            color: COL.muted,
+            color: ON_DESK,
           },
         )
         .setOrigin(0.5);
@@ -321,7 +329,7 @@ export class AgendaScene extends Phaser.Scene {
       max = gradeMax(),
       fx = gradeFx(pick, false),
       t = gradeText(pick, faz2On(location.search));
-    txt(left, y, 'PERFORMANS NOTU', { fontSize: '12px', fontStyle: '800', color: COL.muted });
+    txt(left, y, 'PERFORMANS NOTU', { fontSize: '12px', fontStyle: '800', color: ON_DESK });
     if (pick > 0)
       txt(left + cw, y, `Prim +%${Math.round((fx.pay - 1) * 100)}`, {
         fontSize: '12px',
@@ -336,7 +344,7 @@ export class AgendaScene extends Phaser.Scene {
     const name = txt(cx, y + 10, t ? `Not ${pick} · ${t.name}` : `Not ${pick}`, {
       fontSize: Access.fs(16),
       fontStyle: '800',
-      color: COL.ink,
+      color: COL.paperInk,
       align: 'center',
       wordWrap: { width: inner },
     }).setOrigin(0.5, 0);
@@ -348,29 +356,30 @@ export class AgendaScene extends Phaser.Scene {
       px0 = cx - (max * pw + (max - 1) * gap) / 2;
     for (let i = 0; i < max; i++) {
       const x = px0 + i * (pw + gap);
-      if (i < pick) pg.fillStyle(COL.postitN, 1).fillRect(x, by, pw, 8);
-      else if (i < open) pg.lineStyle(2, 0xe2dbcb, 1).strokeRect(x + 1, by + 1, pw - 2, 6);
-      else pg.fillStyle(0x3a3350, 1).fillRect(x, by, pw, 8);
+      if (i < open) pg.fillStyle(num(KIT.ink), 1).fillRect(x, by, pw, 10);
+      if (i < pick) pg.fillStyle(num(KIT.yellow), 1).fillRect(x + 2, by + 2, pw - 4, 6);
+      else if (i < open) pg.fillStyle(0xffffff, 1).fillRect(x + 2, by + 2, pw - 4, 6);
+      else pg.fillStyle(num(KIT.paperSh), 1).fillRect(x, by + 1, pw, 8);
     }
     grp.add(pg);
     by += 8 + 6;
     if (t) {
       const d = txt(cx, by, t.desc, {
         fontSize: Access.fs(13),
-        color: COL.muted,
+        color: KIT.soft,
         align: 'center',
         wordWrap: { width: inner },
       }).setOrigin(0.5, 0);
       by = d.y + d.height;
     }
     const h = by + 10 - top;
-    grp.addAt(frame(this, cx, top + h / 2, cw, h, 'dark'), 1);
+    grp.addAt(panel(this, 'paper', left, top, cw + 2, h + 3), 1);
     // ◀ ▶: 44 px dokunma alanı; sınırda soluk
     const arrow = (dir: -1 | 1) => {
       const ok = dir < 0 ? pick > 0 : pick < open,
         ax = dir < 0 ? left + aw / 2 : left + cw - aw / 2,
         ay = Math.round(top + h / 2),
-        a = this.add.graphics().fillStyle(ok ? 0xf5f1ff : 0x4a4262, 1);
+        a = this.add.graphics().fillStyle(num(ok ? KIT.ink : KIT.line), 1);
       // piksel üçgen (glif fontta yok): 8 px genişlik, 14 px yükseklik
       a.fillTriangle(ax + 4 * dir, ay, ax - 4 * dir, ay - 7, ax - 4 * dir, ay + 7);
       grp.add(a);
@@ -404,8 +413,7 @@ export class AgendaScene extends Phaser.Scene {
     if (i < 0 || i >= this.opts.length) return;
     this.sel = i;
     this.cards.forEach((c, k) => {
-      c.bg.setStrokeStyle(2, k === i ? CREAM : EDGE);
-      c.bg.setFillStyle(k === i ? 0x2e2842 : 0x1e1a2b);
+      c.mark.setVisible(k === i);
       drawRadio(c.radio, c.rx, c.ry, k === i);
     });
   }

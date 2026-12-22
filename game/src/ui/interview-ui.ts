@@ -10,11 +10,10 @@ import Phaser from 'phaser';
 import { SURVIVOR } from '../data';
 import { view } from '../platform/screen';
 import type { GameScene } from '../scenes/GameScene';
-import { frame } from './frames';
 import { markModal } from './keys';
-import { COL, FONT_BODY, FONT_PIX } from './theme';
-
-const STAMP_RED = '#c3263d';
+import { KIT } from './kit-ink';
+import { clip, panel, stampKey } from './kit-parts';
+import { COL, FONT_BODY } from './theme';
 
 /** Kartın satırları (saf; test ve kare aracı okur). */
 export function ivCardLines(venue: string, first: boolean) {
@@ -25,15 +24,6 @@ export function ivCardLines(venue: string, first: boolean) {
     inner: first ? SURVIVOR.text.inner : null,
     stamp: SURVIVOR.text.stamp,
   };
-}
-
-/** Damga: kırmızı çerçeveli eğik yazı (köşe). */
-function stamp(scene: Phaser.Scene, x: number, y: number, text: string) {
-  const t = scene.add
-    .text(0, 0, text, { fontFamily: FONT_PIX, fontSize: '16px', color: STAMP_RED, padding: { x: 6, y: 3 } })
-    .setOrigin(0.5);
-  const b = scene.add.rectangle(0, 0, t.width + 4, t.height + 2).setStrokeStyle(2, 0xc3263d);
-  return scene.add.container(x, y, [b, t]).setAngle(-10).setName('ivStamp');
 }
 
 /** Mülakat kartı. GameScene'in `iv.card` sayacı bitince (ya da dokunuşla) kendini kaldırır. */
@@ -51,8 +41,8 @@ export function ivCard(scene: Phaser.Scene, g: GameScene) {
       fontFamily: FONT_BODY,
       fontSize: '12px',
       fontStyle: '800',
-      color: '#6b6480',
-      wordWrap: { width: inner - 70 },
+      color: KIT.soft,
+      wordWrap: { width: inner - 90 },
     }),
     q = scene.add.text(0, 0, L.q, {
       fontFamily: FONT_BODY,
@@ -67,19 +57,20 @@ export function ivCard(scene: Phaser.Scene, g: GameScene) {
           fontFamily: FONT_BODY,
           fontSize: '13px',
           fontStyle: 'italic',
-          color: '#5a5373',
+          color: KIT.soft,
           wordWrap: { width: inner },
         })
       : null;
-  const h = pad + top.height + 14 + q.height + (sub ? 10 + sub.height : 0) + pad,
+  const h = pad + 14 + top.height + 14 + q.height + (sub ? 10 + sub.height : 0) + pad,
     x0 = (W - cw) / 2,
     y0 = Math.round(H * 0.42 - h / 2);
-  c.add(frame(scene, W / 2, y0 + h / 2, cw, h, 'paper'));
-  top.setPosition(x0 + pad, y0 + pad);
+  c.add([panel(scene, 'paper', x0, y0, cw + 3, h + 4), clip(scene, x0 + 22, y0 - 12)]);
+  top.setPosition(x0 + pad, y0 + pad + 14);
   q.setPosition(x0 + pad, top.y + top.height + 14).setName('ivQ');
   c.add([top, q]);
   if (sub) c.add(sub.setPosition(x0 + pad, q.y + q.height + 10).setName('ivInner'));
-  c.add(stamp(scene, x0 + cw - 46, y0 + 22, L.stamp));
+  const st = scene.add.image(0, y0 + 30, stampKey(scene, L.stamp, KIT.red, 17)).setName('ivStamp');
+  c.add(st.setX(Math.round(x0 + cw - 10 - st.width / 2)));
   const skip = () => {
     if (g.iv) g.iv.card = 0;
   };
@@ -109,7 +100,7 @@ export function ivHidden(scene: Phaser.Scene, onDone: () => void) {
     T = SURVIVOR.text.hidden;
   const c = scene.add.container(0, 0).setDepth(70).setName('ivHidden');
   const bg = scene.add.rectangle(0, 0, W, H, 0x05040a, 0.94).setOrigin(0).setInteractive();
-  const panel = scene.add.text(0, 0, T.panel, {
+  const line = scene.add.text(0, 0, T.panel, {
       fontFamily: FONT_BODY,
       fontSize: '17px',
       fontStyle: '800',
@@ -121,21 +112,21 @@ export function ivHidden(scene: Phaser.Scene, onDone: () => void) {
       fontFamily: FONT_BODY,
       fontSize: '15px',
       fontStyle: '700',
-      color: '#f4f0e6',
+      color: COL.paperInk,
       wordWrap: { width: inner - 16 },
     });
-  const ph = pad * 2 + panel.height,
+  const ph = pad * 2 + line.height,
     x0 = (W - cw) / 2,
     y0 = Math.round(H * 0.36 - ph / 2);
-  c.add([bg, frame(scene, W / 2, y0 + ph / 2, cw, ph, 'paper')]);
-  panel.setPosition(x0 + pad, y0 + pad).setName('ivPanel');
+  c.add([bg, panel(scene, 'paper', x0, y0, cw + 3, ph + 4)]);
+  line.setPosition(x0 + pad, y0 + pad).setName('ivPanel');
   const by = y0 + ph + 22,
     bw = say.width + 24,
     bh = say.height + 16,
     bx = W / 2 - bw / 2,
-    bub = scene.add.rectangle(bx, by, bw, bh, 0x2a2440).setOrigin(0).setStrokeStyle(2, 0x8fb8ff);
+    bub = panel(scene, 'note', bx, by, bw + 2, bh + 3);
   say.setPosition(bx + 12, by + 8).setName('ivSay');
-  c.add([panel, bub, say]);
+  c.add([line, bub, say]);
   const born = scene.time.now;
   let done = false;
   const close = () => {

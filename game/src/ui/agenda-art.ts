@@ -24,9 +24,10 @@ const PAL: Record<string, number> = {
   y: 0xffd84d, // başlık şeridi
   r: 0xff4d5e, // lanet noktası
   R: 0xb3243a, // nokta gölge
-  c: 0xf5f1ff, // radyo
   k: 0x15171c,
-  g: 0x6a6088, // radyo halka
+  c: 0xd63a52, // seçili radyo (kâğıtta kırmızı kalem)
+  t: 0xffffff, // radyo tiki
+  g: 0x15171c, // radyo halka
 };
 
 /** Kâğıt not (10×12): ataşlı, sarı başlık şeridi, satırlar. ×2 = 20×24 px. */
@@ -56,10 +57,10 @@ const RING = ['..gggg..', '.g....g.', 'g......g', 'g......g', 'g......g', 'g....
 const RING_ON = [
   '..cccc..',
   '.cccccc.',
-  'cccccckc',
-  'ccccckcc',
-  'ckcckccc',
-  'cckkcccc',
+  'cccccctc',
+  'ccccctcc',
+  'ctcctccc',
+  'ccttcccc',
   '.cccccc.',
   '..cccc..',
 ];
@@ -95,10 +96,10 @@ export function curseDot(g: Phaser.GameObjects.Graphics, x: number, y: number, s
 export const noteSize = (sc: number) => ({ w: 10 * sc, h: 12 * sc });
 
 /** Ceza/ödül işareti: ▼ kırmızı, ▲ sarı, – gri (8 px yüksekliğinde). Açık zeminde (`paper`) koyu tonlar. */
-export function toneMark(scene: Phaser.Scene, x: number, y: number, tone: Tone, paper = false) {
+export function toneMark(scene: Phaser.Scene, x: number, y: number, tone: Tone, paper = false, col?: number) {
   const g = scene.add.graphics(),
     rows = tone === 'bad' ? DOWN : tone === 'good' ? UP : DASH;
-  paint(g, rows, x, y, 2, paper ? TONE[tone].ink : TONE[tone].n);
+  paint(g, rows, x, y, 2, col ?? (paper ? TONE[tone].ink : TONE[tone].n));
   return g;
 }
 export const MARK_W = 14;
