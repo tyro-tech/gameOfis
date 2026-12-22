@@ -134,8 +134,9 @@ const HELPERS = () => {
         px: f.px,
         flip: !!f.flip,
         rot: f.rot ?? 0,
-        // ateş anındaki kahraman y'si = fx y + 8 (kahraman yürürken sonraki adımda ilerler)
-        feetBehind: f.feet !== undefined && f.feet < f.y + 8,
+        // ateş anındaki kahraman y'si = fx y + 8 - uy * 18 (GUST_HAND; kahraman yürürken sonraki adımda ilerler)
+        feet: f.feet ?? null,
+        fxY: f.y,
         imgFlip: img ? img.flipX : null,
         imgRot: img ? img.rotation : null,
         anchor,
@@ -215,7 +216,8 @@ async function scenario(pg, name, w, opts) {
     !!m.anchor && Math.hypot(m.anchor[0] - ux * 18, m.anchor[1] - uy * 18) <= 1.5,
     `${name}: şeridin çapası kahramanın 18 px önünde (çapa ${JSON.stringify(m.anchor?.map((v) => +v.toFixed(2)))})`,
   );
-  ok(m.feetBehind === uy < -0.38, `${name}: derinlik (yukarı esen kahramanın arkasında) ${m.feetBehind}`);
+  const feetBehind = m.feet !== null && m.feet < m.fxY + 8 - uy * 18;
+  ok(feetBehind === uy < -0.38, `${name}: derinlik (yukarı esen kahramanın arkasında) ${feetBehind}`);
   if (opts.face)
     ok(m.face === opts.face && m.heroFlip === opts.face < 0, `${name}: yön korunur face=${m.face}`);
   if (opts.aim)
