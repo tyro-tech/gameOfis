@@ -393,15 +393,15 @@ export function handbookPanel(scene: Phaser.Scene, k: PageHooks, tab0: HandbookT
     })
     .setOrigin(1, 0);
   root.add(count);
-  // seçili sekme: sarı yazı + altında sarı çizgi
-  const bar = scene.add.rectangle(0, 0, tw - 12, 3, 0xffd84d, 1).setOrigin(0);
+  // seçili sekme: koyu yazı + altında mürekkep çizgi (düğme krem kâğıt, sarı okunmaz)
+  const bar = scene.add.rectangle(0, 0, tw - 12, 3, 0x15171c, 1).setOrigin(0);
   const top = y + BTN_H + 10,
     areaH = Math.max(60, P.bodyBot - top);
   const paint = () => {
     area?.destroy();
     tabBtns.forEach((b, i) => {
       const on = tabs[i] === tab;
-      (b.list[1] as Phaser.GameObjects.Text).setColor(on ? COL.postit : COL.muted);
+      (b.list[1] as Phaser.GameObjects.Text).setColor(on ? COL.paperInk : '#4a4258');
       if (on) bar.setPosition(b.x - tw / 2 + 6, b.y + BTN_H / 2 - 6);
     });
     const c = view.count[tab];
