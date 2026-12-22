@@ -195,7 +195,7 @@ for (const id of IDS) {
         ([type, quote]) => {
           const S = window.__ofis.scene,
             U = S.getScene('UI');
-          if (window.__lt == null) window.__freeze();
+          if (window.__ofis.loop.running) window.__freeze(); // seçim çekiminden sonra döngü yeniden koşuyor
           S.getScene('Game').events.emit('bossintro', { type, name: type, time: '11:00', quote });
           const p = U.intro.getData('plan');
           window.__run(10);
