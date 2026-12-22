@@ -7,7 +7,7 @@ import { heroCanvases } from '../art/hero-look';
 import { storyScenes } from '../art/story-scenes';
 import { commuteScenes, weather } from '../art/commute-scenes';
 import { BOT, PH, PW, PrologReel, SIDE, TOP, hasProlog } from '../art/prolog-scenes';
-import { PERSONA, type CutPanel, type PersonaId } from '../data';
+import { PERSONA, TWISTS, type CutPanel, type PersonaId } from '../data';
 import { choiceSay } from '../systems/choice-say';
 import { cutQuote, cutText, midKeyOf } from '../systems/cuts';
 import {
@@ -91,7 +91,10 @@ export class CutScene extends Phaser.Scene {
   private fade = 0;
   /** gövde ve alıntı yazı boyları (sığmazsa ikincisi), ilerleme noktalarının yeri */
   private sizes = ['17px', '15px'];
+  private dotsX = 0;
   private dotsY = 0;
+  /** gövde + alıntının inebileceği son satır */
+  private textEnd = 0;
   private meta!: Phaser.GameObjects.Text;
   private body!: Phaser.GameObjects.Text;
   private dots!: Phaser.GameObjects.Graphics;
@@ -170,7 +173,10 @@ export class CutScene extends Phaser.Scene {
       // yatay ekranda (PC) resim büyük, altı sıkı: küçük yazı, geniş sütun, alçak düğme
       land = wide && W > H,
       small = land && K / DPR >= 1.5,
-      low = small ? 200 : 225,
+      // PC'de yazı resmin altında solda, saat + noktalar + Devam sağda: resme bir kademe büyüme payı kalır. Seçim
+      // paneli alttan üç düğme dizer; o listede eski dikey dizilim durur.
+      row = land && !this.choiceScene(),
+      low = row ? 118 : small ? 200 : 225,
       // yeni düzen (288×162): genişliği dolduran en büyük tam sayı; yatay ekranda yazı ve düğmeye kalan yere göre
       k2 = Math.max(
         1,
@@ -201,10 +207,10 @@ export class CutScene extends Phaser.Scene {
           ? 0
           : sa.top +
             (land
-              ? Math.max(8, (H - sa.top - sa.bottom - picH - low) / 2 + 8)
+              ? Math.max(row ? 4 : 8, (H - sa.top - sa.bottom - picH - low) / 2 + (row ? 4 : 8))
               : Math.max(40, (H - sa.top - sa.bottom - 130 - (picH + 150)) / 2));
-    this.sizes = land ? (small ? ['13px', '12px'] : ['15px', '13px']) : ['17px', '15px'];
     this.dotsY = H - sa.bottom - (land ? 62 : 112);
+    this.dotsX = W / 2;
     const img = (this.img = this.add
       .image(W / 2, Math.round((top + (picH - CH * sc) / 2) * K) / K, 'cutCanvas')
       .setOrigin(0.5, 0)
@@ -231,11 +237,24 @@ export class CutScene extends Phaser.Scene {
     }
     this.guard.add(img, () => this.tap());
     // yazı sütunu resimden bağımsız: küçük ekranda resim küçülse de satırlar dar kalmasın
-    const bw = Math.min(land ? 560 : 420, W - 32),
-      left = W / 2 - bw / 2,
+    // PC satırı resimle aynı hizada: solda yazı, sağda sütun
+    const tw = Math.min(Math.max((PW * k2) / K, small ? 560 : 900), W - 32),
+      col = Math.min(190, tw * 0.3),
+      bw = row ? tw - col - 24 : Math.min(land ? 560 : 420, W - 32),
+      left = row ? (W - tw) / 2 : W / 2 - bw / 2,
+      right = W / 2 + tw / 2 - col / 2,
       y0 = top + picH + (land ? 6 : 14),
-      y1 = y0 + (land ? 20 : 26);
+      y1 = row ? y0 : y0 + (land ? 20 : 26);
+    // PC: satır genişse 16 px, dar resimde (1440×900) 14; arayüz ölçeği 2 olduğundan ekranda 28–32 px
+    this.sizes = !land ? ['17px', '15px'] : small && tw < 700 ? ['14px', '13px', '12px'] : ['16px', '15px'];
     this.meta = this.add.text(left, y0, '', { fontFamily: FONT_PIX, fontSize: '16px', color: COL.postit });
+    if (row) {
+      this.meta.setPosition(right, y0 + 2).setOrigin(0.5, 0);
+      this.meta.setAlign('center').setWordWrapWidth(col);
+      this.textEnd = H - sa.bottom - 4;
+      this.dotsX = right;
+      this.dotsY = H - sa.bottom - 56;
+    } else this.textEnd = this.dotsY - 14;
     // okunabilirlik (Cenk): gövde 17 px, geniş satır aralığı; alıntı düz (eğik değil) ve kalın
     this.body = this.add.text(left, y1, '', {
       fontFamily: FONT_BODY,
@@ -256,9 +275,9 @@ export class CutScene extends Phaser.Scene {
     this.dots = this.add.graphics();
     this.nextBtn = button(
       this,
-      W / 2,
-      H - (land ? 32 : 70) - sa.bottom,
-      Math.min(380, W - 32),
+      row ? right : W / 2,
+      H - (row ? 26 : land ? 32 : 70) - sa.bottom,
+      row ? col : Math.min(380, W - 32),
       land ? 40 : 50,
       'Devam',
       () => this.tap(),
@@ -334,7 +353,7 @@ export class CutScene extends Phaser.Scene {
     this.body.setVisible(!this.rb);
     this.quote.setVisible(!this.rq);
     // alıntının yeri gövdenin son yüksekliğine göre (bir kez ölç); düğmenin üstüne sığmazsa yazı bir kademe küçülür
-    const limit = this.chc && !this.chc.clock.done ? this.chc.ui.top - 12 : this.dotsY - 14;
+    const limit = this.chc && !this.chc.clock.done ? this.chc.ui.top - 12 : this.textEnd;
     let qy = 0,
       qh = 0;
     for (const size of this.sizes) {
@@ -364,14 +383,13 @@ export class CutScene extends Phaser.Scene {
       this.nextBtn.list.find((o) => o instanceof Phaser.GameObjects.Text) as
         Phaser.GameObjects.Text | undefined
     )?.setText(c.btn ?? (this.i === this.d.list.length - 1 ? lastLabel : 'Devam')); // F4E: panelin kendi düğmesi
-    const { width: W } = view(this),
-      n = this.d.list.length,
+    const n = this.d.list.length,
       gap = 12;
     this.dots.clear();
     for (let j = 0; j < n; j++)
       this.dots
         .fillStyle(j <= this.i ? 0xffd84d : 0x4a4560, 1)
-        .fillCircle(W / 2 - ((n - 1) * gap) / 2 + j * gap, this.dotsY, 3);
+        .fillCircle(this.dotsX - ((n - 1) * gap) / 2 + j * gap, this.dotsY, 3);
     const ch = this.chc;
     if (ch && !ch.clock.done) {
       // seçim saati yalnız açılış (seçim) panelinde başlar (B1): önceki anlatıcı panelleri saati kurmaz
@@ -386,18 +404,25 @@ export class CutScene extends Phaser.Scene {
     }
   }
 
+  /** Bu listeye bugün eklenecek seçim sahnesi; yoksa null (yerleşim de buna bakar). */
+  private choiceScene() {
+    const key = midKeyOf(this.d.list);
+    if (!key || !this.scene.isActive('Game')) return null;
+    const g = this.scene.get('Game') as GameScene;
+    if (g.manual || g.tutorial || !choicesOn(typeof location !== 'undefined' ? location.search : ''))
+      return null;
+    const sc = sceneOfMid(key, Save.dayIdx());
+    return !sc || sceneDone(Save.data.secim, sc) ? null : { key, g, sc };
+  }
   /**
    * Diyalog seçimi kur: liste bir seçim sahnesiyse (systems/choices.ts sceneOfMid), özellik açıksa (onay ya da
    * `?choices`), gerçek mesaide ve bugün bu sahne seçilmediyse sona açılış paneli eklenir. Ara sahneler kapalıyken
    * bu sahne hiç açılmaz: nötr.
    */
   private setupChoice() {
-    const key = midKeyOf(this.d.list);
-    if (!key || !this.scene.isActive('Game')) return;
-    const g = this.scene.get('Game') as GameScene;
-    if (g.manual || g.tutorial || !choicesOn(typeof location !== 'undefined' ? location.search : '')) return;
-    const sc = sceneOfMid(key, Save.dayIdx());
-    if (!sc || sceneDone(Save.data.secim, sc)) return;
+    const found = this.choiceScene();
+    if (!found) return;
+    const { key, g, sc } = found;
     const bt = bossOfMid(key),
       fb = nextBoss(g)?.type,
       // Hikâye: açılış/etiket/tepki havuzdan (ADR 0021 A3); kimlik ve fx aynı
@@ -609,7 +634,17 @@ export class CutScene extends Phaser.Scene {
 
   /** Panelin sahne seçenekleri. */
   private opts(c: CutPanel) {
-    return { ev: this.d.ev, alarm: c.alarm, clk: c.clk, walk: c.walk, wx: c.wx, calm: Access.calm };
+    return {
+      ev: this.d.ev,
+      alarm: c.alarm,
+      // sahnedeki saat panelin saatidir (aynı asansör 15:59'da da 17:45'te de durur)
+      clk: c.clk ?? /^\d\d:\d\d/.exec(c.meta)?.[0],
+      walk: c.walk,
+      wx: c.wx,
+      calm: Access.calm,
+      // twist kimliği: çay ocağında otomat (`murat`) yalnız bununla bilinir
+      id: c.sc === 'cay' ? TWISTS.find((w) => w.t === c.t)?.id : undefined,
+    };
   }
 
   /** Sahneyi kendi tuvaline çiz (testler de çağırır); `shut` göz kapağı (1 = henüz hazır değil). Döner: doku anahtarı. */

@@ -1,6 +1,6 @@
 // Prolog v2 (Cenk 2026-12-22; art/prolog-scenes.ts): yeni sahneler gerçek ekranda, uzun kadrajla.
 //   DIST=<dist> node game/tools/playtests/2026-12-22-prolog-v2-shots.mjs [klasör]   (varsayılan docs/generated/prolog-v2)
-//   ONLY=tel,kare,pc,olcum  SCENES=home,bus,…  PERSONA=pinar  EV=1 (akşam)   (olcum: açılış ve kare süresi, 4× yavaş işlemci)
+//   ONLY=tel,kare,pc,sigma,olcum  SCENES=home,bus,…  PERSONA=pinar  EV=1 (akşam)   (sigma: PC'de her panelin yazısı satıra sığar mı; olcum: açılış ve kare süresi, 4× yavaş işlemci)
 // Çıktı: tel/ (390 kareleri, gif için), kare/<en>-<sahne>-<persona>.png, pc-<en>-<sahne>.png.
 // Tek tarayıcı, sanal saat. Sessiz: ?test, --mute-audio, of_mute=1. Önce `npm run game:build`.
 import { spawn } from 'node:child_process';
@@ -96,7 +96,9 @@ const panelOf = (sc, persona) => {
         .flat()
         .find((c) => c.sc === sc && c.id === 'sekerfab') ?? { sc, meta: '', t: '' }
     );
-  return [...read('morning'), ...read('evening')].find((c) => c.sc === sc);
+  return [...read('morning'), ...read('evening'), ...Object.values(read('mid')).flat()].find(
+    (c) => c.sc === sc,
+  );
 };
 /** ara sahneyi aç, oyunun saatini durdur; `run(ms)` ile yürüt (kapak kapalıyken geçen kareler sayılmaz) */
 const cut = (pg, persona, scs, ev = false) =>
@@ -136,6 +138,16 @@ const WHEN = {
   servis: 3500,
   traffic: 2600,
   black: 2800,
+  cay: 1800,
+  office: 1200,
+  inbox: 5000,
+  yemek: 4200,
+  yemek2: 2600,
+  bedoMail: 1000,
+  bedoArr: 3600,
+  gmElev: 3000,
+  gmRev: 4200,
+  perf: 4400,
 };
 const SC = process.env.SCENES?.split(',') ?? Object.keys(WHEN);
 mkdirSync(path.join(OUT, 'kare'), { recursive: true });
@@ -181,6 +193,57 @@ for (const [w, h, d] of [
   console.log(w, h, d);
   await ctx.close();
 }
+// twist ve final panelleri (`__ofisData`'da yok)
+const EXTRA = [...read('twists').flat(), ...Object.values(read('final')).flat()].filter(
+  (c) => c?.sc && c.meta && c.t,
+);
+if (want('sigma'))
+  for (const [w, h, d] of [
+    [1440, 900, 1],
+    [1440, 900, 2],
+    [1920, 1080, 1],
+    [1366, 768, 1],
+    [1280, 720, 1],
+    [1024, 768, 1],
+    [844, 390, 3],
+  ]) {
+    const { ctx, pg } = await open(w, h, d);
+    const r = await pg.evaluate(async (extra) => {
+      const g = window.__ofis,
+        { MORNING, EVENING, EVENING_FRI, MID, PERSONA } = window.__ofisData,
+        list = [...MORNING, ...EVENING, ...EVENING_FRI, ...Object.values(MID).flat(), ...extra],
+        size = {},
+        over = [];
+      let pic;
+      for (const persona of Object.keys(PERSONA)) {
+        g.scene.getScenes(true)[0].scene.start('Cut', { list, persona, onDone: () => {} });
+        await new Promise((q) => setTimeout(q, 80));
+        const C = g.scene.getScene('Cut');
+        pic = +((C.wide.img.displayWidth * C.cameras.main.zoom) / g.scale.width).toFixed(2);
+        for (let i = 0; i < list.length; i++) {
+          C.i = i;
+          C.showPanel();
+          const B = C.rb ?? C.body,
+            Q = C.rq ?? C.quote;
+          if (!C.rb) C.body.setText(C.full);
+          if (!C.rq) C.quote.setText(C.fullQ);
+          const end = Math.max(C.full ? B.y + B.height : 0, C.fullQ ? Q.y + Q.height : 0),
+            px = C.body.style.fontSize;
+          size[px] = (size[px] ?? 0) + 1;
+          if (end > C.textEnd + 0.5) over.push(`${persona} ${list[i].meta} +${Math.round(end - C.textEnd)}`);
+        }
+      }
+      return {
+        resim: pic,
+        k: g.scene.getScene('Cut').cameras.main.zoom,
+        size,
+        tasan: over.length,
+        over: over.slice(0, 4),
+      };
+    }, EXTRA);
+    console.log(w, h, d, JSON.stringify(r));
+    await ctx.close();
+  }
 if (want('olcum')) {
   const { ctx, pg } = await open(390, 844, 3),
     cdp = await ctx.newCDPSession(pg);
@@ -205,7 +268,8 @@ if (want('olcum')) {
       return performance.now() - a;
     };
     for (const [ad, persona, scs] of [
-      ['eski sahne', 'pinar', ['cay', 'office']],
+      ['ofis', 'pinar', ['cay', 'office', 'inbox', 'bedoMail']],
+      ['boss öncesi', 'serkan', ['yemek2', 'bedoArr', 'gmElev', 'gmRev']],
       ['yeni pinar', 'pinar', ['home', 'bus', 'levent', 'turnike']],
       ['pinar akşam yolu', 'pinar', ['escal', 'metro', 'street', 'servis', 'traffic']],
       ['yeni mahmut', 'mahmut', ['home', 'dolmus', 'levent', 'turnike']],
