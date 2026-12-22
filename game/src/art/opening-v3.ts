@@ -1,19 +1,41 @@
 /**
- * Açılış v3 (kart FO1, Cenk 2026-12-03): güneşli plaza parkı, daha ayrıntılı pixel art. Arkada iki gökdelen,
- * aralarında kahveci + hamburgerci, önde park; Pınar bankta tek başına oturur; sağ önde plaza turnikesi (kart
- * okuyucu). Kart FO5 + FO6: sahne güneşli broşür parkıyla açılır (`storm` 0), bulutlar gelir, yağmur başlar
- * (`storm` → 1); yıldırım turnikeye düşer, makine çalışır (LED şerit + ekran yeşil, kıvılcım), gökte "09:00"
- * elektrikle belirir, Pınar kalkıp kameraya koşar.
+ * Açılış v3 (kart FO1, Cenk 2026-12-03): güneşli plaza parkı. Arkada iki gökdelen, aralarında kahveci + hamburgerci,
+ * önde park; Pınar bankta tek başına oturur; sağ önde plaza turnikesi (kart okuyucu). Kart FO5 + FO6: sahne güneşli
+ * broşür parkıyla açılır (`storm` 0), bulutlar gelir, yağmur başlar (`storm` → 1); yıldırım turnikeye düşer, makine
+ * çalışır (LED şerit + ekran yeşil, kıvılcım), gökte "09:00" elektrikle belirir, Pınar kalkıp kameraya koşar.
+ *
+ * Çizim baştan yenilendi (Cenk 2026-12-22): bu dosya yerleşim, oyunculuk, sıra ve zaman; dekor `park-scenery.ts`,
+ * Pınar `pinar-park.ts` + `park-face.ts`, piksel tamponu `park-buf.ts`. Yıldırım karesi iki ton siluet; koşu ayrı
+ * çizilmiş planlar (piksel büyütme yok). Güneşli hâl kurulumda, fırtına katmanları ve koşu kareleri güneşli bölümde
+ * parça parça hazırlanır (`warm`).
  *
  * Saf veri (DOM yok, Node'da da çalışır): `new OpeningV3(W, H).render(state)` → RGBA (W×H×4). Koordinatlar 1× sanat
  * pikseli; ölçek çağıranın işi (tam sayı, yumuşatma kapalı). Kompozisyon ortadan kurulur: genişlik/yükseklik değişir
- * (telefon dikey ≈ 201×437, PC yatay ≈ 427×267), Pınar + bank + okuyucu ortadaki güvenli sütunda kalır.
- * Işık sol üstten; ön plan (figür, bank, okuyucu, lamba) 1 px #15171c dış çizgi; arka plan koyu kendi tonuyla çizilir
- * (atmosfer). Zaman çizelgesi: `openingTimeline(ms)` (sahne başından). Önizleme: game/tools/opening-v3-storm-react.mjs.
+ * (telefon dikey ≈ 195×422, PC yatay ≈ 480×300), Pınar + bank + okuyucu ortadaki güvenli sütunda kalır.
+ * Işık sol üstten (sabah güneşi), gölgeler sağ aşağı; ön plan 1 px #15171c dış çizgi, arka plan kendi tonuyla.
+ * Zaman çizelgesi: `openingTimeline(ms)`. Önizleme: game/tools/playtests/2026-12-22-park-v3-render.mjs.
  */
-import { parkSeat, parkStand } from './pinar-park';
+import { Buf, PINKC, STEEL, V3_OUTLINE, bayer, clamp, ease, hash, mixc, pack } from './park-buf';
+import {
+  V3_BENCH,
+  awning,
+  benchSprite,
+  cloudSprite,
+  drawCity,
+  drawGround,
+  drawSky,
+  foreground,
+  lampSprite,
+  pathHalf,
+  stormStrip,
+  treeSprites,
+  type Frond,
+  type Tree,
+} from './park-scenery';
+import { PARK_PLANS, SEAT_H, SEAT_W, parkFrame, parkSeat, type ParkPlan } from './pinar-park';
 
-export const V3_OUTLINE = 0x15171c;
+export { V3_BENCH, V3_OUTLINE };
+
 export const V3_MIN_W = 180,
   V3_MIN_H = 200;
 
@@ -54,212 +76,6 @@ export interface V3State {
   act?: number;
 }
 
-// ---------------------------------------------------------------- yardımcılar
-const pack = (c: number) => (0xff000000 | ((c & 0xff) << 16) | (c & 0xff00) | ((c >> 16) & 0xff)) >>> 0;
-const hash = (x: number, y = 0, s = 0) => {
-  let h = (Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263) + Math.imul(s | 0, 2147483647)) | 0;
-  h = Math.imul(h ^ (h >>> 13), 1274126177);
-  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
-};
-const B4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
-const bayer = (x: number, y: number) => (B4[((y & 3) << 2) | (x & 3)] + 0.5) / 16;
-const clamp = (v: number, a = 0, b = 1) => (v < a ? a : v > b ? b : v);
-const ease = (v: number) => {
-  v = clamp(v);
-  return v * v * (3 - 2 * v);
-};
-const mixc = (a: number, b: number, t: number) => {
-  const r = ((a >> 16) & 255) + (((b >> 16) & 255) - ((a >> 16) & 255)) * t,
-    g = ((a >> 8) & 255) + (((b >> 8) & 255) - ((a >> 8) & 255)) * t,
-    bl = (a & 255) + ((b & 255) - (a & 255)) * t;
-  return (Math.round(r) << 16) | (Math.round(g) << 8) | Math.round(bl);
-};
-/** fırtına tonu: soluk, koyu, maviye kayık */
-const gradeCache = new Map<number, number>();
-function grade(c: number) {
-  let v = gradeCache.get(c);
-  if (v !== undefined) return v;
-  const r = (c >> 16) & 255,
-    g = (c >> 8) & 255,
-    b = c & 255,
-    y = 0.3 * r + 0.59 * g + 0.11 * b;
-  v =
-    (Math.round(clamp(((y * 0.5 + r * 0.5) * 0.5 + 8) / 255) * 255) << 16) |
-    (Math.round(clamp(((y * 0.5 + g * 0.5) * 0.56 + 12) / 255) * 255) << 8) |
-    Math.round(clamp(((y * 0.5 + b * 0.5) * 0.7 + 26) / 255) * 255);
-  gradeCache.set(c, v);
-  return v;
-}
-
-type Pt = [number, number];
-class Buf {
-  d: Uint32Array;
-  w: number;
-  h: number;
-  /** 1: renkler fırtına tonundan geçer */
-  mode = 0;
-  /** true: ton uygulanmaz (ışık, LED, yanan pencere) */
-  raw = false;
-  /** çizim kayması (tam sayı): parça çizimlerini (baş, kol) yerinden oynatmak için; outline/blit etkilenmez */
-  ox = 0;
-  oy = 0;
-  constructor(w: number, h: number) {
-    this.w = w;
-    this.h = h;
-    this.d = new Uint32Array(w * h);
-  }
-  col(c: number) {
-    return pack(this.mode && !this.raw ? grade(c) : c);
-  }
-  p(x: number, y: number, c: number) {
-    x = Math.floor(x) + this.ox;
-    y = Math.floor(y) + this.oy;
-    if (x >= 0 && y >= 0 && x < this.w && y < this.h) this.d[y * this.w + x] = this.col(c);
-  }
-  get(x: number, y: number) {
-    x += this.ox;
-    y += this.oy;
-    return x >= 0 && y >= 0 && x < this.w && y < this.h ? this.d[y * this.w + x] : 0;
-  }
-  rect(x: number, y: number, w: number, h: number, c: number) {
-    x = Math.floor(x) + this.ox;
-    y = Math.floor(y) + this.oy;
-    const k = this.col(c),
-      x1 = Math.min(this.w, x + w),
-      y1 = Math.min(this.h, y + h);
-    for (let j = Math.max(0, y); j < y1; j++)
-      for (let i = Math.max(0, x); i < x1; i++) this.d[j * this.w + i] = k;
-  }
-  line(x0: number, y0: number, x1: number, y1: number, c: number) {
-    const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1);
-    for (let i = 0; i <= n; i++)
-      this.p(Math.round(x0 + ((x1 - x0) * i) / n), Math.round(y0 + ((y1 - y0) * i) / n), c);
-  }
-  fill(f: (x: number, y: number) => boolean, x0: number, y0: number, x1: number, y1: number, c: number) {
-    const k = this.col(c),
-      { ox, oy } = this;
-    x0 = Math.max(0, Math.floor(x0) + ox);
-    y0 = Math.max(0, Math.floor(y0) + oy);
-    x1 = Math.min(this.w, Math.ceil(x1) + ox);
-    y1 = Math.min(this.h, Math.ceil(y1) + oy);
-    for (let y = y0; y < y1; y++)
-      for (let x = x0; x < x1; x++) if (f(x - ox + 0.5, y - oy + 0.5)) this.d[y * this.w + x] = k;
-  }
-  ell(cx: number, cy: number, rx: number, ry: number, c: number) {
-    this.fill(
-      (x, y) => ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1,
-      cx - rx - 1,
-      cy - ry - 1,
-      cx + rx + 1,
-      cy + ry + 1,
-      c,
-    );
-  }
-  /** çokgen (çift-tek kuralı, piksel merkezi): satır başına kesişimler bir kez hesaplanır (aynı sonuç, hızlı) */
-  poly(pts: Pt[], c: number) {
-    const n = pts.length,
-      k = this.col(c),
-      { ox, oy, w } = this;
-    let minX = Infinity,
-      minY = Infinity,
-      maxX = -Infinity,
-      maxY = -Infinity;
-    for (let i = 0; i < n; i++) {
-      const q = pts[i];
-      if (q[0] < minX) minX = q[0];
-      if (q[0] > maxX) maxX = q[0];
-      if (q[1] < minY) minY = q[1];
-      if (q[1] > maxY) maxY = q[1];
-    }
-    const x0 = Math.max(0, Math.floor(minX) + ox),
-      y0 = Math.max(0, Math.floor(minY) + oy),
-      x1 = Math.min(w, Math.ceil(maxX + 1) + ox),
-      y1 = Math.min(this.h, Math.ceil(maxY + 1) + oy),
-      xs: number[] = [];
-    for (let Y = y0; Y < y1; Y++) {
-      const y = Y - oy + 0.5;
-      xs.length = 0;
-      for (let i = 0, j = n - 1; i < n; j = i++) {
-        const xi = pts[i][0],
-          yi = pts[i][1],
-          xj = pts[j][0],
-          yj = pts[j][1];
-        if (yi > y !== yj > y) xs.push(((xj - xi) * (y - yi)) / (yj - yi) + xi);
-      }
-      if (!xs.length) continue;
-      for (let X = x0; X < x1; X++) {
-        const x = X - ox + 0.5;
-        let inside = false;
-        for (let m = 0; m < xs.length; m++) if (x < xs[m]) inside = !inside;
-        if (inside) this.d[Y * w + X] = k;
-      }
-    }
-  }
-  /** yalnız dolu piksellerin üstüne (gölge, doku) */
-  over(x: number, y: number, c: number) {
-    x = Math.floor(x) + this.ox;
-    y = Math.floor(y) + this.oy;
-    if (x >= 0 && y >= 0 && x < this.w && y < this.h && this.d[y * this.w + x])
-      this.d[y * this.w + x] = this.col(c);
-  }
-  /** dolu piksellerin çevresine 1 px dış çizgi (4 komşu) */
-  outline(c: number) {
-    const { w, h, d } = this,
-      k = this.col(c),
-      src = d.slice();
-    for (let y = 0; y < h; y++)
-      for (let x = 0; x < w; x++) {
-        if (src[y * w + x]) continue;
-        if (
-          (x > 0 && src[y * w + x - 1]) ||
-          (x < w - 1 && src[y * w + x + 1]) ||
-          (y > 0 && src[(y - 1) * w + x]) ||
-          (y < h - 1 && src[(y + 1) * w + x])
-        )
-          d[y * w + x] = k;
-      }
-  }
-  /** tam sayı ölçekle (en yakın komşu) kopya */
-  blitScaled(s: Buf, dx: number, dy: number, k: number) {
-    dx = Math.round(dx);
-    dy = Math.round(dy);
-    for (let y = 0; y < s.h; y++)
-      for (let x = 0; x < s.w; x++) {
-        const v = s.d[y * s.w + x];
-        if (!v) continue;
-        const X0 = Math.max(0, dx + x * k),
-          X1 = Math.min(this.w, dx + x * k + k),
-          Y0 = Math.max(0, dy + y * k),
-          Y1 = Math.min(this.h, dy + y * k + k);
-        for (let Y = Y0; Y < Y1; Y++) for (let X = X0; X < X1; X++) this.d[Y * this.w + X] = v;
-      }
-  }
-  blit(s: Buf, dx: number, dy: number) {
-    dx = Math.round(dx);
-    dy = Math.round(dy);
-    for (let y = 0; y < s.h; y++) {
-      const ty = y + dy;
-      if (ty < 0 || ty >= this.h) continue;
-      for (let x = 0; x < s.w; x++) {
-        const tx = x + dx,
-          v = s.d[y * s.w + x];
-        if (v && tx >= 0 && tx < this.w) this.d[ty * this.w + tx] = v;
-      }
-    }
-  }
-}
-
-// ---------------------------------------------------------------- palet
-const SKY = [0x2470cf, 0x3585dc, 0x4d9ce6, 0x6fb5ee, 0x97cdf5, 0xc0e2fa, 0xdff0fb];
-const SKY_ST = [0x10141f, 0x161c2a, 0x1e2637, 0x283246, 0x334056, 0x3f4e66, 0x4a5a72];
-const WOOD = [0x6b4226, 0x9a6234, 0xc98a4a, 0xe8b571];
-const IRON = [0x1d2028, 0x2e323e, 0x474c5c, 0x6c7388];
-const STEEL = [0x4d566c, 0x7a859c, 0xaab4c6, 0xdfe5ee];
-const PINKC = [0x9a3d62, 0xd9668f, 0xf58fb4, 0xffc4da];
-const LEAF = [0x1d4a2c, 0x2f6e36, 0x4b9a3f, 0x77c04c, 0xa6dc62];
-const GRASS = [0x3a8a3a, 0x4fa843, 0x66bd4e, 0x86cf5c, 0xa9df72];
-const STONE = [0x9c9482, 0xbfb49a, 0xd8cdb0, 0xece4cc];
-
 export function v3Layout(W: number, H: number): V3Layout {
   W = Math.max(V3_MIN_W, Math.round(W));
   H = Math.max(V3_MIN_H, Math.round(H));
@@ -280,666 +96,13 @@ export function v3Layout(W: number, H: number): V3Layout {
   };
 }
 
-// ---------------------------------------------------------------- gök, bulut
-function drawSky(b: Buf, L: V3Layout, storm: boolean) {
-  const cols = storm ? SKY_ST : SKY,
-    n = cols.length - 1;
-  b.raw = true;
-  for (let y = 0; y < L.H; y++) {
-    const v = clamp(y / Math.max(1, L.gy)) ** (storm ? 1.3 : 0.85) * n,
-      i = Math.min(n - 1, Math.floor(v)),
-      f = clamp((v - i - 0.3) / 0.4); // geçiş bandı dar: düz renk şeritleri + ince titreme
-    for (let x = 0; x < L.W; x++) b.p(x, y, f > bayer(x, y) ? cols[i + 1] : cols[i]);
-  }
-  if (!storm) {
-    // güneş: sol üst, çekirdek + iki halka + titrek hale
-    const sx = Math.round(L.W * 0.2),
-      sy = Math.max(16, Math.round(L.gy * 0.14));
-    for (let y = sy - 20; y <= sy + 20; y++)
-      for (let x = sx - 20; x <= sx + 20; x++) {
-        const dd = Math.hypot(x + 0.5 - sx, y + 0.5 - sy);
-        if (dd < 8) b.p(x, y, 0xfffbe0);
-        else if (dd < 10) b.p(x, y, 0xfff0a8);
-        else if (dd < 12) b.p(x, y, 0xbfe2fa);
-        else if (dd < 19 && (19 - dd) / 12 > bayer(x, y)) b.p(x, y, 0x8cc6f4);
-      }
-  }
-  b.raw = false;
-}
-
-interface Cloud {
-  s: Buf;
-  x: number;
-  y: number;
-  v: number;
-}
-function cloudSprite(w: number, h: number, seed: number, pal: number[]) {
-  const s = new Buf(w, h);
-  s.raw = true;
-  const n = 4 + Math.floor(w / 9),
-    blobs: number[][] = [];
-  for (let i = 0; i < n; i++) {
-    const u = (i + 0.5) / n,
-      r = h * (0.28 + 0.3 * Math.sin(u * Math.PI) * (0.6 + 0.4 * hash(i, seed, 1)));
-    blobs.push([r + u * (w - 2 * r), h - 2 - r * 0.9, r]);
-  }
-  const inside = (x: number, y: number, grow = 0) =>
-    y < h - 2 && blobs.some(([bx, by, r]) => (x - bx) ** 2 + ((y - by) * 1.25) ** 2 <= (r + grow) ** 2);
-  for (let y = 0; y < h; y++)
-    for (let x = 0; x < w; x++) {
-      if (!inside(x + 0.5, y + 0.5)) continue;
-      // ışık sol üstten: üst kenar parlak, alt taban gölge
-      const top = !inside(x + 0.5 - 1, y + 0.5 - 2),
-        low = !inside(x + 0.5 + 1, y + 0.5 + 3) || y > h - 5;
-      s.p(x, y, top ? pal[0] : low ? pal[2] : y / h > 0.62 && bayer(x, y) < 0.5 ? pal[2] : pal[1]);
-    }
-  return s;
-}
-
-// ---------------------------------------------------------------- binalar
-function tower(b: Buf, x: number, top: number, w: number, base: number, kind: 0 | 1, storm: boolean) {
-  const G = kind
-      ? [0x153a70, 0x1f559c, 0x2f72c0, 0x5398dc, 0x8fc4f0, 0xcfe8fb]
-      : [0x12454f, 0x1c6672, 0x2b8c93, 0x55b3b3, 0x97d8d4, 0xd6f3ee],
-    OUT = kind ? 0x0e2548 : 0x0c2c34,
-    side = Math.round(w * 0.26),
-    fw = w - side,
-    h = base - top;
-  // taç: sağ kule eğik kesim + anten, sol kule düz teknik kat
-  const roof = (i: number) => (kind ? Math.round((i / w) * 14) : i < 6 || i > w - 7 ? 5 : 0);
-  for (let i = 0; i < w; i++) {
-    const y0 = top + roof(i),
-      isSide = i >= fw;
-    for (let y = y0; y < base; y++) {
-      const fl = (y - top) % 4,
-        v = (y - top) / h;
-      let c: number;
-      if (isSide) {
-        c = fl === 0 ? G[0] : (i - fw) % 3 === 2 ? G[0] : v < 0.3 ? G[2] : G[1];
-      } else if (fl === 0) c = G[1];
-      else if (i % 6 === 5) c = G[1];
-      else {
-        // cam: göğü yansıtır (üstte açık), çapraz bulut yansımaları, tek tük farklı panel
-        const px = Math.floor(i / 6),
-          py = Math.floor((y - top) / 4),
-          diag = (i * 0.9 + (y - top) * 0.55) / 34,
-          band = diag - Math.floor(diag),
-          refl = band < 0.16 || (band > 0.3 && band < 0.36),
-          blob = hash(Math.floor(i / 9), Math.floor((y - top) / 13), 7 + kind) > 0.72 && v < 0.75;
-        let t = v < 0.22 ? 4 : v < 0.5 ? 3 : 2;
-        if (refl && v < 0.82) t += 1;
-        if (blob) t += 1;
-        if (hash(px, py, 3 + kind) > 0.9) t -= 1;
-        if (i < 2) t += 1;
-        c = G[clamp(t, 2, 5)];
-      }
-      b.p(x + i, y, c);
-      if (storm && fl !== 0 && !isSide && i % 6 !== 5) {
-        const px = Math.floor(i / 6),
-          py = Math.floor((y - top) / 4),
-          on = hash(px, py, 11 + kind) > 0.8 || (hash(py, 5, kind) > 0.84 && hash(px, py, 2) > 0.4);
-        if (on) {
-          b.raw = true;
-          b.p(x + i, y, hash(px, py, 4) > 0.5 ? 0xf4c860 : 0xffe9a6);
-          b.raw = false;
-        }
-      } else if (
-        storm &&
-        isSide &&
-        fl !== 0 &&
-        (i - fw) % 3 !== 2 &&
-        hash(i, Math.floor((y - top) / 4), 17) > 0.86
-      ) {
-        b.raw = true;
-        b.p(x + i, y, 0xc79a48);
-        b.raw = false;
-      }
-    }
-    b.p(x + i, y0 - 1, OUT);
-    b.p(x + i, y0, i < fw ? G[5] : G[2]);
-  }
-  for (let y = top + roof(0); y < base; y++) b.p(x - 1, y, OUT);
-  for (let y = top + roof(w - 1); y < base; y++) b.p(x + w, y, OUT);
-  for (let y = top + roof(fw); y < base; y++) b.p(x + fw, y, G[0]);
-  // anten / teknik kat
-  if (kind) {
-    b.rect(x + 3, top - 16, 1, 16, OUT);
-    b.rect(x + 2, top - 4, 3, 4, G[1]);
-    b.raw = true;
-    b.p(x + 3, top - 17, storm ? 0xff5a4a : 0xe8eef5);
-    b.raw = false;
-  } else {
-    b.rect(x + 10, top - 5, w - 24, 5, G[1]);
-    b.rect(x + 10, top - 6, w - 24, 1, OUT);
-    b.rect(x + 9, top - 5, 1, 5, OUT);
-    b.rect(x + w - 14, top - 5, 1, 5, OUT);
-    b.rect(x + 14, top - 11, 1, 6, OUT);
-    b.rect(x + 22, top - 8, 5, 3, G[3]);
-  }
-  // lobi: iki kat yüksek cam giriş + saçak
-  const ly = base - 13;
-  b.rect(x, ly, fw, 13, storm ? 0x26303f : 0xbfe3f2);
-  for (let i = 0; i < fw; i += 5) b.rect(x + i, ly, 1, 13, G[0]);
-  b.rect(x - 1, ly - 2, fw + 2, 2, 0xe9edf2);
-  b.rect(x - 1, ly, fw + 2, 1, OUT);
-  b.rect(x + (fw >> 1) - 5, base - 10, 10, 10, storm ? 0x3a3424 : 0x8fc4dc);
-  b.rect(x + (fw >> 1), base - 10, 1, 10, G[0]);
-  if (storm) {
-    b.raw = true;
-    for (let i = 1; i < fw; i++)
-      if (i % 5 && hash(i, 3, kind) > 0.3)
-        b.rect(x + i, ly + 2, 1, 11, hash(i, 9) > 0.5 ? 0xe9bd62 : 0xf6dc94);
-    b.raw = false;
-  }
-}
-
-/** kahveci (0) ve hamburgerci (1): 40 px genişlik, zemin katta dükkân, üstte iki kat */
-function shop(b: Buf, x: number, base: number, kind: 0 | 1, storm: boolean) {
-  const W = 40,
-    hgt = kind ? 46 : 52,
-    top = base - hgt,
-    wall = kind ? [0x8a3d2e, 0xb5553e, 0xcc6c50, 0xe08a68] : [0xb9a57e, 0xdccaa0, 0xeedfba, 0xf8eed2],
-    OUT = kind ? 0x3a1812 : 0x4a3f2a;
-  b.rect(x, top, W, hgt, wall[2]);
-  // tuğla / sıva dokusu
-  for (let y = top; y < base - 19; y++)
-    for (let i = 0; i < W; i++) {
-      if (kind) {
-        if ((y - top) % 3 === 2 || (i + ((y - top) % 6 < 3 ? 0 : 3)) % 6 === 0) b.p(x + i, y, wall[1]);
-      } else if (hash(i, y, 5) > 0.93) b.p(x + i, y, wall[1]);
-    }
-  b.rect(x + W - 5, top, 5, hgt - 19, wall[1]); // sağ yan gölge
-  b.rect(x, top, W, 2, wall[3]);
-  b.rect(x - 1, top - 2, W + 2, 2, kind ? 0x5a281e : 0x8a7a58); // korniş
-  b.rect(x - 1, top - 3, W + 2, 1, OUT);
-  // üst kat pencereleri (pervaz, kepenk, cam yansıması)
-  const rows = kind ? 1 : 2;
-  for (let r = 0; r < rows; r++)
-    for (let k = 0; k < 3; k++) {
-      const wx = x + 4 + k * 12,
-        wy = top + 5 + r * 14;
-      b.rect(wx - 1, wy - 1, 9, 11, OUT);
-      b.rect(wx, wy, 7, 9, 0x35506e);
-      b.rect(wx, wy, 3, 4, 0x6f9cc4);
-      b.rect(wx + 3, wy, 1, 9, 0xe8eef5);
-      b.rect(wx, wy + 4, 7, 1, 0xe8eef5);
-      b.rect(wx - 1, wy + 10, 9, 1, wall[3]);
-      if (storm && hash(k, r, 21 + kind) > 0.45) {
-        b.raw = true;
-        b.rect(wx, wy, 3, 4, 0xf4c860);
-        b.rect(wx + 4, wy, 3, 4, 0xffe9a6);
-        b.rect(wx, wy + 5, 3, 4, 0xe9b550);
-        b.rect(wx + 4, wy + 5, 3, 4, 0xf4c860);
-        b.raw = false;
-      }
-    }
-  if (kind) {
-    // hamburgerci çatı tabelası: tabak üstünde iri hamburger (yazı yok)
-    const sx = x + 12,
-      sy = top - 17;
-    b.rect(sx - 1, sy - 1, 18, 15, OUT);
-    b.rect(sx, sy, 16, 13, 0xffd23e);
-    b.rect(sx, sy, 16, 1, 0xfff0a0);
-    b.rect(sx + 3, sy + 13, 1, 2, OUT);
-    b.rect(sx + 12, sy + 13, 1, 2, OUT);
-    b.raw = storm;
-    if (storm) b.rect(sx, sy, 16, 13, 0xffdf6a);
-    b.rect(sx + 4, sy + 2, 8, 1, 0xd98a2e); // üst ekmek
-    b.rect(sx + 3, sy + 3, 10, 2, 0xe8a548);
-    b.p(sx + 5, sy + 3, 0xfff0c8);
-    b.p(sx + 8, sy + 2, 0xfff0c8);
-    b.p(sx + 10, sy + 3, 0xfff0c8);
-    b.rect(sx + 2, sy + 5, 12, 1, 0x58b84a); // marul
-    b.rect(sx + 3, sy + 6, 10, 1, 0xf0452e); // domates
-    b.rect(sx + 3, sy + 7, 10, 2, 0x6b3a22); // köfte
-    b.rect(sx + 2, sy + 8, 3, 1, 0xffc83a); // peynir
-    b.rect(sx + 9, sy + 8, 4, 1, 0xffc83a);
-    b.rect(sx + 3, sy + 9, 10, 2, 0xe8a548); // alt ekmek
-    b.rect(sx + 4, sy + 11, 8, 1, 0xc97a28);
-    b.raw = false;
-  }
-  // dükkân cephesi
-  const fy = base - 19,
-    fr = kind ? [0x7a1d1a, 0xc2302a, 0xe8483a] : [0x1f3d2e, 0x2f5a44, 0x44785a];
-  b.rect(x, fy, W, 19, fr[1]);
-  b.rect(x, fy, W, 1, fr[2]);
-  b.rect(x, base - 3, W, 3, fr[0]);
-  // vitrin camı (sıcak iç mekân) + kapı
-  const glass = storm ? 0xf2c866 : 0x9cc8dc,
-    glass2 = storm ? 0xffe6a0 : 0xd3ecf5;
-  b.raw = storm;
-  b.rect(x + 3, fy + 8, 20, 8, glass);
-  b.rect(x + 3, fy + 8, 20, 2, glass2);
-  b.rect(x + 27, fy + 7, 9, 12, glass);
-  b.rect(x + 27, fy + 7, 9, 2, glass2);
-  b.raw = false;
-  b.rect(x + 12, fy + 8, 1, 8, fr[0]);
-  // içeride tezgâh / raf silueti
-  b.rect(x + 4, fy + 13, 8, 3, kind ? 0x5a2a20 : 0x5a4630);
-  b.rect(x + 14, fy + 12, 2, 4, kind ? 0x5a2a20 : 0x5a4630);
-  b.rect(x + 18, fy + 11, 3, 5, kind ? 0x5a2a20 : 0x5a4630);
-  b.rect(x + 26, fy + 6, 11, 1, fr[0]);
-  b.rect(x + 26, fy + 6, 1, 13, fr[0]);
-  b.rect(x + 36, fy + 6, 1, 13, fr[0]);
-  b.p(x + 34, fy + 13, 0xffd23e);
-  if (!kind) {
-    // kahveci: yuvarlak asma tabela, fincan + buhar
-    const sx = x + 1,
-      sy = fy - 14;
-    b.rect(sx + 4, sy - 2, 1, 3, OUT);
-    b.ell(sx + 4.5, sy + 5, 5.6, 5.6, OUT);
-    b.ell(sx + 4.5, sy + 5, 4.6, 4.6, 0x6b4226);
-    b.rect(sx + 2, sy + 4, 5, 3, 0xfff6e0);
-    b.rect(sx + 3, sy + 7, 3, 1, 0xfff6e0);
-    b.p(sx + 7, sy + 5, 0xfff6e0);
-    b.p(sx + 3, sy + 2, 0xe8d8b8);
-    b.p(sx + 5, sy + 1, 0xe8d8b8);
-    b.p(sx + 5, sy + 3, 0xe8d8b8);
-  }
-  b.rect(x - 1, top - 2, 1, hgt + 2, OUT);
-  b.rect(x + W, top - 2, 1, hgt + 2, OUT);
-}
-/** tente: dükkân cephesinin üstünde, etek ucu rüzgârla dalgalanır (kare başına çizilir) */
-function awning(b: Buf, x: number, base: number, kind: 0 | 1, t: number, gust: number) {
-  const fy = base - 19,
-    A = kind ? [0xd8322a, 0xffd23e] : [0x7a4a2a, 0xf4e6c4],
-    Ash = kind ? [0xa82420, 0xd9a82c] : [0x5a3620, 0xcdbd98];
-  for (let i = -2; i < 42; i++) {
-    const s = Math.floor((i + 2) / 4) & 1;
-    b.p(x + i, fy + 1, V3_OUTLINE);
-    b.p(x + i, fy + 2, A[s]);
-    b.p(x + i, fy + 3, A[s]);
-    b.p(x + i, fy + 4, A[s]);
-    b.p(x + i, fy + 5, Ash[s]);
-    // etek: dalga rüzgârla kayar
-    const wv = Math.sin(i * 0.7 - t * 0.006 * (1 + gust)) * (0.6 + gust * 0.9),
-      len = 1 + ((i + 2) % 4 === 3 ? 0 : 1) + (wv > 0.5 ? 1 : 0);
-    for (let k = 0; k < len; k++) b.p(x + i, fy + 6 + k, k === len - 1 ? Ash[s] : A[s]);
-  }
-}
-function genericBuilding(
-  b: Buf,
-  x: number,
-  w: number,
-  h: number,
-  base: number,
-  seed: number,
-  storm: boolean,
-) {
-  const P = [
-      [0x8f8a9c, 0xb4afc0, 0xd2cedb],
-      [0xa58a6a, 0xc8ad88, 0xe3cfae],
-      [0x6f8aa0, 0x93aec2, 0xbcd2e0],
-      [0x9a6a58, 0xc08a74, 0xdcae98],
-    ][Math.floor(hash(seed, 1) * 4)],
-    OUT = 0x2e3040,
-    top = base - h;
-  b.rect(x, top, w, h, P[1]);
-  b.rect(x, top, 2, h, P[2]);
-  b.rect(x + w - 4, top, 4, h, P[0]);
-  b.rect(x - 1, top - 1, w + 2, 2, P[0]);
-  b.rect(x - 1, top - 2, w + 2, 1, OUT);
-  for (let y = top + 4; y < base - 14; y += 8)
-    for (let i = 3; i < w - 6; i += 7) {
-      b.rect(x + i, y, 4, 5, 0x3a5674);
-      b.rect(x + i, y, 2, 2, 0x7fa6c8);
-      b.rect(x + i, y + 5, 4, 1, P[2]);
-      if (storm && hash(i, y, seed) > 0.55) {
-        b.raw = true;
-        b.rect(x + i, y, 4, 5, hash(i, y, 3) > 0.5 ? 0xf4c860 : 0xe2ae50);
-        b.raw = false;
-      }
-    }
-  // zemin kat: vitrin
-  b.rect(x + 2, base - 11, w - 4, 8, storm ? 0x7a6a44 : 0x8fb8cc);
-  b.rect(x + 2, base - 11, w - 4, 2, storm ? 0xb09658 : 0xc4e0ec);
-  for (let i = 2; i < w - 2; i += 8) b.rect(x + i, base - 11, 1, 8, P[0]);
-  b.rect(x, base - 13, w, 2, P[0]);
-  b.rect(x - 1, top - 2, 1, h + 2, OUT);
-  b.rect(x + w, top - 2, 1, h + 2, OUT);
-}
-
-function drawCity(b: Buf, L: V3Layout, storm: boolean) {
-  const { W, cx, gy } = L;
-  // uzak siluet: iki ton, atmosferde erimiş
-  for (let pass = 0; pass < 2; pass++) {
-    let x = -6 + pass * 5;
-    let k = 0;
-    while (x < W) {
-      const w = 9 + Math.floor(hash(k, pass, 31) * 12),
-        h = (pass ? 34 : 58) * (0.45 + hash(k, pass, 32) * 0.75),
-        c = pass ? 0xa8cdee : 0xc2ddf4;
-      b.rect(x, gy - h, w, h, c);
-      b.rect(x, gy - h, 1, h, pass ? 0xb9d8f2 : 0xd0e6f8);
-      for (let yy = gy - h + 3; yy < gy - 4; yy += 4)
-        for (let xx = x + 2; xx < x + w - 1; xx += 3)
-          if (hash(xx, yy, 33) > 0.6) {
-            if (storm && hash(xx, yy, 35) > 0.6) {
-              b.raw = true;
-              b.p(xx, yy, 0xb8964e);
-              b.raw = false;
-            } else b.p(xx, yy, pass ? 0x93bde4 : 0xb2d2ee);
-          }
-      x += w + Math.floor(hash(k, pass, 34) * 4);
-      k++;
-    }
-  }
-  const hR = Math.min(205, gy - 24),
-    hL = Math.round(hR * 0.84);
-  // yanlarda sıradan binalar (yatayda ufuk uzar)
-  let x = cx - 104,
-    k = 0;
-  while (x > -40) {
-    const w = 30 + Math.floor(hash(k, 41) * 14);
-    x -= w + 2;
-    genericBuilding(b, x, w, 34 + Math.floor(hash(k, 42) * 30), gy, k + 3, storm);
-    k++;
-  }
-  x = cx + 104;
-  while (x < W + 10) {
-    const w = 30 + Math.floor(hash(k, 43) * 14);
-    genericBuilding(b, x, w, 34 + Math.floor(hash(k, 44) * 30), gy, k + 9, storm);
-    x += w + 2;
-    k++;
-  }
-  tower(b, cx - 100, gy - hL, 52, gy, 0, storm);
-  tower(b, cx + 46, gy - hR, 56, gy, 1, storm);
-  shop(b, cx - 43, gy, 0, storm);
-  shop(b, cx + 3, gy, 1, storm);
-  b.rect(cx - 2, gy - 30, 4, 30, 0x5a6478); // iki dükkân arası dar pasaj
-  b.rect(cx - 2, gy - 30, 1, 30, 0x2e3040);
-  b.rect(cx + 1, gy - 30, 1, 30, 0x2e3040);
-}
-
-// ---------------------------------------------------------------- zemin
-function pathHalf(L: V3Layout, y: number) {
-  // yol: bank önünden alta doğru açılır (perspektif)
-  const y0 = L.feetY - 8,
-    v = clamp((y - y0) / Math.max(1, L.H - y0));
-  return 30 + v * v * (L.W * 0.2) + v * 18;
-}
-function drawGround(b: Buf, L: V3Layout, storm: boolean) {
-  const { W, H, cx, gy, feetY } = L;
-  // kaldırım
-  b.rect(0, gy, W, 9, STONE[2]);
-  b.rect(0, gy, W, 1, STONE[3]);
-  for (let x = 0; x < W; x++) {
-    if ((x + 3) % 9 === 0) b.rect(x, gy + 1, 1, 6, STONE[1]);
-    if (hash(x, 1, 51) > 0.9) b.p(x, gy + 2 + Math.floor(hash(x, 2, 52) * 4), STONE[1]);
-  }
-  b.rect(0, gy + 7, W, 1, STONE[1]);
-  b.rect(0, gy + 8, W, 1, STONE[0]);
-  // çim: uzakta açık/sarımsı, yakında koyu; değer gürültüsüyle öbekler
-  for (let y = gy + 9; y < H; y++) {
-    const v = (y - gy - 9) / Math.max(1, H - gy - 9);
-    for (let x = 0; x < W; x++) {
-      const n =
-        hash(Math.floor(x / 7), Math.floor(y / 4), 53) * 0.5 +
-        hash(Math.floor((x + y) / 3), Math.floor(y / 2), 54) * 0.3 +
-        hash(x, y, 55) * 0.2;
-      let t = 3 - v * 1.6 + (n - 0.5) * 1.5;
-      if (hash(x, y, 56) > 0.965) t += 1;
-      b.p(x, y, GRASS[clamp(Math.round(t), 0, 4)]);
-    }
-  }
-  // çit: kaldırımla çim arası alçak şimşir (çiçekli)
-  for (let x = 0; x < W; x++) {
-    if (Math.abs(x - cx) < 22) continue; // parkın girişi
-    const hh = 5 + (hash(Math.floor(x / 3), 57) > 0.5 ? 1 : 0);
-    for (let k = 0; k < hh; k++) {
-      const y = gy + 11 - k;
-      b.p(x, y, k === hh - 1 ? LEAF[3] : k === 0 ? LEAF[0] : hash(x, k, 58) > 0.6 ? LEAF[1] : LEAF[2]);
-    }
-    b.p(x, gy + 11 - hh, LEAF[0]);
-    if (hash(x, 59) > 0.88) {
-      b.raw = !storm ? false : false;
-      b.p(
-        x,
-        gy + 9 - Math.floor(hash(x, 60) * 3),
-        [0xff6f91, 0xffe45c, 0xffffff][Math.floor(hash(x, 61) * 3)],
-      );
-    }
-  }
-  for (const s of [-1, 1]) {
-    // giriş babaları
-    const px = cx + s * 22 - (s < 0 ? 3 : 0);
-    b.rect(px, gy + 3, 3, 9, STONE[1]);
-    b.rect(px, gy + 3, 1, 9, STONE[3]);
-    b.rect(px - 1, gy + 2, 5, 2, STONE[2]);
-    b.rect(px - 1, gy + 1, 5, 1, 0x4a4638);
-    b.rect(px - 1, gy + 4, 1, 8, 0x4a4638);
-    b.rect(px + 3, gy + 4, 1, 8, 0x4a4638);
-  }
-  // taş yol
-  const y0 = gy + 9;
-  for (let y = y0; y < H; y++) {
-    const half = y < feetY - 8 ? 20 + ((y - y0) / Math.max(1, feetY - 8 - y0)) * 10 : pathHalf(L, y),
-      row = Math.floor(Math.pow(Math.max(0, y - y0), 0.72) * 1.35);
-    const rowN = Math.floor(Math.pow(Math.max(0, y + 1 - y0), 0.72) * 1.35);
-    for (let x = Math.floor(cx - half); x <= Math.ceil(cx + half); x++) {
-      const e = half - Math.abs(x + 0.5 - cx);
-      if (e < 0) continue;
-      const jagged = e < 1.2 && hash(x, y, 62) > 0.55;
-      if (jagged) continue;
-      const u = (x - cx) / half,
-        col = Math.floor(u * 3.5 + (row & 1 ? 0.5 : 0) + 20),
-        colN = Math.floor(((x + 1 - cx) / half) * 3.5 + (row & 1 ? 0.5 : 0) + 20);
-      let c = STONE[2];
-      const tone = hash(col, row, 63);
-      if (tone > 0.72) c = STONE[3];
-      else if (tone < 0.2) c = 0xcbbf9f;
-      if (row !== rowN || col !== colN) c = STONE[1];
-      if (e < 1.6) c = STONE[0];
-      if (hash(x, y, 64) > 0.975) c = STONE[1];
-      b.p(x, y, c);
-      if (storm) {
-        // ıslak taş: gök yansıması ve birikinti
-        const pud = hash(Math.floor(x / 9), Math.floor(y / 4), 65) > 0.72 && e > 3;
-        if (pud) {
-          b.raw = true;
-          b.p(x, y, hash(x >> 1, y, 66) > 0.8 ? 0x8fa2c0 : 0x56657f);
-          b.raw = false;
-        }
-      }
-    }
-  }
-  // çimde küçük çiçek öbekleri
-  for (let i = 0; i < Math.floor((W * (H - gy)) / 900); i++) {
-    const fx = Math.floor(hash(i, 71) * W),
-      fy = gy + 16 + Math.floor(hash(i, 72) * (H - gy - 20));
-    if (Math.abs(fx - cx) < pathHalf(L, fy) + 4 || (Math.abs(fx - cx) < 60 && Math.abs(fy - feetY + 20) < 30))
-      continue;
-    const c = [0xffffff, 0xffe45c, 0xff9ab8, 0xfff2a8][i % 4];
-    b.p(fx, fy, c);
-    if (i % 3 === 0) b.p(fx + 2, fy + 1, c);
-    if (i % 5 === 0) b.p(fx - 1, fy + 2, c);
-    b.p(fx, fy + 1, GRASS[0]);
-  }
-}
-/** çim tutamları: uçları rüzgârla yatar (kare başına) */
-function tufts(b: Buf, L: V3Layout, t: number, gust: number) {
-  const { W, H, cx, gy, feetY } = L,
-    n = Math.floor((W * (H - gy)) / 260);
-  for (let i = 0; i < n; i++) {
-    const x = Math.floor(hash(i, 81) * W),
-      y = gy + 18 + Math.floor(hash(i, 82) * (H - gy - 20));
-    if (Math.abs(x - cx) < (y < feetY - 8 ? 32 : pathHalf(L, y) + 2)) continue;
-    const big = y > feetY ? 1 : 0,
-      sway = Math.sin(t * 0.004 * (1 + gust * 0.8) - x * 0.07 + hash(i, 83) * 2) * (0.7 + gust * 1.2),
-      dx = sway > 0.45 ? 1 : sway < -0.75 ? -1 : 0;
-    b.p(x, y, GRASS[0]);
-    b.p(x + 1, y, GRASS[1]);
-    b.p(x - 1, y - 1, GRASS[0]);
-    b.p(x + dx, y - 1, GRASS[4]);
-    b.p(x + 2 + dx, y - 1, GRASS[1]);
-    if (big) {
-      b.p(x + dx * 2, y - 2, GRASS[4]);
-      b.p(x + 2 + dx, y - 2, GRASS[3]);
-      b.p(x - 1 + dx, y - 2, GRASS[1]);
-      b.p(x + dx * 2, y - 3, GRASS[3]);
-    }
-  }
-}
-
-// ---------------------------------------------------------------- ağaç
-interface Tree {
-  x: number;
-  base: number;
-  h: number;
-  r: number;
-  seed: number;
-}
-function treeTrunk(b: Buf, T: Tree) {
-  const { x, base, h } = T,
-    BK = [0x3a2616, 0x5a3c22, 0x7a5630, 0x9a7444];
-  for (let y = 0; y < h; y++) {
-    const v = y / h,
-      w = Math.round(3 + (1 - v) * 0 + v * v * 4 + (v > 0.9 ? 2 : 0)),
-      yy = base - h + y,
-      lean = Math.round(Math.sin(v * 2.2 + T.seed) * 1.2);
-    for (let i = -w; i <= w; i++) {
-      const u = (i + w) / (2 * w);
-      let c = u < 0.25 ? BK[3] : u < 0.6 ? BK[2] : BK[1];
-      if (hash(i + lean, Math.floor(yy / 2), T.seed) > 0.72) c = BK[1];
-      if (i === -w || i === w) c = BK[0];
-      b.p(x + i + lean, yy, c);
-    }
-  }
-  // dallar
-  for (const s of [-1, 1])
-    for (let k = 0; k < 14; k++) {
-      b.p(x + s * (2 + k), base - h - Math.round(k * 0.9), BK[s < 0 ? 2 : 1]);
-      b.p(x + s * (2 + k), base - h - Math.round(k * 0.9) + 1, BK[0]);
-    }
-  // dipte gölge
-  for (let i = -16; i <= 20; i++)
-    for (let k = 0; k < 4; k++)
-      if (Math.abs(i - 2) / 18 + k / 5 < 1 && (i + k) % 2 === 0) b.over(x + i, base + k, GRASS[0]);
-}
-interface Clump {
-  s: Buf;
-  ox: number;
-  oy: number;
-  ph: number;
-  lift: number;
-}
-/** taç öbekleri: her biri önceden gölgelenmiş küçük doku (ışık sol üstten, yaprak beneği, tırtıklı kenar) */
-function treeClumps(T: Tree, storm: boolean): Clump[] {
-  const { r, seed } = T,
-    n = 11,
-    out: Clump[] = [];
-  for (let i = 0; i < n; i++) {
-    const a = (i / n) * Math.PI * 2 + seed,
-      rr = i < 7 ? r * 0.62 : r * 0.3,
-      cr = r * (i < 7 ? 0.5 : 0.56) * (0.8 + hash(i, seed, 91) * 0.4),
-      ox = Math.cos(a) * rr * 1.15,
-      oy = Math.sin(a) * rr * 0.8 - (i >= 7 ? r * 0.12 : 0),
-      sz = Math.ceil(cr) * 2 + 3,
-      c = sz / 2,
-      sp = new Buf(sz, sz);
-    sp.mode = storm ? 1 : 0;
-    for (let yy = 0; yy < sz; yy++)
-      for (let xx = 0; xx < sz; xx++) {
-        const ex = xx + 0.5 - c,
-          ey = (yy + 0.5 - c) * 1.12,
-          d = Math.hypot(ex, ey) / cr,
-          rag = 1 - hash(xx, yy, seed + 93 + i) * 0.2;
-        if (d > rag) continue;
-        const lit = (-ex * 0.6 - ey * 0.8) / cr,
-          sk = hash(xx, yy, seed + 94 + i);
-        let tone = lit > 0.55 ? 4 : lit > 0.15 ? 3 : lit > -0.35 ? 2 : 1;
-        if (sk > 0.8) tone += 1;
-        else if (sk < 0.22) tone -= 1;
-        if (d > rag - 0.14) tone = lit > 0.2 ? Math.max(tone - 1, 2) : 0;
-        sp.p(xx, yy, LEAF[clamp(tone, 0, 4)]);
-      }
-    out.push({
-      s: sp,
-      ox: ox - c,
-      oy: oy - c,
-      ph: hash(i, seed, 92) * 6.28,
-      lift: 0.5 + (-oy + r) / (2 * r),
-    });
-  }
-  return out;
-}
-/** taç: öbekler arkadan öne, her biri kendi fazıyla sallanır (kare başına yalnız kaydırıp basar) */
-function treeCanopy(b: Buf, T: Tree, clumps: Clump[], t: number, gust: number) {
-  const cy = T.base - T.h - T.r * 0.55;
-  for (const c of clumps) {
-    const sw = Math.sin(t * 0.0025 * (1 + gust * 0.9) + c.ph) * (1.1 + gust * 2.2) + gust * 1.5,
-      dx = Math.round(sw * c.lift),
-      dy = Math.round(Math.sin(t * 0.0031 + c.ph * 2) * 0.6 * (1 + gust));
-    b.blit(c.s, T.x + c.ox + dx, cy + c.oy + dy);
-  }
-}
-
 // ---------------------------------------------------------------- bank + Pınar
-export const V3_BENCH = { w: 104, h: 76 };
-function benchSprite(storm: boolean) {
-  // yerel: zemin y = 74; oturak üstü y = 36; sırtlık y = 4..30
-  const s = new Buf(V3_BENCH.w, V3_BENCH.h);
-  s.mode = storm ? 1 : 0;
-  const W = V3_BENCH.w;
-  const slat = (y: number, h: number, lit = 0) => {
-    s.rect(3, y, W - 6, h, WOOD[2]);
-    s.rect(3, y, W - 6, 1, WOOD[3]);
-    s.rect(3, y + h - 1, W - 6, 1, WOOD[1]);
-    for (let x = 4; x < W - 4; x++) {
-      const g = hash(Math.floor(x / 5), y, 101);
-      if (g > 0.8 && h > 2) s.p(x, y + 1 + (h > 3 ? Math.floor(g * 10) % (h - 2) : 0), WOOD[1]); // damar
-      if (lit && x < W * 0.42 && hash(x, y, 102) > 0.5) s.p(x, y, 0xf8d79a);
-    }
-    for (const bx of [10, W - 12]) {
-      s.p(bx, y + (h >> 1), IRON[1]); // cıvata
-      s.p(bx + 1, y + (h >> 1), IRON[3]);
-    }
-  };
-  // arka ayaklar + sırtlık dikmeleri (dökme demir)
-  for (const x of [7, W - 11]) {
-    s.rect(x, 2, 4, 72, IRON[1]);
-    s.rect(x, 2, 1, 72, IRON[3]);
-    s.rect(x + 3, 2, 1, 72, IRON[0]);
-  }
-  slat(4, 6, 1);
-  slat(13, 6);
-  slat(22, 6);
-  // oturak: üst yüzey (ışıklı) + ön alın
-  s.rect(1, 35, W - 2, 6, WOOD[3]);
-  for (let x = 2; x < W - 2; x++) {
-    if (hash(Math.floor(x / 6), 3, 103) > 0.7) s.p(x, 37, WOOD[2]);
-    s.p(x, 38, WOOD[2]);
-    if (hash(x, 5, 104) > 0.7) s.p(x, 36, 0xf8d79a);
-  }
-  s.rect(1, 41, W - 2, 4, WOOD[2]);
-  s.rect(1, 44, W - 2, 1, WOOD[1]);
-  s.rect(1, 45, W - 2, 1, WOOD[0]);
-  // kol dayama (kıvrık demir) + ön ayaklar
-  for (const sx of [0, 1]) {
-    const x = sx ? W - 6 : 2,
-      m = sx ? -1 : 1;
-    s.rect(x, 22, 4, 4, IRON[2]);
-    s.rect(x - (sx ? 0 : 1) + (sx ? 0 : 0), 21, 5, 1, IRON[3]);
-    s.rect(x, 26, 4, 10, IRON[1]);
-    s.rect(x + (sx ? 3 : 0), 26, 1, 10, sx ? IRON[0] : IRON[3]);
-    s.rect(x, 46, 4, 26, IRON[1]);
-    s.rect(x, 46, 1, 26, IRON[3]);
-    s.rect(x + 3, 46, 1, 26, IRON[0]);
-    s.rect(x - 1 + (m < 0 ? 0 : 0), 72, 6, 2, IRON[1]);
-    s.rect(x - 1, 72, 6, 1, IRON[2]);
-    // ayaklar arası süs kıvrımı
-    for (let k = 0; k < 6; k++) s.p(x + (sx ? -1 - k : 4 + k), 46 + k, IRON[2]);
-  }
-  s.rect(6, 58, W - 12, 2, IRON[1]); // alt gergi
-  s.rect(6, 58, W - 12, 1, IRON[2]);
-  s.outline(V3_OUTLINE);
-  return s;
-}
 
-export const V3_FIG = { w: 72, h: 128, ox: 32, feet: 126 };
-/** önbellekteki en çok Pınar karesi (≈ 37–45 KB/kare) */
-const FIG_CAP = 48;
-/** Ayakta / koşan Pınar (kart FO3): aynı baş ve gövde, uzun bacak; başın üstünde el için 12 px pay. */
+/** bankta oturan kare; `ox`: bankın ortasına gelen sütun */
+export const V3_FIG = { w: SEAT_W, h: SEAT_H, ox: 43, feet: 126 };
+/** önbellekteki en çok oturan Pınar karesi (≈ 45 KB/kare); koşu kareleri ayrı (`runs`, 18 kare) */
+const FIG_CAP = 40;
+/** CoverScene'in koşu dokusu bu boyda açılır; v3 çiziminde koşu park tamponuna çizilir (`lifted` null). */
 export const V3_STAND = { w: 72, h: 158, ox: 32, feet: 154, top: 12 };
 
 /**
@@ -1012,7 +175,7 @@ function celInto(s: Buf, c: { w: number; h: number; pixels(): Uint8ClampedArray 
  */
 function pinarSprite(storm: boolean, wind: number, p: PinarPose = PINAR_REST) {
   const s = new Buf(V3_FIG.w, V3_FIG.h);
-  s.mode = storm ? 1 : 0;
+  s.mode = storm ? 2 : 0;
   celInto(s, parkSeat(p, wind));
   rimLight(s, p.rim, 80);
   return s;
@@ -1020,53 +183,88 @@ function pinarSprite(storm: boolean, wind: number, p: PinarPose = PINAR_REST) {
 
 /** ayakta / koşu kareleri */
 export type PinarStandFrame = 'bend' | 'up' | 'run0' | 'run1' | 'run2' | 'run3';
-/**
- * Ayakta / koşan Pınar, önden (72×158; ayak tabanı y = 154, üstte 12 px el payı). Latte göğüste, serbest el başın
- * üstünde (yağmur). `bend`: kalkarken dizler kırık (gövde 10 px aşağıda); koşu: 4 kare (sol bas, geçiş, sağ bas,
- * geçiş); geçişte gövde 2 px yükselir.
- */
-function pinarStandSprite(storm: boolean, wind: number, f: PinarStandFrame) {
-  const s = new Buf(V3_STAND.w, V3_STAND.h),
-    a = parkStand(f, wind);
-  s.mode = storm ? 1 : 0;
-  celInto(s, a.legs, V3_STAND.top);
-  celInto(s, a.body, V3_STAND.top + a.dy);
-  return s;
+/** çizilmiş koşu karesi: boş kenarı kırpılmış tampon + ayak (yakın planda yüz) noktası */
+interface RunFig {
+  s: Buf;
+  ox: number;
+  oy: number;
+}
+function runSprite(plan: ParkPlan, i: number, q: number): RunFig {
+  const { c, ox, oy } = parkFrame(plan, i, 1, q),
+    d = new Uint32Array(c.pixels().buffer);
+  let x0 = c.w,
+    x1 = 0,
+    y0 = c.h,
+    y1 = 0;
+  for (let k = 0; k < d.length; k++)
+    if (d[k]) {
+      const x = k % c.w,
+        y = (k / c.w) | 0;
+      if (x < x0) x0 = x;
+      if (x > x1) x1 = x;
+      if (y < y0) y0 = y;
+      if (y > y1) y1 = y;
+    }
+  const s = new Buf(x1 - x0 + 1, y1 - y0 + 1);
+  s.mode = 2;
+  for (let y = 0; y < s.h; y++)
+    for (let x = 0; x < s.w; x++) {
+      const v = d[(y + y0) * c.w + x + x0];
+      if (v) s.d[y * s.w + x] = s.col(((v & 255) << 16) | (v & 0xff00) | ((v >> 16) & 255));
+    }
+  return { s, ox: ox - x0, oy: oy - y0 };
+}
+
+/** figür dört rüzgâr durumundan biri (önbellekli) */
+function windStep(mode: 0 | 1, t: number) {
+  const w = mode
+    ? 0.9 + Math.sin(t * 0.006) * 0.6
+    : Math.sin(t * 0.0025) * 0.5 + Math.sin(t * 0.0071) * 0.35 + 0.2;
+  return w > 0.9 ? 1 : w > 0.6 ? 0.7 : w > 0.35 ? 0.4 : 0;
 }
 
 /** Pınar'ın o anki karesi: oturuyor (poz) ya da ayakta/koşuyor (kare + yer + ölçek) */
 export interface PinarAct {
   seat?: PinarPose;
   stand?: PinarStandFrame;
-  /** ayak tabanının bank hizasına göre aşağı kayması (sanat pikseli) ve yatay sallanma */
+  /** ayakta: çizim planı (uzak → yakın → orta → yakın plan) ve planın kaçıncı karesi */
+  plan?: ParkPlan;
+  frame: number;
+  /** ayak tabanının bank hizasına göre aşağı kayması ve yatay sallanma (sanat pikseli) */
   dy: number;
   dx: number;
-  /** tam sayı ölçek (yalnız sanat tamponuna çizerken: `z`'nin en yakın tam sayısı) */
-  k: number;
-  /**
-   * kameraya yaklaşma ölçeği 1..3 (sürekli; kart FO5). Ekranda cihaz pikseli adımına yuvarlanır (`v3StandPlace`):
-   * figürün her pikseli tam sayı cihaz pikseli, yumuşatma yok; ara boylar 1 → 2 → 3 sıçramasını doldurur.
-   */
+  /** planın çizim ölçeği: figür bu boyda ayrıca çizilir, piksel büyütülmez */
   z: number;
-  /** koşu sallanması, figür pikseli (-1, 0, 1) */
-  sway: number;
-  /** okuyucunun önünde (kameraya doğru koşuyor): ayrı katmanda çizilebilir */
+  /** okuyucunun önünde (kameraya doğru koşuyor) */
   front: boolean;
+  /** hız çizgisi 0..1 */
+  speed: number;
   /** basan ayağın sıçrattığı su: hangi ayak (-1 sol, 1 sağ) ve yaş 0..1 */
   splash?: { foot: -1 | 1; age: number };
   /** kart titremesi: irkilmede tüm figür 1 px yukarı */
   jolt: number;
 }
 
-/** Koşu: okuyucu hizasına kadar 1×, sonra kameraya yaklaşır (ölçek 1 → 3; son %12'de 3'te kalır). */
-export const V3_RUN = { behindMs: 300, frontDy: 17, hold: 0.12, zMax: 3 } as const;
+/**
+ * Koşu planları (Cenk 2026-12-22, "anime gibi"): süreye göre ayrı çizilmiş boylar, büyütme yok. `ms`: planın koşu
+ * başından bitişi; `dy`: ayağın plan içindeki yolu (ufuk = 1 birim). İlk `behindMs` turnikenin arkasında.
+ */
+export const V3_RUN = {
+  behindMs: 300,
+  plans: [
+    { plan: 'far', ms: 500, dy: [0.03, 0.24] },
+    { plan: 'near', ms: 800, dy: [0.27, 0.46] },
+    { plan: 'mid', ms: 1100, dy: [0.5, 0.8] },
+    { plan: 'close', ms: 1800, dy: [0, 0] },
+  ],
+} as const;
 
 /**
  * Oyunculuk çizelgesi (kart FO3, FO5). `ms`: sahne başından ms (tanımsız: önizlemede dinlenme pozu); `t`: sahne
  * saati (göz kırpma, nefes). Vuruşlar (rev 2): fırtınalı göğe bakar, latte yarı yolda → yağmurda büzülür, latte
  * göğse, el alna siper, gözler kısık → yıldırım makineye düşer: makineye dönüp irkilir (gözler açılır, ağız "o", el
  * başa, figür 1 px sıçrar, yüzü makineden aydınlanır) → makine çalışınca bacakları çözer, kalkar → kameraya koşar
- * (ölçek 1 → 3, ara kareli).
+ * (`V3_RUN`: uzak, yakın, orta, yakın plan).
  */
 export function pinarAct(ms: number | undefined, t: number, L?: V3Layout): PinarAct {
   const T = V3_T,
@@ -1079,7 +277,7 @@ export function pinarAct(ms: number | undefined, t: number, L?: V3Layout): Pinar
       if (blink && (q.eyes === 'open' || q.eyes === 'up' || q.eyes === 'half')) q.eyes = 'closed';
       q.head += exhale;
     }
-    return { seat: q, dx: 0, dy: 0, k: 1, z: 1, sway: 0, front: false, jolt: 0 };
+    return { seat: q, frame: 0, dx: 0, dy: 0, z: 1, front: false, speed: 0, jolt: 0 };
   };
   const flinch = (r: number, rim: -1 | 1, look: -1 | 0 | 1) => {
     const a = seat(
@@ -1123,47 +321,45 @@ export function pinarAct(ms: number | undefined, t: number, L?: V3Layout): Pinar
       third = (T.run - T.power) / 3;
     if (r < third)
       return seat({ legs: 'open', latte: 'chest', eyes: 'half', brows: -1, mouth: 'tight' }, false);
-    return { stand: r < third * 2 ? 'bend' : 'up', dx: 0, dy: 4, k: 1, z: 1, sway: 0, front: false, jolt: 0 };
+    const up = r >= third * 2;
+    return {
+      stand: up ? 'up' : 'bend',
+      plan: 'rise',
+      frame: up ? 1 : 0,
+      dx: 0,
+      dy: 4,
+      z: 1,
+      front: false,
+      speed: 0,
+      jolt: 0,
+    };
   }
-  // koşu: 4 kare × 100 ms. Önce okuyucu hizasına kadar 1× (okuyucunun arkasında), sonra kameraya yaklaşır: ölçek
-  // 1 → 3 yavaş başlar, hızlanır (u^1,5); ayak perspektifle ufuktan uzaklaşır (ayak y − ufuk ∝ ölçek)
+  // koşu: 4 kare × 100 ms. Plan süreye göre değişir; ayak plan içinde sürekli iner
   const r = ms - T.run,
     i = Math.floor(r / 100) % 4,
-    f = (['run0', 'run1', 'run2', 'run3'] as const)[i],
-    sway = i === 0 ? -1 : i === 2 ? 1 : 0;
-  const R = V3_RUN,
-    span = (T.end - T.run - R.behindMs) * (1 - R.hold);
-  let z = 1,
-    dy: number;
-  if (r < R.behindMs) dy = 4 + Math.round(((R.frontDy - 4) * r) / R.behindMs);
-  else {
-    const u = Math.min(1, (r - R.behindMs) / span);
-    z = 1 + (R.zMax - 1) * u ** 1.5;
-    const horizon = L ? L.feetY - L.gy : 128;
-    dy = Math.round(R.frontDy + (z - 1) * (R.frontDy + horizon));
-  }
-  const k = Math.max(1, Math.round(z));
-  const a: PinarAct = { stand: f, dx: Math.round(sway * z), dy, k, z, sway, front: r >= R.behindMs, jolt: 0 };
-  if (i === 0 || i === 2) a.splash = { foot: i === 0 ? -1 : 1, age: (r % 100) / 100 };
+    n = V3_RUN.plans.findIndex((p) => r < p.ms),
+    at = n < 0 ? V3_RUN.plans.length - 1 : n,
+    P = V3_RUN.plans[at],
+    r0 = at ? V3_RUN.plans[at - 1].ms : 0,
+    u = clamp((r - r0) / (P.ms - r0)),
+    close = P.plan === 'close',
+    horizon = L ? L.feetY - L.gy : 128,
+    a: PinarAct = {
+      stand: (['run0', 'run1', 'run2', 'run3'] as const)[i],
+      plan: P.plan,
+      // yakın plan: iki kare yaklaşır, sonra son iki kare saç dalgasıyla döner
+      frame: close ? (r - r0 < 90 ? 0 : r - r0 < 180 ? 1 : 2 + (Math.floor((r - r0 - 180) / 110) % 2)) : i,
+      dx: close ? 0 : i === 0 ? -1 : i === 2 ? 1 : 0,
+      dy: Math.round((P.dy[0] + (P.dy[1] - P.dy[0]) * u) * horizon),
+      z: PARK_PLANS[P.plan].k,
+      front: r >= V3_RUN.behindMs,
+      speed: close ? 1 : P.plan === 'mid' ? 0.45 : 0,
+      jolt: close && r - r0 >= 180 ? Math.floor(r / 55) % 2 : 0,
+    };
+  if (!close && (i === 0 || i === 2)) a.splash = { foot: i === 0 ? -1 : 1, age: (r % 100) / 100 };
   return a;
 }
 
-/**
- * Koşan Pınar'ın ekrandaki yeri, cihaz pikseli (park tamponunun sol üstüne göre). `D`: sanat pikseli başına cihaz
- * pikseli (CoverScene `parkFit().k`). `m`: figür pikseli başına tam sayı cihaz pikseli, `D..3D` (ölçek `z`'nin
- * cihaz pikseli adımı); ayak tabanının ortası sanat ızgarasında kalır. Telefonda (D 4) 9 boy, iPhone'da (D 6) 13.
- */
-export function v3StandPlace(act: PinarAct, L: V3Layout, D: number) {
-  const d = Math.max(1, Math.round(D) || 1),
-    z = Number.isFinite(act.z) ? act.z : 1,
-    m = Math.min(V3_RUN.zMax * d, Math.max(d, Math.round(z * d)));
-  return {
-    m,
-    x: L.cx * d - V3_STAND.ox * m + act.sway * m,
-    y: (L.feetY + act.dy) * d - V3_STAND.feet * m,
-  };
-}
-/** bankın üstünde, Pınar'ın yanında mini çapraz çanta (kahverengi) */
 function bagSprite(storm: boolean) {
   const s = new Buf(14, 13);
   s.mode = storm ? 1 : 0;
@@ -1182,33 +378,11 @@ function bagSprite(storm: boolean) {
 }
 
 // ---------------------------------------------------------------- lamba, okuyucu, kart
-function lampSprite(storm: boolean) {
-  const s = new Buf(15, 84);
-  s.mode = storm ? 1 : 0;
-  s.rect(6, 14, 3, 66, IRON[1]);
-  s.rect(6, 14, 1, 66, IRON[3]);
-  s.rect(5, 76, 5, 4, IRON[1]);
-  s.rect(4, 80, 7, 3, IRON[1]);
-  s.rect(4, 80, 7, 1, IRON[2]);
-  s.rect(5, 40, 5, 1, IRON[2]);
-  s.rect(5, 13, 5, 2, IRON[2]);
-  // fener
-  s.rect(3, 3, 9, 1, IRON[1]);
-  s.rect(5, 1, 5, 2, IRON[1]);
-  s.rect(7, 0, 1, 1, IRON[2]);
-  s.raw = storm;
-  s.rect(4, 4, 7, 8, storm ? 0xffe9a0 : 0xe9f3f8);
-  s.rect(4, 4, 2, 8, storm ? 0xfffbe0 : 0xffffff);
-  if (storm) s.rect(6, 6, 3, 4, 0xffffff);
-  s.raw = false;
-  s.rect(7, 4, 1, 8, IRON[1]);
-  s.rect(3, 12, 9, 1, IRON[1]);
-  s.outline(V3_OUTLINE);
-  return s;
-}
 
 /** makine ışıkları: koyu, ana, parlak (yeşil: çalışıyor) */
 const LED = [0x136a3a, 0x35e07c, 0xd4ffe2];
+/** yaprak ve tüy uçuşu */
+const LEAF = [0x1d4a2c, 0x2f6e36, 0x4b9a3f, 0x77c04c, 0xa6dc62];
 /**
  * Plaza turnikesi (34×76; zemin y = 74): paslanmaz gövde 3/4, üstte eğik koyu cam okuyucu (temassız işareti +
  * küçük ekran), camın altında yatay LED şerit, ön yüzde dikey durum çubuğu (6 dilim), solda üç kollu turnike.
@@ -1399,7 +573,7 @@ function drawBolt(b: Buf, L: V3Layout, bolt: { seed: number; dx: number; age: nu
  * Makineye düşen yıldırım: gökten okuyucunun camına kırık çizgi (sapma inerken daralır, uç tam okuyucuda), iki kısa
  * dal; şehrin ve parkın önünde çizilir (arka şimşekler kulelerin arkasında kalır).
  */
-function drawStrike(b: Buf, L: V3Layout, bolt: { seed: number; age: number }) {
+function drawStrike(b: Buf, L: V3Layout, bolt: { seed: number; age: number }, ink?: number) {
   if (bolt.age >= 1) return;
   const R = L.reader,
     tx = R.x + 10,
@@ -1428,6 +602,17 @@ function drawStrike(b: Buf, L: V3Layout, bolt: { seed: number; age: number }) {
       branches.push([x, y, x + side * (8 + Math.round(hash(i, 10, bolt.seed) * 8)), y + 14]);
     }
   b.raw = true;
+  if (ink !== undefined) {
+    // iki tonlu karede beyaz çizgi mürekkep konturla okunur
+    for (let i = 1; i < pts.length; i++)
+      line(pts[i - 1][0], pts[i - 1][1], pts[i][0], pts[i][1], (x, y) => b.rect(x - 2, y - 1, 7, 3, ink));
+    for (const [x0, y0, x1, y1] of branches) line(x0, y0, x1, y1, (x, y) => b.rect(x - 1, y - 1, 3, 3, ink));
+    for (let i = 1; i < pts.length; i++)
+      line(pts[i - 1][0], pts[i - 1][1], pts[i][0], pts[i][1], (x, y) => b.rect(x, y, 3, 1, 0xffffff));
+    for (const [x0, y0, x1, y1] of branches) line(x0, y0, x1, y1, (x, y) => b.p(x, y, 0xffffff));
+    b.raw = false;
+    return;
+  }
   for (let i = 1; i < pts.length; i++)
     line(pts[i - 1][0], pts[i - 1][1], pts[i][0], pts[i][1], (x, y) => {
       b.p(x - 1, y, glow);
@@ -1602,7 +787,7 @@ function drawSkyClock(b: Buf, L: V3Layout, age: number, t: number) {
   }
   b.raw = false;
 }
-function drawRain(b: Buf, L: V3Layout, t: number, amt: number) {
+function drawRain(b: Buf, L: V3Layout, t: number, amt: number, ground = true) {
   b.raw = true;
   const n = Math.floor(((L.W * L.H) / 150) * amt);
   for (let i = 0; i < n; i++) {
@@ -1612,9 +797,13 @@ function drawRain(b: Buf, L: V3Layout, t: number, amt: number) {
       x0 = hash(i, 131) * (L.W + 60),
       y0 = hash(i, 132) * (L.H + 20),
       y = ((y0 + t * sp) % (L.H + 20)) - 10,
-      x = ((((x0 - t * sp * 0.3) % (L.W + 60)) + L.W + 60) % (L.W + 60)) - 10,
-      c = far ? 0x6a7c9c : 0xa9bcdc;
-    for (let k = 0; k < len; k++) b.p(x - k * 0.33, y + k, k === len - 1 && !far ? 0xdfe9f8 : c);
+      x = ((x0 + t * sp * 0.34) % (L.W + 60)) - 30,
+      c = far ? 0x5d7090 : 0x9db4d6;
+    for (let k = 0; k < len; k++) b.p(x + k * 0.36, y + k, k === len - 1 && !far ? 0xdfe9f8 : c);
+  }
+  if (!ground) {
+    b.raw = false;
+    return;
   }
   // zeminde sıçrama
   const m = Math.floor((L.W / 9) * amt),
@@ -1628,7 +817,105 @@ function drawRain(b: Buf, L: V3Layout, t: number, amt: number) {
     b.p(x + 1 + (f > 0.5 ? 1 : 0), y - (f > 0.5 ? 1 : 0), 0xa9bcdc);
     if (f < 0.5) b.p(x, y - 1, 0xdfe9f8);
   }
+  // su birikintisinde halkalar: büyüyüp söner
+  for (let i = 0; i < 7 * amt; i++) {
+    const ag = (t / 520 + hash(i, 135)) % 1,
+      k = Math.floor(t / 520 + hash(i, 135)),
+      y = L.feetY + 8 + hash(k, i, 136) * (L.H - L.feetY - 12),
+      x = L.cx + (hash(k, i, 137) - 0.5) * 1.3 * pathHalf(L, y),
+      r = 2 + ag * 7;
+    for (let q = 0; q < 14; q++) {
+      const a = (q / 14) * Math.PI * 2;
+      if (ag < 0.55 || q % 2)
+        b.p(x + Math.cos(a) * r, y + Math.sin(a) * r * 0.38, ag < 0.5 ? 0x9db4d6 : 0x5d7090);
+    }
+  }
   b.raw = false;
+}
+/** kahvecinin üstünde ince buhar: güneşte yükselir, fırtınada yana savrulur */
+function drawSteam(b: Buf, L: V3Layout, t: number, gust: number) {
+  const x0 = L.cx - 34,
+    y0 = L.gy - 57;
+  for (let i = 0; i < 5; i++) {
+    const a = (t / 2600 + i / 5) % 1,
+      x = Math.round(x0 + Math.sin(a * 5 + i) * 2.4 + a * (3 + gust * 22)),
+      y = Math.round(y0 - a * (22 - gust * 12)),
+      w = a < 0.3 ? 2 : a < 0.7 ? 4 : 3;
+    for (let q = 0; q < w; q++)
+      for (let r = 0; r < (w > 2 ? 3 : 2); r++)
+        b.tint(x + q, y + r, gust ? 0x8fa0b4 : 0xffffff, 0.6 * (1 - a));
+  }
+}
+/** güvercin (sağa bakar): dikilir, yemlenir; kaçarken sola uçar, iki kanat karesi */
+const BIRD = {
+  up: [
+    '.......ddd..',
+    '.......dyde.',
+    '..mmmm.gg...',
+    '.mmllmmgp...',
+    'mmlllmmmm...',
+    '.mwwwwmm....',
+    '..wwwww.....',
+    '...r..r.....',
+  ],
+  peck: [
+    '............',
+    '............',
+    '..mmmmm.....',
+    '.mmllmmm....',
+    'mmlllmmmgg..',
+    '.mwwwwmmpdd.',
+    '..wwwww.dyde',
+    '...r..r.....',
+  ],
+  flap0: ['....lw......', '....llw.....', '....mllw....', 'e.dmmmmmmm..', '.ddmwwwwmmm.', '.....www..mm'],
+  flap1: ['............', 'e.dmmmmmmm..', '.ddmwwwwmmm.', '....mllw..mm', '....llw.....', '....lw......'],
+};
+const BIRD_KEY: Record<string, number> = {
+  d: 0x4a5470,
+  y: 0xf2a53a,
+  e: 0xe9c07a,
+  g: 0x4f8f86,
+  p: 0x8a6fa0,
+  m: 0x76819d,
+  l: 0xa9b3c9,
+  w: 0xe6ebf2,
+  r: 0xe0705a,
+};
+const birds = new Map<string, Buf>();
+function birdSprite(k: keyof typeof BIRD, mode: number) {
+  let s = birds.get(k + mode);
+  if (s) return s;
+  s = new Buf(14, 10);
+  s.mode = mode;
+  BIRD[k].forEach((r, y) => [...r].forEach((q, x) => q !== '.' && s!.p(x + 1, y + 1, BIRD_KEY[q])));
+  s.outline(V3_OUTLINE);
+  birds.set(k + mode, s);
+  return s;
+}
+/** iki güvercin yolun güneşli taşında yem arar; bulut gelince havalanıp sola kaçar */
+function drawBirds(b: Buf, L: V3Layout, t: number, act: number | undefined) {
+  const fly = ((act ?? 0) - V3_T.cloud + 60) / 850,
+    ks = (L.H - L.feetY) / 100;
+  if (fly >= 1) return;
+  [
+    [-36, 47],
+    [-14, 55],
+  ].forEach(([dx, dy], i) => {
+    const y0 = L.feetY + Math.round(dy * ks);
+    if (fly > 0) {
+      const u = Math.max(0, fly - i * 0.08);
+      b.blit(
+        birdSprite(Math.floor(t / 70 + i) & 1 ? 'flap0' : 'flap1', b.mode),
+        L.cx + dx - u * (80 + i * 14),
+        y0 - 10 - u * u * 140 - u * 40,
+      );
+      return;
+    }
+    const x = L.cx + dx + (Math.floor(t / 900 + i) % 3) * 2;
+    for (let q = 0; q < 11; q++) b.tint(x + 3 + q, y0 - 1 + (q > 6 ? 1 : 0), 0x3a3448, 0.45);
+    b.blit(birdSprite(Math.floor(t / 180 + i * 5) % 7 < 2 ? 'peck' : 'up', b.mode), x, y0 - 9);
+  });
 }
 function drawLeaves(b: Buf, L: V3Layout, t: number, gust: number) {
   const n = 5 + Math.round(gust * 12),
@@ -1682,138 +969,225 @@ function drawLeaves(b: Buf, L: V3Layout, t: number, gust: number) {
 }
 
 // ---------------------------------------------------------------- sahne
+/**
+ * Yakın planda anime hız çizgileri: sahne kararır, yüzün çevresinden dışa sivri kamalar açılır. Kamalar 60 ms'de bir
+ * yer değiştirir; uçları yüze değmez.
+ */
+function drawSpeed(b: Buf, L: V3Layout, t: number, fy: number) {
+  const d = b.d;
+  for (let i = 0; i < d.length; i++) d[i] = (((d[i] >>> 1) & 0x7f7f7f) + 0x140804) | 0xff000000;
+  const ph = Math.floor(t / 60),
+    R = Math.hypot(L.W, L.H) * 0.75,
+    n = 58,
+    cx = L.cx;
+  b.raw = true;
+  for (let i = 0; i < n; i++) {
+    const a = ((i + hash(i, ph, 301) * 0.8) / n) * Math.PI * 2,
+      w = (0.012 + hash(i, ph, 302) ** 2 * 0.05) * (L.W > 260 ? 0.8 : 1),
+      r0 = (L.W > 260 ? 96 : 74) + hash(i, ph, 303) * 60,
+      c = hash(i, ph, 304);
+    b.poly(
+      [
+        [cx + Math.cos(a) * r0, fy + Math.sin(a) * r0 * 1.12],
+        [cx + Math.cos(a - w) * R, fy + Math.sin(a - w) * R],
+        [cx + Math.cos(a + w) * R, fy + Math.sin(a + w) * R],
+      ],
+      c > 0.62 ? 0xf4f8ff : c > 0.3 ? 0x8ea6cf : 0x0a0d18,
+    );
+  }
+  b.raw = false;
+}
+/** orta planda kenarlardan akan ince çizgiler */
+function drawStreaks(b: Buf, L: V3Layout, t: number) {
+  const ph = Math.floor(t / 60);
+  b.raw = true;
+  for (let i = 0; i < 22; i++) {
+    const a = ((i + hash(i, ph, 311)) / 22) * Math.PI * 2,
+      r = 0.46 + hash(i, ph, 312) * 0.12,
+      x = L.cx + Math.cos(a) * L.W * r,
+      y = L.H * 0.56 + Math.sin(a) * L.H * r;
+    b.line(x, y, x + Math.cos(a) * L.W * 0.2, y + Math.sin(a) * L.H * 0.16, i % 3 ? 0x8ea6cf : 0xf4f8ff);
+  }
+  b.raw = false;
+}
+
+interface Layers {
+  sky: Buf;
+  city: Buf;
+  ground: Buf;
+  clouds: Cloud[];
+  strips: Buf[];
+  bench: Buf;
+  bag: Buf;
+  lamp: Buf;
+  trees: { crown: Buf; trunk: Buf; R: number }[];
+  fronds: Frond[];
+}
+interface Cloud {
+  s: Buf;
+  x: number;
+  y: number;
+  v: number;
+}
+/** yıldırım anının iki tonu: soğuk beyaz ve mürekkep */
+const HOT = 0xeef4ff,
+  COLD = 0x0a0d18;
+
 export class OpeningV3 {
   L: V3Layout;
-  private st: {
-    sky: Buf;
-    city: Buf;
-    ground: Buf;
-    clouds: Cloud[];
-    bench: Buf;
-    bag: Buf;
-    lamp: Buf;
-    trees: Tree[];
-    clumps: Clump[][];
-  }[] = [];
+  private st: Layers[] = [];
+  private trees: Tree[] = [];
   private a: Buf;
   private figs = new Map<string, Buf>();
   private b2: Buf;
   private out: Uint8ClampedArray;
-  /** `render(s, true)`: öndeki koşu ve ön katman (yağmur, yaprak, sıçrama) ayrı çizilir */
-  private split = false;
-  /** ön katman (saydam; `split` çiziminde yağmur, yaprak, sıçrama) */
-  private fx: Buf;
-  /** `split` çiziminde ayrı katmana kalkan koşu karesi (yoksa null) */
-  private lifted_: { act: PinarAct; fig: Buf } | null = null;
+  /** koşu kareleri (plan + kare); güneşli bölümde kare kare hazırlanır (`warm`) */
+  private runs = new Map<string, RunFig>();
+  /** yakın planın ekrana göre ölçeği: topuz saatin altında kalır */
+  private closeQ: number;
+  /** son çizilen koşu planı (test, tanı) */
+  plan: ParkPlan | null = null;
   constructor(W: number, H: number) {
     const L = (this.L = v3Layout(W, H));
     this.a = new Buf(L.W, L.H);
-    this.fx = new Buf(L.W, L.H);
     this.b2 = new Buf(L.W, L.H);
     this.out = new Uint8ClampedArray(L.W * L.H * 4);
-    const trees: Tree[] = [
-      { x: L.cx - 76, base: L.gy + 34, h: 46, r: 34, seed: 1 },
-      { x: L.cx + 84, base: L.gy + 28, h: 40, r: 30, seed: 2 },
-    ];
-    for (let k = 1; L.cx - 76 - k * 78 > -30; k++) {
-      trees.unshift({
-        x: L.cx - 76 - k * 78 + (k % 2) * 9,
-        base: L.gy + 26 + (k % 2) * 8,
-        h: 38,
-        r: 27 + (k % 2) * 4,
-        seed: 2 + k * 2,
-      });
-      trees.unshift({
-        x: L.cx + 84 + k * 74 - (k % 2) * 7,
-        base: L.gy + 30 - (k % 2) * 6,
-        h: 40,
-        r: 28 + ((k + 1) % 2) * 5,
-        seed: 3 + k * 2,
-      });
-    }
-    for (const storm of [false, true]) {
-      const sky = new Buf(L.W, L.H),
-        city = new Buf(L.W, L.H),
-        ground = new Buf(L.W, L.H);
-      city.mode = ground.mode = storm ? 1 : 0;
-      drawSky(sky, L, storm);
-      drawCity(city, L, storm);
-      drawGround(ground, L, storm);
-      const clouds: Cloud[] = [];
-      if (!storm) {
-        const pal = [0xffffff, 0xeaf4fc, 0xc3dcf0];
-        const defs = [
-          [46, 15, 0.1, 0.34, 2.2],
-          [30, 10, 0.55, 0.16, 3.4],
-          [58, 18, 0.8, 0.52, 1.6],
-          [24, 8, 0.3, 0.66, 2.8],
-          [38, 12, 1.1, 0.08, 2.5],
-        ];
-        defs.forEach(([w, h, x, y, v], i) =>
-          clouds.push({
-            s: cloudSprite(w, h, i + 1, pal),
-            x: x * (L.W + 80),
-            y: Math.round(y * L.gy * 0.7) + 6,
-            v,
-          }),
-        );
-      } else {
-        const pals = [
-          [0x56627a, 0x3d485e, 0x2a3346],
-          [0x465168, 0x323c50, 0x222a3a],
-          [0x39435a, 0x283042, 0x1a202e],
-        ];
-        const n = Math.ceil(L.W / 26) + 4;
-        for (let i = 0; i < n; i++) {
-          const w = 60 + Math.floor(hash(i, 151) * 50),
-            h = 18 + Math.floor(hash(i, 152) * 14),
-            row = i % 3;
-          clouds.push({
-            s: cloudSprite(w, h, i + 20, pals[row]),
-            x: (i / n) * (L.W + 120),
-            y: Math.round(row * L.gy * 0.11 + hash(i, 153) * 10) - 4,
-            v: 9 + row * 4,
-          });
-        }
+    this.closeQ = Math.min(1, (L.H - L.gy + 62) / 92 / PARK_PLANS.close.k);
+    const trees = this.trees;
+    trees.push(
+      { x: L.cx - 82, base: L.gy + 36, h: 44, r: 36, seed: 1 },
+      { x: L.cx + 86, base: L.gy + 29, h: 36, r: 32, seed: 2 },
+    );
+    for (let k = 1; L.cx - 76 - k * 78 > -30; k++)
+      trees.unshift(
+        {
+          x: L.cx - 78 - k * 80 + (k % 2) * 9,
+          base: L.gy + 24 + (k % 2) * 6,
+          h: 34,
+          r: 27 + (k % 2) * 5,
+          seed: 2 + k * 2,
+        },
+        {
+          x: L.cx + 86 + k * 76 - (k % 2) * 7,
+          base: L.gy + 33 - (k % 2) * 7,
+          h: 36,
+          r: 28 + ((k + 1) % 2) * 6,
+          seed: 3 + k * 2,
+        },
+      );
+    // güneşli hâl hemen kurulur; fırtına katmanları güneşli bölümde parça parça (`warm`), gerekirse `layers` bitirir
+    this.st[0] = {} as Layers;
+    for (const _ of this.build(0)) void _;
+  }
+  private storming: Generator<undefined> | null = null;
+  /** katmanları parça parça kurar: her adım bir karede sığacak kadar kısa */
+  private *build(mode: 0 | 1): Generator<undefined> {
+    const L = this.L,
+      storm = !!mode,
+      S = (this.st[mode] ??= {} as Layers),
+      tmp = new Buf(L.W, L.H),
+      // tam boy tampondan yalnız gereken satırlar saklanır (bellek)
+      cut = (y0: number, y1: number) => {
+        const c = new Buf(L.W, y1 - y0);
+        c.d.set(tmp.d.subarray(y0 * L.W, y1 * L.W));
+        return c;
+      };
+    drawSky(tmp, L, storm);
+    S.sky = cut(0, L.gy);
+    S.clouds = storm
+      ? []
+      : [
+          [54, 20, 0.02, 0.36, 2.2],
+          [34, 13, 0.62, 0.05, 3.2],
+          [66, 24, 0.86, 0.46, 1.6],
+          [28, 11, 0.36, 0.7, 2.6],
+        ].map(([w, h, x, y, v], i) => ({
+          s: cloudSprite(w, h, i + 1),
+          x: x * (L.W + 80),
+          y: Math.round(y * L.gy * 0.62) + 4,
+          v,
+        }));
+    yield;
+    tmp.d.fill(0);
+    drawCity(tmp, L, storm);
+    S.city = cut(0, L.gy);
+    yield;
+    tmp.mode = 0;
+    drawGround(tmp, L, storm, this.trees, S.city);
+    S.ground = cut(L.gy, L.H);
+    yield;
+    S.strips = [];
+    if (storm)
+      for (const r of [0, 1, 2] as const) {
+        S.strips.push(stormStrip(L, r));
+        yield;
       }
-      this.st.push({
-        sky,
-        city,
-        ground,
-        clouds,
-        bench: benchSprite(storm),
-        bag: bagSprite(storm),
-        lamp: lampSprite(storm),
-        trees,
-        clumps: trees.map((T) => treeClumps(T, storm)),
-      });
+    S.trees = [];
+    for (const T of this.trees) {
+      S.trees.push(treeSprites(T, storm));
+      if (storm) yield;
     }
+    S.fronds = foreground(L, storm);
+    yield;
+    S.bench = benchSprite(storm);
+    S.bag = bagSprite(storm);
+    S.lamp = lampSprite(storm);
+  }
+  private layers(mode: 0 | 1): Layers {
+    if (mode && !this.stormReady) {
+      this.storming ??= this.build(1);
+      for (const _ of this.storming) void _;
+      this.stormReady = true;
+    }
+    return this.st[mode];
+  }
+  private stormReady = false;
+
+  /** ağaç: gövde diplerinden, taç satır satır eğilir; fırtınada rüzgâr yönüne (sağa) yatar */
+  private tree(i: number, t: number, gust: number) {
+    const T = this.trees[i],
+      { R } = this.st[0].trees[i],
+      lean = gust * (15 + Math.sin(t * 0.0045 + i) * 4) + Math.sin(t * 0.0013 + i * 1.7) * (1 - gust) * 0.8,
+      h = T.h + 12;
+    return {
+      cx: T.x - R,
+      cy: T.base - T.h - Math.round(T.r * 0.62) - R,
+      tx: T.x - 12,
+      ty: T.base - T.h - 10,
+      trunk: (y: number) => lean * 0.5 * (1 - y / h) ** 1.6,
+      crown: (y: number) =>
+        lean * (0.45 + 0.9 * (1 - y / (2 * R))) +
+        Math.sin(t * (0.0022 + gust * 0.007) - y * 0.11 + i) * (0.7 + gust * 1.2),
+    };
   }
 
   private frame(b: Buf, mode: 0 | 1, s: V3State) {
     const L = this.L,
-      S = this.st[mode],
+      S = this.layers(mode),
       t = s.t,
       gust = mode ? 1 : 0;
     b.mode = mode;
     b.raw = false;
     b.d.set(S.sky.d);
     for (const c of S.clouds) {
-      const per = L.W + c.s.w + 40,
-        x = ((c.x + (t / 1000) * c.v) % per) - c.s.w - 10;
-      b.blit(c.s, x, c.y);
+      const per = L.W + c.s.w + 40;
+      b.blit(c.s, ((c.x + (t / 1000) * c.v) % per) - c.s.w - 10, c.y);
     }
+    // fırtına: üç sıra alçak bulut, yakındaki hızlı akar
+    S.strips.forEach((q, r) => {
+      const x = Math.round((t / 1000) * (5 + r * 7) + r * 37) % q.w;
+      b.blit(q, x - q.w, 0);
+      b.blit(q, x, 0);
+    });
     if (mode && s.bolt && (s.flash ?? 0) > 0) {
       // şimşeğin çevresinde gök aydınlanır (titrek doku, yuvarlak hale değil: yukarıdan aşağı sütun)
-      b.raw = true;
-      const bx0 = L.cx + s.bolt.dx,
+      const bx0 = L.cx + s.bolt.dx + (s.bolt.hit ? 44 : 0),
         fl = s.flash ?? 0;
       for (let y = 0; y < L.gy; y++)
-        for (let x = Math.max(0, bx0 - 70); x < Math.min(L.W, bx0 + 70); x++) {
-          const k = fl * (1 - Math.abs(x - bx0) / 70) * (1 - (y / L.gy) * 0.5);
-          if (k > bayer(x, y) * 1.1 + 0.08) b.p(x, y, k > 0.75 ? 0x8ea2e0 : 0x5b6fb0);
+        for (let x = Math.max(0, bx0 - 80); x < Math.min(L.W, bx0 + 80); x++) {
+          const k = fl * (1 - Math.abs(x - bx0) / 80) * (1 - (y / L.gy) * 0.4);
+          if (k > bayer(x, y) * 0.7 + 0.1) b.tint(x, y, 0xa9bcf2, k * 0.6);
         }
-      b.raw = false;
     }
     if (mode && s.bolt && !s.bolt.hit) drawBolt(b, L, s.bolt);
     b.blit(S.city, 0, 0);
@@ -1822,141 +1196,261 @@ export class OpeningV3 {
     if (s.clock !== undefined && !clockHot) drawSkyClock(b, L, s.clock, t);
     awning(b, L.cx - 43, L.gy, 0, t, gust);
     awning(b, L.cx + 3, L.gy, 1, t, gust);
-    b.blit(S.ground, 0, 0);
+    drawSteam(b, L, t, gust);
+    b.d.set(S.ground.d, L.gy * L.W);
     // arka sıra ağaçlar (kaldırımın önünde, çimde)
-    for (const T of S.trees) treeTrunk(b, T);
-    S.trees.forEach((T, i) => treeCanopy(b, T, S.clumps[i], t, gust));
-    tufts(b, L, t, gust);
+    this.trees.forEach((_, i) => {
+      const q = this.tree(i, t, gust);
+      b.blitBent(S.trees[i].trunk, q.tx, q.ty, q.trunk);
+      b.blitBent(S.trees[i].crown, q.cx, q.cy, q.crown);
+    });
     // lamba (bankın solunda)
     const lx = L.cx - 68,
       ly = L.feetY - 4;
-    if (mode) {
-      // lamba ışığı: yalnız zeminde sıcak, basık ışık havuzu
-      b.raw = true;
-      for (let x = -20; x <= 20; x++)
-        for (let y = -3; y <= 3; y++)
-          if ((x / 20) ** 2 + (y / 3) ** 2 < 1 && bayer(lx + x, ly + y) < 0.45)
-            b.p(lx + x, ly + 2 + y, 0x8f8a5c);
-      b.raw = false;
-    }
+    if (mode)
+      // lamba ışığı ıslak çimde: basık sıcak havuz + aşağı akan yansıma
+      for (let y = -3; y <= 22; y++)
+        for (let x = -22; x <= 22; x++) {
+          const pool = 1 - (x / 22) ** 2 - (y / 4) ** 2,
+            col =
+              y > 0 ? 1 - Math.abs(x + Math.sin(y * 1.1 + t * 0.004) * 1.4) / (4.5 - y * 0.12) - y / 26 : 0,
+            a = Math.max(pool * 0.6, (y & 1) === 0 ? col * 0.7 : col * 0.35);
+          if (a > 0.08) b.tint(lx + x, ly + 1 + y, 0xffd98a, Math.min(0.62, a));
+        }
     b.blit(S.lamp, lx - 7, ly - 82);
     if (clockHot) drawSkyClock(b, L, s.clock!, t); // büyük 09:00 ağaçların, lambanın önünde; Pınar'ın arkasında
-    // bank gölgesi + bank + çanta + Pınar
+    // bank + çanta + Pınar
     const bx = L.cx - (V3_BENCH.w >> 1),
       by = L.feetY - 76;
-    for (let x = 2; x < V3_BENCH.w + 8; x++)
-      for (let y = 0; y < 5; y++)
-        if ((x + y) % 2 === 0 || y < 2) b.p(bx + x, L.feetY - 3 + y, mode ? 0x2a4a3a : 0x2f7a35);
+    for (let y = 0; y < 5; y++)
+      for (let x = [0, -2, -1, 1, 6][y]; x < V3_BENCH.w + [0, 3, 4, 2, -4][y]; x++)
+        b.tint(bx + x, L.feetY - 4 + y, mode ? 0x070b14 : 0x3b4a3e, 0.5);
     b.blit(S.bench, bx, by);
     const act = pinarAct(s.act, t, L);
-    if (act.seat) {
-      // çanta + telefon bankta; kalkınca yanında götürür
-      b.blit(S.bag, L.cx - 36, by + 23);
-      b.rect(L.cx + 36, by + 33, 8, 1, V3_OUTLINE); // bankta pembe telefon
-      b.rect(L.cx + 36, by + 34, 8, 2, PINKC[2]);
-      b.rect(L.cx + 36, by + 34, 8, 1, PINKC[3]);
-      b.p(L.cx + 35, by + 34, V3_OUTLINE);
-      b.p(L.cx + 35, by + 35, V3_OUTLINE);
-      b.p(L.cx + 44, by + 34, V3_OUTLINE);
-      b.p(L.cx + 44, by + 35, V3_OUTLINE);
-    }
-    const wind = mode
-      ? 0.9 + Math.sin(t * 0.006) * 0.6
-      : Math.sin(t * 0.0025) * 0.5 + Math.sin(t * 0.0071) * 0.35 + 0.2;
-    // figür üç rüzgâr durumundan biri (önbellekli)
-    const wk = wind > 0.9 ? 1 : wind > 0.6 ? 0.7 : wind > 0.35 ? 0.4 : 0;
+    if (act.seat) this.belongings(b, S, by);
+    const wk = windStep(mode, t);
     if (act.seat) b.blit(this.fig(mode, wk, act), L.cx - V3_FIG.ox, L.feetY - V3_FIG.feet - act.jolt);
-    // ayakta: okuyucunun arkasında başlar; kameraya gelince her şeyin önüne geçer (aşağıda). `split` çiziminde
-    // öndeki koşu ayrı katmana kalkar (`lifted`): ekranda cihaz pikseli adımlı ara ölçekle çizilir (`v3StandPlace`)
-    const front = !!act.stand && act.front,
-      lift = this.split && front;
-    if (act.stand && !front) this.drawStand(b, mode, wk, act);
-    // okuyucu + zemine vuran ışık (yatay çizgiler, hale yok)
+    // ayakta: okuyucunun arkasında başlar; kameraya gelince her şeyin önüne geçer (aşağıda)
+    const front = !!act.stand && act.front;
+    if (act.stand && !front) this.drawStand(b, act);
+    drawBirds(b, L, t, s.act);
+    // okuyucu + yerdeki ışık
     const R = L.reader;
-    for (let x = -4; x < 30; x++)
-      for (let y = 0; y < 4; y++)
-        if ((x + y) % 2 === 0 || y < 1) b.p(R.x + x + 2, R.y + 74 + y, mode ? 0x2a4a3a : 0x2f7a35);
-    if (s.on) {
-      b.raw = true;
-      for (let y = 0; y < 5; y++)
-        for (let x = -6 - y; x < 22 + y; x++)
-          if (bayer(R.x + x, R.y + 76 + y) < 0.55 - y * 0.09)
-            b.p(R.x + x, R.y + 76 + y, mixc(mode ? 0x2a4a3a : GRASS[2], LED[1], 0.6));
-      b.raw = false;
-    }
-    b.blit(readerSprite(!!mode, !!s.on, s.gate ?? 0), R.x - 14, R.y);
+    for (let y = 0; y < 4; y++)
+      for (let x = -2 + (y >> 1); x < 29 - y; x++)
+        b.tint(R.x + x, R.y + 73 + y, mode ? 0x070b14 : 0x3b4a3e, 0.5);
+    if (s.on)
+      // çalışan makinenin yeşili ıslak zeminde: ışık havuzu + aşağı akan kırık yansıma
+      for (let y = 0; y < 40; y++)
+        for (let x = -26; x < 44; x++) {
+          const u = x - 9,
+            pool = 1 - (u / 32) ** 2 - ((y - 3) / 8) ** 2,
+            col = 1 - Math.abs(u + Math.sin(y * 0.8 + t * 0.006) * 1.8) / 9 - y / 44,
+            a = Math.max(pool * 0.55, col * ((y & 3) < 2 ? 0.9 : 0.45));
+          if (a > 0.08)
+            b.tint(R.x + x, R.y + 75 + y, u * u < 9 && y < 20 ? LED[2] : LED[1], Math.min(0.72, a));
+        }
+    b.mode = mode;
+    b.blit(this.reader(mode, s), R.x - 14, R.y);
     if (mode && s.bolt?.hit) drawStrike(b, L, s.bolt);
     if (s.spark !== undefined) drawSparks(b, L, s.spark);
-    // ön katman (yağmur, yaprak, su sıçraması): ayrı katmanda koşan Pınar'ın da üstünde kalır
-    const fx = lift ? this.fx : b;
-    if (act.stand && front) {
-      if (lift) this.lifted_ = { act, fig: this.fig(mode, wk, act) };
-      else this.drawStand(b, mode, wk, act);
-      if (act.splash && mode) this.drawSplash(fx, act);
+    this.fronds(b, S, t, gust);
+    if (front) {
+      if (act.speed > 0.9) drawSpeed(b, L, t, this.closeY());
+      this.drawStand(b, act);
+      if (act.splash && mode) this.drawSplash(b, act);
+      if (act.speed > 0 && act.speed < 0.9) drawStreaks(b, L, t);
+      // gökteki saat logo gibi koşan Pınar'ın da önünde okunur (PC'de başı saatin hizasına gelir)
+      if (s.clock !== undefined) drawSkyClock(b, L, s.clock, t);
     }
-    // gökteki saat logo gibi koşan Pınar'ın da önünde okunur (PC'de başı saatin hizasına gelir)
-    if (lift && s.clock !== undefined) drawSkyClock(fx, L, s.clock, t);
-    drawLeaves(fx, L, t, gust);
-    if (mode && (s.rain ?? 0) > 0) drawRain(fx, L, t, s.rain ?? 0);
+    // yakın planda yüzün önü açık: yaprak ve kâğıt yok, yağmur seyrek
+    const near = front && act.speed > 0.9;
+    if (!near) drawLeaves(b, L, t, gust);
+    if (mode && (s.rain ?? 0) > 0) drawRain(b, L, t, (s.rain ?? 0) * (near ? 0.4 : 1), !near);
+  }
+  /** bankta duran çanta ve pembe telefon (kalkınca yanında götürür) */
+  private belongings(b: Buf, S: Layers, by: number) {
+    const L = this.L;
+    b.blit(S.bag, L.cx - 38, by + 23);
+    b.rect(L.cx + 34, by + 33, 9, 1, V3_OUTLINE);
+    b.rect(L.cx + 34, by + 34, 9, 2, PINKC[2]);
+    b.rect(L.cx + 34, by + 34, 9, 1, PINKC[3]);
+    for (const x of [33, 43]) b.rect(L.cx + x, by + 34, 1, 2, V3_OUTLINE);
+  }
+  private readers = new Map<string, Buf>();
+  /** turnike karesi (kol 5 adımda açılır; önbellekli) */
+  private reader(mode: 0 | 1, s: V3State) {
+    const g = Math.round((s.gate ?? 0) * 5) / 5,
+      key = `${mode}${s.on ? 1 : 0}${g}`;
+    let r = this.readers.get(key);
+    if (!r) this.readers.set(key, (r = readerSprite(!!mode, !!s.on, g)));
+    return r;
+  }
+  private fronds(b: Buf, S: Layers, t: number, gust: number) {
+    S.fronds.forEach((F, i) => {
+      const { h } = F.s,
+        a = (1 + gust * 2.4) * Math.sin(t * (0.0016 + gust * 0.0052) + i * 1.9) + gust * 3;
+      b.blitBent(F.s, F.x, F.y, (y) => a * (F.hang > 0 ? y / h : 1 - y / h) ** 1.4);
+    });
   }
 
-  /** Pınar karesi (önbellekli; poz ayrık, sınırlı sayıda: en çok `FIG_CAP` kare tutulur) */
+  /**
+   * Yıldırım makineye düştüğü an: tüm sahne sert iki ton (soğuk beyaz gök ve zemin, mürekkep siluetler). Figür ve
+   * vitrinler kendi ışığıyla ikiye bölünür, yüz okunur; ara ton, titreme yok.
+   */
+  private strikeFrame(b: Buf, s: V3State) {
+    const L = this.L,
+      S = this.st[0],
+      D = this.layers(1),
+      t = s.t,
+      hot = pack(HOT),
+      cold = pack(COLD);
+    b.mode = 0;
+    b.d.fill(hot);
+    // tepede en yakın bulut sırası siyah kütle
+    for (const r of [1, 2]) {
+      const q = D.strips[r],
+        x = Math.round((t / 1000) * (5 + r * 7) + r * 37) % q.w;
+      for (const o of [x - q.w, x]) b.blitTwo(q, o, r === 1 ? -14 : 0, r === 1 ? 62 : 400, HOT, COLD);
+    }
+    b.blitTwo(D.city, 0, 0, 150, HOT, COLD);
+    b.blitTwo(D.ground, 0, L.gy, 34, HOT, COLD);
+    this.trees.forEach((_, i) => {
+      const q = this.tree(i, t, 1);
+      b.blitTwo(S.trees[i].trunk, q.tx, q.ty, 400, HOT, COLD, q.trunk);
+      b.blitTwo(S.trees[i].crown, q.cx, q.cy, 400, HOT, COLD, q.crown);
+    });
+    // makineden kaçan uzun gölgeler (ışık kaynağı artık turnike): bank ve lamba sola uzar
+    const line = (x: number, y: number, w: number) => {
+      y = Math.round(y);
+      if (y < L.gy || y >= L.H) return;
+      for (let i = Math.max(0, Math.round(x)); i < Math.min(L.W, x + w); i++) b.d[y * L.W + i] = cold;
+    };
+    for (let y = 0; y < 34; y++) {
+      const u = y / 34;
+      line(L.cx - 52 - y * 2.2, L.feetY - 1 + y, 104 - u * 40);
+      line(L.cx - 71 - y * 2.6, L.feetY - 4 + y * 0.7, 3);
+    }
+    const lx = L.cx - 68,
+      ly = L.feetY - 4,
+      by = L.feetY - 76;
+    b.blitTwo(S.lamp, lx - 7, ly - 82, 190, HOT, COLD);
+    b.blitTwo(S.bench, L.cx - (V3_BENCH.w >> 1), by, 178, HOT, COLD);
+    const act = pinarAct(s.act, t, L);
+    if (act.seat) {
+      b.blitTwo(S.bag, L.cx - 38, by + 23, 150, HOT, COLD);
+      const f = this.fig(0, 1, act),
+        x = L.cx - V3_FIG.ox,
+        y = L.feetY - V3_FIG.feet - act.jolt;
+      // mürekkep bank önünde 1 px beyaz kenar: figür ayrılır
+      for (const [ox, oy] of [
+        [-1, 0],
+        [1, 0],
+        [0, -1],
+        [0, 1],
+      ])
+        b.blitTwo(f, x + ox, y + oy, -1, HOT, COLD);
+      b.blitTwo(f, x, y, 118, HOT, COLD);
+    }
+    const R = L.reader,
+      rd = this.reader(0, s);
+    b.blitTwo(rd, R.x - 14, R.y, 128, HOT, COLD);
+    this.st[0].fronds.forEach((F) => b.blitTwo(F.s, F.x + 2, F.y, 400, HOT, COLD));
+    if (s.bolt) drawStrike(b, L, s.bolt, COLD);
+    if (s.spark !== undefined) drawSparks(b, L, s.spark);
+  }
+
+  /** oturan Pınar karesi (önbellekli; poz ayrık, sınırlı sayıda: en çok `FIG_CAP` kare tutulur) */
   private fig(mode: 0 | 1, wk: number, act: PinarAct): Buf {
-    const key = act.seat ? `${mode}:${wk}:${poseKey(act.seat)}` : `${mode}:${wk}:${act.stand}`;
+    const key = `${mode}:${wk}:${poseKey(act.seat!)}`;
     let f = this.figs.get(key);
     if (f) {
       this.figs.delete(key); // en son kullanılan sona
       this.figs.set(key, f);
       return f;
     }
-    f = act.seat ? pinarSprite(!!mode, wk + 0.01, act.seat) : pinarStandSprite(!!mode, wk + 0.01, act.stand!);
+    f = pinarSprite(!!mode, wk + 0.01, act.seat);
     this.figs.set(key, f);
     if (this.figs.size > FIG_CAP) this.figs.delete(this.figs.keys().next().value!);
     return f;
   }
-  /** ayakta / koşan Pınar: tam sayı ölçek, ayak tabanı bank hizası + `dy` */
-  private drawStand(b: Buf, mode: 0 | 1, wk: number, act: PinarAct) {
-    const L = this.L,
-      k = act.k,
-      f = this.fig(mode, wk, act),
-      x0 = L.cx - V3_STAND.ox * k + act.dx,
-      y0 = L.feetY + act.dy - V3_STAND.feet * k;
-    if (k === 1) b.blit(f, x0, y0);
-    else b.blitScaled(f, x0, y0, k);
+  private run(plan: ParkPlan, i: number): RunFig {
+    const key = plan + i;
+    let f = this.runs.get(key);
+    if (!f) this.runs.set(key, (f = runSprite(plan, i, this.closeQ)));
+    return f;
   }
-  /** su sıçraması: basan botun iki yanına yay çizen damlalar (soğuk açık mavi, ölçekle büyür) + ayak altı halkası */
+  /** güneşli bölümde her çizimde bir parça hazırlar (önce fırtına katmanları, sonra koşu kareleri): takılma olmaz */
+  private warm() {
+    if (!this.stormReady) {
+      this.storming ??= this.build(1);
+      if (this.storming.next().done) this.stormReady = true;
+      return;
+    }
+    for (const p of Object.keys(PARK_PLANS) as ParkPlan[])
+      for (let i = 0; i < PARK_PLANS[p].n; i++)
+        if (!this.runs.has(p + i)) {
+          this.run(p, i);
+          return;
+        }
+  }
+  /** yakın planda yüzün ortası */
+  private closeY() {
+    return Math.round(this.L.H - 61 * PARK_PLANS.close.k * this.closeQ);
+  }
+  /** ayakta / koşan Pınar: kare kendi boyunda, ayak tabanı bank hizası + `dy`; yakın planda yüz ekranın ortasında */
+  private drawStand(b: Buf, act: PinarAct) {
+    const L = this.L,
+      f = this.run(act.plan!, act.frame),
+      close = act.plan === 'close';
+    this.plan = act.plan!;
+    b.blit(
+      f.s,
+      L.cx - (close ? 5 : 0) + act.dx - f.ox,
+      (close ? this.closeY() + [16, 6, 0, 0][act.frame] : L.feetY + act.dy) - f.oy - act.jolt,
+    );
+  }
+  /** su sıçraması: basan botun iki yanına yay çizen damlalar (soğuk açık mavi) + ayak altı halkası */
   private drawSplash(b: Buf, act: PinarAct) {
     if (!act.splash) return;
     const L = this.L,
-      k = act.k,
-      x0 = L.cx - V3_STAND.ox * act.z + act.dx,
+      z = act.z,
+      k = z > 1.5 ? 2 : 1,
       fy = L.feetY + act.dy,
-      fx = Math.round(x0 + (act.splash.foot < 0 ? 24 : 38) * act.z),
+      fx = Math.round(L.cx + act.dx + act.splash.foot * 6.4 * z),
       a = act.splash.age;
     b.raw = true;
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < 8; i++) {
       const side = i % 2 ? 1 : -1,
         spread = 7 + (i >> 1) * 4,
-        px = fx + side * Math.round(spread * (0.5 + a) * k * 0.6),
-        py = fy - Math.round((1 - (2 * a - 1) ** 2) * (4 + (i >> 1) * 2) * k) - k;
-      b.rect(px, py, k, k, i < 2 ? 0xe0ecff : 0x9fb6d8);
+        px = fx + side * Math.round(spread * (0.5 + a) * z * 0.8),
+        py = fy - Math.round((1 - (2 * a - 1) ** 2) * (4 + (i >> 1) * 2) * z) - k;
+      b.rect(px, py, k, k, i < 3 ? 0xe0ecff : 0x9fb6d8);
     }
-    for (let x = -7; x <= 7; x++) if ((x & 1) === 0) b.rect(fx + x * k, fy - k, k, k, 0x7f97bd);
+    for (let q = 0; q < 26; q++) {
+      const w = (q / 26) * Math.PI * 2,
+        r = (6 + a * 5) * z;
+      if (q % 3) b.p(fx + Math.cos(w) * r, fy + Math.sin(w) * r * 0.28, 0x8fa8cc);
+    }
     b.raw = false;
   }
 
   /**
-   * Bir kare çiz: RGBA (W×H×4). Dönen dizi sonraki çağrıda yeniden kullanılır. `split` (CoverScene): kameraya koşan
-   * Pınar bu tampona çizilmez; `lifted()` (figür + yeri) ve `layer()` (üstündeki yağmur/yaprak katmanı) ayrı verilir.
+   * Bir kare çiz: RGBA (W×H×4). Dönen dizi sonraki çağrıda yeniden kullanılır. Koşu da bu tampona çizilir: her plan
+   * kendi pikselinde ayrı kare. `_split` eski çağrı biçimi (CoverScene) için durur, çizimi değiştirmez.
    */
-  render(s: V3State, split = false): Uint8ClampedArray {
-    this.split = split;
-    this.lifted_ = null;
-    if (split) this.fx.d.fill(0);
+  render(s: V3State, _split = false): Uint8ClampedArray {
+    this.plan = null;
+    if (s.act !== undefined && s.act > 150 && s.act < V3_T.strike) this.warm();
     const L = this.L,
       n = L.W * L.H,
       storm = Math.round(clamp(s.storm ?? 0) * 8) / 8; // palet adımı: 8 kademe
     const o = new Uint32Array(this.out.buffer);
+    if (s.bolt?.hit && (s.flash ?? 0) >= 0.75) {
+      this.strikeFrame(this.a, s);
+      o.set(this.a.d);
+      return this.out;
+    }
     if (storm <= 0) {
       this.frame(this.a, 0, s);
       o.set(this.a.d);
@@ -1997,56 +1491,27 @@ export class OpeningV3 {
     return this.out;
   }
 
-  /**
-   * Son `split` çiziminde ayrı katmana kalkan koşu: figür RGBA (V3_STAND.w × V3_STAND.h) ve cihaz pikseli yeri
-   * (`v3StandPlace`; `D` sanat pikseli başına cihaz pikseli). Koşu yoksa null.
-   */
-  lifted(D: number) {
-    const f = this.lifted_;
-    if (!f) return null;
-    return {
-      px: new Uint8ClampedArray(f.fig.d.buffer),
-      w: f.fig.w,
-      h: f.fig.h,
-      ...v3StandPlace(f.act, this.L, D),
-    };
+  /** Eski ayrı koşu katmanı: v3 çiziminde yok (koşu park tamponunda), her zaman null. */
+  lifted(
+    _D: number,
+  ): { px: Uint8ClampedArray; w: number; h: number; m: number; x: number; y: number } | null {
+    return null;
   }
-  /** son `split` çiziminin ön katmanı (RGBA, saydam: yağmur, yaprak, sıçrama); koşu yokken boş */
+  /** Eski ön katman (`lifted` null olduğundan çağrılmaz): boş tampon. */
   layer(): Uint8ClampedArray {
-    return new Uint8ClampedArray(this.fx.d.buffer);
+    return new Uint8ClampedArray(this.L.W * this.L.H * 4);
   }
-  /**
-   * Ekrandaki kareyi tek RGBA'da birleştir (önizleme + test; oyun bunu Phaser katmanlarıyla yapar): park ×D, üstüne
-   * koşan Pınar (figür pikseli başına `m` cihaz pikseli), en üstte ön katman ×D. Boyut (W·D)×(H·D).
-   */
+  /** Ekrandaki kare, tam sayı ölçekle (önizleme + test). Boyut (W·D)×(H·D). */
   compose(s: V3State, D: number) {
     const d = Math.max(1, Math.round(D) || 1),
       L = this.L,
       W = L.W * d,
       H = L.H * d,
       o = new Uint32Array(W * H),
-      base = new Uint32Array(this.render(s, true).buffer.slice(0)),
-      fx = this.fx.d,
-      st = this.lifted(d);
+      base = new Uint32Array(this.render(s).buffer);
     for (let y = 0; y < H; y++)
       for (let x = 0; x < W; x++) o[y * W + x] = base[((y / d) | 0) * L.W + ((x / d) | 0)];
-    if (st) {
-      const f = new Uint32Array(st.px.buffer);
-      for (let y = 0; y < st.h; y++)
-        for (let x = 0; x < st.w; x++) {
-          const v = f[y * st.w + x];
-          if (!v) continue;
-          for (let Y = Math.max(0, st.y + y * st.m); Y < Math.min(H, st.y + (y + 1) * st.m); Y++)
-            for (let X = Math.max(0, st.x + x * st.m); X < Math.min(W, st.x + (x + 1) * st.m); X++)
-              o[Y * W + X] = v;
-        }
-    }
-    for (let y = 0; y < H; y++)
-      for (let x = 0; x < W; x++) {
-        const v = fx[((y / d) | 0) * L.W + ((x / d) | 0)];
-        if (v) o[y * W + x] = v;
-      }
-    return { d: new Uint8ClampedArray(o.buffer), w: W, h: H, m: st?.m ?? 0 };
+    return { d: new Uint8ClampedArray(o.buffer), w: W, h: H };
   }
 }
 
@@ -2096,7 +1561,7 @@ export const V3_T = {
   power: 3750,
   /** saat yerine oturur: beyaz flaş, sarsıntı, kıvılcım (`power` + `V3_FX.clockInMs`) */
   clock: 4200,
-  /** Pınar yoldan kameraya koşar (ölçek 1 → 3, ara kareli) */
+  /** Pınar yoldan kameraya koşar (`V3_RUN`: uzak, yakın, orta, yakın plan) */
   run: 4050,
   end: 5850,
 } as const;

@@ -175,17 +175,37 @@ try {
   const SUN_MIN = 2000; // H4: takılmaya rağmen güneşli gök en az bu kadar görünür (bulut 2,5 sn; adım en çok 100 ms)
   const END = 5850; // art/opening-v3.ts V3_T.end (FO6: güneşli park 2,5 sn → bulutlar → yıldırım makineye → koşu)
   const CLOUD = 2500; // art/opening-v3.ts V3_T.cloud: güneşli broşür parkı bu ana kadar
-  /** koşan Pınar'ın ekrandaki boyları (probe().m), sahne bitene kadar kare kare toplanır */
+  /**
+   * Koşan Pınar'ın ekrandaki boyları: park dokusunda pembe kulaklığın eni (sanat pikseli), sahne bitene kadar kare
+   * kare. Koşu planları ayrı çizilir (2026-12-22), piksel büyütülmez: probe().m hep 0.
+   */
   const watchRun = () =>
     pg.evaluate(() => {
       window.__runM = [];
+      window.__runScaled = false;
       window.__machineOn = false;
       window.__bolts = 0;
       const w = () => {
         const g = window.__ofis;
         if (!g.scene.isActive('Cover')) return;
         const p = g.scene.getScene('Cover').probe();
-        if (p.m && !window.__runM.includes(p.m)) window.__runM.push(p.m);
+        if (p.m) window.__runScaled = true;
+        const tex = p.on && g.textures.exists('v3_park') ? g.textures.get('v3_park') : null;
+        if (tex) {
+          const cv = tex.getSourceImage(),
+            [W, H] = [cv.width, cv.height],
+            d = tex.getContext().getImageData(0, 0, W, H).data;
+          let [x0, x1] = [W, 0];
+          for (let i = 0; i < d.length; i += 4) {
+            const x = (i / 4) % W;
+            if (Math.abs(x - W / 2) > 62 || i / 4 / W > H - 70) continue;
+            if (d[i] > 175 && d[i + 2] > 120 && d[i] - d[i + 1] > 62 && d[i + 2] - d[i + 1] > 20) {
+              x0 = Math.min(x0, x);
+              x1 = Math.max(x1, x);
+            }
+          }
+          if (x1 > x0 && !window.__runM.includes(x1 - x0 + 1)) window.__runM.push(x1 - x0 + 1);
+        }
         if (p.on) window.__machineOn = true;
         window.__bolts = p.bolts;
         requestAnimationFrame(w);
@@ -241,14 +261,15 @@ try {
     );
     const run = await pg.evaluate(() => ({
       m: window.__runM,
+      scaled: window.__runScaled,
       on: window.__machineOn,
       bolts: window.__bolts,
     }));
     ok(run.on, 'yıldırım makineyi çalıştırdı (probe.on)');
     ok(run.bolts >= 1, `yıldırım ekrana çizildi (${run.bolts} kare)`);
     ok(
-      run.m.length >= 5 && run.m.every((m) => Number.isInteger(m) && m >= P.fit.k && m <= 3 * P.fit.k),
-      `koşu ara kareli: ${run.m.length} boy, figür pikseli başına cihaz pikseli [${run.m.join(', ')}] (tam sayı, ${P.fit.k}..${3 * P.fit.k})`,
+      !run.scaled && run.m.length >= 4 && Math.max(...run.m) >= 2 * Math.min(...run.m),
+      `koşu ayrı çizilmiş planlarla yaklaşır: kulaklık eni [${run.m.join(', ')}] sanat pikseli (≥ 4 boy, ≥ 2 kat; büyütme yok)`,
     );
   }
   ok(!F.run.skip, 'dokunuşsuz: atlama yok');
@@ -387,6 +408,7 @@ try {
     );
     const run = await pg.evaluate(() => ({
       m: window.__runM,
+      scaled: window.__runScaled,
       on: window.__machineOn,
       bolts: window.__bolts,
     }));
@@ -399,7 +421,10 @@ try {
       `tekrar açılış, ${STALL} ms takılmaya rağmen güneşli park ekranda ${sunWall} ms (≥ ${SUN_MIN}; duvar saatiyle ~${2500 - STALL})`,
     );
     ok(run.bolts >= 1, `tekrar açılışta takılmaya rağmen yıldırım çizildi (${run.bolts} kare)`);
-    ok(run.m.length >= 5, `tekrar açılışta koşu ara kareli (${run.m.length} boy)`);
+    ok(
+      !run.scaled && run.m.length >= 4 && Math.max(...run.m) >= 2 * Math.min(...run.m),
+      `tekrar açılışta koşu planları çizildi (kulaklık eni [${run.m.join(', ')}])`,
+    );
   }
   await toGame();
   F = await funnel();
