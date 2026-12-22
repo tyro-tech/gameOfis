@@ -5,6 +5,7 @@ import {
   INTRO_TIP_MAX,
   INTRO_TIP_PX,
   bossAtkTips,
+  figLow,
   heroBox,
   introFit,
   introTips,
@@ -405,3 +406,22 @@ describe.each([...PHONES, ['PC 1280×720', dev(1280, 720, 1, 0, 0)] as [string, 
     });
   },
 );
+
+describe('figLow: alttaki ipucu yalnız üstüne bindiği figürü kısaltır', () => {
+  const fig = { w: 240, h: 184, face: [104, 78], body: [17, 180], wide: [0, 240], top: 3 } as VsIn['fig'],
+    at = (inp: VsIn) => {
+      const L = vsLayout({ ...inp, fig }, 60, 60),
+        hb = heroBox(L),
+        tip = (x: number) => ({ at: 'below' as const, x, y: hb.y + 20, w: 200, h: 16, px: 13 });
+      return { L, hb, tip };
+    };
+  it('PC: ipucu figürün sağında, figür kesilmez', () => {
+    const { L, hb, tip } = at({ ...dev(720, 450, 1, 0, 0), s: 2 });
+    expect(figLow({ L, lead: tip(hb.x + hb.w + 10), tips: null })).toBe(Infinity);
+  });
+  it('telefon: figürün üstüne binen ipucunun hemen üstünde biter', () => {
+    const { L, hb, tip } = at(dev(320, 568, 3, 20, 0));
+    expect(figLow({ L, lead: tip(hb.x + 10), tips: null })).toBe(hb.y + 14);
+    expect(figLow({ L, lead: null, tips: null })).toBe(Infinity);
+  });
+});

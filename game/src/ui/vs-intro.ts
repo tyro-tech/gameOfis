@@ -9,7 +9,7 @@ import { playCue } from '../systems/cue';
 import { withEntrance } from '../systems/entrance-plan';
 import { VS, vsPlan, vsTypeMs, vsTypePer, type VsPlan } from '../systems/encounter';
 import { hasMarkup, plain } from '../systems/markup';
-import { heroPlateY, introFit, skipHintBox } from '../systems/intro-tips';
+import { figLow, heroPlateY, introFit, skipHintBox } from '../systems/intro-tips';
 import { vsSay } from '../systems/vs-lines';
 import { Access } from './access';
 import { bossBust } from './bossArt';
@@ -670,14 +670,12 @@ export function buildVsIntro(scene: Phaser.Scene, m: VsIntroMsg, o: VsIntroOpts)
   // vuruş karesine kadar geçen süre (kısa sürümde de aynı kareler)
   const figHit = hFig ? moveHit(fig) : 0;
   // rim payı dahil çizilen satır sayısı: figürün altı balonun arkasında biter
-  // sıkışık ekranda (320×568, kahramanın lafı yok) ipucu figürün eteğine biner: figür onun üstünde biter
-  const figLow = Math.min(...[fit.lead, fit.tips].map((b) => (b?.at === 'below' ? b.y - 6 : Infinity))),
-    figRows = hFig
-      ? Math.min(
-          Math.ceil((hFig.box.y + hFig.box.h - hFig.y) / hFig.sc) + 4,
-          Math.max(1, Math.floor((figLow - hFig.y) / hFig.sc)),
-        )
-      : 0;
+  const figRows = hFig
+    ? Math.min(
+        Math.ceil((hFig.box.y + hFig.box.h - hFig.y) / hFig.sc) + 4,
+        Math.max(1, Math.floor((figLow(fit) - hFig.y) / hFig.sc)),
+      )
+    : 0;
   // --- zaman çizelgesi ---
   const tw = (cfg: Phaser.Types.Tweens.TweenBuilderConfig) => scene.tweens.add(cfg),
     cues: { ms: number; fn: () => void }[] = [],

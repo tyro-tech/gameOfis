@@ -90,6 +90,19 @@ export const heroBox = (L: VsLayout): Rect => {
 };
 
 /**
+ * Büyük figürün çizilebileceği en alt satır: altta duran ipucu figürün eteğine biniyorsa (320×568, kahramanın lafı yok)
+ * figür onun üstünde biter. PC'de ipucu figürün sağındadır, figürü kesmez (2026-12-22: 1440×900'de figür görünmüyordu).
+ */
+export function figLow(fit: Pick<IntroFit, 'L' | 'lead' | 'tips'>): number {
+  const hb = heroBox(fit.L);
+  return Math.min(
+    ...[fit.lead, fit.tips].map((b) =>
+      b?.at === 'below' && b.x < hb.x + hb.w && hb.x < b.x + b.w ? b.y - 6 : Infinity,
+    ),
+  );
+}
+
+/**
  * Telefonda büyük figürün ad plakası (`h` boyunda): kahraman yığınının (balon, gündem, ipucu) altında, solda; figürün
  * elindeki eşyayı örtmez (Cenk 2026-12-22). Ekranın içinde yer yoksa null: ad zaten balonun etiketinde.
  */
