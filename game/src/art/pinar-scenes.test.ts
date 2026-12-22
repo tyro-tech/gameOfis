@@ -130,20 +130,20 @@ describe('Pınar v2 sahne çizimleri', () => {
     expect(runs).toBe(2);
   });
   it('park eli (Cenk 2026-12-22): dört parmak birden bardak boyunun en çok %42 kadarı', () => {
-    // latte kolunun olduğu sütunda ten rengi satırlar; bardak: kapak üstü → taban 14,6 birim
+    // parmakların en uzun olduğu sütun (uçtan içeride); ten ve oje sayılır. Bardak: kapak üstü → taban 14,6 birim
     const { k } = PARK_PLANS.close,
+      z = 1.25, // yakın planda bardağın boyu (inkLatte)
       f = parkFrame('close', 2, 1, 1),
       d = f.c.pixels(),
-      z = 1.25,
-      // bardağın sol kenarının 1,4 birim içi: yalnız parmaklar
-      x = Math.round(f.ox + (-14.6 - 2.6 * z) * k),
-      skin = Array.from({ length: f.c.h }, (_, y) => y).filter((y) => {
-        const i = (y * f.c.w + x) * 4;
-        return (
-          d[i] > 190 && d[i + 1] > 100 && d[i + 1] < 190 && d[i + 2] > 60 && d[i + 2] < 140 && y > f.oy + 60
-        );
+      x = Math.round(f.ox - 18.75 * k),
+      hand = Array.from({ length: f.c.h }, (_, y) => y).filter((y) => {
+        const i = (y * f.c.w + x) * 4,
+          [r, g, bl] = [d[i], d[i + 1], d[i + 2]],
+          skin = r > 190 && g > 100 && g < 190 && bl > 60 && bl < 140,
+          nail = r > 190 && g < 130 && bl > 110;
+        return y > f.oy + 60 && (skin || nail);
       });
-    const span = (skin[skin.length - 1] - skin[0] + 1) / (14.6 * z * k);
+    const span = (hand[hand.length - 1] - hand[0] + 1) / (14.6 * z * k);
     expect(span).toBeGreaterThan(0.25);
     expect(span).toBeLessThan(0.42);
   });
