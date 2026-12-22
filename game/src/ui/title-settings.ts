@@ -28,6 +28,7 @@ import { canFullscreen, isFullscreen, toggleFullscreen } from '../platform/fulls
 import { layout } from '../platform/layout-host';
 import { Flow } from '../systems/flow-director';
 import { controlRows } from './control-settings';
+import { SPEED_STEPS, speedLabel, stepSpeed } from './a11y-look';
 
 /** Ses sekmesi: aç/kapa, müzik ve efekt düzeyi (5 adım), titreşim. Başlık Ayarlar'ı ve oyun içi mola paneli. */
 export function soundRows(): SettingRow[] {
@@ -181,7 +182,38 @@ export function visualRows(tab: string): SettingRow[] {
       on: () => Access.heroTop,
       onTap: () => (Access.heroTop = !Access.heroTop),
     },
+    {
+      // T34C: boss halkası, telgraf, kırılabilir halkası kalın + koyu çizgili
+      tab,
+      label: 'Yüksek kontrast',
+      hint: 'halka ve uyarılar kalın',
+      on: () => Access.hiContrast,
+      onTap: () => (Access.hiContrast = !Access.hiContrast),
+    },
+    {
+      // T34C: renkle ayrılan öğelere biçim (ui/a11y-look.ts biçim sözlüğü)
+      tab,
+      label: 'Renk körü yardımı',
+      hint: 'renge ek biçim ve desen',
+      on: () => Access.cbAid,
+      onTap: () => (Access.cbAid = !Access.cbAid),
+    },
   ];
+}
+
+/** Oyun hızı (T34C): ◀ %100 · %90 · %80 ▶; varsayılan %100, Günün Vakası'nda hep %100. Anında etkili. */
+export function speedRow(tab: string): SettingRow {
+  return {
+    tab,
+    label: 'Oyun hızı',
+    hint: "Günün Vakası'nda %100",
+    step: {
+      get: () => speedLabel(Access.gameSpeed),
+      prev: () => (Access.gameSpeed = stepSpeed(Access.gameSpeed, -1)), // ◀ daha hızlı
+      next: () => (Access.gameSpeed = stepSpeed(Access.gameSpeed, 1)), // ▶ daha yavaş
+      values: SPEED_STEPS.map(speedLabel),
+    },
+  };
 }
 
 /** Ekran sarsıntısı şiddeti (T33): ◀ Kapalı · Hafif · Tam ▶; varsayılan Tam (bugünkü). Anında etkili. */
@@ -242,7 +274,8 @@ export function screenRows(tab: string): SettingRow[] {
  * - Ses: aç/kapa, müzik ve efekt düzeyi, titreşim
  * - Erişim: büyük yazı, balon süresi, ekran sarsıntısı, metrobüs eğitimi, prolog, tek dokunuşla okut, açılışı yeniden izle
  *   (kart seçimi tek dokunuş; eski `of_hold` yok sayılır)
- * - Ekran: hasar sayıları, yanıp sönmeyi azalt, efekt saydamlığı, kahraman hep üstte (`visualRows`)
+ * - Ekran: hasar sayıları, yanıp sönmeyi azalt, efekt saydamlığı, kahraman hep üstte, yüksek kontrast, renk körü
+ *   yardımı (`visualRows`); Erişim'de oyun hızı (`speedRow`)
  * - Kayıt: yedekle, geri yükle, yeni oyun (kırmızı, iki dokunuş)
  */
 export function titleSettings(scene: Phaser.Scene, W: number, H: number, persona: () => PersonaId) {
@@ -284,6 +317,7 @@ export function titleSettings(scene: Phaser.Scene, W: number, H: number, persona
       bigTextRow('Erişim'),
       bubbleRow('Erişim'),
       shakeRow('Erişim'),
+      speedRow('Erişim'),
       ...visualRows('Ekran'),
       {
         tab: 'Erişim',
