@@ -171,7 +171,7 @@ export const HERO_LOOKS: Partial<Record<PersonaId, HeroLook>> = {
     top: 6,
     burst: [84, 52],
   }),
-  // kopyası onun yerine dinler; ajandalar kapanır → saate bakış → hafta sonu sayfası
+  // parmağı kulaklıkta dinler, iki kopyası gelir; üçü kravatını düzeltir → gözlüğü iter → camlar parlar
   mehmet: look(MEHMET_ANIMS, MEHMET_FRAMES, 1, MEHMET_FIGURE_FRAMES, MEHMET_FIGURE_FACE, {
     listen: [1, 2],
     move: [

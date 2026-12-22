@@ -77,6 +77,8 @@ const TAU = Math.PI * 2;
 const AIM_FAN = 0.16;
 /** Çay Tadil B: alan tiki (0,5 sn) arasında yavaşlatma sürsün diye biraz uzun (sn) */
 const CAY_SLOW_T = 0.6;
+/** Mehmet'in kopyası: takım ahşap zeminde de siyah okunsun (0,65'te kahverengiye kayıyordu) */
+const CLONE_ALPHA = 0.8;
 
 /** Kaşe Tadil B (damga işareti): işaret sürüyorsa hasar çarpanı (1 + oran), yoksa 1. Saf; `GameScene.hit` okur. */
 export const inkMul = (e: { ink?: number; inkT?: number }, rt: number) =>
@@ -845,7 +847,7 @@ export const WEAPONS: Record<string, WeaponFn> = {
       }
       if (!(c.img.anims?.isPlaying && c.img.anims.currentAnim?.key === 'kopya_attack'))
         playKopya(s, c.img, M?.follow && p.moving ? 'walk' : 'idle');
-      c.img.setPosition(Math.round(c.x), Math.round(c.y)).setAlpha(Math.min(0.65, c.t * 2));
+      c.img.setPosition(Math.round(c.x), Math.round(c.y)).setAlpha(Math.min(CLONE_ALPHA, c.t * 2));
     }
     for (const c of st.filter((c) => c.t <= 0)) {
       // Faz D m2 Okuyunca İmha Et: süresi dolan kopya patlar
@@ -872,7 +874,7 @@ export const WEAPONS: Record<string, WeaponFn> = {
         y = p.y + oy,
         img = s.add
           .sprite(x, y, heroTex(s, 'mehmet'), kopyaFrame(s))
-          .setAlpha(0.6)
+          .setAlpha(CLONE_ALPHA)
           .setTint(0x9fb8ff)
           .setDepth(y);
       CLONES.get(s)!.push({ x, y, ox, oy, t: life, T: life, lure: M?.lure ?? 0, hit: 0, img });
