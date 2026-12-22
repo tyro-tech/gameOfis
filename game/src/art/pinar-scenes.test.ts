@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { PinarPose } from './opening-v3';
-import { parkSeat, parkStand } from './pinar-park';
+import { PARK_PLANS, parkFrame, parkSeat, type ParkPlan } from './pinar-park';
 import {
   LATTE_FALL_AT,
   PINAR_BED,
@@ -17,15 +17,17 @@ function scan(a: Art) {
   const d = a.pixels(),
     colors = new Set<number>();
   expect(d.length).toBe(a.w * a.h * 4);
-  let [x0, y0, x1, y1] = [a.w, a.h, -1, -1];
+  let [x0, y0, x1, y1] = [a.w, a.h, -1, -1],
+    half = 0;
   for (let i = 0; i < a.w * a.h; i++) {
-    expect([0, 255]).toContain(d[i * 4 + 3]);
+    if (d[i * 4 + 3] % 255) half++;
     if (!d[i * 4 + 3]) continue;
     const x = i % a.w,
       y = (i - x) / a.w;
     [x0, y0, x1, y1] = [Math.min(x0, x), Math.min(y0, y), Math.max(x1, x), Math.max(y1, y)];
     colors.add((d[i * 4] << 16) | (d[i * 4 + 1] << 8) | d[i * 4 + 2]);
   }
+  expect(half).toBe(0);
   return { x0, y0, x1, y1, colors };
 }
 const INK = 0x15171c;
@@ -85,15 +87,22 @@ describe('Pınar v2 sahne çizimleri', () => {
     for (const brows of [-1, 1, 2, 3] as const) put({ brows });
     put({ legs: 'open' });
     expect(seen.size).toBe(6 + 3 + 3 + 2 + 4 + 1);
-    for (const f of ['bend', 'up', 'run0', 'run1', 'run2', 'run3'] as const) {
-      const a = parkStand(f, 1),
-        l = scan(a.legs),
-        b = scan(a.body);
-      // geçiş karelerinde (run1, run3) iki ayak da birkaç piksel havada
-      expect(l.y1, f).toBeGreaterThanOrEqual(138);
-      expect(12 + l.y1, f).toBeLessThanOrEqual(157);
-      expect(12 + a.dy + b.y0, f).toBeGreaterThanOrEqual(0);
-      expect(b.y1 + a.dy, f).toBeGreaterThan(l.y0); // gövde bacağın üstüne biner, arada boşluk yok
+    // ayakta ve koşu: her plan kendi boyunda; kare tuvale sığar, ayak tabanı yerinde (geçişte birkaç piksel havada)
+    for (const plan of Object.keys(PARK_PLANS) as ParkPlan[]) {
+      const { k, n } = PARK_PLANS[plan],
+        frames = new Set<string>();
+      for (let i = 0; i < n; i++) {
+        const f = parkFrame(plan, i, 1),
+          s = scan(f.c);
+        frames.add(f.c.pixels().join());
+        expect(s.colors.has(INK), plan).toBe(true);
+        expect(s.y0, plan + i).toBeGreaterThanOrEqual(1);
+        if (plan === 'close') continue; // omuzlar tuvalin altından, saç sağından taşar
+        expect(s.x0, plan + i).toBeGreaterThanOrEqual(1);
+        expect(s.x1, plan + i).toBeLessThanOrEqual(f.c.w - 2);
+        expect(Math.abs(s.y1 - f.oy), plan + i).toBeLessThanOrEqual(Math.ceil(5 * k));
+      }
+      expect(frames.size, plan).toBe(n);
     }
   });
 });
