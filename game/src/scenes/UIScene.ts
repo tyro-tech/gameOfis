@@ -2507,7 +2507,7 @@ export class UIScene extends Phaser.Scene {
             .setDepth(6),
           icon: (() => {
             const f = spriteFrame(this, ED[e.type].spr); // T31: kodla çizilmiş boss (boss_mute) da
-            return this.add.image(0, 0, f.key, f.frame).setDepth(6);
+            return this.add.image(0, 0, f.key, f.frame).setOrigin(0.5).setDepth(6); // karenin kökeni ayakta
           })(),
           dist: this.add
             .text(0, 0, '', {

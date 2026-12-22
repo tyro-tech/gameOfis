@@ -49,6 +49,9 @@ const SHOTS = [
   ['kuyruk-ladle', 'kuyruk', 'ladle', 640, 1],
   ['mute-walk', 'mute', null, 400, 1],
   ['board', 'board', null, 400, 1],
+  // ayak kayması: boss kendi hızıyla yürür (sabitlenmez)
+  ...[50, 400, 900, 1350].map((t) => [`slide-m55-${t}`, 'm55', 'rush', t, 1, true]),
+  ...[50, 400, 700, 1000].map((t) => [`slide-can-${t}`, 'can', 'grades', t, 1, true]),
   ['can-arrow', 'can', 'far', 400, 1],
   ['m55-arrow', 'm55', 'far', 400, 1],
 ];
@@ -209,12 +212,12 @@ if (SEC > 0)
   }
 
 if (process.env.SHOTS !== '0')
-  for (const [name, type, atk, at, side] of SHOTS.filter(
+  for (const [name, type, atk, at, side, free] of SHOTS.filter(
     (s) => only(s[1]) && (!process.env.SHOT || process.env.SHOT.split(',').includes(s[0])),
   )) {
     const { ctx, pg } = await open(type);
     const r = await pg.evaluate(
-      async ({ type, atk, at, side }) => {
+      async ({ type, atk, at, side, free }) => {
         const G = window.__ofis.scene.getScene('Game'),
           p = G.p,
           B = window.__B;
@@ -223,7 +226,7 @@ if (process.env.SHOTS !== '0')
           if (type === 'board') return;
           for (const bo of B) {
             const far = atk === 'far';
-            bo.x = p.x + side * (far ? 260 : 46);
+            bo.x = p.x + side * (far ? 260 : free ? 90 : 46);
             bo.y = p.y - (far ? 40 : 30);
             bo.face = -side;
             bo.kbx = bo.kby = 0;
@@ -269,15 +272,15 @@ if (process.env.SHOTS !== '0')
           // sayaç uyarı başında; ateşlenince yeniden kurulmasın diye ilk adım serbest
           const n = Math.round((at / 1000) * 60);
           for (let i = 0; i < n; i++) {
-            if (!(atk === 'dash' && B[0].dash > 0)) pin();
+            if (!free && !(atk === 'dash' && B[0].dash > 0)) pin();
             hold(atk);
             G.step(1 / 60);
             G.render();
           }
         } else await tick(Math.round((at / 1000) * 60));
-        return B.map((e) => e.spr.frame.name);
+        return B.map((e) => `${e.spr.frame.name} dx ${Math.round(e.x - p.x)}`);
       },
-      { type, atk, at, side },
+      { type, atk, at, side, free },
     );
     await pg.waitForTimeout(500);
     await pg.screenshot({ path: path.join(OUT, `${name}.png`) });
