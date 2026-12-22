@@ -98,15 +98,36 @@ describe('mürekkep Pınar seti', () => {
         seen.some(([x, y]) => (x - mid) * side > 16 && y >= chin && y <= shoulder + 2 && r.at(x, y) !== INK),
       ).toBe(true);
   });
-  it('oran: omuz ~1,6 baş, el ~0,7 × 0,3 baş, üst kol + ön kol iki yanda aynı iskelet', () => {
+  it('oran: omuz ~1,6 baş, el ~0,7 × 0,22 baş, üst kol + ön kol iki yanda aynı iskelet', () => {
     expect(INK_BONES.shoulder / INK_H).toBeGreaterThan(1.5);
     expect(INK_BONES.shoulder / INK_H).toBeLessThanOrEqual(1.7);
     expect(INK_BONES.hand / INK_H).toBeCloseTo(0.7);
-    expect(INK_BONES.palm / INK_H).toBeLessThanOrEqual(0.36);
+    expect(INK_BONES.palm / INK_H).toBeCloseTo(0.22);
     // gövde iki yanda simetrik: bekleyişte sağ omuz ile (bardaksız) sol omuz yüz ortasına eşit uzaklıkta
     const f = read(PINAR_INK_FIGURE.pinarf_3()),
       row = f.on.filter((p) => p[1] === 160).map((p) => p[0]);
     expect(Math.min(...row)).toBeGreaterThan(8);
+  });
+  it('narin el: dört parmak en çok 4 px, araları 1 px (uçta 2), hepsi bardak boyunun %42’sinden kısa', () => {
+    const f = read(PINAR_INK_FIGURE.pinarf_1()),
+      cup = 432 * 0.1286,
+      column = (x: number) =>
+        Array.from({ length: 184 - 138 }, (_, i) => {
+          const c = f.at(x, 138 + i);
+          return c === INK_PAL.skin || c === INK_PAL.skinSh ? 's' : c === INK ? '#' : '.';
+        }).join('');
+    for (const [x, gap] of [
+      [54, 1],
+      [57, 2],
+    ]) {
+      const pile = column(x).match(/s[s#]*s/)![0],
+        fingers = pile.match(/s+/g)!;
+      expect(fingers, `sütun ${x}`).toHaveLength(4);
+      expect(Math.max(...fingers.map((q) => q.length))).toBeLessThanOrEqual(4);
+      expect(Math.max(...pile.match(/#+/g)!.map((q) => q.length))).toBeLessThanOrEqual(gap);
+      expect(pile.length / cup).toBeLessThanOrEqual(0.42);
+      expect(pile.length / (INK_H * 0.1286)).toBeCloseTo(INK_BONES.palm / INK_H, 1);
+    }
   });
   it('gaze: iris akın içinde kayar, satır boyu değişmez', () => {
     expect(gaze(['..wwEgIiww'], 2)).toEqual(['..wwwwEgIi']);

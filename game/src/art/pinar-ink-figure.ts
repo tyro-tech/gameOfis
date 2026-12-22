@@ -30,7 +30,7 @@ import {
  * Ölçü birimi H = baş boyu (saçın tepesi y 252 → çene y 930, kaynak birimi). Gövde koordinatı: u = x − yüz ortası.
  */
 export const INK_H = 678;
-/** İskelet (kaynak birimi, u = yüz ortasına göre). Test bu sayıları ölçer: `pinar-ink-figure.test.ts`. */
+/** İskelet (kaynak birimi, u = yüz ortasına göre). Test bu sayıları ölçer: `pinar-ink-set.test.ts`. */
 export const INK_BONES = {
   /** gömlek dahil omuz genişliği */
   shoulder: 1.61 * INK_H,
@@ -39,8 +39,8 @@ export const INK_BONES = {
   upper: 1.3 * INK_H,
   fore: 1.05 * INK_H,
   hand: 0.7 * INK_H,
-  /** bardağı saran dört parmak (elin eni) */
-  palm: 0.31 * INK_H,
+  /** bardağı saran dört parmak (elin eni); narin kadın eli, kapaktaki ölçü (Cenk 2026-12-22) */
+  palm: 0.22 * INK_H,
 };
 const at = (p: Pt[]): Pt[] => p.map(([u, y]) => [u + MID, y]),
   neg = (p: Pt[]): Pt[] => p.map(([u, y]) => [-u, y]),
@@ -61,6 +61,17 @@ const loc =
         s = Math.sin(a);
       return m(dx * c + dy * s, dy * c - dx * s);
     },
+  /** uca doğru incelen parça */
+  cone = ([ax, ay]: Pt, [bx, by]: Pt, ra: number, rb: number): Mask => {
+    const ex = bx - ax,
+      ey = by - ay,
+      q = ex * ex + ey * ey;
+    return (x, y) => {
+      const t = Math.max(0, Math.min(1, ((x - ax) * ex + (y - ay) * ey) / q)),
+        r = ra + (rb - ra) * t;
+      return (x - ax - ex * t) ** 2 + (y - ay - ey * t) ** 2 <= r * r;
+    };
+  },
   out = ({ o, a }: Loc, [x, y]: Pt): Pt => [
     o[0] + x * Math.cos(a) - y * Math.sin(a),
     o[1] + x * Math.sin(a) + y * Math.cos(a),
@@ -81,14 +92,17 @@ const SIDE: Pt[] = [
   band: Mask = (x) => (((x - 5) % 47) + 47) % 47 < 17;
 
 /** kol: konik kumaş, boyuna çizgili; gölge sağ altta */
-function sleeve(pad: InkPad, a: Pt, b: Pt, ra: number, rb: number, rim = false) {
+function sleeve(pad: InkPad, a: Pt, b: Pt, ra: number, rb: number, rim = false, cuff = true) {
   const [A, B] = at([a, b]),
     ex = B[0] - A[0],
     ey = B[1] - A[1],
     L = Math.hypot(ex, ey),
     m: Mask = (x, y) => {
-      const t = Math.max(0, Math.min(1, ((x - A[0]) * ex + (y - A[1]) * ey) / (L * L))),
+      const q = ((x - A[0]) * ex + (y - A[1]) * ey) / (L * L),
+        t = Math.max(0, Math.min(1, q)),
         r = ra + (rb - ra) * t;
+      // manşetli uç düz biter: önünden ince bilek görünür
+      if (cuff && q > 1) return false;
       return (x - A[0] - ex * t) ** 2 + (y - A[1] - ey * t) ** 2 <= r * r;
     },
     side = (x: number, y: number) => ((x - A[0]) * ey - (y - A[1]) * ex) / L;
@@ -97,7 +111,7 @@ function sleeve(pad: InkPad, a: Pt, b: Pt, ra: number, rb: number, rim = false) 
     [P.shirtSh, lee(m, 46, 22)],
     ...(rim ? ([[P.rim, lee(m, 20)]] as [string, Mask][]) : []),
   ]);
-  // manşet
+  if (!cuff) return;
   const n = [ex / L, ey / L],
     q = (along: number, across: number): Pt => [
       B[0] - MID + n[0] * along - n[1] * across,
@@ -274,40 +288,41 @@ function cup(pad: InkPad, f: Loc, o: CupLook = {}) {
     ]);
   else drawLid(pad, f);
 }
-/** Bardağı ya da telefonu soldan saran el: avuç dışarıda, dört parmak önde. `s` = −1: sağdan sarar. */
-function grip(pad: InkPad, f: Loc, half: number, y0: number, s: 1 | -1 = 1, reach = 1) {
-  const S = (p: Pt[]): Pt[] => p.map(([x, y]) => [x * s, y + y0]);
-  pad.shape(
-    loc(
-      f,
-      inPoly(
-        S([
-          [-half - 26, 4],
-          [-half + 34, -8],
-          [-half + 44, 196],
-          [-half - 8, 206],
-          [-half - 40, 120],
-        ]),
-      ),
-    ),
-    P.skin,
-    [[P.skinSh, loc(f, (_, y) => y > y0 + 172)]],
-  );
-  for (const [i, tip] of [-6, 12, 4, -18].entries()) {
-    const y = 18 + i * 49,
-      x = -half + (tip + 116) * reach,
-      p = S([
-        [-half - 6, y],
-        [x, y],
-      ]);
-    pad.shape(loc(f, inLimb(p, 20)), P.skin, [
-      [P.skinSh, loc(f, (_, v) => v > y0 + y + 8)],
-      [P.nail, loc(f, (u, v) => u * s > x - 6 && v < y0 + y + 12)],
-    ]);
-  }
+/**
+ * Parmaklar, eşyanın kenarından içeri: [uç, kök y, uç y, kök yarıçapı, uç yarıçapı]. Dördü birden 0,22 H (~19 px),
+ * bardak boyunun ~%38'i; her parmak 4 px'ten uca 3 px'e iner, araları tek px çizgi.
+ */
+const FINGERS = [
+    [102, 16, 21, 15.5, 11.5],
+    [116, 55, 58, 15.5, 11.5],
+    [107, 94, 95, 15.5, 11.5],
+    [82, 130, 129, 13, 10],
+  ],
+  /** bileğin dünya yeri (manşet buraya iner) */
+  wrist = (f: Loc, half: number, y0: number, s: 1 | -1 = 1): Pt => out(f, [(-half - 34) * s, y0 + 214]);
+/** Elin sırtı ve ince bilek: eşyanın ve manşetin arkasında. `s` = −1: sağdan sarar. */
+function palm(pad: InkPad, f: Loc, half: number, y0: number, s: 1 | -1 = 1) {
+  const m = loc(f, cone([(-half + 22) * s, y0 + 72], [(-half - 34) * s, y0 + 214], 60, 44));
+  pad.shape(m, P.skin, [[P.skinSh, lee(m, 20, 14)]]);
 }
-/** bileğin dünya yeri (kol buraya iner) */
-const wrist = (f: Loc, half: number, y0: number, s: 1 | -1 = 1): Pt => out(f, [(-half - 26) * s, y0 + 190]);
+/** Dört parmak eşyanın önünde; dış kontur kalın, parmak araları ince. */
+function grip(pad: InkPad, f: Loc, half: number, y0: number, s: 1 | -1 = 1, reach = 1) {
+  const all = FINGERS.map(([tip, y, v, ra, rb]) => {
+    const x = -half + tip * reach;
+    return { x, v: y0 + v, m: loc(f, cone([(-half - 12) * s, y0 + y], [x * s, y0 + v], ra, rb)) };
+  });
+  pad.shape(any(...all.map((q) => q.m)), P.skin);
+  for (const { x, v, m } of all)
+    pad.shape(
+      m,
+      P.skin,
+      [
+        [P.skinSh, loc(f, (_, q) => q > v + 5)],
+        [P.nail, loc(f, inOval((x - 3) * s, v - 3, 13, 8))],
+      ],
+      1,
+    );
+}
 
 function phoneBack(pad: InkPad, f: Loc) {
   const box = (x0: number, y0: number, x1: number, y1: number, r: number) =>
@@ -455,9 +470,10 @@ interface Pose extends Face {
   /** baştan sonra (öne) çizilenler */
   front(pad: InkPad): void;
 }
-/** bardak + el + kol: önce kol, sonra bardak, sonra parmaklar */
-function armCup(pad: InkPad, f: Loc, elbow: Pt, o: CupLook = {}, y0 = 104) {
-  sleeve(pad, elbow, wrist(f, 116, y0), 104, 74);
+/** bardak + el + kol: önce elin sırtı ve kol, sonra bardak, sonra parmaklar */
+function armCup(pad: InkPad, f: Loc, elbow: Pt, o: CupLook = {}, y0 = 112) {
+  palm(pad, f, 116, y0);
+  sleeve(pad, elbow, wrist(f, 116, y0), 100, 58);
   cup(pad, f, o);
   grip(pad, f, 116, y0);
 }
@@ -481,7 +497,8 @@ const story = (mouth: Face['mouth']): Pose => ({
   front(pad) {
     armCup(pad, { o: [-432, 1130], a: -0.04 }, [-560, 1560], { level: 0.62, straw: STRAW });
     const f: Loc = { o: [622, 1060], a: 0.12 };
-    sleeve(pad, [560, 1580], wrist(f, 104, 10, -1), 104, 74, true);
+    palm(pad, f, 104, 10, -1);
+    sleeve(pad, [560, 1580], wrist(f, 104, 10, -1), 100, 58, true);
     phoneBack(pad, f);
     grip(pad, f, 104, 10, -1, 0.72);
     // merceğin parıltısı
@@ -520,7 +537,7 @@ export const INK_POSES: Pose[] = [
     ],
     front(pad) {
       const f: Loc = { o: [-640, 700], a: -0.34 };
-      sleeve(pad, [-440, 1250], [-600, 1500], 116, 108);
+      sleeve(pad, [-440, 1250], [-600, 1500], 116, 104, false, false);
       armCup(pad, f, [-600, 1500], { level: 0.12, straw: STRAW });
     },
   },
