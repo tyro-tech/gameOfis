@@ -1,5 +1,5 @@
 /**
- * Prolog sahnelerinin kaydı (Cenk 2026-12-22): burada adı olan sahne 288×162 yeni düzenle oynar, olmayan eski 160×90
+ * Prolog sahnelerinin kaydı (Cenk 2026-12-22): burada adı olan sahne yeni düzenle oynar (güvenli kadraj 288×162, dikey telefonda 324×312'ye uzar), olmayan eski 160×90
  * çizimiyle (`art/cutscenes.js`, `story-scenes.ts`, `commute-scenes.ts`) büyütülür; yani sahneler tek tek yayınlanabilir.
  * Yeni sahne = `art/prolog-<ad>.ts` içinde bir `PrologScene` + aşağıya bir satır. Oynatıcı: `scenes/CutScene.ts`.
  */
@@ -8,7 +8,10 @@ import type { SceneOpts } from './cutscenes';
 import { heroFigure } from './hero-look';
 import { homeScene } from './prolog-home';
 import { Stage, type PrologScene } from './prolog-kit';
+import { escalScene } from './prolog-escal';
 import { metroScene } from './prolog-metro';
+import { busScene, dolmusScene, servisScene, trafficScene } from './prolog-ride';
+import { blackScene, leventScene, streetScene } from './prolog-street';
 import { turnikeScene } from './prolog-turnike';
 
 export { BOT, PH, PW, SH, SIDE, SW, TOP } from './prolog-kit';
@@ -16,6 +19,14 @@ const SCENES: Readonly<Record<string, (id: PersonaId) => PrologScene>> = {
   home: homeScene,
   metro: metroScene,
   turnike: turnikeScene,
+  street: streetScene,
+  escal: escalScene,
+  levent: leventScene,
+  bus: busScene,
+  dolmus: dolmusScene,
+  servis: servisScene,
+  traffic: trafficScene,
+  black: blackScene,
 };
 /** sahnenin yeni çizimi var mı (büyük figürü olmayan persona eski sahneyle oynar) */
 export const hasProlog = (sc: string, id: PersonaId) => sc in SCENES && !!heroFigure(id);

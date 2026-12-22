@@ -43,8 +43,10 @@ const STEEL = tones('#2a3040', '#5b6579', '#7f8aa0', '#aab4c8', '#d3dae6', '#fff
 /** Kule: kaçış noktası (150, -120); katlar yukarı doğru sıkışır, cam gökyüzünü basamak basamak yansıtır. */
 const VX = 172,
   VY = -150;
-const toward = (x: number, y: number, Y: number): number => x + ((VX - x) * (y - Y)) / (y - VY);
-function tower(
+/** (x, y) noktasını kaçış noktasına çeken doğrunun `Y` satırındaki yeri */
+const toward = (x: number, y: number, Y: number, vp: Pt = [VX, VY]): number =>
+  x + ((vp[0] - x) * (y - Y)) / (y - vp[1]);
+export function tower(
   s: Stage,
   x0: number,
   x1: number,
@@ -60,9 +62,12 @@ function tower(
     seed: number;
     side?: number;
     sideC?: string;
+    vp?: Pt;
   },
 ) {
-  const r = seeded(o.seed),
+  const at = (x: number, y: number, Y: number) => toward(x, y, Y, o.vp),
+    vy = o.vp?.[1] ?? VY,
+    r = seeded(o.seed),
     A = hx(o.a),
     B = hx(o.b),
     F = hx(o.frame);
@@ -72,24 +77,24 @@ function tower(
     s.poly(hx(o.sideC!), [
       [X, base],
       [Z, base - 4],
-      [toward(Z, base - 4, top), top],
-      [toward(X, base, top), top],
+      [at(Z, base - 4, top), top],
+      [at(X, base, top), top],
     ]);
   }
   s.poly(A, [
     [x0, base],
     [x1, base],
-    [toward(x1, base, top), top],
-    [toward(x0, base, top), top],
+    [at(x1, base, top), top],
+    [at(x0, base, top), top],
   ]);
   // katlar: gökyüzü yansıması yukarı doğru açılır
   let y = base,
     n = 0;
   while (y > top) {
-    const h = Math.max(2.2, 11 * ((y - VY) / (base - VY)) ** 2),
+    const h = Math.max(2.2, 11 * ((y - vy) / (base - vy)) ** 2),
       y2 = Math.max(top, y - h);
     for (let i = 0; i < cols; i++) {
-      const u = (k: number, Y: number) => toward(x0 + ((x1 - x0) * k) / cols, base, Y),
+      const u = (k: number, Y: number) => at(x0 + ((x1 - x0) * k) / cols, base, Y),
         q = (base - y) / (base - top),
         tone = clamp(Math.floor((q + (((i * 7 + n * 3) % 5) - 2) * 0.05) * 6) / 6),
         on = r() < o.litK;
@@ -100,13 +105,13 @@ function tower(
         [u(i + 0.1, y2), y2 + 0.8],
       ]);
     }
-    s.line(F, [toward(x0, base, y2), y2], [toward(x1, base, y2), y2]);
+    s.line(F, [at(x0, base, y2), y2], [at(x1, base, y2), y2]);
     y = y2;
     n++;
   }
   for (let i = 0; i <= cols; i++) {
     const X = x0 + ((x1 - x0) * i) / cols;
-    s.line(F, [X, base], [toward(X, base, top), top]);
+    s.line(F, [X, base], [at(X, base, top), top]);
   }
 }
 const plaza = (ev: boolean) => {
@@ -442,7 +447,7 @@ function ring(s: Stage, led: Led, t: number) {
 }
 
 /** Kartı uzatan kol: manşet + el + yaka kartı; (x, y) kartın ortası */
-function cardHand(skin: Tones, sleeve: Tones, nail?: string): Bitmap {
+function cardHand(skin: Tones, sleeve: Tones, nail?: string, slim = false): Bitmap {
   return celInk(140, 110, (c) => {
     // kol omuzdan, sağ alttan gelir
     const id = c.limb(
@@ -478,8 +483,8 @@ function cardHand(skin: Tones, sleeve: Tones, nail?: string): Bitmap {
       [104, 68],
     ]);
     c.limb(skin, [
-      [66, 42, 9],
-      [58, 38, 9.4],
+      [66, 42, slim ? 6.8 : 9],
+      [58, 38, slim ? 7.2 : 9.4],
     ]);
     // kart: öne eğik, fotoğraf + mavi şerit
     const k = c.poly(
@@ -530,31 +535,35 @@ function cardHand(skin: Tones, sleeve: Tones, nail?: string): Bitmap {
       ],
       k,
     );
-    c.ball(skin, 54, 35, 11.6, 10.4, { edge: 'shade' });
-    // üst parmaklar ve başparmak kartı kıstırır
-    for (const [y, L] of [
-      [27, 33],
-      [34, 31],
-      [41, 34],
-    ])
+    c.ball(skin, 54, 34, slim ? 9 : 11.6, slim ? 8 : 10.4, { edge: 'shade' });
+    // üst parmaklar ve başparmak kartı kıstırır; ince elde uca doğru incelir
+    const F: [number, number][] = slim
+      ? [
+          [27.4, 32],
+          [32, 29.5],
+          [36.6, 31],
+          [40.8, 35],
+        ]
+      : [
+          [27, 33],
+          [34, 31],
+          [41, 34],
+        ];
+    for (const [y, L] of F)
       c.limb(skin, [
-        [56, y + 2, 4.6],
-        [46, y, 4.2],
-        [L + 4, y + 1, 3.5],
+        [56, y + (slim ? 0.6 : 2), slim ? 2.7 : 4.6],
+        [46, y, slim ? 2.4 : 4.2],
+        [L + (slim ? 2 : 4), y + 1, slim ? 1.7 : 3.5],
       ]);
-    if (nail)
-      for (const [x, y] of [
-        [35, 26],
-        [33, 33],
-        [36, 40],
-        [38, 17],
-      ])
-        c.box(nail, x - 1, y, 3, 4);
     c.limb(skin, [
-      [56, 26, 5],
-      [47, 19, 4.4],
-      [40, 19, 3.6],
+      [56, 26, slim ? 3.4 : 5],
+      [47, 19, slim ? 2.7 : 4.4],
+      [40, 19, slim ? 2 : 3.6],
     ]);
+    if (nail) {
+      for (const [y, L] of F) c.box(nail, L - 1, y, 4, 2);
+      c.box(nail, 37, 18, 3, 2);
+    }
   });
 }
 export function turnikeScene(id: PersonaId): PrologScene {
@@ -593,7 +602,7 @@ export function turnikeScene(id: PersonaId): PrologScene {
     hand = (led: Led, ev: boolean) =>
       get(`c${led}${ev}`, () =>
         inked(
-          relight(cardHand(who.skin(), who.sleeve(), who.nail), {
+          relight(cardHand(who.skin(), who.sleeve(), who.nail, who.slim), {
             ...glow(led, ev, 20, 56, 70),
             rim: { dx: 1, dy: -1, col: ev ? '#ffb27a' : '#ffe9b0', k: 0.8, n: 2 },
           }),

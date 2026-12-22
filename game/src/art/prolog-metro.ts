@@ -183,7 +183,7 @@ const cabin = (ev: boolean) => {
 };
 
 /** Kayan şehir: uzak silüet (pencereleri yanan bloklar) ve yakın karaltı (direk, ağaç, bariyer). */
-function skyline(w: number, seed: number, near: boolean, ev: boolean) {
+export function skyline(w: number, seed: number, near: boolean, ev: boolean) {
   const r = seeded(seed),
     b = bitmap(w, 80),
     put = (c: number, x: number, y: number, a: number, h: number) => {
@@ -216,7 +216,7 @@ function skyline(w: number, seed: number, near: boolean, ev: boolean) {
   }
   return b;
 }
-const loop = (s: Stage, b: Bitmap, off: number, y: number, k = 1) => {
+export const loop = (s: Stage, b: Bitmap, off: number, y: number, k = 1) => {
   const o = ((Math.round(off) % b.w) + b.w) % b.w;
   s.blit(b, -SIDE - o, y, k);
   if (b.w - o < SW) s.blit(b, b.w - o - SIDE, y, k);
@@ -457,10 +457,13 @@ export function metroScene(id: PersonaId): PrologScene {
       const q = ((t * 0.62) % 1.9) - 0.3;
       if (q < 1.1 && !o.calm) {
         const X = PW + 40 - q * (PW + 90);
-        s.each((c, x, y) => {
-          const j = x - Math.round(X - (y - 30) * 0.22);
-          return y < 30 || j < 0 || j > 45 || c === INK ? c : mix(c, L.lamp, j < 8 || j > 37 ? 0.12 : 0.26);
-        });
+        s.each(
+          (c, x, y) => {
+            const j = x - Math.round(X - (y - 30) * 0.22);
+            return y < 30 || j < 0 || j > 45 || c === INK ? c : mix(c, L.lamp, j < 8 || j > 37 ? 0.12 : 0.26);
+          },
+          [Math.floor(X - 62), 30, Math.ceil(X + 47), PH + BOT],
+        );
       }
       s.blit(fore(), lean(1.8), 4 + jig);
       s.vignette(hx('#0b0c18'), 0.45);

@@ -328,16 +328,23 @@ const PROP: Record<PersonaId, (c: Cel) => void> = {
 };
 
 // ---------------------------------------------------------------- A: komodin
+/** elin sahibi: ten, ince parmak, oje */
+interface Hand {
+  skin: Tones;
+  slim?: boolean;
+  nail?: string;
+}
 /** yorganın altından çıkan kol: [bilek, avuç açısı]; saatin üstüne inince parmaklar öne sarkar */
-function arm(skin: Tones, W: Pt, a: number, spread: number, hand = true): Bitmap {
+function arm({ skin, slim, nail }: Hand, W: Pt, a: number, spread: number, hand = true): Bitmap {
+  const g = slim ? 0.72 : 1;
   return fullInk((c) => {
     const S: Pt = [196, 106],
       el: Pt = [(S[0] + W[0]) / 2 + 12, (S[1] + W[1]) / 2 - 8],
       [ca, sa] = [Math.cos(a), Math.sin(a)],
       P = (u: number, v: number): Pt => [W[0] + u * ca - v * sa, W[1] + u * sa + v * ca];
     c.limb(skin, [
-      [...el, 8.4],
-      [...W, 6.4],
+      [...el, 8.4 * (slim ? 0.8 : 1)],
+      [...W, 6.4 * g],
     ]);
     const sl = c.limb(
       PJ,
@@ -360,43 +367,50 @@ function arm(skin: Tones, W: Pt, a: number, spread: number, hand = true): Bitmap
       const L = [20, 23.6, 22.6, 18][i],
         q = v * spread;
       c.limb(skin, [
-        [...P(7, v), 3],
-        [...P(15, q * 1.1), 2.8],
-        [...P(L, q * 1.24), 2.3],
+        [...P(7, v * g), 3 * (slim ? 0.66 : 1)],
+        [...P(15, q * 1.1 * g), 2.8 * (slim ? 0.62 : 1)],
+        [...P(L, q * 1.24 * g), 2.3 * (slim ? 0.54 : 1)],
       ]);
+      if (nail) c.box(nail, ...(P(L, q * 1.24 * g).map((n) => Math.round(n) - 1) as Pt), 2, 2);
     });
-    c.ball(skin, ...P(5, 0), 8.4, 7.8, { edge: 'shade' });
+    c.ball(skin, ...P(5, 0), 8.4 * (slim ? 0.86 : 1), 7.8 * g, { edge: 'shade' });
     c.limb(skin, [
-      [...P(1, 6), 3.4],
-      [...P(9, 11.4 * spread), 2.8],
-      [...P(14, 12.6 * spread), 2.2],
+      [...P(1, 6 * g), 3.4 * g],
+      [...P(9, 11.4 * spread * g), 2.8 * g],
+      [...P(14, 12.6 * spread * g), 2.2 * g],
     ]);
   });
 }
 /** saate inmiş elin öne sarkan parmakları (saatin önünde) */
-const drape = (skin: Tones, x: number, y: number) =>
+const drape = ({ skin, slim, nail }: Hand, x: number, y: number) =>
   fullInk((c) => {
-    [0, 8, 16, 24].forEach((d, i) => {
-      const L = [12, 16, 15, 10][i];
+    const r = slim ? 0.6 : 1,
+      gap = slim ? 5.6 : 8;
+    [0, 1, 2, 3].forEach((i) => {
+      const L = [12, 16, 15, 10][i],
+        d = i * gap + (slim ? 3 : 0);
       const id = c.limb(skin, [
-        [x + d + 3, y - 3, 4.2],
-        [x + d, y + 3, 3.9],
-        [x + d - 1, y + L, 3.1],
+        [x + d + 3, y - 3, 4.2 * r],
+        [x + d, y + 3, 3.9 * r],
+        [x + d - 1, y + L, 3.1 * (slim ? 0.52 : 1)],
       ]);
-      c.crease(id, -1, [
-        [x + d - 3, y + 6],
-        [x + d + 3, y + 6],
-      ]);
-      c.line(
-        '#ffe9dc',
-        [
-          [x + d - 2, y + L],
-          [x + d, y + L + 1],
-        ],
-        id,
-      );
+      if (!slim)
+        c.crease(id, -1, [
+          [x + d - 3, y + 6],
+          [x + d + 3, y + 6],
+        ]);
+      if (nail) c.box(nail, x + d - 2, y + L - 1, 2, 3);
+      else
+        c.line(
+          '#ffe9dc',
+          [
+            [x + d - 2, y + L],
+            [x + d, y + L + 1],
+          ],
+          id,
+        );
     });
-    c.ball(skin, x + 17, y - 6, 16, 6.6, { edge: 'shade' });
+    c.ball(skin, x + (slim ? 14 : 17), y - 6, slim ? 12 : 16, slim ? 5.4 : 6.6, { edge: 'shade' });
   });
 
 const CLK = { x: 18, y: 64, w: 104, h: 60 };
@@ -1075,7 +1089,7 @@ const duvetB = (cover: number) =>
         );
   });
 /** telefon arkadan, elde: ışığı yüze bakan kenardan taşar */
-const phoneB = (skin: Tones, lit: boolean) =>
+const phoneB = ({ skin, slim, nail }: Hand, lit: boolean) =>
   fullInk((c) => {
     const O: Pt = [62, 112],
       a = -0.34,
@@ -1083,8 +1097,8 @@ const phoneB = (skin: Tones, lit: boolean) =>
       P = (u: number, v: number): Pt => [O[0] + u * ca - v * sa, O[1] + u * sa + v * ca];
     // bilek + pijama
     c.limb(skin, [
-      [...P(-6, 34), 11],
-      [...P(-4, 62), 12],
+      [...P(-6, 34), slim ? 7.6 : 11],
+      [...P(-4, 62), slim ? 9 : 12],
     ]);
     const id = c.limb(PJ, [
       [...P(-5, 50), 16],
@@ -1093,7 +1107,7 @@ const phoneB = (skin: Tones, lit: boolean) =>
     ]);
     for (const u of [-10, -2, 6])
       c.crease(id, -1, [P(u, 38), P(u, 74)]).crease(id, -1, [P(u + 1, 38), P(u + 1, 74)]);
-    c.ball(skin, ...P(-6, 22), 17, 17);
+    c.ball(skin, ...P(-6, slim ? 19 : 22), slim ? 13 : 17, slim ? 13 : 17);
     // parmaklar arkadan sarar
     if (lit)
       c.poly(
@@ -1113,19 +1127,22 @@ const phoneB = (skin: Tones, lit: boolean) =>
       c.ball(PLASTIC, ...P(-9, v), 3.6, 3.6);
       c.px('#a8c8ff', ...P(-10, v - 1));
     }
-    [-6, 4, 14, 23].forEach((v, i) => {
+    const r = slim ? 0.68 : 1;
+    (slim ? [1, 7.4, 13.6, 19.4] : [-6, 4, 14, 23]).forEach((v, i) => {
       const L = [6, 9, 8, 3][i],
         f = c.limb(skin, [
-          [...P(-25, v + 2), 5.2],
-          [...P(-12, v), 5],
-          [...P(L, v - 1), 4.2],
+          [...P(slim ? -21 : -25, v + 2), 5.2 * r],
+          [...P(-12, v), 5 * r],
+          [...P(L, v - 1), 4.2 * (slim ? 0.56 : 1)],
         ]);
-      c.crease(f, -1, [P(-12, v - 4), P(-13, v + 4)]);
+      if (!slim) c.crease(f, -1, [P(-12, v - 4), P(-13, v + 4)]);
       c.limb(
-        tones('#8a4a40', '#e8b9a4', '#f4cbb8', '#ffdccc', '#ffeee4', '#ffffff'),
+        nail
+          ? tones('#8a2a50', '#d8487c', nail, nail, '#ff9abc', '#ffffff')
+          : tones('#8a4a40', '#e8b9a4', '#f4cbb8', '#ffdccc', '#ffeee4', '#ffffff'),
         [
-          [...P(L - 1, v - 1), 2.4],
-          [...P(L + 1.4, v - 1), 2.2],
+          [...P(L - 1, v - 1), slim ? 1.4 : 2.4],
+          [...P(L + 1.4, v - 1), slim ? 1.2 : 2.2],
         ],
         { edge: 'none' },
       );
@@ -1387,7 +1404,7 @@ const cape = lazy(() =>
 export function homeScene(id: PersonaId): PrologScene {
   const who = castOf(id),
     cat = id === 'pinar',
-    skin = who.skin,
+    H = (): Hand => ({ skin: who.skin(), slim: who.slim, nail: who.nail }),
     cache = new Map<string, Bitmap>(),
     get = (k: string, f: () => Bitmap) => {
       let b = cache.get(k);
@@ -1450,7 +1467,7 @@ export function homeScene(id: PersonaId): PrologScene {
       get(`P${on}`, () =>
         inked(
           relight(
-            phoneB(skin(), on),
+            phoneB(H(), on),
             on
               ? { amb: [0.5, 0.55, 0.86], key: { x: 96, y: 96, r: 62, col: [0.9, 1.14, 1.3], k: 0.8 } }
               : { amb: [0.4, 0.44, 0.72] },
@@ -1464,10 +1481,10 @@ export function homeScene(id: PersonaId): PrologScene {
   const armAt = (i: number) =>
       get(`a${i}`, () => {
         const [, x, y, a, q] = REACH[i];
-        return inked(relight(arm(skin(), [x, y], a, q), HAND_L));
+        return inked(relight(arm(H(), [x, y], a, q), HAND_L));
       }),
-    slapArm = () => get('as', () => inked(relight(arm(skin(), [88, 57], 3.18, 1, false), HAND_L))),
-    fingers = () => get('fs', () => inked(relight(drape(skin(), 58, 62), HAND_L)));
+    slapArm = () => get('as', () => inked(relight(arm(H(), [88, 57], 3.18, 1, false), HAND_L))),
+    fingers = () => get('fs', () => inked(relight(drape(H(), 58, 62), HAND_L)));
   const C_L: Light = {
       amb: [0.66, 0.68, 0.98],
       key: { x: 47, y: 118, r: 92, col: [0.92, 1.02, 1.16], k: 0.7 },

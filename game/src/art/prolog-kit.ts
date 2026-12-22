@@ -29,8 +29,14 @@ export const hx = (c: string) => parseInt(c.slice(1), 16);
 const ch = (c: number, s: number) => (c >> s) & 255;
 /** a → b karışım (k 0..1) */
 export function mix(a: number, b: number, k: number) {
-  const q = (s: number) => Math.round(ch(a, s) + (ch(b, s) - ch(a, s)) * k);
-  return (q(16) << 16) | (q(8) << 8) | q(0);
+  const r = (a >> 16) & 255,
+    g = (a >> 8) & 255,
+    l = a & 255;
+  return (
+    (((r + (((b >> 16) & 255) - r) * k + 0.5) | 0) << 16) |
+    (((g + (((b >> 8) & 255) - g) * k + 0.5) | 0) << 8) |
+    ((l + ((b & 255) - l) * k + 0.5) | 0)
+  );
 }
 export const clamp = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 /** yumuşak geçiş (0..1) */
@@ -45,6 +51,16 @@ export const span = (t: number, a: number, b: number) => ease((t - a) / (b - a))
 export function lazy<T>(f: () => T): () => T {
   let v: { x: T } | undefined;
   return () => (v ??= { x: f() }).x;
+}
+
+/** Sahnenin kare deposu: anahtarla bir kez üretilir. */
+export function store() {
+  const m = new Map<string, Bitmap>();
+  return (k: string, f: () => Bitmap): Bitmap => {
+    let b = m.get(k);
+    if (!b) m.set(k, (b = f()));
+    return b;
+  };
 }
 
 /** Sahne: `draw` her karede; `warm` ağır karelerin üretimi, sahne sürerken birer birer çağrılır. */
@@ -86,15 +102,48 @@ export const celInk = (w: number, h: number, draw: (c: Cel) => void) => cel(w, h
 /** Dış kontur `out` px kalınlaşır, mürekkep gölge `[sx, sy]` px sağ alta kayar (ön plan; ışıktan SONRA). */
 export function inked(b: Bitmap, out = 1, sx = 2, sy = 2): Bitmap {
   const { w, h, px } = b,
-    at = (x: number, y: number) => x >= 0 && y >= 0 && x < w && y < h && px[y * w + x] >= 0;
-  return Object.assign(bitmap(w, h, pick), { x0: b.x0, y0: b.y0 });
-  function pick(x: number, y: number) {
-    if (px[y * w + x] >= 0) return px[y * w + x];
-    for (let v = -out; v <= out; v++)
-      for (let u = -out; u <= out; u++)
-        if (u * u + v * v <= out * out + 0.3 && (at(x + u, y + v) || at(x + u - sx, y + v - sy))) return INK;
-    return -1;
+    r = Object.assign(bitmap(w, h), { x0: b.x0, y0: b.y0 }),
+    disc: Pt[] = [];
+  r.px.set(px);
+  for (let v = -out; v <= out; v++)
+    for (let u = -out; u <= out; u++) if (u * u + v * v <= out * out + 0.3) disc.push([u, v]);
+  const put = (x: number, y: number) => {
+    if (x >= 0 && y >= 0 && x < w && y < h && px[y * w + x] < 0) r.px[y * w + x] = INK;
+  };
+  // dolu pikselden dışa: iç pikseller yalnız kaymış gölgesini, kenar pikselleri fırçanın tamamını basar
+  for (let y = 0, i = 0; y < h; y++)
+    for (let x = 0; x < w; x++, i++) {
+      if (px[i] < 0) continue;
+      put(x + sx, y + sy);
+      if (
+        x &&
+        y &&
+        x < w - 1 &&
+        y < h - 1 &&
+        px[i - 1] >= 0 &&
+        px[i + 1] >= 0 &&
+        px[i - w] >= 0 &&
+        px[i + w] >= 0
+      )
+        continue;
+      for (const [u, v] of disc) {
+        put(x + u, y + v);
+        put(x + u + sx, y + v + sy);
+      }
+    }
+  return r;
+}
+/** Figürün gövdesini `n` satır aşağı uzat: mürekkebi en az satırın kumaşı sürer (uzun kadrajda kesik görünmez). */
+export function taller(b: Bitmap, n: number): Bitmap {
+  const { w, h, px } = b;
+  let row = h - 1,
+    best = 1e9;
+  for (let y = h - 1; y > h - 9; y--) {
+    let k = 0;
+    for (let x = 0; x < w; x++) if (px[y * w + x] === INK) k++;
+    if (k < best) [row, best] = [y, k];
   }
+  return bitmap(w, h + n, (x, y) => px[Math.min(y, row) * w + x]);
 }
 /** Kutuyu kes; `keep` (x, y kaynak pikseli) false dönerse piksel boşalır. */
 export function crop(
@@ -134,18 +183,27 @@ export function relight(b: Bitmap, l: Light): Bitmap {
     back = l.back ?? l.rim?.col,
     BACK = hx(INK_PAL.rim),
     solid = (x: number, y: number) => x >= 0 && y >= 0 && x < w && y < h && px[y * w + x] >= 0;
-  const memo = new Map<number, number>();
+  const memo = new Map<number, number>(),
+    R = l.key ? [0.45, 0.72, 1].map((q) => (q * l.key!.r) ** 2) : [],
+    rims = rim
+      ? Array.from({ length: rim.n ?? 2 }, (_, j) => [
+          Math.round(rim.dx * (j + 1)) + Math.sign(rim.dx),
+          Math.round(rim.dy * (j + 1)) + Math.sign(rim.dy),
+        ])
+      : [];
+  let lastId = -1,
+    lastV = 0;
   for (let y = 0; y < h; y++)
     for (let x = 0; x < w; x++) {
       const c = px[y * w + x];
       if (c < 0) continue;
       let step = 0;
       if (l.key) {
-        const d = Math.hypot(x + X0 - l.key.x, y + Y0 - l.key.y) / l.key.r;
-        step = d < 0.45 ? 3 : d < 0.72 ? 2 : d < 1 ? 1 : 0;
+        const d = (x + X0 - l.key.x) ** 2 + (y + Y0 - l.key.y) ** 2;
+        step = d < R[0] ? 3 : d < R[1] ? 2 : d < R[2] ? 1 : 0;
       }
       const id = c * 4 + step;
-      let v = memo.get(id);
+      let v = id === lastId ? lastV : memo.get(id);
       if (v === undefined) {
         const a = l.amb,
           k = step && l.key ? (l.key.k * step) / 3 : 0,
@@ -158,19 +216,14 @@ export function relight(b: Bitmap, l: Light): Bitmap {
         v = c === INK ? INK : c === BACK && back ? hx(back) : (q(16, 0) << 16) | (q(8, 1) << 8) | q(0, 2);
         memo.set(id, v);
       }
-      if (rim && c !== INK) {
-        const n = rim.n ?? 2;
-        for (let j = 1; j <= n; j++)
-          if (
-            !solid(
-              x + Math.round(rim.dx * j) + Math.sign(rim.dx),
-              y + Math.round(rim.dy * j) + Math.sign(rim.dy),
-            )
-          ) {
-            v = mix(v, rim.c, rim.k * (j === 1 ? 1 : 0.55));
+      lastId = id;
+      lastV = v;
+      if (rim && c !== INK)
+        for (let j = 0; j < rims.length; j++)
+          if (!solid(x + rims[j][0], y + rims[j][1])) {
+            v = mix(v, rim.c, rim.k * (j ? 0.55 : 1));
             break;
           }
-      }
       out.px[y * w + x] = v;
     }
   return out;
@@ -184,6 +237,7 @@ export class Stage {
   private x1 = PW + SIDE;
   private y0 = -TOP;
   private y1 = PH + BOT;
+  private vig?: { key: string; m: Uint8Array };
   /** Çizilecek pencere: güvenli kadrajın çevresindeki paylar (yatay ekranda 0, dikeyde `TOP`/`BOT`/`SIDE`e kadar). */
   frame(top = TOP, bot = BOT, side = SIDE) {
     this.x0 = -side;
@@ -224,10 +278,13 @@ export class Stage {
   bmp(): Bitmap {
     return { w: SW, h: SH, px: this.px, x0: -SIDE, y0: -TOP };
   }
-  /** penceredeki her piksel (boş ve mürekkep dahil) */
-  each(f: (c: number, x: number, y: number) => number) {
-    for (let y = this.y0; y < this.y1; y++)
-      for (let x = this.x0, i = Stage.at(x, y); x < this.x1; x++, i++) this.px[i] = f(this.px[i], x, y);
+  /** penceredeki her piksel (boş ve mürekkep dahil); istenirse yalnız bir kutu [x0, y0, x1, y1] */
+  each(f: (c: number, x: number, y: number) => number, box?: readonly [number, number, number, number]) {
+    const x0 = Math.max(this.x0, box?.[0] ?? -1e9),
+      x1 = Math.min(this.x1, box?.[2] ?? 1e9),
+      y1 = Math.min(this.y1, box?.[3] ?? 1e9);
+    for (let y = Math.max(this.y0, box?.[1] ?? -1e9); y < y1; y++)
+      for (let x = x0, i = Stage.at(x, y); x < x1; x++, i++) this.px[i] = f(this.px[i], x, y);
     return this;
   }
   copy(from: Int32Array) {
@@ -311,16 +368,25 @@ export class Stage {
   /** Kenar karartması: köşelerde birikir (süper elips), üç yumuşak basamak; görünen pencereye göre */
   vignette(c: number, k = 0.35) {
     const { x0, x1, y0, y1 } = this,
-      [w, h, X, Y] = [(x1 - x0) / 2, (y1 - y0) / 2, (x0 + x1) / 2, (y0 + y1) / 2];
-    for (let y = y0; y < y1; y++) {
-      const v = Math.abs((y + 0.5 - Y) / h) ** 3;
-      for (let x = x0; x < x1; x++) {
-        const d = v + Math.abs((x + 0.5 - X) / w) ** 3;
-        if (d < 0.9) continue;
-        const i = Stage.at(x, y);
-        this.px[i] = mix(this.px[i], c, k * (d < 1.15 ? 0.3 : d < 1.45 ? 0.62 : 1));
+      W = x1 - x0,
+      key = `${x0},${y0},${y1}`;
+    if (this.vig?.key !== key) {
+      // basamak haritası pencere başına bir kez
+      const m = new Uint8Array(W * (y1 - y0));
+      for (let y = y0, n = 0; y < y1; y++) {
+        const v = Math.abs((y + 0.5 - (y0 + y1) / 2) / ((y1 - y0) / 2)) ** 3;
+        for (let x = x0; x < x1; x++, n++) {
+          const d = v + Math.abs((x + 0.5 - (x0 + x1) / 2) / (W / 2)) ** 3;
+          m[n] = d < 0.9 ? 0 : d < 1.15 ? 1 : d < 1.45 ? 2 : 3;
+        }
       }
+      this.vig = { key, m };
     }
+    const { m } = this.vig,
+      q = [0, k * 0.3, k * 0.62, k];
+    for (let y = y0, n = 0; y < y1; y++)
+      for (let x = x0, i = Stage.at(x0, y); x < x1; x++, i++, n++)
+        if (m[n]) this.px[i] = mix(this.px[i], c, q[m[n]]);
     return this;
   }
 }
@@ -429,5 +495,34 @@ export function clockText(
       if (k === 'c') V(x + w - th, y + mid, h - mid);
     }
     x += w + 4;
+  }
+}
+
+/** Yağmur: pencere boyunca iki hızda eğik çizgi (`k` yoğunluk). */
+export function rainOn(s: Stage, t: number, c = 0xb4c6f0, k = 1) {
+  for (let i = 0; i < 84 * k; i++) {
+    const v = i % 3 ? 1 : 1.5,
+      y = ((i * 47 + t * 190 * v) % (SH + 12)) - TOP - 6,
+      x = ((((i * 71 - t * 52 * v) % (SW + 8)) + SW + 8) % (SW + 8)) - SIDE;
+    s.line(c, [x, y], [x - 2 * v, y + 6 * v], i % 3 ? 0.35 : 0.6);
+  }
+}
+/** Işıklı pencereli blok dizisi: [x, en, tepe y]; `base` taban. */
+export function blocks(
+  s: Stage,
+  list: readonly (readonly [number, number, number])[],
+  base: number,
+  o: { body: string; side: string; lit: readonly string[]; dark: string; k: number; r: () => number },
+) {
+  for (const [x, w, y] of list) {
+    s.rect(hx(o.body), x, y, w, base - y)
+      .rect(hx(o.side), x, y, 3, base - y)
+      .rect(hx(o.side), x, y, w, 2);
+    for (let v = y + 7; v < base - 6; v += 10)
+      for (let u = x + 7; u < x + w - 7; u += 9) {
+        const on = o.r() < o.k;
+        s.rect(hx(on ? o.lit[Math.floor(o.r() * o.lit.length)] : o.dark), u, v, 5, 6);
+        if (on) s.rect(0xffffff, u, v, 5, 1, 0.25);
+      }
   }
 }

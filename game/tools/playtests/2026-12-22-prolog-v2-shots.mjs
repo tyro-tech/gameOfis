@@ -1,10 +1,10 @@
-// Prolog v2 (Cenk 2026-12-22; art/prolog-scenes.ts): yeni sahneler gerçek ekranda, eski kareleriyle yan yana.
+// Prolog v2 (Cenk 2026-12-22; art/prolog-scenes.ts): yeni sahneler gerçek ekranda, uzun kadrajla.
 //   DIST=<dist> node game/tools/playtests/2026-12-22-prolog-v2-shots.mjs [klasör]   (varsayılan docs/generated/prolog-v2)
-//   ONLY=tel,kare,pc,kadro,eski,olcum  PERSONA=pinar   (olcum: açılış ve kare süresi, 4× yavaş işlemci)
-// Çıktı: tel/ (390 kareleri, gif için), telefon-<g>.png, pc-*.png, kadro ve önce/sonra kareleri (1×).
+//   ONLY=tel,kare,pc,olcum  SCENES=home,bus,…  PERSONA=pinar   (olcum: açılış ve kare süresi, 4× yavaş işlemci)
+// Çıktı: tel/ (390 kareleri, gif için), kare/<en>-<sahne>-<persona>.png, pc-<en>-<sahne>.png.
 // Tek tarayıcı, sanal saat. Sessiz: ?test, --mute-audio, of_mute=1. Önce `npm run game:build`.
 import { spawn } from 'node:child_process';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import net from 'node:net';
 import { fileURLToPath } from 'node:url';
@@ -68,22 +68,52 @@ async function open(w, h, dpr) {
   await pg.waitForTimeout(400);
   return { ctx, pg };
 }
-/** ara sahneyi aç, oyunun saatini durdur; `run(ms)` ile yürüt */
+const read = (f) => JSON.parse(readFileSync(path.join(here, `src/data/${f}.json`), 'utf8')),
+  ride = read('commute').ride,
+  FACT = {
+    bus: ['pinar', 'yagmur'],
+    dolmus: ['mahmut', 'kalabalik'],
+    servis: ['ibo', 'koltuk'],
+    traffic: ['huseyin', 'trafik'],
+  };
+/** Sahnenin gerçek paneli: sabah/akşam listesinden ya da yol metninden (`data/commute.json`). */
+const panelOf = (sc, persona) => {
+  if (FACT[sc]) {
+    const r = ride[persona]?.sc === sc ? ride[persona] : ride[FACT[sc][0]],
+      f = read('commute').factors.find((q) => q.id === FACT[sc][1]),
+      up = (w) => w[0].toLocaleUpperCase('tr') + w.slice(1),
+      t = f.t.replace(/\{(ARAC|ICINDE)\}/g, (_, k, at) => {
+        const w = k === 'ARAC' ? r.arac : r.icinde;
+        return at === 0 || f.t[at - 2] === '.' ? up(w) : w;
+      });
+    return { sc, meta: r.meta, t, q: f.q, wx: f.wx };
+  }
+  if (sc === 'black')
+    return { sc, meta: '', t: '', q: read('evening_fri').find((c) => c.sc === sc).q, alarm: 1 };
+  if (sc === 'street')
+    return (
+      read('twists')
+        .flat()
+        .find((c) => c.sc === sc && c.id === 'sekerfab') ?? { sc, meta: '', t: '' }
+    );
+  return [...read('morning'), ...read('evening')].find((c) => c.sc === sc);
+};
+/** ara sahneyi aç, oyunun saatini durdur; `run(ms)` ile yürüt (kapak kapalıyken geçen kareler sayılmaz) */
 const cut = (pg, persona, scs, ev = false) =>
   pg.evaluate(
-    async ([persona, scs, ev]) => {
-      const g = window.__ofis,
-        { MORNING, EVENING } = window.__ofisData,
-        list = scs.map((s) => (ev ? EVENING : MORNING).find((c) => c.sc === s));
+    async ([persona, list, ev]) => {
+      const g = window.__ofis;
       g.scene.getScenes(true)[0].scene.start('Cut', { list, persona, ev, onDone: () => {} });
       await new Promise((r) => setTimeout(r, 60));
       g.loop.stop();
       let lt = g.loop.time;
       window.__run = (ms, step = 40) => {
+        const C = g.scene.getScene('Cut');
+        for (let n = 0; C.wait && n < 900; n++) g.step((lt += 16), 16);
         for (let t = 0; t < ms; t += step) g.step((lt += step), step);
       };
     },
-    [persona, scs, ev],
+    [persona, scs.map((sc) => panelOf(sc, persona)), ev],
   );
 const run = (pg, ms, step) => pg.evaluate(([m, s]) => window.__run(m, s), [ms, step]);
 const next = (pg) =>
@@ -93,16 +123,31 @@ const next = (pg) =>
     C.next();
   });
 const snap = (pg, f) => pg.screenshot({ path: path.join(OUT, f) });
-const SC = ['home', 'metro', 'turnike'];
+/** sahne → kare anı (ms) */
+const WHEN = {
+  home: 4900,
+  metro: 2400,
+  turnike: 3200,
+  street: 900,
+  escal: 1400,
+  levent: 1200,
+  bus: 2000,
+  dolmus: 1800,
+  servis: 3500,
+  traffic: 2600,
+  black: 2800,
+};
+const SC = process.env.SCENES?.split(',') ?? Object.keys(WHEN);
+mkdirSync(path.join(OUT, 'kare'), { recursive: true });
 
 if (want('tel')) {
   const { ctx, pg } = await open(390, 844, 3);
   await cut(pg, PERSONA, SC);
   let n = 0;
-  for (const [i, ms] of [8200, 5200, 4600].entries()) {
+  for (const i of SC.keys()) {
     if (i) await next(pg);
-    for (let t = 0; t < ms; t += 80) {
-      await run(pg, 80, 40);
+    for (let t = 0; t < 5200; t += 100) {
+      await run(pg, 100, 50);
       await snap(pg, `tel/${String(n++).padStart(3, '0')}.png`);
     }
   }
@@ -112,68 +157,28 @@ if (want('tel')) {
 for (const [w, h, d] of [
   [390, 844, 3],
   [320, 568, 2],
-  [375, 812, 3],
-  [402, 874, 3],
+  [375, 667, 2],
+  [430, 932, 3],
+  [360, 800, 3],
   [1440, 900, 1],
   [1920, 1080, 1],
-  [1440, 900, 2],
 ]) {
-  if (!want(w < h ? 'kare' : 'pc')) continue;
+  if (!want(w < h ? 'kare' : 'pc') || (process.env.W && !process.env.W.split(',').includes(String(w))))
+    continue;
   const { ctx, pg } = await open(w, h, d);
-  await cut(pg, PERSONA, ['home', 'metro', 'levent', 'turnike']);
-  for (const [i, ms] of [6200, 2400, 1200, 3200].entries()) {
+  await cut(pg, PERSONA, SC, !!process.env.EV);
+  for (const [i, sc] of SC.entries()) {
     if (i) await next(pg);
-    await run(pg, ms);
-    await snap(pg, `${w < h ? 'telefon' : 'pc'}-${w}${d === 2 && w > h ? '-2x' : ''}-${i}.png`);
+    await run(pg, WHEN[sc]);
+    // yazı tamamlanmış hâli de sığmalı
+    await pg.evaluate(() => {
+      const C = window.__ofis.scene.getScene('Cut');
+      if (C.typing) C.next();
+      window.__run(40);
+    });
+    await snap(pg, w < h ? `kare/${w}-${sc}-${PERSONA}.png` : `pc-${w}-${sc}.png`);
   }
   console.log(w, h, d);
-  await ctx.close();
-}
-if (want('eski') || want('kadro')) {
-  const { ctx, pg } = await open(390, 844, 3);
-  // önce: eski sahne fonksiyonları (160×90) · sonra: yeni sahneler (288×162)
-  const grab = (persona, sc, t, old, ev = false) =>
-    pg.evaluate(
-      ([persona, sc, t, old, ev]) => {
-        const g = window.__ofis,
-          { MORNING } = window.__ofisData;
-        if (window.__p !== persona + ev) {
-          if (g.scene.isActive('Cut')) g.scene.stop('Cut');
-          g.scene.start('Cut', { list: MORNING, persona, ev, onDone: () => {} });
-          g.step((window.__lt = (window.__lt ?? g.loop.time) + 16), 16);
-          g.step((window.__lt += 16), 16);
-          window.__p = persona + ev;
-        }
-        const C = g.scene.getScene('Cut'),
-          c = MORNING.find((q) => q.sc === sc);
-        if (!old) return g.textures.get(C.drawPanel(c, t)).getSourceImage().toDataURL();
-        const cv = document.createElement('canvas');
-        cv.width = 160;
-        cv.height = 90;
-        C.SC[sc](cv.getContext('2d'), t, { ev });
-        return cv.toDataURL();
-      },
-      [persona, sc, t, old, ev],
-    );
-  const put = (f, url) => writeFileSync(path.join(OUT, f), Buffer.from(url.split(',')[1], 'base64'));
-  await pg.evaluate(() => window.__ofis.loop.stop());
-  mkdirSync(path.join(OUT, 'kare'), { recursive: true });
-  if (want('eski'))
-    for (const p of ['pinar', 'mahmut'])
-      for (const [sc, ts] of Object.entries({
-        home: [0.6, 2.6, 4.9, 6.2],
-        metro: [0.4, 2.4],
-        turnike: [1.3, 3.2],
-      }))
-        for (const t of ts)
-          for (const old of [true, false])
-            put(`kare/${p}-${sc}-${t}-${old ? 'once' : 'sonra'}.png`, await grab(p, sc, t, old));
-  if (want('kadro')) {
-    const ids = await pg.evaluate(() => Object.keys(window.__ofisData.PERSONA));
-    for (const p of ids)
-      for (const t of [0.4, 2.4]) put(`kare/kadro-${p}-${t}.png`, await grab(p, 'metro', t, false));
-    console.log('kadro', ids.join());
-  }
   await ctx.close();
 }
 if (want('olcum')) {
@@ -200,11 +205,12 @@ if (want('olcum')) {
       return performance.now() - a;
     };
     for (const [ad, persona, scs] of [
-      ['eski sahne', 'pinar', ['levent', 'street']],
-      ['yeni pinar', 'pinar', ['home', 'metro', 'turnike']],
-      ['yeni mahmut', 'mahmut', ['home', 'metro', 'turnike']],
+      ['eski sahne', 'pinar', ['cay', 'office']],
+      ['yeni pinar', 'pinar', ['home', 'bus', 'levent', 'turnike']],
+      ['pinar akşam yolu', 'pinar', ['escal', 'metro', 'street', 'servis', 'traffic']],
+      ['yeni mahmut', 'mahmut', ['home', 'dolmus', 'levent', 'turnike']],
     ]) {
-      const list = scs.map((s) => MORNING.find((c) => c.sc === s)).filter(Boolean);
+      const list = scs.map((s) => MORNING.find((c) => c.sc === s) ?? { sc: s, meta: '', t: '.' });
       g.scene.start('Cut', { list, persona, onDone: () => {} });
       const first = [step(), step()].map(Math.round),
         C = g.scene.getScene('Cut'),

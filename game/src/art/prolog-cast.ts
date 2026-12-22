@@ -3,13 +3,13 @@
  * (`art/pinar-ink.ts`, 240×184 portre; burada bardak ayrı parça olur, gözler kapanır, yana bakar). Öbür on kişi kendi
  * büyük figürüyle, aynı dile çekilmiş boyayla oynar (`cel-fine.ts` `ink`); kendi mürekkep haritası gelince buraya bir dal.
  */
-import type { PersonaId } from '../data';
+import { PERSONA, type PersonaId } from '../data';
 import { tones, type Pt, type Tones } from './cel';
-import { heroFigure } from './hero-look';
-import { INK_PAL as P, InkPad, inkPortrait } from './pinar-ink';
+import { fine } from './cel-fine';
+import { heroFigure, heroLook } from './hero-look';
+import { INK_PAL as P, InkPad, inkPortrait, type Mask } from './pinar-ink';
 import {
   bitmap,
-  crop,
   faceAt,
   heroFine,
   hx,
@@ -19,6 +19,7 @@ import {
   relight,
   skinOf,
   sleeveOf,
+  taller,
   type Bitmap,
   type Light,
 } from './prolog-kit';
@@ -26,7 +27,7 @@ import {
 /** `idle` rahat · `guard` eşyasını kendine çeker, yana bakar · `card` bir eli boş (kart sahne tarafından çizilir) */
 export type Pose = 'idle' | 'guard' | 'card';
 export interface Cast {
-  /** iki kat ayrıntılı figür (240×184) */
+  /** iki kat ayrıntılı figür (240×184, gövdesi 70 satır aşağı uzatılmış) */
   figure(p: Pose): Bitmap;
   /** baş için: gözler açık ya da kapalı; `k` 1 → 120×92 */
   bust(k: 1 | 2, shut: boolean): Bitmap;
@@ -38,6 +39,8 @@ export interface Cast {
   skin(): Tones;
   sleeve(): Tones;
   nail?: string;
+  /** ince, uca incelen parmaklar (sahnenin çizdiği eller) */
+  slim?: boolean;
   /** ağır parçalar, tek tek (ilk sahne uyurken üretilir; oynarken takılma olmasın) */
   warm: readonly (() => unknown)[];
   /** 1 kat başın (`bust(1)`) ağır parçaları */
@@ -47,60 +50,98 @@ export interface Cast {
 }
 
 // ---------------------------------------------------------------- Pınar
-const px = (f: { w: number; h: number; pixels(): Uint8ClampedArray }): Bitmap => {
-  const d = f.pixels();
-  return bitmap(f.w, f.h, (x, y) => {
-    const i = (y * f.w + x) * 4;
-    return d[i + 3] ? (d[i] << 16) | (d[i + 1] << 8) | d[i + 2] : -1;
-  });
-};
 /**
- * Portre çizimi ~40 ağır adım; tek karede üretilirse takılır. Adımlar banda alınır (`InkPad` metotları çizmek yerine
- * kaydeder), sonra `step()` ile birer birer oynatılır. Çizen dosya (`pinar-ink.ts`) değişmez.
+ * Portre ve bardak onlarca ağır adım; tek karede üretilirse takılır. Adımlar banda alınır (`InkPad` metotları çizmek
+ * yerine kaydeder), sonra `step()` ile birer birer oynatılır. Çizen dosya (`pinar-ink.ts`) değişmez.
  */
-function chunked(k: 1 | 2) {
+function chunked(draw: () => unknown, finish: (raw: Bitmap) => Bitmap) {
   type Pad = Record<string, (...a: unknown[]) => unknown>;
-  let pad: InkPad | undefined, out: Bitmap | undefined;
+  let pad: InkPad | undefined, raw: Bitmap | undefined, out: Bitmap | undefined;
   const hold = (p: InkPad) => (pad = p),
     ops: (() => unknown)[] = [],
     start = () => {
       const proto = InkPad.prototype as unknown as Pad,
         keep = { ...Object.fromEntries(['shape', 'spot', 'px', 'stamp', 'frame'].map((n) => [n, proto[n]])) };
-      for (const n of ['shape', 'spot', 'px', 'stamp'])
+      for (const n of ['spot', 'px', 'stamp'])
         proto[n] = function (this: InkPad, ...a: unknown[]) {
           hold(this);
           ops.push(() => keep[n].apply(this, a));
           return this;
         };
+      // geniş şekil tek adımda ağır: maskeler satır satır tabloya alınır, şekil tablodan basılır
+      proto.shape = function (this: InkPad, ...a: unknown[]) {
+        const [m, base, spots = [], lw] = a as [
+            Mask,
+            string,
+            [string, Mask][] | undefined,
+            number | undefined,
+          ],
+          { w, h } = hold(this),
+          hand = (this as unknown as { hand: Pt[] }).hand,
+          hit = new Uint8Array(w * h),
+          top = new Uint8Array(w * h);
+        for (let y = 0; y < h; y += 8)
+          ops.push(() => {
+            const [ox, oy] = this.shift.map((q) => q / this.k);
+            for (let i = y * w; i < Math.min(h, y + 8) * w; i++) {
+              const [X, Y] = [hand[i][0] - ox, hand[i][1] - oy],
+                p = this.warp ? this.warp(X, Y) : ([X, Y] as Pt);
+              if (!m(...p)) continue;
+              hit[i] = 1;
+              spots.forEach(([, f], j) => f(...p) && (top[i] = j + 1));
+            }
+          });
+        ops.push(() => {
+          let i = -1,
+            q = -1;
+          const { warp } = this;
+          this.warp = null; // yer tabloda, büküm ikinci kez hesaplanmaz
+          keep.shape.call(
+            this,
+            () => hit[++i] === 1,
+            base,
+            spots.map(([c], j) => [
+              c,
+              () => {
+                if (!j) while (!hit[++q]);
+                return top[q] === j + 1;
+              },
+            ]),
+            lw,
+          );
+          this.warp = warp;
+        });
+        return this;
+      };
       proto.frame = function (this: InkPad) {
         return { w: this.w, h: this.h, pixels: () => new Uint8ClampedArray() };
       };
       try {
-        inkPortrait(k);
+        draw();
       } finally {
         Object.assign(proto, keep);
       }
-    },
-    end = () => {
-      const { w, h, d } = pad!;
-      // `InkPad.frame(1, [k, k])` ile aynı dış kontur ve gölge
-      out = inked(
-        bitmap(w, h, (x, y) => (d[y * w + x] ? hx(d[y * w + x]!) : -1)),
-        1,
-        k,
-        k,
-      );
-      pad = undefined;
     };
   return {
     /** bir parça üret; iş bitmediyse true */
     step(ms = 5): boolean {
       if (out) return false;
-      if (!pad) start();
+      if (raw) out = finish(raw);
+      else if (!pad) start();
       else {
         const a = performance.now();
         while (ops.length && performance.now() - a < ms) ops.shift()!();
-        if (!ops.length) end();
+        if (!ops.length) {
+          const { w, h, d } = pad,
+            memo = new Map<string, number>();
+          raw = bitmap(w, h, (x, y) => {
+            const c = d[y * w + x];
+            if (!c) return -1;
+            if (!memo.has(c)) memo.set(c, hx(c));
+            return memo.get(c)!;
+          });
+          pad = undefined;
+        }
       }
       return !out;
     },
@@ -110,8 +151,20 @@ function chunked(k: 1 | 2) {
     },
   };
 }
-const PORT = { 1: chunked(1), 2: chunked(2) },
+// `InkPad.frame(1, [k, k])` ile aynı dış kontur ve gölge
+const PORT = {
+    1: chunked(
+      () => inkPortrait(1),
+      (b) => inked(b, 1, 1, 1),
+    ),
+    2: chunked(
+      () => inkPortrait(2),
+      (b) => inked(b, 1, 2, 2),
+    ),
+  },
   port = { 1: () => PORT[1].get(), 2: () => PORT[2].get() };
+/** Pınar'ın hazır portresi (test: tek seferde çizilenle aynı) */
+export const portrait = (k: 1 | 2) => port[k]();
 const inPoly = (p: Pt[]) => (x: number, y: number) => {
   let r = false;
   for (let i = 0, j = p.length - 1; i < p.length; j = i++) {
@@ -146,56 +199,137 @@ const CUP: ((x: number, y: number) => boolean)[] = [
 ];
 const inCup = (x: number, y: number) => x < 90 && y > 112 && CUP.some((f) => f(x + 0.5, y + 0.5));
 /** bardağın arkasında kalan omuz ve saç tutamı (portredeki ölçülerle) */
-const behindCup = lazy(() => {
-  const pad = new InkPad(100, 184, 0.1286, [461, 44], [116, 5], 2, 3),
-    body = (p: Pt[]): Pt[] => p.map(([x, y]) => [x - 150, y + 790]),
-    stripe = (x: number) => (((x + 7) % 47) + 47) % 47 < 17;
-  pad.shape(
-    inPoly(
-      body([
-        [452, 215],
-        [330, 270],
-        [262, 316],
-        [226, 400],
-        [205, 690],
-        [560, 690],
-        [555, 325],
-      ]),
-    ),
-    P.shirt,
-    [
-      [P.stripe, stripe],
-      [P.shirtSh, (x, y) => x < 96 + (y - 1100) * 0.02],
-      [P.stripe, (x, y) => stripe(x) && x > 80 && y > 1090],
-    ],
-  );
-  pad.shape(
-    inPoly([
-      [80, 780],
-      [68, 1030],
-      [92, 1140],
-      [204, 1236],
-      [246, 1130],
-      [272, 1000],
-      [262, 780],
-    ]),
-    P.hair,
-    [
-      [
-        P.hairMid,
-        inPoly([
-          [118, 780],
-          [152, 780],
-          [148, 960],
-          [126, 1090],
-          [104, 1040],
+const BEHIND = chunked(
+  () => {
+    const pad = new InkPad(100, 184, 0.1286, [461, 44], [116, 5], 2, 3),
+      body = (p: Pt[]): Pt[] => p.map(([x, y]) => [x - 150, y + 790]),
+      stripe = (x: number) => (((x + 7) % 47) + 47) % 47 < 17;
+    pad.shape(
+      inPoly(
+        body([
+          [452, 215],
+          [330, 270],
+          [262, 316],
+          [226, 400],
+          [205, 690],
+          [560, 690],
+          [555, 325],
         ]),
+      ),
+      P.shirt,
+      [
+        [P.stripe, stripe],
+        [P.shirtSh, (x, y) => x < 96 + (y - 1100) * 0.02],
+        [P.stripe, (x, y) => stripe(x) && x > 80 && y > 1090],
       ],
-    ],
-  );
-  return px(pad.frame(1, [2, 2]));
-});
-const cup = lazy(() => crop(port[2](), 32, 112, 56, 72, inCup)),
+    );
+    pad.shape(
+      inPoly([
+        [80, 780],
+        [68, 1030],
+        [92, 1140],
+        [204, 1236],
+        [246, 1130],
+        [272, 1000],
+        [262, 780],
+      ]),
+      P.hair,
+      [
+        [
+          P.hairMid,
+          inPoly([
+            [118, 780],
+            [152, 780],
+            [148, 960],
+            [126, 1090],
+            [104, 1040],
+          ]),
+        ],
+      ],
+    );
+  },
+  (b) => inked(b, 1, 2, 2),
+);
+const behindCup = () => BEHIND.get();
+/**
+ * Bardak ve tutan el (kapaktaki ölçü: ince, uca incelen parmaklar; dördü birlikte bardak boyunun ~%40'ı). Portreden
+ * kesilmez: burada bardağın tamamı ve kol da var, poz alta kadar boşluk bırakmaz.
+ */
+const CUP_W = 60,
+  CUP_H = 104;
+const CUP_DRAW = chunked(
+    () => {
+      const pad = new InkPad(CUP_W, CUP_H, 1, [0, 0], [0, 0], 2),
+        q = (...v: number[]) =>
+          inPoly(v.reduce<Pt[]>((a, n, i) => (i % 2 ? (a[a.length - 1][1] = n) : a.push([n, 0]), a), []));
+      // kol: çizgili manşet, bilek
+      pad.shape(q(6, 82, 20, 78, 34, 100, 40, 112, 8, 112), P.shirt, [
+        [P.stripe, (x, y) => (x * 2 - y * 0.9 + 60) % 9 < 3.4],
+        [P.shirtSh, (x, y) => x < 10 + (y - 82) * 0.14],
+      ]);
+      pad.shape(q(6, 62, 15, 62, 21, 80, 7, 84), P.skin, [[P.skinSh, (x) => x < 10]], 1);
+      // pipet
+      pad.shape(q(33, 24, 28, 8, 17, 5, 18, 1, 31, 4, 37, 24), P.green, [
+        [P.pink, (x, y) => (x * 0.6 + y + 40) % 9 < 4.4],
+      ]);
+      // gövde: buz, kahve, süt, krema; sağda pembe kenar ışığı
+      pad.shape(q(14, 32, 52, 32, 47.6, 88, 18.4, 88), P.coffee, [
+        [P.iceSh, (_, y) => y < 37],
+        [P.latte, (x, y) => y > 62 + Math.sin(x * 0.3) * 1.4],
+        [P.cream, (x, y) => y > 74 + Math.sin(x * 0.25 + 1) * 1.4],
+        [P.rim, (x, y) => x > 48.6 - (y - 32) * 0.08],
+      ]);
+      for (const [x, y] of [
+        [26, 38],
+        [39, 42],
+      ])
+        pad.shape(
+          q(x - 4, y - 3, x + 4, y - 4, x + 5, y + 4, x - 3, y + 5),
+          P.ice,
+          [[P.iceSh, (_, v) => v > y + 2]],
+          1,
+        );
+      // kapak
+      pad.shape(q(12, 22, 54, 22, 56, 25, 56, 32, 10, 32, 10, 25), P.tee, [
+        [P.teeSh, (_, y) => y > 28],
+        [P.rim, (x) => x > 53],
+      ]);
+      // elin üstü bardağın solunda, dört ince parmak önde
+      pad.shape(
+        q(9, 46, 15, 45, 17, 56, 15, 69, 8, 68, 6, 57),
+        P.skin,
+        [[P.skinSh, (x, y) => x < 8.6 || y > 65]],
+        1,
+      );
+      [
+        [47, 31.5],
+        [52.6, 34.5],
+        [58.2, 33.5],
+        [63.6, 29],
+      ].forEach(([y, L]) => {
+        const f = inPoly([
+          [9, y - 2.3],
+          [L - 7, y - 1.9],
+          [L - 1.6, y - 0.9],
+          [L, y + 0.5],
+          [L - 2, y + 1.7],
+          [L - 8, y + 2.2],
+          [9, y + 2.5],
+        ]);
+        pad.shape(
+          f,
+          P.skin,
+          [
+            [P.skinSh, (_, v) => v > y + 1],
+            [P.nail, (x, v) => x > L - 4.4 && v < y + 1.4],
+          ],
+          1,
+        );
+      });
+    },
+    (b) => inked(b, 1, 2, 2),
+  ),
+  cup = () => CUP_DRAW.get(),
   bare = lazy(() => {
     const a = port[2](),
       b = behindCup();
@@ -277,9 +411,10 @@ const stamp = (b: Bitmap, x: number, y: number, rows: string[]) => {
 };
 const pinar: Cast = {
   figure(p) {
-    if (p === 'card') return put(bare(), mirror(cup()), 160, 86);
-    if (p === 'guard') return put(stamp(stamp(bare(), 88, 84, SIDE_L), 121, 84, SIDE_R), cup(), 58, 84);
-    return put(bare(), cup(), 34, 98);
+    const body = taller(bare(), 70);
+    if (p === 'card') return put(body, mirror(cup()), 158, 82);
+    if (p === 'guard') return put(stamp(stamp(body, 88, 84, SIDE_L), 121, 84, SIDE_R), cup(), 48, 90);
+    return put(body, cup(), 32, 94);
   },
   bust(k, shut) {
     const b = k === 1 ? port[1]() : bare();
@@ -294,7 +429,8 @@ const pinar: Cast = {
   skin: lazy(() => tones('#8a4a34', P.skinSh, P.skinSh, P.skin, P.skinHi, P.skinHi)),
   sleeve: lazy(() => tones('#5c7bb0', P.shirtSh, P.shirtSh, P.shirt, P.stripe, P.stripe)),
   nail: P.nail,
-  warm: [() => PORT[2].step(), behindCup, bare, cup],
+  slim: true,
+  warm: [() => PORT[2].step(), () => BEHIND.step(), () => CUP_DRAW.step(), bare],
   small: [() => PORT[1].step()],
   // kontur ve kaymış gölge portrede hazır
   light: relight,
@@ -320,7 +456,7 @@ export function castOf(id: PersonaId): Cast {
   if (id === 'pinar') return pinar;
   const [a, b, c] = POSE[id];
   return {
-    figure: (p) => heroFine(id, p === 'idle' ? a : p === 'guard' ? b : c),
+    figure: (p) => taller(heroFine(id, p === 'idle' ? a : p === 'guard' ? b : c), 70),
     bust: (k, shut) => heroFine(id, HEAD[id] ?? 0, k, shut),
     face: faceAt(id),
     top: heroFigure(id)!.top * 2,
@@ -329,6 +465,17 @@ export function castOf(id: PersonaId): Cast {
     sleeve: () => sleeveOf(id),
     warm: [],
     small: [],
+    slim: id === 'hale',
     light: (q, l) => inked(relight(q, l)),
   };
 }
+
+/** Sahadaki tam boy figür, iki kat ayrıntılı (128×120; ayak tabanı y 92, gövde ortası x 63). */
+export const FOOT: Pt = [63, 92];
+export function fieldOf(id: PersonaId, anim: 'idle' | 'walk', i: number): Bitmap {
+  const f = heroLook(id)!.field,
+    key = `${PERSONA[id].spr}_${anim}`;
+  return fine(f.frames[`${key}_${i % f.anims[key].n}`], { k: 2, ink: 2 });
+}
+export const fieldCount = (id: PersonaId, anim: 'idle' | 'walk') =>
+  heroLook(id)!.field.anims[`${PERSONA[id].spr}_${anim}`].n;

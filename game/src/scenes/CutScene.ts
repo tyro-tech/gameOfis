@@ -86,6 +86,8 @@ export class CutScene extends Phaser.Scene {
   /** sahne kapak kapalıyken üretiliyor mu, kapak açılıyor mu */
   private wait = false;
   private lid = false;
+  /** tuvalde şu an kapalı kapak var */
+  private closed = false;
   private fade = 0;
   /** gövde ve alıntı yazı boyları (sığmazsa ikincisi), ilerleme noktalarının yeri */
   private sizes = ['17px', '15px'];
@@ -617,11 +619,14 @@ export class CutScene extends Phaser.Scene {
       // panelin ilk karesi yalnız kendi parçalarını üretir, ısıtma ondan sonra başlar
       if (this.drawn >= 0 && !this.wait)
         this.reel.warm(this.d.list.slice(this.i).map((p) => ({ sc: p.sc, o: this.opts(p) })));
-      if (this.drawn >= 0 && t >= this.drawn && t - this.drawn < 1 / FPS - 0.004) return 'cutWide';
+      const lid = shut >= 1,
+        fresh = this.drawn >= 0 && t >= this.drawn && t - this.drawn < 1 / FPS - 0.004;
+      if (fresh && lid === this.closed) return 'cutWide';
       this.drawn = t;
+      this.closed = lid;
       const { tex, im } = this.wide,
         px = new Uint32Array(im.data.buffer);
-      if (shut >= 1) px.fill(0xff160c0e);
+      if (lid) px.fill(0xff160c0e);
       else this.reel.draw(c.sc, t, this.opts(c), px, shut, this.fade);
       tex.getContext().putImageData(im, 0, 0);
       tex.refresh();

@@ -3,10 +3,10 @@ import type { PersonaId } from '../data';
 import { record, type Cel } from './cel';
 import { fine } from './cel-fine';
 import { heroFigure } from './hero-look';
-import { INK_PAL } from './pinar-ink';
-import { castOf } from './prolog-cast';
+import { INK_PAL, inkPortrait } from './pinar-ink';
+import { castOf, portrait } from './prolog-cast';
 import { hx } from './prolog-kit';
-import { PH, PW, PrologReel, hasProlog } from './prolog-scenes';
+import { BOT, PH, PW, PrologReel, SH, SIDE, SW, TOP, hasProlog } from './prolog-scenes';
 
 const IDS: PersonaId[] = [
   'pinar',
@@ -21,13 +21,27 @@ const IDS: PersonaId[] = [
   'mehmet',
   'nuri',
 ];
-const out = () => new Uint32Array(PW * PH);
+const NEW = [
+  'home',
+  'metro',
+  'turnike',
+  'street',
+  'escal',
+  'levent',
+  'bus',
+  'dolmus',
+  'servis',
+  'traffic',
+  'black',
+];
+const out = () => new Uint32Array(SW * SH);
+/** güvenli kadrajdaki (x, y) pikselinin uzun karedeki yeri */
+const at = (x: number, y: number) => (y + TOP) * SW + x + SIDE;
 
-describe('prolog sahneleri (288×162)', () => {
+describe('prolog sahneleri (güvenli kadraj 288×162, uzun 324×312)', () => {
   it('11 persona da büyük figürüyle oynar; kaydı olmayan sahne eskide kalır', () => {
-    for (const id of IDS)
-      for (const sc of ['home', 'metro', 'turnike']) expect(hasProlog(sc, id), `${id} ${sc}`).toBe(true);
-    expect(hasProlog('levent', 'pinar')).toBe(false);
+    for (const id of IDS) for (const sc of NEW) expect(hasProlog(sc, id), `${id} ${sc}`).toBe(true);
+    expect(hasProlog('office', 'pinar')).toBe(false);
   });
 
   it.each(IDS)('%s: her sahne her anda dolu, delik ve düz kare yok', (id) => {
@@ -38,6 +52,7 @@ describe('prolog sahneleri (288×162)', () => {
         ['home', [0, 1.4, 2.6, 3.3, 4.9, 6, 9]],
         ['metro', [0, 2.3, 4.6]],
         ['turnike', [0, 0.9, 2.55, 3.6]],
+        ...NEW.slice(3, -1).map((sc) => [sc, [0, 2.7]] as [string, number[]]),
       ] as [string, number[]][])
         for (const t of ts) {
           reel.draw(sc, t, { ev }, px);
@@ -69,7 +84,7 @@ describe('prolog sahneleri (288×162)', () => {
     // okuyucu halkasının sol kenarı (kart buraya gelmez)
     const ring = (t: number, ev: boolean) => {
       reel.draw('turnike', t, { ev }, px);
-      const c = px[136 * PW + 26];
+      const c = px[at(26, 136)];
       return (c & 255) > ((c >> 8) & 255)
         ? 'kırmızı'
         : ((c >> 8) & 255) > ((c >> 16) & 255)
@@ -80,13 +95,62 @@ describe('prolog sahneleri (288×162)', () => {
     expect([ring(0.2, true), ring(1, true)]).toEqual(['mavi', 'yeşil']);
   });
 
+  it('yatay ekran güvenli kadrajı gösterir: uzun karenin ortasıyla aynı (kenar karartması dışında)', () => {
+    const tall = new PrologReel('mahmut'),
+      safe = new PrologReel('mahmut');
+    safe.frame(0, 0, 0);
+    expect(safe.size).toEqual({ w: PW, h: PH });
+    expect(tall.size).toEqual({ w: PW + SIDE * 2, h: TOP + PH + BOT });
+    const a = out(),
+      b = new Uint32Array(PW * PH);
+    for (const sc of NEW.slice(0, -1)) {
+      tall.draw(sc, 0.8, {}, a);
+      safe.draw(sc, 0.8, {}, b);
+      let same = 0,
+        n = 0;
+      for (let y = 50; y < 112; y++)
+        for (let x = 80; x < 208; x++, n++) if (a[at(x, y)] === b[y * PW + x]) same++;
+      expect(same / n, sc).toBeGreaterThan(0.97);
+    }
+  });
+
+  it('karanlık: alarm yoksa siyah, alarmda telefon ışığı yüzü çizer; yağmur yalnız yağmurlu sabahta', () => {
+    const reel = new PrologReel('pinar'),
+      [a, b] = [out(), out()];
+    reel.draw('black', 2, {}, a);
+    expect(new Set(a).size).toBe(1);
+    reel.draw('black', 1.3, { alarm: 1 }, a);
+    expect(new Set(a).size).toBeGreaterThan(20);
+    for (const sc of ['street', 'levent', 'bus', 'dolmus', 'traffic']) {
+      reel.draw(sc, 1, {}, a);
+      reel.draw(sc, 1, { wx: 'rain' }, b);
+      expect(b, sc).not.toEqual(a);
+    }
+  });
+
+  it('Nuri trafikte scooter, ötekiler araba; göz kapağı kareyi kapatıp açar', () => {
+    const px = out(),
+      roof = (id: PersonaId) => {
+        new PrologReel(id).draw('traffic', 1, {}, px);
+        return px[at(60, -10)];
+      };
+    expect(roof('nuri')).not.toBe(roof('mehmet'));
+    const reel = new PrologReel('ibo');
+    reel.draw('servis', 1, {}, px, 1);
+    const shut = new Map<number, number>();
+    for (const c of px) shut.set(c, (shut.get(c) ?? 0) + 1);
+    expect(Math.max(...shut.values()) / px.length).toBeGreaterThan(0.9);
+  });
+
   it('ısıtma parça parça biter ve ilk kareyi değiştirmez', () => {
     const cold = new PrologReel('timur'),
       warm = new PrologReel('timur'),
-      list = ['home', 'metro', 'levent', 'turnike'].map((sc) => ({ sc, o: {} }));
+      list = NEW.map((sc) => ({ sc, o: {} }));
     let n = 0;
-    while (warm.warm(list)) expect(++n).toBeLessThan(120);
-    expect(n).toBeGreaterThan(20);
+    while (warm.warm(list)) expect(++n).toBeLessThan(400);
+    expect(n).toBeGreaterThan(80);
+    expect(NEW.every((sc) => warm.ready(sc, {}))).toBe(true);
+    expect(cold.ready('home', {})).toBe(false);
     const [a, b] = [out(), out()];
     cold.draw('home', 4.9, {}, a);
     warm.draw('home', 4.9, {}, b);
@@ -118,6 +182,7 @@ describe('cel-fine', () => {
         if (new Set(p).size > 1) mixed++;
       }
     expect(mixed).toBeGreaterThan(900);
+    if (id === 'mehmet') return; // siyah gözlük: kapanan göz görünmez
     const who = castOf(id);
     for (const k of [1, 2] as const) expect(who.bust(k, true).px).not.toEqual(who.bust(k, false).px);
   });
@@ -132,6 +197,18 @@ describe('mürekkep dili (prolog-cast)', () => {
       expect(count(who.bust(2, false), c), c).toBeLessThan(6);
     for (const p of ['idle', 'guard', 'card'] as const)
       expect(count(who.figure(p), INK_PAL.coffee), p).toBeGreaterThan(60);
+  });
+  it('parça parça üretilen portre tek seferde çizilenle birebir aynı', () => {
+    for (const k of [1, 2] as const) {
+      const d = inkPortrait(k).pixels(),
+        got = portrait(k).px;
+      let diff = 0;
+      for (let i = 0; i < got.length; i++) {
+        const c = d[i * 4 + 3] ? (d[i * 4] << 16) | (d[i * 4 + 1] << 8) | d[i * 4 + 2] : -1;
+        if (c !== got[i]) diff++;
+      }
+      expect(diff, `${k} kat`).toBe(0);
+    }
   });
   it('her personanın dış konturu ön planda 2 px (mürekkep payı)', () => {
     for (const id of IDS) {
