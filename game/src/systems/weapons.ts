@@ -10,7 +10,7 @@ import { slowBy } from './faz2';
 import { heroTex } from '../art/hero-look';
 import { S2_TEX } from '../art/s2-weapon-art';
 import { aimFire, coneOn } from './aim-fire';
-import { bounceFire, charmFire, counterFire } from './sig-fire';
+import { bounceFire, charmFire, counterFire, traySwing } from './sig-fire';
 import { banRange } from './mode-ban';
 import { foldFx } from './tiers';
 import {
@@ -436,6 +436,7 @@ export const WEAPONS: Record<string, WeaponFn> = {
         s.query(x, y, 6 * p.areaMul, (e) => {
           if (e.dead || (e.pt ?? 0) > s.rt) return;
           e.pt = s.rt + 0.4;
+          traySwing(s);
           s.hit(e, dmg, e.x - p.x, e.y - p.y, id);
           if (push && !e.boss && !e.seg && !e.dead) {
             const dx = e.x - p.x,

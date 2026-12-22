@@ -178,7 +178,7 @@ for (const id of IDS) {
         const atk = G.attackAnim.bind(G);
         let hit = null;
         G.attackAnim = () => (atk(), (hit = G.ps.frame.name));
-        for (let f = 0; f < 60 * 30; f++) {
+        for (let f = 0; f < 60 * 45; f++) {
           G.p.hp = G.p.maxHp;
           hit = null;
           G.step(1 / 60);
@@ -205,9 +205,9 @@ for (const id of IDS) {
       );
       let at = 10;
       for (const [k, ms] of [
-        ['dinler', plan.sayEnd - 60],
+        ['dinler', plan.moveAt - 60],
         ['imza', plan.moveAt + 760],
-        ['laf', plan.replyRead - 100],
+        ['laf', (plan.replyRead || plan.holdMs) - 300],
       ]) {
         await pg.evaluate((d) => window.__run(d), Math.max(0, ms - at));
         at = Math.max(at, ms);

@@ -203,6 +203,15 @@ function trayWall(s: GameScene, t: Tray, ox: number, oy: number, dt: number) {
   }
 }
 
+/** Tepsinin değmesi atış sayılır: kahraman en sık bu kadar sn'de bir savurur (yalnız çizim; hasar ve sıklık aynı) */
+const TRAY_SWING = 1.1;
+const SWING = new WeakMap<object, number>();
+export function traySwing(s: GameScene) {
+  if (s.rt < (SWING.get(s.p) ?? 0)) return;
+  SWING.set(s.p, s.rt + TRAY_SWING);
+  s.attackAnim();
+}
+
 /** Yeni tepsinin çıkış açısı: altın açı adımı (belirlenimci; üst üste binmesin). */
 const trayAngle = (k: number) => -Math.PI / 4 + k * 2.399963;
 
@@ -265,6 +274,7 @@ export function bounceFire(s: GameScene, id: string, i: number, dt: number): boo
     // düşmandan düşmana: değdiğinden `seek` px içindeki sıradakine (boss önce, vurulabilir olan önce) döner;
     // yoksa ondan aynasal seker
     if (from) {
+      traySwing(s);
       const hitE: Enemy = from,
         next = A.seek > 0 ? nextFoe(s, t, hitE, A.seek) : null;
       if (next) {

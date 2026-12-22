@@ -383,7 +383,8 @@ export class TitleScene extends Phaser.Scene {
       extra = Math.max(0, extra0 - push),
       // artan yer: %30 sahnenin üstüne, %15'er plaka ve künye öncesine, kalanı şeridin üstüne
       stageTop = split ? midTop + Math.round(extra0 * 0.5) : midTop + lift,
-      gapA = split ? 0 : Math.round(extra * 0.15),
+      // plaka öncesinde künye satırı da durur (12 px): yer varsa pay ona yetecek kadar
+      gapA = split ? 0 : Math.max(extra >= 40 ? 12 : 0, Math.round(extra * 0.15)),
       panelTop = stageTop + OV,
       panelBot = panelTop + PH,
       GAP = 14,
