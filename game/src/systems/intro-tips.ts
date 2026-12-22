@@ -80,6 +80,8 @@ export interface IntroFit {
   tips: IntroTipBox | null;
   /** kahraman tarafı yığınının alt kenarı (balon, plaka, alttaki ipucu; "Dokun" satırı denetimi) */
   low: number;
+  /** PC, dar sütun: gündem plakası kahramanın ad plakasının yerinde (ad balonun etiketinde) */
+  noHeroPlate?: boolean;
 }
 
 /** Kahraman büstünün ya da büyük figürün kutusu (rim konturu bir büst pikseli dışarı taşar) */
@@ -160,8 +162,11 @@ export function introFit(
     scr = H - sb - 4; // yığının (plaka, alttaki ipucu) inebileceği en alt
   const clampW = (x: number, w: number) =>
     Math.max(1, Math.min(w, W - sr - INTRO_EDGE - x, W - sl - 2 * INTRO_EDGE));
-  const L0 = vsLayout(inp, o.sayH, repH);
-  const plateW = clampW(L0.plate.x, phone ? f.heroBubW : L0.plate.w),
+  const L0 = vsLayout(inp, o.sayH, repH),
+    // PC figürlü yerleşim: plaka kahraman balonunun sağında; sığmıyorsa onun üstünde (ad plakasının yerinde)
+    pcFig = !phone && !!inp.fig,
+    over = pcFig && L0.plate.w < 180;
+  const plateW = over ? Math.min(280, L0.heroCol.w) : clampW(L0.plate.x, phone ? f.heroBubW : L0.plate.w),
     plateH = o.plate ? Math.max(0, fin(o.plate(plateW), 0)) : 0;
   const meas = { lead: o.leadH ?? null, tips: o.tipsH };
   const hOf = (k: Part, w: number, px: number) => {
@@ -179,6 +184,7 @@ export function introFit(
     // vsLayout balonun altına diken payı ekler: yığının alt kenarı = heroBubY + hB + VS_SPIKE
     return vsLayout(inp, o.sayH, repH > 0 ? repH + G + extra : Math.max(1, extra - VS_SPIKE), minK);
   };
+  const colOf = (L: VsLayout) => L.tipCol ?? (phone ? L.bossCol : L.bossBub);
   type Placed = Partial<Record<Part, { y: number; h: number; px: number }>>;
   /** `bubY`: kahraman balonunun üstü (sıkışık kipte yukarı alınmış); `col`: sütundaki bloklar (y'li), `below`: alttakiler */
   const build = (
@@ -198,9 +204,9 @@ export function introFit(
       if (c)
         box[k] = {
           at: 'col',
-          x: phone ? L.bossCol.x : L.bossBub.x,
+          x: colOf(L).x,
           y: c.y,
-          w: phone ? L.bossCol.w : L.bossBub.w,
+          w: colOf(L).w,
           h: c.h,
           px: c.px,
         };
@@ -239,8 +245,7 @@ export function introFit(
   const inCol = (L: VsLayout, ks: readonly Part[]): Placed | null => {
     if (!ks.length) return {};
     const y = Math.round(fin(o.colTop(L), Infinity)),
-      x = phone ? L.bossCol.x : L.bossBub.x,
-      w = phone ? L.bossCol.w : L.bossBub.w,
+      { x, w } = colOf(L),
       hb = heroBox(L),
       bottom = Math.min(
         L.bossCol.bottom,
@@ -281,6 +286,33 @@ export function introFit(
       }
     return null;
   };
+  if (pcFig) {
+    // önce plaka balonun üstünde, sonra yanında (balonun altında ipuçlarına yer açılır); sığmayan ipucu çizilmez (görüldü
+    // sayılmaz, sonraki karşılaşmada yeniden denenir)
+    const tries: Part[][] = [parts, parts.filter((k) => k === 'lead'), parts.filter((k) => k === 'tips'), []],
+      sides = [L0, vsLayout({ ...inp, side: true }, o.sayH, repH)];
+    let last: IntroFit | null = null;
+    for (const colKs of tries)
+      for (const L of sides) {
+        const col = inCol(L, colKs);
+        if (!col) continue;
+        const ks = parts.filter((k) => !colKs.includes(k));
+        for (const px of pxs) {
+          const fit = build(L, col, { ks: over ? [] : ks, px }),
+            low = fit.low <= L.hintTop - 2;
+          if (over && fit.plate) {
+            fit.plate.x = L.heroBub.x;
+            fit.plate.y = Math.round((repH > 0 ? L.heroBub.y - 16 : scr) - plateH);
+            fit.noHeroPlate = true;
+          }
+          if ((!ks.length || !over) && low) return fit;
+          last ??= build(L, col, { ks: [], px });
+          if (last.plate && fit.noHeroPlate) Object.assign(last, { plate: fit.plate, noHeroPlate: true });
+        }
+      }
+    if (last!.plate) last!.plate.y = Math.min(last!.plate.y, Math.round(scr - plateH));
+    return last!;
+  }
   if (!parts.length) {
     const fit = build(stackL(plateH), {}, { ks: [], px: pxs[0] });
     if (ok(fit) || !phone) return fit;

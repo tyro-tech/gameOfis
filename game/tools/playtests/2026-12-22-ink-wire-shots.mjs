@@ -17,6 +17,8 @@ const here = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
   [W, H] = [390, 844],
   json = (f) => JSON.parse(readFileSync(path.join(here, 'src/data', f), 'utf8')),
   Q = json('bossq.json')[BOSS] ?? json('bossq.json').mute,
+  NAMES = json('ed.json'),
+  MOD = json('bossmod.json').mods.liste,
   IDS = Object.keys(json('persona.json')).filter((k) => !k.startsWith('_')),
   // herkes açık
   SAVE = {
@@ -208,14 +210,21 @@ if (want('perf')) {
   console.log(JSON.stringify({ bootMs: runs, median: runs[2], texMB: tex }));
 }
 if (want('secim'))
-  for (const id of ['pinar', 'mahmut']) {
-    const { ctx, pg } = await open();
-    await pg.evaluate(() => window.__freeze());
-    await card(pg, id);
-    await grab(pg, 'secim-390', id);
-    await ctx.close();
-  }
-await sheet('secim-390', 2);
+  for (const [group, w, h, d, ids] of [
+    ['secim-390', 390, 844, 3, ['pinar', 'mahmut']],
+    ['secim-390', 320, 568, 2, ['pinar']],
+    ['secim-pc', ...PC, ['pinar', 'mahmut']],
+    ['secim-pc', 1440, 900, 1, ['pinar']],
+  ])
+    for (const id of ids) {
+      const { ctx, pg } = await open(w, h, d);
+      await pg.evaluate(() => window.__freeze());
+      await card(pg, id);
+      await grab(pg, group, `${id} ${w}`);
+      await ctx.close();
+    }
+await sheet('secim-390', 3);
+await sheet('secim-pc', 2, 0.6);
 if (want('hud'))
   for (const [w, h, d] of [[390, 844, 3], [320, 568, 2], PC]) {
     const { ctx, pg } = await open(w, h, d);
@@ -244,44 +253,94 @@ if (want('giris'))
     await ctx.close();
   }
 await sheet('giris-390', 4);
+/** boss kartını aç, planı döndür */
+const intro = (pg, type, extra = {}) =>
+    pg.evaluate(
+      ([t, name, quote, x]) => {
+        const S = window.__ofis.scene,
+          U = S.getScene('UI');
+        window.__freeze();
+        U.introTipsForce = !!x.tips;
+        S.getScene('Game').events.emit('bossintro', { type: t, name, time: '11:00', quote, ...x });
+        const p = U.intro.getData('plan');
+        window.__run(10);
+        return p;
+      },
+      [type, NAMES[type]?.name ?? type, `"${Q.first}" ${Q.tip}`, extra],
+    ),
+  figInfo = (pg) =>
+    pg.evaluate(() => {
+      const L = window.__ofis.scene.getScene('UI').intro.getData('layout'),
+        H =
+          window.__ofis.scene.getScene('UI').scale.height /
+          window.__ofis.scene.getScene('UI').cameras.main.zoom;
+      return JSON.stringify({ hero: +(L.heroFig.box.h / H).toFixed(3), sc: L.heroFig.sc, bossSc: L.sc });
+    });
+// en uzun cevap: onaylı iki cümle üst üste (üç satır)
+const LONG = {
+  fixed: true,
+  quote: `"${json('vs-lines.json')[BOSS]?.pinar?.boss ?? ''}" ${Q.tip}`,
+  reply: "Ben de CV'mi güncelledim. Gerekçe sonra. Ben de CV'mi güncelledim.",
+};
+const PCS = process.env.PC ? [PC] : [PC, [1440, 900, 1]];
 if (want('vs'))
-  for (const [group, w, h, d] of [
-    ['vs-390', 390, 844, 3],
-    ['vs-pc', ...PC],
-  ])
-    for (const id of ['pinar', 'mahmut']) {
+  for (const [group, [w, h, d]] of [['vs-390', [390, 844, 3]], ...PCS.map((q) => ['vs-pc', q])])
+    for (const [id, kips, extra] of [
+      ['pinar', ['dinler', 'gerilir', 'fırlatır', 'laf'], {}],
+      ['mahmut', ['fırlatır'], {}],
+      ...(group === 'vs-pc' ? [['pinar', ['uzun laf'], LONG]] : []),
+    ]) {
       const { ctx, pg } = await open(w, h, d);
       await startGame(pg, id);
-      const plan = await pg.evaluate(
-          ([type, quote]) => {
-            const S = window.__ofis.scene,
-              U = S.getScene('UI');
-            window.__freeze();
-            S.getScene('Game').events.emit('bossintro', { type, name: type, time: '11:00', quote });
-            const p = U.intro.getData('plan');
-            window.__run(10);
-            return p;
-          },
-          [BOSS, `"${Q.first}" ${Q.tip}`],
-        ),
-        shots = [
-          ['dinler', plan.moveAt - 60],
-          ['gerilir', plan.moveAt + 120],
-          ['fırlatır', plan.moveAt + 420],
-          ['laf', (plan.replyRead || plan.holdMs) - 300],
-        ];
+      const plan = await intro(pg, BOSS, extra),
+        end = (plan.replyRead || plan.holdMs) - 300,
+        when = {
+          dinler: plan.moveAt - 60,
+          gerilir: plan.moveAt + 120,
+          fırlatır: plan.moveAt + 420,
+          laf: end,
+          'uzun laf': end,
+        };
       let at = 10;
-      for (const [k, ms] of id === 'pinar' ? shots : [shots[2]]) {
-        await pg.evaluate((dt) => window.__run(dt), Math.max(0, ms - at));
-        at = Math.max(at, ms);
-        await grab(pg, group, `${id} ${k}`);
+      for (const k of kips) {
+        await pg.evaluate((dt) => window.__run(dt), Math.max(0, when[k] - at));
+        at = Math.max(at, when[k]);
+        await grab(pg, group, `${id} ${k} ${w}`);
       }
-      const F = await pg.evaluate(() => window.__ofis.scene.getScene('UI').intro.getData('layout').heroFig);
-      console.log(group, id, JSON.stringify(F));
+      console.log(group, w, id, await figInfo(pg));
       await ctx.close();
     }
 await sheet('vs-390', 5);
-await sheet('vs-pc', 2);
+await sheet('vs-pc', process.env.PC ? 2 : 3, 0.6);
+// ZOR=1: her boss, gündem plakası + ilk-kez ipuçlarıyla (SIZE=1920x1080x1,…); GECIS=1: girişten kesite geçiş kareleri
+if (process.env.ZOR) {
+  for (const q of (process.env.SIZE || '1920x1080x1,1440x900x1').split(',')) {
+    const [w, h, d] = q.split('x').map(Number);
+    for (const t of (process.env.BOSSES || 'kuyruk,can,bedo,gm,m55,mute,sizi').split(',')) {
+      const { ctx, pg } = await open(w, h, d);
+      await startGame(pg, process.env.HERO || 'pinar');
+      const plan = await intro(pg, t, process.env.ZOR === '2' ? {} : { tips: 1, mod: MOD });
+      await pg.evaluate((dt) => window.__run(dt), (plan.replyRead || plan.holdMs) - 200);
+      await grab(pg, 'zor', `${t} ${w}x${h}`);
+      console.log(t, q, await figInfo(pg));
+      await ctx.close();
+    }
+  }
+  await sheet('zor', 3, 0.6);
+}
+if (process.env.GECIS) {
+  const { ctx, pg } = await open(...PC);
+  await startGame(pg, 'pinar');
+  const plan = await intro(pg, BOSS);
+  let at = 10;
+  for (const ms of [-60, 10, 50, 90, 130, 180, 260].map((v) => plan.bossAt + v)) {
+    await pg.evaluate((dt) => window.__run(dt, 10), ms - at);
+    at = ms;
+    await grab(pg, 'gecis', `${ms - plan.bossAt} ms`);
+  }
+  await ctx.close();
+  await sheet('gecis', 4, 0.5);
+}
 if (want('saha')) {
   const { ctx, pg } = await open();
   await startGame(pg, 'pinar');

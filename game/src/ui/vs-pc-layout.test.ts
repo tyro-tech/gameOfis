@@ -1,0 +1,167 @@
+import { describe, expect, it } from 'vitest';
+import { BEDO_ENTRANCE } from '../art/bedo-entrance';
+import { CEO_ENTRANCE } from '../art/ceo-entrance';
+import { HAYRO_ENTRANCE } from '../art/hayro-entrance';
+import { heroFigure, type HeroFigure } from '../art/hero-look';
+import { IK_ENTRANCE } from '../art/ik-entrance';
+import { KILIT_ENTRANCE } from '../art/kilitcioglu-entrance';
+import { MUTE_ENTRANCE } from '../art/mute-entrance';
+import { SIZI_ENTRANCE } from '../art/sizi-entrance';
+import { PERSONA, type PersonaId } from '../data';
+import { introFit, skipHintBox } from '../systems/intro-tips';
+import { figureReach, seatRect, stageFit } from './entrance-layout';
+import { pickScale } from './layout';
+import { boltY, bubBox, overlap, pcStamp, stampBox, vsFrame, vsLayout, type VsIn } from './vs-layout';
+
+/** PC boss sahnesi (CEO 2026-12-23): önce figürler, balon artan yere. */
+const SCREENS = [
+  [1920, 1080, 1],
+  [1440, 900, 1],
+  [1440, 900, 2],
+  [1280, 720, 1],
+  [1366, 768, 1],
+  [960, 540, 1],
+  [2560, 1440, 1],
+] as const;
+const BOSSES = Object.entries({
+  HAYRO_ENTRANCE,
+  IK_ENTRANCE,
+  BEDO_ENTRANCE,
+  CEO_ENTRANCE,
+  KILIT_ENTRANCE,
+  MUTE_ENTRANCE,
+  SIZI_ENTRANCE,
+}).map(([n, a]) => {
+  const c = a.frames[a.vs.rest]();
+  return { n, a, reach: figureReach(a, c.pixels(), c.w, c.h) };
+});
+const HEROES = (Object.keys(PERSONA) as PersonaId[]).flatMap((id) => {
+  const g = heroFigure(id);
+  return g ? [[id, g] as [string, HeroFigure]] : [];
+});
+const base = (W: number, H: number, dpr: number, fig: HeroFigure): VsIn => {
+  const s = pickScale('DESKTOP', W, H, dpr);
+  return { W: W / s, H: H / s, s, dpr, safe: { top: 0, bottom: 0, left: 0, right: 0 }, fig };
+};
+/** balon boyları: PC'de 21 px yazı (alçak ekranda 17), iki ve üç satır */
+const sayH = (inp: VsIn, lines: number) => Math.round((vsFrame(inp).small ? 22 : 27) * lines + 24);
+
+describe.each(SCREENS)('PC boss sahnesi %i×%i @%i', (W, H, dpr) => {
+  const all = HEROES.flatMap(([id, fig]) =>
+    BOSSES.flatMap(({ n, a, reach }) => {
+      const i0 = base(W, H, dpr, fig),
+        inp: VsIn = { ...i0, boss: { ...reach, k: stageFit(a, i0).k } };
+      return [2, 3].map((k) => ({
+        at: `${id} ${n} ${k} satır`,
+        inp,
+        a,
+        reach,
+        fig,
+        L: vsLayout(inp, sayH(inp, k), sayH(inp, k)),
+      }));
+    }),
+  );
+  it('kahraman ekranın en az %45’i (en çok ~%60), sol alta basar; boss %55–65, sağ üstte', () => {
+    for (const { at, inp, L, reach } of all) {
+      const b = L.heroFig!.box,
+        top = L.boss.y + reach.y0 * L.sc,
+        mid = L.boss.x + ((reach.x0 + reach.x1) / 2) * L.sc,
+        boss = Math.min(boltY(L.bolt, mid), L.boss.y + 126 * L.sc) - top;
+      // en kısa saçlı figür (Nuri) aynı ölçekte %44,4
+      expect(b.h / inp.H, at).toBeGreaterThanOrEqual(at.startsWith('nuri') ? 0.44 : 0.45);
+      expect(b.h / inp.H, at).toBeLessThanOrEqual(0.615);
+      expect(b.y + b.h, at).toBeCloseTo(inp.H, 0);
+      expect(b.x, at).toBeLessThan(inp.W * 0.1);
+      expect(boss / inp.H, at).toBeGreaterThanOrEqual(0.55);
+      expect(boss / inp.H, at).toBeLessThanOrEqual(0.65);
+      expect(L.boss.x + reach.x1 * L.sc, at).toBeLessThanOrEqual(inp.W);
+      expect(top, at).toBeGreaterThanOrEqual(0);
+    }
+  });
+  it('figür pikseli tam sayı cihaz pikseli; bütün kahramanlar aynı ölçekte', () => {
+    const units = new Set<number>();
+    for (const { at, inp, L, fig } of all) {
+      const px = L.heroFig!.sc * inp.s * inp.dpr;
+      expect(px, at).toBeCloseTo(Math.round(px), 6);
+      expect(L.sc * inp.s * inp.dpr, at).toBeCloseTo(Math.round(L.sc * inp.s * inp.dpr), 6);
+      units.add(Math.round((px * fig.w) / 120));
+    }
+    expect(units.size).toBe(1);
+  });
+  it('boss kesitten önceki ölçeğiyle VS’e geçer (boy sıçramaz)', () => {
+    for (const { at, inp, L, a } of all) expect(L.sc, at).toBe(stageFit(a, inp).sc);
+  });
+  it('balonlar (üç satırda da) ekranda; yüzlere, figüre, aksesuara, birbirine ve damgaya değmez', () => {
+    for (const { at, inp, L, a } of all) {
+      const hb = bubBox(L.heroBub),
+        bb = bubBox(L.bossBub),
+        hero = L.heroFig!.box,
+        vs = stampBox(pcStamp(L, inp, [L.bossFace, hero, hb, bb]));
+      for (const r of [hb, bb]) {
+        expect(r.x, at).toBeGreaterThanOrEqual(0);
+        expect(r.y, at).toBeGreaterThanOrEqual(0);
+        expect(r.x + r.w, at).toBeLessThanOrEqual(inp.W);
+        expect(r.y + r.h, at).toBeLessThanOrEqual(inp.H);
+        expect(overlap(r, L.heroFace), at).toBe(false);
+        expect(overlap(r, L.bossFace), at).toBe(false);
+        expect(overlap(r, seatRect(a, L, a.vs.keep!)), at).toBe(false);
+        expect(overlap(r, vs), at).toBe(false);
+      }
+      expect(overlap(hb, hero), at).toBe(false); // fırlatma yayı dahil bütün kareler
+      expect(overlap(hb, bb), at).toBe(false);
+      expect(overlap(vs, L.heroFace), at).toBe(false);
+      expect(overlap(vs, L.bossFace), at).toBe(false);
+    }
+  });
+});
+
+describe('PC boss sahnesi: geçme etiketi', () => {
+  it.each(SCREENS)('%i×%i @%i: "Geç ▸ Enter" balonun altında kalmaz', (W, H, dpr) => {
+    for (const { n, a, reach } of BOSSES)
+      for (const lines of [2, 3]) {
+        const i0 = base(W, H, dpr, heroFigure('pinar')!),
+          inp: VsIn = { ...i0, boss: { ...reach, k: stageFit(a, i0).k } },
+          h = sayH(inp, lines),
+          fit = introFit(inp, {
+            sayH: h,
+            repH: h,
+            plate: null,
+            colTop: (L) => L.bossBub.y + h + 17,
+            tipsH: null,
+          });
+        expect(skipHintBox(inp, fit, h, 76, 18), `${n} ${lines}`).not.toBeNull();
+      }
+  });
+});
+
+describe('PC boss sahnesi: gündem plakası ve ilk-kez ipuçları', () => {
+  it.each(SCREENS)('%i×%i @%i: plaka ve çizilen ipucu ekranda, balona ve kahramana değmez', (W, H, dpr) => {
+    for (const { n, a, reach } of BOSSES)
+      for (const lines of [2, 3]) {
+        const i0 = { ...base(W, H, dpr, heroFigure('pinar')!), mod: true },
+          inp: VsIn = { ...i0, boss: { ...reach, k: stageFit(a, i0).k }, card: { boss: 330, hero: 330 } },
+          text = (chars: number) => (w: number, px: number) =>
+            Math.ceil((chars * px * 0.55) / w) * Math.round(px * 1.2),
+          fit = introFit(inp, {
+            sayH: sayH(inp, lines),
+            repH: sayH(inp, lines),
+            plate: (w) => 34 + 22 * Math.ceil(150 / w) + 17 * Math.ceil(250 / w),
+            colTop: (L) => L.bossBub.y + L.bossBub.h + 17,
+            leadH: text(24),
+            tipsH: text(70),
+          }),
+          bub = { ...fit.heroBub };
+        for (const r of [fit.plate, fit.lead, fit.tips]) {
+          if (!r) continue;
+          expect(r.x, n).toBeGreaterThanOrEqual(0);
+          expect(r.x + r.w, n).toBeLessThanOrEqual(inp.W);
+          expect(r.y, n).toBeGreaterThanOrEqual(0);
+          expect(r.y + r.h, n).toBeLessThanOrEqual(inp.H);
+          expect(overlap(r, bub), n).toBe(false);
+          expect(overlap(r, fit.L.heroFig!.box), n).toBe(false);
+          expect(overlap(r, fit.L.bossFace), n).toBe(false);
+        }
+        expect(fit.plate, n).not.toBeNull();
+      }
+  });
+});

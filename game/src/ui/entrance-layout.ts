@@ -1,5 +1,5 @@
 import type { EntranceArt } from '../art/entrance-art';
-import { vsFrame, type Pt, type VsIn, type VsLayout } from './vs-layout';
+import { vsFrame, type Pt, type Rect, type VsIn, type VsLayout } from './vs-layout';
 
 /** Boss giriş sahnesinin yerleşimi (ui/boss-entrance.ts). Saf: Vitest entrance-layout.test.ts. */
 
@@ -9,6 +9,35 @@ export function entranceSeat(a: EntranceArt, boss: Pt, sc: number): Pt {
     x: Math.round(boss.x + (a.w / 2 - a.vs.at[0]) * sc),
     y: Math.round(boss.y + (a.h / 2 - a.vs.at[1]) * sc),
   };
+}
+
+/** Karedeki kutu (x, y, w, h) VS yarısında ekranın neresinde. */
+export const seatRect = (
+  a: EntranceArt,
+  L: Pick<VsLayout, 'boss' | 'sc'>,
+  [x, y, w, h]: readonly [number, number, number, number],
+): Rect => ({
+  x: L.boss.x + (x - a.vs.at[0]) * L.sc,
+  y: L.boss.y + (y - a.vs.at[1]) * L.sc,
+  w: w * L.sc,
+  h: h * L.sc,
+});
+
+/** Kare pikselinde (rim payı `pad` dışarıda) figürün büst kutusuna göre sınırları: yan aksesuar ekrandan taşmasın. */
+export function figureReach(a: EntranceArt, px: ArrayLike<number>, w: number, h: number, pad = 0) {
+  let x0 = w,
+    x1 = 0,
+    y0 = h;
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++)
+      if (px[(y * w + x) * 4 + 3]) {
+        x0 = Math.min(x0, x);
+        x1 = Math.max(x1, x + 1);
+        y0 = Math.min(y0, y);
+      }
+  // boş kare: büst kutusu
+  if (x1 <= x0) return { x0: 0, x1: 64, y0: 0 };
+  return { x0: x0 - pad - a.vs.at[0], x1: x1 - pad - a.vs.at[0], y0: y0 - pad - a.vs.at[1] };
 }
 
 /**
