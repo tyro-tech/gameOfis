@@ -1,5 +1,16 @@
 import type { Pt } from './cel';
-import { at, fingers, limb, loc, openHand, out, poly, taper, type Loc } from './ibo-ink-figure';
+import {
+  at,
+  fingers,
+  limb,
+  loc,
+  openHand,
+  out,
+  poly,
+  taper,
+  type Loc,
+  type SkinTone,
+} from './ibo-ink-figure';
 import {
   any,
   flip,
@@ -550,11 +561,12 @@ function pot(pad: InkPad, [u, y]: Pt, a: number, rim = 1): Pt {
 }
 
 // ---------- eller (Murat'ın teni)
-const hands = (pad: InkPad, f: Loc, list: Pt[][], nail = false) => fingers(pad, f, list, nail, P);
+const hands = (pad: InkPad, f: Loc, list: Pt[][], nail = false, c: SkinTone = P) =>
+  fingers(pad, f, list, nail, c);
 /** tepsiyi alttan taşıyan açık avuç: parmak uçları tepsinin altında kalır */
 const under = (pad: InkPad, [u, y]: Pt, a = 0) => openHand(pad, { o: [u, y], a }, P);
 /** tabağı kenarından tutan el (elin geldiği yan `s`: 1 sol, −1 sağ); `item` tabak ve bardak, başparmaktan önce */
-function hold(pad: InkPad, [u, y]: Pt, s: 1 | -1, item: () => void) {
+export function hold(pad: InkPad, [u, y]: Pt, s: 1 | -1, item: () => void, c: SkinTone = P) {
   const f: Loc = { o: [u, y], a: 0 },
     S = (p: Pt[]): Pt[] => p.map(([x, v]) => [x * s, v]),
     palm = loc(
@@ -570,32 +582,44 @@ function hold(pad: InkPad, [u, y]: Pt, s: 1 | -1, item: () => void) {
         ]),
       ),
     );
-  pad.shape(palm, P.skin, [[P.skinSh, s > 0 ? loc(f, (_, v) => v > 130) : lee(palm, 26, 14)]]);
-  hands(pad, f, [
-    S([
-      [-150, 34],
-      [-60, 42],
-      [44, 36],
-    ]),
-    S([
-      [-156, 88],
-      [-70, 96],
-      [26, 90],
-    ]),
-    S([
-      [-160, 142],
-      [-80, 150],
-      [0, 142],
-    ]),
-  ]);
+  pad.shape(palm, c.skin, [[c.skinSh, s > 0 ? loc(f, (_, v) => v > 130) : lee(palm, 26, 14)]]);
+  hands(
+    pad,
+    f,
+    [
+      S([
+        [-150, 34],
+        [-60, 42],
+        [44, 36],
+      ]),
+      S([
+        [-156, 88],
+        [-70, 96],
+        [26, 90],
+      ]),
+      S([
+        [-160, 142],
+        [-80, 150],
+        [0, 142],
+      ]),
+    ],
+    false,
+    c,
+  );
   item();
-  hands(pad, f, [
-    S([
-      [-206, 24],
-      [-156, -18],
-      [-92, -30],
-    ]),
-  ]);
+  hands(
+    pad,
+    f,
+    [
+      S([
+        [-206, 24],
+        [-156, -18],
+        [-92, -30],
+      ]),
+    ],
+    false,
+    c,
+  );
 }
 /** kulpu saran yumruk: boğumlar solda, dört parmak üst üste */
 function gripHand(pad: InkPad, f: Loc) {

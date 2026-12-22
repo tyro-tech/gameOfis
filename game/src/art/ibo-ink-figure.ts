@@ -72,26 +72,28 @@ export const at = (p: Pt[]): Pt[] => p.map(([u, y]) => [u + MID, y]),
   limb = (r: number, ...p: Pt[]) => inLimb(at(p), r);
 const neg = (p: Pt[]): Pt[] => p.map(([u, y]) => [-u, y]);
 
-/** yerel çerçeve: `o` (u, y) merkezli, `a` radyan dönmüş parça */
+/** yerel çerçeve: `o` (u, y) merkezli, `a` radyan dönmüş parça; `m` −1: yerel x aynalı (öbür el); `k` ölçek */
 export interface Loc {
   o: Pt;
   a: number;
+  m?: 1 | -1;
+  k?: number;
 }
 export const loc =
-    ({ o, a }: Loc, m: Mask): Mask =>
+    ({ o, a, m: f = 1, k = 1 }: Loc, m: Mask): Mask =>
     (x, y) => {
       const dx = x - MID - o[0],
         dy = y - o[1],
         c = Math.cos(a),
         s = Math.sin(a);
-      return m(dx * c + dy * s, dy * c - dx * s);
+      return m(((dx * c + dy * s) * f) / k, (dy * c - dx * s) / k);
     },
-  out = ({ o, a }: Loc, [x, y]: Pt): Pt => [
-    o[0] + x * Math.cos(a) - y * Math.sin(a),
-    o[1] + x * Math.sin(a) + y * Math.cos(a),
+  out = ({ o, a, m = 1, k = 1 }: Loc, [x, y]: Pt): Pt => [
+    o[0] + k * (x * m * Math.cos(a) - y * Math.sin(a)),
+    o[1] + k * (x * m * Math.sin(a) + y * Math.cos(a)),
   ];
 /** köşeleri yuvarlak kutu (yerel) */
-const slab =
+export const slab =
   (x0: number, y0: number, x1: number, y1: number, r: number): Mask =>
   (x, y) => {
     const dx = Math.max(x0 + r - x, 0, x - x1 + r),
@@ -443,8 +445,10 @@ export function iboTorso(pad: InkPad, rim = 1, fine = true) {
   if (fine) tag(pad, [118, 1126]);
 }
 
+/** ceket kolunun renkleri */
+export type CoatTone = Record<'coat' | 'coatSh' | 'coatHi' | 'shirtHi' | 'shirtSh' | 'rim', string>;
 /** ceket kolu: konik, gölge sağ altta, üstte tek parlama, dirsekte iki kıvrım; ucunda gömlek manşeti */
-function sleeve(pad: InkPad, a: Pt, b: Pt, ra: number, rb: number, rim = 0) {
+export function sleeve(pad: InkPad, a: Pt, b: Pt, ra: number, rb: number, rim = 0, c: CoatTone = P) {
   const [A, B] = at([a, b]),
     ex = B[0] - A[0],
     ey = B[1] - A[1],
@@ -461,12 +465,12 @@ function sleeve(pad: InkPad, a: Pt, b: Pt, ra: number, rb: number, rim = 0) {
     ];
   // manşet önce: ceket ağzı üstüne biner
   const cuff = poly(q(-10, rb - 6), q(46, rb - 14), q(46, 14 - rb), q(-10, 6 - rb));
-  pad.shape(cuff, P.shirtHi, [[P.shirtSh, lee(cuff, 34, 20)]]);
+  pad.shape(cuff, c.shirtHi, [[c.shirtSh, lee(cuff, 34, 20)]]);
   const cut: Mask = (x, y) => m(x, y) && (x - B[0]) * n[0] + (y - B[1]) * n[1] < 8;
-  pad.shape(cut, P.coat, [
-    [P.coatHi, (x, y) => cut(x, y) && !m(x - 26, y - 34) && m(x - 12, y - 14)],
-    [P.coatSh, lee(m, 44, 24)],
-    ...(rim ? ([[P.rim, lee(m, 20 * rim)]] as [string, Mask][]) : []),
+  pad.shape(cut, c.coat, [
+    [c.coatHi, (x, y) => cut(x, y) && !m(x - 26, y - 34) && m(x - 12, y - 14)],
+    [c.coatSh, lee(m, 44, 24)],
+    ...(rim ? ([[c.rim, lee(m, 20 * rim)]] as [string, Mask][]) : []),
   ]);
 }
 
@@ -603,7 +607,15 @@ export function fingers(pad: InkPad, f: Loc, list: Pt[][], nail = false, c: Skin
   });
 }
 /** Kenarı saran el: `f` kenarın yerel çerçevesi, `half` kenarın x'i, `y0` üst parmak; `s` = −1 sağdan sarar. `tap` işaret parmağı kalkık. */
-function grip(pad: InkPad, f: Loc, half: number, y0: number, s: 1 | -1 = 1, tap = false) {
+export function grip(
+  pad: InkPad,
+  f: Loc,
+  half: number,
+  y0: number,
+  s: 1 | -1 = 1,
+  tap = false,
+  c: SkinTone = P,
+) {
   const S = (p: Pt[]): Pt[] => p.map(([x, y]) => [x * s, y + y0]),
     palm = loc(
       f,
@@ -617,7 +629,7 @@ function grip(pad: InkPad, f: Loc, half: number, y0: number, s: 1 | -1 = 1, tap 
         ]),
       ),
     );
-  pad.shape(palm, P.skin, [[P.skinSh, s > 0 ? loc(f, (_, y) => y > y0 + 180) : lee(palm, 26, 14)]]);
+  pad.shape(palm, c.skin, [[c.skinSh, s > 0 ? loc(f, (_, y) => y > y0 + 180) : lee(palm, 26, 14)]]);
   fingers(
     pad,
     f,
@@ -637,10 +649,12 @@ function grip(pad: InkPad, f: Loc, half: number, y0: number, s: 1 | -1 = 1, tap 
             ],
       );
     }),
+    false,
+    c,
   );
 }
 /** Yumruk: el sırtı + bükülmüş parmaklar (yerel; +x boğumlar, bilek −x). `point` işaret parmağının yolu. */
-function fist(pad: InkPad, f: Loc, point?: Pt[]) {
+export function fist(pad: InkPad, f: Loc, point?: Pt[], c: SkinTone = P) {
   const back = loc(
     f,
     inPoly([
@@ -652,8 +666,8 @@ function fist(pad: InkPad, f: Loc, point?: Pt[]) {
       [-168, 58],
     ]),
   );
-  if (point) fingers(pad, f, [point], true);
-  pad.shape(back, P.skin, [[P.skinSh, lee(back, 10, 34)]]);
+  if (point) fingers(pad, f, [point], true, c);
+  pad.shape(back, c.skin, [[c.skinSh, lee(back, 10, 34)]]);
   fingers(
     pad,
     f,
@@ -665,15 +679,23 @@ function fist(pad: InkPad, f: Loc, point?: Pt[]) {
         [92 - Math.abs(i - 1.4) * 9, y + 6],
       ];
     }),
+    false,
+    c,
   );
   // başparmak kapanan parmakların üstünde
-  fingers(pad, f, [
+  fingers(
+    pad,
+    f,
     [
-      [-70, 66],
-      [-10, 96],
-      [50, 84],
+      [
+        [-70, 66],
+        [-10, 96],
+        [50, 84],
+      ],
     ],
-  ]);
+    false,
+    c,
+  );
 }
 /** Yukarı açık avuç, dört parmak yelpaze: "olan bu" */
 export function openHand(pad: InkPad, f: Loc, c: SkinTone = P) {
