@@ -5,7 +5,8 @@ import { Cel, tones, toneOf, type Pt, type Tones } from './cel';
  * BEDO AI v2 (Cenk 2026-12-22: "diğer bossları da çiz"; ölçüt Mute Bey v2, `art/mute-art.ts`): "yeni dijital çalışan",
  * insansı android. Kimlik aynı (story-bible): lacivert takım, mavi kurumsal kravat, yakada konuşma balonu rozeti;
  * kafa açıkça makine: saçsız metal kafatası, panel ek yerleri, koyu göz bandında ışık yarıkları, hoparlör ızgarası
- * ağız, kulak diskleri, halkalı boyun. Sakinken camgöbeği, öfkede (`…A`) kırmızı yanar. Özgün çizim, film/oyun robotu
+ * ağız, kulak diskleri, halkalı boyun. Sakinken camgöbeği, öfkede (`…A`) kırmızı yanar: yüz aynı kalır (çatık göz ve
+ * diş yok), bant titreyip dilim dilim bozulur, kulak diskleri uyarı yayar, duruş öne çöker (Cenk 2026-12-22). Özgün çizim, film/oyun robotu
  * benzetmesi yok. Komikliği görevden gelir: elinde hep "yazıyor…" balonu, saldırırken klavyeye basar, yükleniyor
  * halkası çevirir, maiyeti eğilerek buyur eder.
  *
@@ -39,6 +40,8 @@ const LIT = {
   rage: { hi: '#fff0ea', p: '#ff9a9a', c: '#ff3b4e', d: '#b01636', k: '#4a0c1e' },
 };
 
+type Lit = (typeof LIT)['calm'];
+
 /** Kare boyu, ayak tabanı satırı, çapa satırı (56×56 atlasında ayak 50, çapa 53). */
 export const BEDO_SIZE = 72,
   BEDO_FOOT = 66,
@@ -68,7 +71,7 @@ interface Pose {
   /** başın yeri: gövdeden bağımsız kayma; boyun aradaki farkı halkalarla kapatır */
   head?: Pt;
   eyes?: Eyes;
-  /** kaş plakası: + kalkık, − inik */
+  /** kaş plakası: + kalkık (hiç çatılmaz) */
   brow?: number;
   mouth?: Mouth;
   /** ağız çubuklarının evresi */
@@ -90,6 +93,8 @@ interface Pose {
   after?: (c: Cel, at: At) => unknown;
 }
 interface At {
+  /** karenin ışık rengi (öfkede kırmızı) */
+  L: Lit;
   near: Pt;
   far: Pt;
   head: Pt;
@@ -412,9 +417,10 @@ const EYE: Record<Eyes, [string[], string[]]> = {
     ['.cppc.', 'cp..pc', 'c....c', '......'],
     ['.pp.', 'c..c', 'c..c', '....'],
   ],
+  // öfke: `GLITCH` çizilir; buradaki yarıklar yalnız sakin eşlenik
   rage: [
-    ['cc....', 'cppc..', 'dcHHpc', '..dccc'],
-    ['...c', '.cpp', 'cHHc', 'ccd.'],
+    ['......', 'cppppc', 'dccccd', '......'],
+    ['....', 'cppc', 'dccd', '....'],
   ],
   charge: [
     ['d....d', 'cpHHpc', 'cpHHpc', 'd....d'],
@@ -461,21 +467,44 @@ const SKULL: [number, number, number][] = [
 /** çenenin ayrıldığı satır (ağız düştüğünde altı iner) */
 const JAW = 8;
 
-/** Izgaradaki ses dalgası (9×4), iki kare. */
-const WAVE: Record<'low' | 'talk' | 'loud', [string[], string[]]> = {
+/**
+ * Ses seviyesi: petek deliklerin ortadan yana kaçı yanar (çift, tek satır; yarı genişlik), üç vuruş. Çubuk ve zikzak
+ * metal kafada diş ya da dudak gibi okunuyordu; ağız her hâlde delikli hoparlör kalır, öfkede yalnız ışığı kırmızı.
+ */
+const LEVEL: Record<'low' | 'talk' | 'loud', [number, number][]> = {
   low: [
-    ['.........', '...p.....', 'ccc.ccccc', '.........'],
-    ['.........', '.....p...', 'ccccc.ccc', '.........'],
+    [0, 1],
+    [2, 1],
+    [0, 3],
   ],
   talk: [
-    ['..p...p..', '.c.c.c.c.', 'c...c...c', '.........'],
-    ['.........', 'c...c...c', '.c.c.c.c.', '..p...p..'],
+    [2, 3],
+    [4, 1],
+    [2, 1],
   ],
   loud: [
-    ['..p......', '.c.c...p.', 'c...c.c.c', '.....p...'],
-    ['.....p...', 'c...c.c.c', '.c.c...p.', '..p......'],
+    [4, 3],
+    [2, 3],
+    [4, 1],
   ],
 };
+/** Öfkede göz bandının üç bozuk hâli (13×4, bant içi): yarıklar dilim dilim kayar, kopar, tarama parçaları kalır. */
+const GLITCH = [
+  ['...........dd', '.ccHHpc..cpHc', '...dcccpc..dc', 'dd...........'],
+  ['...cc........', 'cpHHcc..cHpc.', '..dccHHc..cHc', '........ddd..'],
+  ['.........c...', '.cc.pHHc.ccHp', 'dccc.ccd.c.cc', '....dd......d'],
+];
+
+/** Öfkede kulak diskinden yayılan uyarı yayları (gövdenin arkasında): vuruşla dışarı kayar. */
+function alarm(c: Cel, x: number, y: number, beat: number) {
+  c.light((px, py) => {
+    const d = Math.hypot(px - x, py - y),
+      a = Math.abs(Math.atan2(py - y, x - px)),
+      r = 7.4 + (beat % 3) * 1.6;
+    if (a > 0.78) return null;
+    return Math.abs(d - r) < 0.85 ? LIT.rage.c : Math.abs(d - r - 3.4) < 0.7 && a < 0.55 ? LIT.rage.d : null;
+  });
+}
 
 /** Baş: koyu çelik kafatası kabuğu, açık yüz maskesi, göz bandı, kaş kapakları, hoparlör ızgarası, kulak diski. */
 function headOf(c: Cel, hx: number, hy: number, o: Pose) {
@@ -494,6 +523,7 @@ function headOf(c: Cel, hx: number, hy: number, o: Pose) {
     },
     gap = (y: number) => jw > 0 && y - hy >= JAW - 1 && y - hy < JAW - 1 + jw,
     box: [number, number, number, number] = [hx - 12, hy - 13, hx + 13, hy + 12 + jw];
+  if (o.rage) alarm(c, hx - 6.5, hy + 0.5, o.beat ?? 0);
   const shell = c.fill(
     SHELL,
     box,
@@ -516,12 +546,11 @@ function headOf(c: Cel, hx: number, hy: number, o: Pose) {
     return toneOf(((x - hx - 1.6) / 11) * 0.92, v < 0 ? (v + 1) / 14 : (v / 12) ** 2 * 0.7);
   });
   if (jw > 0) c.box('#0c0e19', hx + 0, hy + JAW - 1, 10, jw);
-  // maskenin dikişi: alın ortası, çene menteşesi; öfkede içinden ışık sızar
-  const seam = o.rage ? L.d : '#7480a0';
+  // maskenin dikişi: alın ortası, çene menteşesi
+  const seam = '#7480a0';
   c.line(seam, [U(6, -13), U(7, -11), U(7, -9)], id);
   c.line(seam, [U(-2, 4), U(0, 6), U(0, 10 + jw)], id);
   c.line(seam, [U(11, 5), U(10, 9 + jw)], id);
-  if (o.rage) c.line(L.c, [U(-3, -5), U(-3, 3)], id);
   c.px('#5a6483', ...U(-2, -7), id).px('#5a6483', ...U(-1, 9 + jw), id);
   // durum ışığı (alında)
   c.box('#3b4461', hx + 1, hy - 11, 4, 3)
@@ -542,33 +571,29 @@ function headOf(c: Cel, hx: number, hy: number, o: Pose) {
   );
   const [n, f] = EYE[o.eyes ?? 'calm'],
     key = { H: L.hi, p: L.p, c: L.c, d: L.d, k: L.k };
-  c.stamp(hx + EYE_N[0], hy + EYE_N[1], n, key).stamp(hx + EYE_F[0], hy + EYE_F[1], f, key);
-  // kaş kapakları: koyu çelik iki çubuk; düz, kalkık (+), içe eğik (−)
-  const b = Math.max(0, o.brow ?? 0),
-    t = o.rage || (o.brow ?? 0) < 0 ? 1 : 0;
+  if (o.eyes === 'rage') c.stamp(hx - 1, hy + EYE_N[1], GLITCH[(o.beat ?? 0) % 3], key);
+  else c.stamp(hx + EYE_N[0], hy + EYE_N[1], n, key).stamp(hx + EYE_F[0], hy + EYE_F[1], f, key);
+  // kaş kapakları: koyu çelik iki çubuk, hep düz (çatılmaz); şaşkında kalkar (+)
+  const b = Math.max(0, o.brow ?? 0);
   for (const [v, col] of [
     [0, '#3b4461'],
     [1, '#151a2b'],
   ] as [number, string][]) {
-    c.line(col, [U(-1, -7 - b - t + v), U(5, -7 - (b >> 1) + t * 2 + v)]);
-    c.line(col, [U(8, -7 - (b >> 1) + t * 2 + v), U(11, -7 - b - t + v)]);
+    c.line(col, [U(-1, -7 - b + v), U(5, -7 - (b >> 1) + v)]);
+    c.line(col, [U(8, -7 - (b >> 1) + v), U(11, -7 - b + v)]);
   }
-  // hoparlör ızgarası: koyu yuva, çubuklar; içinde ses çizgisi
+  // hoparlör ızgarası: köşeli koyu panel, petek delikler; ses seviyesi ortadan yana deliklerin arkasında yanar
   const gy = hy + 5,
     M = o.mouth ?? 'shut',
     B = o.beat ?? 0,
     gh = 4 + (jw > 0 ? jw : 0);
-  c.box('#0c0e19', hx + 2, gy, 7, gh).box('#0c0e19', hx + 1, gy + 1, 9, gh - 2);
-  for (let x = 0; x < 5; x++) c.box('#2c3350', hx + 1 + x * 2, gy + 1, 1, gh - 2);
-  if (M === 'shut') c.box(off ? L.k : L.d, hx + 3, gy + 2, 5, 1);
-  else if (M === 'open')
-    c.box(L.d, hx + 2, gy + 1, 7, gh - 2)
-      .box(L.c, hx + 3, gy + 1, 5, gh - 2)
-      .box(L.hi, hx + 4, gy + (gh >> 1) - 1, 3, 2);
-  else {
-    // ses dalgası: tek piksellik zikzak (dikey çubuklar metal kafada diş gibi okunuyordu)
-    c.box('#0c0e19', hx + 1, gy + 1, 9, gh - 2);
-    c.stamp(hx + 1, gy + (gh > 4 ? 1 : 0), WAVE[M][B % 2], { p: L.p, c: L.c });
+  c.box('#0c0e19', hx, gy, 11, gh);
+  for (let y = 0; y < gh; y++) {
+    const w = M === 'shut' ? 0 : M === 'open' ? 5 : LEVEL[M][B % 3][y & 1];
+    for (let x = 1 + (y & 1); x < 10; x += 2) {
+      const k = Math.abs(x - 5);
+      c.px(off || k > w ? '#39415f' : k > 2 ? L.c : o.rage ? L.c : L.p, hx + x, gy + y);
+    }
   }
   // kulak diski: ince çelik halka, ışıklı iç halka, göbek
   c.ball(SHELL, ...U(-6.5, 0.5), 4.4, 4.9);
@@ -577,8 +602,8 @@ function headOf(c: Cel, hx: number, hy: number, o: Pose) {
     p: off ? L.d : L.p,
     c: off ? L.k : L.c,
     d: off ? L.k : L.d,
-    s: '#c6d0e0',
-    g: '#727e9c',
+    s: o.rage && !off ? L.hi : '#c6d0e0',
+    g: o.rage && !off ? L.p : '#727e9c',
   });
 }
 
@@ -616,7 +641,12 @@ function draw(o: Pose): Cel {
   c.ball(SHADOW, (nf[0] + ff[0]) / 2 + 1, BEDO_FOOT + 2.4, half, 2.5);
   const sn = T(21, 36),
     sf = T(50.6, 36.6),
-    at: At = { near: add(sn, o.near.ha), far: add(sf, o.far.ha), head: H };
+    at: At = {
+      L: lit(o),
+      near: add(sn, o.near.ha),
+      far: add(sf, o.far.ha),
+      head: H,
+    };
   o.under?.(c, at);
   if (!o.farFront) arm(c, sf, o.far, true);
   if (o.nearBack) arm(c, sn, o.near);
@@ -758,7 +788,7 @@ function laser(f: number): Pose {
     mouth: 'open',
     jaw: 2,
     dot: 3,
-    under: (c, at) => flare(c, at.head[0] + 5, at.head[1] - 1, k ? 13 : 15),
+    under: (c, at) => flare(c, at.head[0] + 5, at.head[1] - 1, k ? 13 : 15, at.L),
   });
   const P: Pose[] = [
     // 0 durur, dikleşir
@@ -801,7 +831,7 @@ function laser(f: number): Pose {
       near: temple(9.6, -12),
       tie: [1, 0],
       dot: 1,
-      under: (c, at) => gather(c, at.head[0] + 5, at.head[1] - 2, 0),
+      under: (c, at) => gather(c, at.head[0] + 5, at.head[1] - 2, 0, at.L),
     },
     {
       ...STAND,
@@ -815,7 +845,7 @@ function laser(f: number): Pose {
       near: temple(10, -12),
       tie: [1.4, 0],
       dot: 2,
-      under: (c, at) => gather(c, at.head[0] + 5, at.head[1] - 2, 1),
+      under: (c, at) => gather(c, at.head[0] + 5, at.head[1] - 2, 1, at.L),
     },
     {
       ...STAND,
@@ -833,7 +863,7 @@ function laser(f: number): Pose {
       near: temple(9.4, -13),
       tie: [2.4, -0.6],
       dot: 3,
-      under: (c, at) => gather(c, at.head[0] + 5, at.head[1] - 2, 2),
+      under: (c, at) => gather(c, at.head[0] + 5, at.head[1] - 2, 2, at.L),
     },
     // 6–7 ışın: baş boynun ucunda önde, gövde geri teper
     shot(0),
@@ -862,7 +892,7 @@ function laser(f: number): Pose {
   return P[f];
 }
 /** Göze toplanan ışık: dışarıdan içeri kısalan kesikler. */
-function gather(c: Cel, x: number, y: number, k: number) {
+function gather(c: Cel, x: number, y: number, k: number, L: Lit) {
   c.light((px, py) => {
     const dx = px - x,
       dy = py - y,
@@ -870,18 +900,18 @@ function gather(c: Cel, x: number, y: number, k: number) {
       a = (Math.atan2(dy, dx) + TAU + k * 0.2) % (TAU / 12),
       r = 27 - k * 3.6;
     if (Math.abs(a - TAU / 24) * d > 1.15 || d < r - 8 || d > r) return null;
-    return d < r - 4 ? '#e8fcff' : '#2fd0ff';
+    return d < r - 4 ? L.hi : L.c;
   });
 }
 /** Işın anında gözlerin arkasında patlayan hâle + yatay parlama çizgisi. */
-function flare(c: Cel, x: number, y: number, r: number) {
+function flare(c: Cel, x: number, y: number, r: number, L: Lit) {
   c.light((px, py) => {
     const dx = Math.abs(px - x),
       dy = Math.abs(py - y),
       d = Math.hypot(dx, dy),
       w = 4.4 * (1 - dx / 34);
-    if (dy < w) return dy < w * 0.45 ? '#ffffff' : dy < w * 0.75 ? '#8fe8ff' : '#2fd0ff';
-    return d > r ? null : d > r - 1.6 ? '#2fd0ff' : d > r - 4 ? '#8fe8ff' : '#e8fcff';
+    if (dy < w) return dy < w * 0.45 ? '#ffffff' : dy < w * 0.75 ? L.p : L.c;
+    return d > r ? null : d > r - 1.6 ? L.c : d > r - 4 ? L.p : L.hi;
   });
 }
 /** Kulak diskinden çıkan buhar: çizgisiz, büyüyüp dağılan topaklar (figürün arkasında). */
@@ -1015,7 +1045,7 @@ function sent(c: Cel) {
 
 /** Halka (öfke): kollarını göğsünde çaprazlar, çöker, titrer; dört yana açılıp patlar. */
 function ring(f: number): Pose {
-  const base: Pose = { ...STAND, rage: true, eyes: 'rage', brow: -1 };
+  const base: Pose = { ...STAND, rage: true, eyes: 'rage', beat: f, mouth: 'low' };
   const hug = (k: number, y: number): Pose => ({
     ...base,
     x: k,
@@ -1289,13 +1319,13 @@ function bow(f: number): Pose {
   return P[f];
 }
 
-/** Öfkede sakin pozların ışığı kırmızı, bakışı çatık (lazer ve çağırma gözleri kendi hâlinde). */
+/** Öfkede sakin pozların ışığı kırmızı, bandı bozuk, omuzları kalkık; duruş ve zamanlama aynı. */
 const mad =
   (p: (i: number) => Pose) =>
   (i: number): Pose => {
     const o = p(i),
       soft = !o.eyes || o.eyes === 'calm' || o.eyes === 'happy';
-    return { ...o, rage: true, eyes: soft ? 'rage' : o.eyes, brow: soft ? -1 : o.brow };
+    return { ...o, rage: true, beat: i, eyes: soft ? 'rage' : o.eyes, mouth: o.mouth ?? 'low' };
   };
 
 type Atk = { tele: number; end: number; hit: string; keys: [number, string][] };
@@ -1453,10 +1483,15 @@ export interface BedoEye {
   slits: [[number, number], [number, number]];
   row: number;
   h: number;
+  /** göz parlamasının rengi (0xRRGGBB): çekirdek, ana, açık; öfkeli karelerde kırmızı */
+  col: { core: number; main: number; pale: number };
 }
 export const BEDO_EYES: Record<string, BedoEye> = Object.fromEntries(
   Object.entries(BEDO_POSES).map(([k, p]) => {
-    const [x, y] = rig(p()).H;
+    const o = p(),
+      [x, y] = rig(o).H,
+      L = lit(o),
+      n = (q: string) => parseInt(q.slice(1), 16);
     return [
       k,
       {
@@ -1466,6 +1501,7 @@ export const BEDO_EYES: Record<string, BedoEye> = Object.fromEntries(
         ],
         row: y + EYE_N[1] + EYE_ROW,
         h: 2,
+        col: { core: n(L.hi), main: n(L.c), pale: n(L.p) },
       } as BedoEye,
     ];
   }),

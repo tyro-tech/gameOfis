@@ -117,6 +117,30 @@ describe('BEDO AI v2 kareleri (art/bedo-art.ts)', () => {
     }
   });
 
+  it('öfkede yüz aynı kalır: kaş düz, ağızda beyaz yok, ışık rengi verisi kırmızı', () => {
+    for (const n of names) {
+      const rage = /^bedo(A|LA|CA|KA|R)_/.test(n),
+        { slits, row, h, col } = BEDO_EYES[n];
+      expect(col.main, n).toBe(rage ? 0xff3b4e : 0x2fd0ff);
+      if (!rage) continue;
+      // ızgara gözün 5–12 satır altında, bandın altındaki yüz sütunlarında
+      const x0 = slits[0][0];
+      for (let y = row + h + 3; y < row + h + 11; y++)
+        for (let x = x0; x < x0 + 10; x++)
+          expect(['#ffffff', '#fff0ea'], `${n} ${x},${y}`).not.toContain(at(n, x, y));
+    }
+    // bant titrer: ardışık öfke karelerinde yarıkların dizilişi değişir
+    const band = (n: string) => {
+      const { slits, row, h } = BEDO_EYES[n];
+      let o = '';
+      for (let y = row - 1; y <= row + h; y++)
+        for (let x = slits[0][0] - 1; x <= slits[1][1]; x++) o += at(n, x, y);
+      return o;
+    };
+    expect(new Set([0, 1, 2].map((i) => band(`bedoA_${i}`))).size).toBe(3);
+    expect(new Set([0, 1, 2].map((i) => band(`bedo_${i}`))).size).toBe(1);
+  });
+
   it('saldırılar siluetten ayırt edilir (bekleyiş ve vuruş karelerinde örtüşme < %85)', () => {
     const mask = (n: string) => Array.from({ length: BEDO_SIZE ** 2 }, (_, i) => px(n)[i * 4 + 3] > 0);
     const iou = (a: string, b: string) => {
