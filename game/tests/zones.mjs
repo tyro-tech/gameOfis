@@ -466,12 +466,14 @@ function check(tag, p, needNotice) {
     );
     ok(p.portrait.w >= 64 && p.portrait.w <= 80, `${tag}: avatar 64–80 (${p.portrait.w})`);
     ok(
-      !!p.pf && p.pf.cx === 0 && p.pf.cw === 64 && p.pf.cy + p.pf.ch === 72 && p.pf.cy <= 2,
-      `${tag}: avatar dokusu kırpılmamış (${p.pf && [p.pf.cx, p.pf.cy, p.pf.cw, p.pf.ch, p.pf.k].join(',')})`,
+      // v2 figür (110×88) büstten geniş: kafanın tepesinden omuza, ortalı ve en az eski büst kadar (64×72)
+      !!p.pf && p.pf.cy <= 2 && p.pf.cw >= 64 && p.pf.ch >= 72,
+      `${tag}: avatarda kafa ve omuz tam (${p.pf && [p.pf.cx, p.pf.cy, p.pf.cw, p.pf.ch, p.pf.k].join(',')})`,
     );
   } else
     ok(
-      !!p.pf && p.pf.cy <= 2 && (p.short || p.pf.ch >= 48),
+      // kısa pencerede yuva kafadan küçük (36 satır): topuz değil yüz görünür
+      !!p.pf && (p.short && p.pf.ch < 48 ? p.pf.cy <= 8 : p.pf.cy <= 2 && p.pf.ch >= 48),
       `${tag}: avatar kafanın tepesi kırpılmadan (${p.pf && [p.pf.cx, p.pf.cy, p.pf.cw, p.pf.ch, p.pf.k].join(',')})`,
     );
   if (p.ulti) {

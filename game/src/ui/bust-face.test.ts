@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HEAD_PAD, PORTRAIT_NEED, headTopOf, portraitFrame } from './bust-face';
+import { HEAD_PAD, PORTRAIT_NEED, focusTop, headTopOf, portraitFrame } from './bust-face';
 import { HERO_H, HERO_W } from './heroArt';
 
 // FB4 portre kuralı (Cenk 2026-12-03 "yüzlere bu kadar zoom yapma"): kafa + omuz, tam sayı fiziksel ölçek
@@ -84,5 +84,18 @@ describe('portre çerçevesi', () => {
     expect(headTopOf(a, w, h)).toBe(0);
     a[(2 * w + 1) * 4 + 3] = 255;
     expect(headTopOf(a, w, h)).toBe(2);
+  });
+});
+
+// 2026-12-22: yeni Pınar'ın topuzu telefon HUD'ında kesiliyordu
+describe('figür ikonu penceresi', () => {
+  it('baş ve çene birlikte sığıyorsa baştan başlar (telefon HUD, PC)', () => {
+    expect(focusTop(8, 40, 40, 3)).toBe(0);
+    expect(focusTop(8, 36, 36, 2)).toBe(0);
+  });
+  it('dar pencerede çene görünecek kadar iner, yüz odağını geçmez', () => {
+    expect(focusTop(8, 32, 32, 3)).toBe(7);
+    expect(focusTop(8, 36, 36, 1)).toBe(8);
+    expect(focusTop(0, 32, 32, 3)).toBe(0);
   });
 });

@@ -74,7 +74,21 @@ export function headTopOf(a: ArrayLike<number>, w: number, h: number): number {
 
 /** yüz ikonu figürden kesilen dokuların pencere başlangıcı: yüz merkezinin bu kadar üstü (kaş, saç çizgisi, taç) */
 const FOCUS = new Map<string, number>(),
-  FOCUS_UP = 24;
+  FOCUS_UP = 24,
+  /** yüz merkezinin altında görünmesi gereken pay: çene ve boyun */
+  FOCUS_DOWN = 20;
+
+/**
+ * Figür ikonunda pencerenin ilk satırı. Baş (topuz, saç) ve çene pencereye birlikte sığıyorsa baştan başlar; dar
+ * pencerede yalnız çeneyi gösterecek kadar aşağı iner, en çok `focus` (yüz merkezinin `FOCUS_UP` üstü).
+ */
+export function focusTop(focus: number, w: number, h: number, k0: number): number {
+  const pw = Math.floor(w * k0),
+    ph = Math.floor(h * k0),
+    k = Math.max(1, Math.floor(Math.min(pw, ph) / PORTRAIT_NEED)),
+    rows = Math.floor(ph / k) - HEAD_PAD;
+  return Math.max(0, Math.min(focus, focus + FOCUS_UP + FOCUS_DOWN - rows));
+}
 const TOPS = new Map<string, number>();
 /** dokunun kafa tepesi (önbellekli; doku yoksa 0) */
 export function headTop(scene: Phaser.Scene, key: string): number {
@@ -105,13 +119,13 @@ export function framePortrait(
   // arayüz sahnelerinde kamera zoom'u = uiK (platform/screen.ts uiCamera): cihaz pikseli / mantıksal px
   const z = img.scene.cameras?.main?.zoom ?? 1,
     k0 = Math.abs(z - Math.round(z)) < 1e-6 ? Math.round(z) : z,
+    focus = full ? undefined : FOCUS.get(topKey ?? img.texture.key),
     f = portraitFrame(
       w,
       h,
       k0,
-      // figür ikonunda dar pencere yüze bakar (topuz dışarıda kalır); tam kipte baştan alta
-      (full ? undefined : FOCUS.get(topKey ?? img.texture.key)) ??
-        headTop(img.scene, topKey ?? img.texture.key),
+      // figür ikonunda dar pencere yüze bakar; tam kipte baştan alta
+      focus !== undefined ? focusTop(focus, w, h, k0) : headTop(img.scene, topKey ?? img.texture.key),
       full,
       img.width,
       img.height,
