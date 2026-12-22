@@ -1,110 +1,106 @@
 import { Cel, tones, toneOf, type Node, type Pt } from './cel';
 
 /**
- * Ajan Mehmet v2 (Cenk 2026-12-22: "tüm karakterleri böyle çizelim"): ÖNİZLEME, oyuna bağlı değil.
- * Kimlik: müdür, üç numara saç, antrasit çizgili takım, beyaz gömlek, siyah ayakkabı. Aşırı düzgün, aşırı sakin.
- * Kendine özgü ayrıntılar: boynunda üç yaka kartı (her toplantının kartı ayrı), kolunun altında renkli ayraçlı bordo
- * ajanda, kocaman gümüş saat, burnunun ucunda siyah yarım çerçeve yakın gözlüğü (üstünden bakar).
+ * Ajan Mehmet v3 (Cenk 2026-12-22: buz gibi olsun): siyah takımlı ajan. Kayıt `art/hero-looks.ts`'te; kare adları,
+ * sayıları, tuval ve çapa v2 ile aynı.
+ * Kimlik: müdür; simsiyah, jilet gibi takım, bembeyaz gömlek, ince siyah kravat ve gümüş iğnesi, içeride bile çıkmayan dar
+ * siyah gözlük (camda tek soğuk yansıma), kulağından yakasına inen kıvrık kablo, kısa düzgün koyu saç. Dimdik durur,
+ * eli önünde ya da kravatındadır; yüzünde en çok bir kaş oynar. Siyah, zeminde kaybolmasın: omuz, yaka ve ütü çizgisi
+ * soğuk gri ışıkla okunur.
  *
- * Mağaza kuralı: koyu takım + siyah güneş gözlüğü + kulaklık üçlüsü yok (v1'de vardı, kalktı), ince siyah kravat
- * gümüş çizgili oldu, geriye yatarak mermi kaçırma pozu yok. Mermiyi ayakkabısını bağlamak için eğilince atlatır.
+ * Mağaza kuralı: yalnız "siyah takımlı ajan" arketipi. Yüz (köşeli çene, düz alın çizgisi) kimseye benzetilmez, yeşil kod
+ * yağmuru ve geriye yatarak mermi kaçırma pozu yok. Mermiyi ayakkabısını bağlamak için eğilince atlatır.
  *
  * Saha seti 64×60, `art/pinar-art.ts` ile aynı dil, çapa ve adlar (`mehmet_idle_0`…). Yürürken başı oynamaz.
- * Kopya fotokopidir: gri toner tonları, siyah yerine soluk kontur. `kopya_*` kareleri gri çizilir; oyun bugün
- * kopyaya `0x9fb8ff` tint verdiği için sahnede mavi okunur, `mehmet_attack` içindeki kopyada aynı tint gömülüdür.
+ * Kopya da siyah takımlı ve gözlüklüdür, yalnız teni ve gömleği soluktur: `kopya_*` kareleri gri çizilir (oyun
+ * `0x9fb8ff` tint ve alfa verir), `mehmet_attack` içindeki kopyada aynı tint gömülüdür.
  *
- * Büyük figür 120×92 (`mehmetf_0..7`): bekleyiş, boss'u dinleme (ajandaya bakar; kopyası yerine dinler), imza
- * (ajandalar aynı anda kapanır, üçü aynı anda saate bakar, hafta sonu sayfası), söz. Görsellerde yazı ve logo yok.
+ * Büyük figür 120×92 (`mehmetf_0..7`): bekleyiş, boss'u dinleme (parmağı kulaklıkta → iki kopyasıyla kıpırdamadan), imza
+ * (üçü aynı anda kravatını düzeltir → gözlüğünü tek parmakla iter → ellerini bağlar), söz. Görsellerde yazı ve logo yok.
  */
 
-const SUIT = tones('#12141b', '#1d202a', '#2c303d', '#3e4354', '#565c71', '#7d849c');
-const PANTS = tones('#0f1117', '#191c25', '#262a35', '#363b4a', '#4b5163', '#6a7187');
-const PANTS_FAR = tones('#0c0e13', '#14161d', '#1e212b', '#2b2f3c', '#3c4151', '#4b5163');
-const SHIRT = tones('#7f859c', '#a9adc2', '#d5d8e4', '#f8f7f4', '#ffffff', '#ffffff');
-const SHOE = tones('#08090d', '#101218', '#1a1c25', '#2a2d38', '#565c6e', '#b3bccd');
-const SKIN = tones('#84452f', '#ad6748', '#d08f66', '#efb98f', '#ffd8b4', '#ffecd4');
-/** ajanda kapağı (bordo) */
-const BOOK = tones('#3a0d1c', '#571529', '#7a2038', '#9c2d49', '#c04a63', '#e58a98');
-const TEAL = '#2fb8a6',
-  AMBER = '#f2b632',
-  RED = '#e2525c',
-  STEEL = '#c9d1de',
-  DIAL = '#f4fbff';
+/** simsiyah kumaş: gövde neredeyse kontur kadar koyu, ışık alan kenar soğuk gri */
+const SUIT = tones('#06070a', '#0c0d12', '#13151c', '#1c1f29', '#465169', '#9aa8c0');
+const PANTS = tones('#06070a', '#0b0c11', '#11131a', '#191c25', '#2c3447', '#66748f');
+const PANTS_FAR = tones('#050609', '#090a0e', '#0e1015', '#14161d', '#1e2330', '#2c3447');
+const SHIRT = tones('#8790a8', '#b1b9cc', '#dbe0ea', '#fdfdfb', '#ffffff', '#ffffff');
+const SHOE = tones('#050609', '#0a0b0f', '#11131a', '#1c1f29', '#5a6780', '#c3cede');
+const SKIN = tones('#7c4333', '#a5664c', '#cb8f6c', '#ecbb95', '#fbd6b4', '#ffecd8');
+const RIM = '#9aa8c0',
+  LINE = '#465169',
+  TIE = '#0c0d12',
+  PIN = '#c9d3e2',
+  CUFF = '#fdfdfb';
 
-/** harf → renk (baş, yüz, yaka kartı haritaları) */
+/** harf → renk (baş, yüz, gözlük haritaları) */
 const KEY: Record<string, string> = {
-  n: '#1f1a1d',
-  h: '#2c2629',
-  H: '#3f373b',
-  s: '#5f545a',
-  q: '#b98666',
-  L: '#f8c8a0',
-  S: '#e2a47a',
-  d: '#c17f5a',
-  D: '#96573f',
-  U: '#a8735a',
-  B: '#1a1618',
-  l: '#1a1416',
+  n: '#1a1d27',
+  h: '#232733',
+  H: '#323848',
+  s: '#6b7894',
+  L: '#f5cba8',
+  S: '#dba27c',
+  d: '#b9795a',
+  U: '#a06850',
+  B: '#1a1c24',
   c: '#a8694c',
-  x: '#e0c3ae',
   w: '#fffdf8',
+  l: '#465169',
+  t: '#0c0d12',
   e: '#22120f',
   i: '#6b3d22',
-  k: '#14141b',
-  g: '#eef7ff',
-  G: '#b9cfe0',
-  m: '#8a3a38',
-  r: '#d3706c',
-  t: '#ffffff',
-  T: TEAL,
-  A: AMBER,
-  R: RED,
-  2: '#cfd6e2',
-  3: '#8f99ad',
+  m: '#87473f',
+  r: '#c57068',
+  // gözlük: çerçeve, cam, soğuk yansıma
+  k: '#08090c',
+  K: '#1e2330',
+  g: '#d8e8fa',
+  b: '#6c82a6',
+  W: '#ffffff',
+  // kulaklık ve kablosu
+  p: '#eef3fa',
+  q: '#93a0b8',
+  Q: '#566179',
 };
 
-type Eyes = 'over' | 'down' | 'shut' | 'wide' | 'out';
-type Mouth = 'flat' | 'ok' | 'say' | 'oh';
-/** Baş 13×14: üç numara saç, düz favori, köşeli çene. Köşe çene altı ortasına göre. */
+type Mouth = 'flat' | 'say';
+/** Baş 13×14: kısa, yana taranmış koyu saç, düz alın çizgisi, köşeli çene. Köşe çene altı ortasına göre. */
 const HEAD = [
   '...hhhhhhh...',
-  '..hHssHHHhh..',
-  '.hHsHHHHHhhn.',
-  '.hHHHHHHhhnn.',
-  '.hhqLqLqLqnn.',
-  '.hqLLLLLLLSn.',
-  '.nLLLLLLLLSn.',
-  '.ULLLLLLLSSS.',
-  '.SdLLLLLLSSS.',
-  '.dSLLLLLLSSS.',
+  '..hHssHHhhh..',
+  '.hHssHHHHhhn.',
+  '.hHLLLLLLLhn.',
+  '.hLLLLLLLLSn.',
+  '.hLLLLLLLLSn.',
+  '.hLLLLLLLLSS.',
+  'dSLLLLLLLSSS.',
+  'dSLLLLLSLSSS.',
+  '.dSLLLLdSSSS.',
   '..SLLLLLLSSS.',
   '..SLLLLLLSSS.',
-  '..dLLLLLSSSd.',
-  '...dSSSSSSd..',
+  '..SLLLLLSSSS.',
+  '...SSSSSSSd..',
 ];
 const HEAD_AT: Pt = [-7, -13];
-/** kaş + ağır göz kapağı + göz: köşe baş haritasında (2, 5) */
-const EYES: Record<Eyes, string[]> = {
-  over: ['.BBBB..BBB.', '.cccc..ccc.', '.wwei..wei.'],
-  down: ['.BBBB..BBB.', '.SSSS..SSS.', '.cccc..ccc.'],
-  shut: ['...........', '.BBBB..BBB.', '.cccc..ccc.'],
-  wide: ['.BBBB..BBB.', '.wwei..wei.', '.wwei..wei.'],
-  out: ['.l.l...l.l.', '..l.....l..', '.l.l...l.l.'],
-};
+/** gözlük kayınca altından çıkan göz: ağır kapaklı, umursamaz; köşe baş haritasında (2, 5) */
+const EYES = ['...........', '.cccc..ccc.', '.wwei..wei.'];
 const EYES_AT: Pt = [2, 5];
-/** Yakın gözlüğü: siyah üst çubuk, açık cam; köşe baş haritasında (1, 9). */
-const GLASS = ['k..........', '.kkkkkkkkkk', '..xxk..kxxk'];
-const GLASS_AT: Pt = [2, 8];
-/** köşe baş haritasında (6, 12) */
+/** Güneş gözlüğü: dümdüz üst çubuk kulağa uzanır, dar cam; tek yansıma yakın camda. Köşe baş haritasında (1, 5). */
+const GLASS = ['kkkkkkkkkkk', '.kKgbkkKKKk', '..kbKk.kkk.'];
+const GLASS_AT: Pt = [1, 5];
+/** kalkan tek kaş (yakın), gözlüğün üstünde */
+const BROW = ['BBB', '...'];
+const BROW_AT: Pt = [4, 3];
+/** kulaklık ve yakaya inen kıvrık kablo; köşe baş haritasında (0, 8) */
+const EAR = ['p.', '.q', '.Q', '.q', '.Q', '..q'];
+const EAR_AT: Pt = [0, 8];
+/** köşe baş haritasında (5, 11) */
 const MOUTH: Record<Mouth, string[]> = {
   flat: ['.....', '.mmmm'],
-  ok: ['....m', '.mmm.'],
   say: ['.mmmm', '.mrm.'],
-  oh: ['..mm.', '..mm.'],
 };
 const MOUTH_AT: Pt = [5, 11];
-/** yaka kartları: renkli başlık, küçük baş silueti; yazı yok */
-const BADGE = (c: string) => [`${c}${c}${c}`, 't3t', 'tt2'];
+const FRONT = ['lwwtwwl', '.lwtwl.', '.lwtwl.', '..lpl..', '...l...'];
 
 interface Arm {
   el: Pt;
@@ -117,20 +113,15 @@ export interface MehmetPose {
   /** ayaklar: x, kalkma (yakın, uzak) */
   feet: [Pt, Pt];
   head?: Pt;
-  eyes?: Eyes;
   mouth?: Mouth;
-  /** gözlüğün yerinden oynaması (yoksa burnun ucunda); null = düşmüş */
-  glass?: Pt | null;
-  /** yaka kartlarının savrulması */
-  sway?: Pt;
+  /** gözlüğün yerinden kayması */
+  glass?: Pt;
+  /** tek kaş havada */
+  brow?: boolean;
   hem?: Pt;
   near: Arm;
   far: Arm;
-  /** ajanda: koltuk altında, uzak elde (açı) ya da yok */
-  book?: 'arm' | 'none' | number;
-  /** saat kadranı: tik (açık) / tak */
-  tick?: boolean;
-  /** uzak kol en önde (kaldırılmış ajanda) */
+  /** uzak kol gövdenin önünde (kravatta, gözlükte, önde bağlı) */
   front?: boolean;
   after?: (c: Cel) => void;
 }
@@ -157,14 +148,6 @@ const turn = (o: Pt, a: number, k = 1) => {
     sa = Math.sin(a) * k;
   return (x: number, y: number): Pt => [o[0] + x * ca - y * sa, o[1] + x * sa + y * ca];
 };
-const back = (o: Pt, a: number, k = 1) => {
-  const ca = Math.cos(a) / k,
-    sa = Math.sin(a) / k;
-  return (x: number, y: number): Pt => [
-    (x - o[0]) * ca + (y - o[1]) * sa,
-    -(x - o[0]) * sa + (y - o[1]) * ca,
-  ];
-};
 const stampAt = (c: Cel, rows: string[], x: number, y: number) =>
   c.stamp(Math.round(x), Math.round(y), rows, KEY);
 /** haritayı −90° çevir: tepe sola, yüz yukarı (sırtüstü) */
@@ -180,10 +163,10 @@ function shoe(c: Cel, fx: number, y: number) {
     return nx * nx + ny * ny <= 1 && py < y ? toneOf(nx * 0.7, ny * 0.8) : 0;
   });
   // cilalı burun
-  c.px('#b3bccd', fx + 2.4, y - 2, id);
+  c.px('#c3cede', fx + 2.4, y - 2, id);
 }
 
-/** İki kemikli bacak: jilet gibi ütülü pantolon ayakkabının üstüne iner. */
+/** İki kemikli bacak: jilet gibi ütülü pantolon ayakkabının üstüne iner; ütü çizgisi soğuk gri. */
 function leg(c: Cel, far: boolean, hip: Pt, foot: Pt) {
   const fx = CX + foot[0],
     y = MEHMET_FOOT + 1 - foot[1],
@@ -195,36 +178,27 @@ function leg(c: Cel, far: boolean, hip: Pt, foot: Pt) {
     B = 0.7 * Math.sqrt(Math.max(0, 5.2 * 5.2 - (d * d) / 4)),
     kn: Pt = [(hip[0] + ax) / 2 + (dy / d) * B, (hip[1] + ay) / 2 - (dx / d) * B];
   shoe(c, fx, y);
-  const id = c.limb(far ? PANTS_FAR : PANTS, [
-    [hip[0], hip[1], 2.4],
-    [kn[0], kn[1], 1.95],
-    [ax, ay, 1.7],
-  ]);
-  // ütü çizgisi
-  if (!far) c.crease(id, 1, [[hip[0] + 0.4, hip[1] + 2], kn, [ax + 0.3, ay]]);
+  const id = c.limb(
+    far ? PANTS_FAR : PANTS,
+    [
+      [hip[0], hip[1], 2.4],
+      [kn[0], kn[1], 1.95],
+      [ax, ay, 1.7],
+    ],
+    { edge: 'shade' },
+  );
+  if (!far) c.line(LINE, [[hip[0] + 0.4, hip[1] + 2.4], kn, [ax + 0.3, ay]], id);
 }
 
-/** Ajanda (saha): elde tutulan bordo dilim; sayfa kenarı krem, renkli ayraçlar uçta. */
-function book(c: Cel, at: Pt, a: number) {
-  const P = turn(at, a);
-  // ayraçlar
-  c.px(TEAL, ...P(-1.4, -10.4)).px(AMBER, ...P(0.6, -10.4));
-  const id = c.poly(BOOK, [P(-3, -9.6), P(2.6, -9.6), P(2.6, 0.4), P(-3, 0.4)], (x, y) => {
-    const [u, v] = back(at, a)(x, y);
-    return u + v * 0.3 < -3.4 ? 4 : u > 0.6 ? 2 : 3;
-  });
-  c.line('#f4eddc', [P(2.4, -9), P(2.4, -0.4)], id);
-}
-
+/** Kol: sol üst kenarı soğuk ışık alır, bilekte bir çizgi beyaz manşet. */
 function sleeve(c: Cel, s: Pt, a: Arm, far: boolean) {
   const el: Pt = [s[0] + a.el[0], s[1] + a.el[1]],
     ha: Pt = [s[0] + a.ha[0], s[1] + a.ha[1]],
     d = Math.hypot(ha[0] - el[0], ha[1] - el[1]) || 1,
     u: Pt = [(ha[0] - el[0]) / d, (ha[1] - el[1]) / d],
-    q = far ? 2.9 : 1.9,
-    w: Pt = [ha[0] - u[0] * q, ha[1] - u[1] * q],
+    w: Pt = [ha[0] - u[0] * 2.4, ha[1] - u[1] * 2.4],
     r = far ? 1.8 : 1.95;
-  c.ball(SKIN, ha[0], ha[1], 1.6, 1.6);
+  c.ball(SKIN, ha[0], ha[1], 1.7, 1.6, { edge: 'none' });
   c.limb(
     SUIT,
     [
@@ -232,9 +206,10 @@ function sleeve(c: Cel, s: Pt, a: Arm, far: boolean) {
       [el[0], el[1], r],
       [w[0], w[1], r - 0.15],
     ],
-    { cast: far ? undefined : [1, 0] },
+    { edge: 'shade', cast: far ? undefined : [1, 0] },
   );
-  return { ha, u, w };
+  for (const q of [-0.8, 0.4])
+    c.px(CUFF, w[0] + u[0] * 1.3 - u[1] * q - 0.5, w[1] + u[1] * 1.3 + u[0] * q - 0.5);
 }
 
 export function mehmetFigure(o: MehmetPose): Cel {
@@ -246,30 +221,14 @@ export function mehmetFigure(o: MehmetPose): Cel {
     T = (x: number, y: number): Pt => [X + x + (ln * (HIP - y)) / 9, Y + y],
     hd = T((o.head?.[0] ?? 0) + 0.6, NECK + (o.head?.[1] ?? 0)),
     [hx, hy] = o.hem ?? [0, 0],
-    HEM = HIP + 1.4,
-    bk = o.book ?? 'arm';
+    HEM = HIP + 1.4;
   leg(c, true, T(1.7, HIP), o.feet[1]);
   leg(c, false, T(-1.3, HIP), o.feet[0]);
   const fs = T(3.9, NECK + 2.7),
     ns = T(-4, NECK + 2.8);
-  // uzak kol: bilekte kocaman gümüş saat
-  const farArm = () => {
-    const { ha, u } = sleeve(c, fs, o.far, true),
-      wx = Math.round(ha[0] - u[0] * 2.4) - 1,
-      wy = Math.round(ha[1] - u[1] * 2.4) - 1;
-    if (typeof bk === 'number') {
-      book(c, ha, bk);
-      c.ball(SKIN, ha[0], ha[1], 1.5, 1.5);
-    }
-    c.box('#8f99ad', wx, wy, 3, 3)
-      .px(STEEL, wx, wy)
-      .px(STEEL, wx + 1, wy)
-      .px(STEEL, wx, wy + 1)
-      .px(o.tick ? '#7fd8ff' : DIAL, wx + 1, wy + 1);
-  };
-  if (!o.front) farArm();
-  // ceket: kapalı, düz omuz
-  const light = (x: number, y: number) => toneOf((x - X + 0.3) / 8, (y - Y + 18) / 15),
+  if (!o.front) sleeve(c, fs, o.far, true);
+  // ceket: tek düğme kapalı, düz omuz
+  const light = (x: number, y: number) => Math.min(4, toneOf((x - X + 0.3) / 7, (y - Y + 18) / 15)),
     J = c.poly(
       SUIT,
       [
@@ -285,98 +244,78 @@ export function mehmetFigure(o: MehmetPose): Cel {
         T(-4.4, NECK + 0.5),
         T(-1.6, NECK),
       ],
-      light,
+      (x, y) => Math.max(2, light(x, y) - 1),
+      { edge: 'shade' },
     );
-  // gömlek V + gümüş kravat
-  c.poly(SHIRT, [T(-1.4, NECK), T(3, NECK), T(1.2, NECK + 5.6)], () => 3, { edge: 'none' });
-  c.line('#8f9bb3', [T(0.6, NECK + 1), T(0.8, NECK + 4)]).px('#c9d1de', ...T(0.6, NECK + 1));
-  c.crease(J, 1, [T(-2.2, NECK + 1), T(0, NECK + 6)]).crease(J, 1, [T(3.6, NECK + 1), T(2, NECK + 6)]);
-  // üç yaka kartı
-  {
-    const [sx, sy] = o.sway ?? [0, 0],
-      f = (k: number): Pt => [sx * k, sy * k];
-    const hang = (from: Pt, to: Pt, col: string, k: string, q: number) => {
-      const [dx, dy] = f(q),
-        e: Pt = [to[0] + dx, to[1] + dy];
-      c.line(col, [T(...from), T(...e)]);
-      const p = T(...e);
-      stampAt(c, BADGE(k), p[0] - 1, p[1]);
-    };
-    hang([-1.8, NECK + 0.6], [-1.2, NECK + 4], RED, 'R', 0.8);
-    hang([3.4, NECK + 0.6], [3, NECK + 5.4], TEAL, 'T', 1.1);
-  }
+  // uzak omuz ve etek ucu: ince soğuk ışık
+  c.line(RIM, [T(3.4, NECK + 0.6), T(4.4, NECK + 1)], J).line(LINE, [T(4, NECK + 5), T(4.1, HEM - 1)], J);
   // boyun, baş
   c.limb(SKIN, [
     [hd[0], hd[1] - 1, 1.9],
     [T(0.7, NECK)[0], T(0, NECK + 1)[1], 1.8],
   ]);
+  // yaka V'si: bembeyaz gömlek, ince siyah kravat, gümüş iğne, iki yanda yakanın soğuk çizgisi
+  FRONT.forEach((row, k) => stampAt(c, [row], ...T(-2.6, NECK + 1 + k)));
   const hxr = Math.round(hd[0]) + HEAD_AT[0],
-    hyr = Math.round(hd[1]) + HEAD_AT[1];
+    hyr = Math.round(hd[1]) + HEAD_AT[1],
+    [gx, gy] = o.glass ?? [0, 0];
   stampAt(c, HEAD, hxr, hyr);
-  stampAt(c, EYES[o.eyes ?? 'over'], hxr + EYES_AT[0], hyr + EYES_AT[1]);
+  stampAt(c, EYES, hxr + EYES_AT[0], hyr + EYES_AT[1]);
   stampAt(c, MOUTH[o.mouth ?? 'flat'], hxr + MOUTH_AT[0], hyr + MOUTH_AT[1]);
-  if (o.glass !== null)
-    stampAt(c, GLASS, hxr + GLASS_AT[0] + (o.glass?.[0] ?? 0), hyr + GLASS_AT[1] + (o.glass?.[1] ?? 0));
-  // koltuk altında ajanda, üstünde yakın kol
-  if (bk === 'arm') {
-    c.px(AMBER, ...T(-10.4, NECK + 6.2)).px(TEAL, ...T(-10.6, NECK + 8.2));
-    const id = c.poly(
-      BOOK,
-      [T(-9.6, NECK + 4.6), T(1.4, NECK + 6.8), T(0.4, NECK + 12.4), T(-10, NECK + 10.4)],
-      (x, y) => (y - T(0, NECK + 7)[1] - (x - X) * 0.2 < -0.6 ? 4 : 3),
-    );
-    c.line('#f4eddc', [T(-8.6, NECK + 9.9), T(0.2, NECK + 11.6)], id);
-  }
+  if (o.brow) stampAt(c, BROW, hxr + BROW_AT[0], hyr + BROW_AT[1]);
+  stampAt(c, EAR, hxr + EAR_AT[0], hyr + EAR_AT[1]);
+  stampAt(c, GLASS, hxr + GLASS_AT[0] + gx, hyr + GLASS_AT[1] + gy);
   sleeve(c, ns, o.near, false);
-  if (o.front) farArm();
+  if (o.front) sleeve(c, fs, o.far, true);
   o.after?.(c);
   return c;
 }
 
 // ---------- pozlar ----------
-const HOLD: Arm = { el: [-1.8, 4.4], ha: [3.4, 8.4] },
-  WATCH: Arm = { el: [2.4, 4.4], ha: [5.6, -1.6] },
-  STAND: [Pt, Pt] = [
-    [-2.2, 0],
-    [2.8, 0],
-  ];
+const STAND: [Pt, Pt] = [
+  [-2.2, 0],
+  [2.8, 0],
+];
+/** eller önde bağlı */
+const CLASP = {
+  near: { el: [-1.9, 4.8], ha: [4.6, 9.4] },
+  far: { el: [2, 4.8], ha: [-2.2, 9.6] },
+  front: true,
+} satisfies Partial<MehmetPose>;
+/** bir eli kravatta, öteki yanında */
+const KNOT: Arm = { el: [-1.4, 4.6], ha: [4.4, 1.6] },
+  SIDE: Arm = { el: [1, 5], ha: [1.2, 9.6] };
 
-/** Bekleyiş: dimdik, ajanda koltuk altında, saat hep göz hizasında; saat tık tık eder. */
-const idleP = (i: number): MehmetPose => ({
-  feet: STAND,
-  y: pick(i, 0, 0, 1, 1),
-  near: HOLD,
-  far: WATCH,
-  tick: i % 2 === 1,
-});
+/** Bekleyiş: dimdik, eller önde; nefesten başka bir şey kıpırdamaz. */
+const idleP = (i: number): MehmetPose => ({ feet: STAND, y: pick(i, 0, 0, 1, 1), ...CLASP });
 const idleF = (i: number) => mehmetFigure(idleP(i));
 
-/** Yürüyüş: kısa, hızlı, ölçülü adım. Başı ve omzu oynamaz; yalnız yaka kartları ve etek sallanır. */
+/** Yürüyüş: kısa, hızlı, ölçülü adım; kollar iki yanda sarkaç, başı ve omzu oynamaz. */
 function walkF(i: number) {
   const foot = (j: number): Pt =>
       pick<Pt>(j, [4.4, 0], [1.6, 0], [-1.8, 0], [-4.4, 0.6], [-1.4, 2.6], [2.6, 2]),
-    s = pick(i, -1, -0.6, 0.4, 1, 0.6, -0.4);
+    s = pick(i, -1, -0.6, 0.4, 1, 0.6, -0.4),
+    up = Math.abs(s) * 0.6;
   return mehmetFigure({
     feet: [foot(i), foot(i + 3)],
     lean: 0.4,
-    sway: [s, 0],
     hem: [-0.5 - Math.abs(s) * 0.4, 0],
-    near: HOLD,
-    far: { el: [1 + s * 0.7, 4.2], ha: [3 + s * 1.6, 6.8 - Math.abs(s) * 0.6] },
-    tick: i > 2,
+    near: { el: [-1 + s * 1.1, 4.9], ha: [0.2 + s * 3, 9.6 - up] },
+    far: { el: [1.2 - s * 1.1, 4.7], ha: [1.8 - s * 3, 9 - up] },
   });
 }
 
-/** Fotokopi tonları: siyah kontur dahil 7 basamak. Oyundaki `0x9fb8ff` tint'iyle çarpılınca mavi okunur. */
-const COPY = [0x40, 0x5c, 0x7a, 0x9c, 0xc0, 0xe2, 0xff],
-  /** `kopya_*`: oyun ayrıca 0,6 alfa verir, zeminde çamurlaşmasın diye açık basamaklar */
-  COPY_PALE = [0x24, 0x6c, 0x98, 0xc0, 0xe0, 0xf4, 0xff],
+/** Kopya basamakları: takım ve gözlük siyah kalır, ten ve gömlek solar; kontur bir basamak açık. */
+const COPY = { ink: 0x4c, ramp: [0x10, 0x1c, 0x2c, 0x62] },
+  /** `kopya_*`: oyun ayrıca 0,6 alfa verir */
+  COPY_PALE = { ink: 0x2a, ramp: [0x06, 0x0e, 0x18, 0x7a] },
   TINT = [0x9f / 255, 0xb8 / 255, 1];
-/** 4×4 sıralı serpme: kopya belirirken ve silinirken toner gibi dağılır */
+/** 4×4 sıralı serpme: kopya belirirken ve silinirken dağılır */
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
-/** Çizimi fotokopi yap: parlaklık → toner basamağı; `keep` 1 altındaysa serpme ile seyrelir. */
+/** Çizimi soğuk kopyaya çevir: parlaklık → gri basamak; `keep` 1 altındaysa serpme ile seyrelir. */
 function photocopy(c: MehmetFrame, tint: boolean, keep: number | ((x: number, y: number) => number) = 1) {
-  const d = c.pixels();
+  const d = c.pixels(),
+    { ink, ramp } = tint ? COPY : COPY_PALE;
   for (let i = 0; i < d.length; i += 4) {
     if (!d[i + 3]) continue;
     const n = i / 4,
@@ -388,147 +327,119 @@ function photocopy(c: MehmetFrame, tint: boolean, keep: number | ((x: number, y:
       continue;
     }
     const v = d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11,
-      g = (tint ? COPY : COPY_PALE)[
-        v < 26 ? 0 : v < 48 ? 1 : v < 78 ? 2 : v < 118 ? 3 : v < 165 ? 4 : v < 215 ? 5 : 6
-      ];
+      // koyu kumaşta basamak, ten ve gömlekte yumuşak geçiş (hacim kalsın)
+      g =
+        d[i] === 0x15 && d[i + 1] === 0x17 && d[i + 2] === 0x1c
+          ? ink
+          : v < 96
+            ? ramp[v < 16 ? 0 : v < 26 ? 1 : v < 48 ? 2 : 3]
+            : Math.round(ramp[3] + ((v - 96) / 159) ** 0.9 * (255 - ramp[3]));
     for (let q = 0; q < 3; q++) d[i + q] = tint ? Math.round(g * TINT[q]) : g;
   }
   return d;
 }
 const asFrame = (w: number, h: number, pixels: () => Uint8ClampedArray): MehmetFrame => ({ w, h, pixels });
-/** `under` katmanını (dx kaymış) `top` altına koy */
-function stack(top: MehmetFrame, layers: { d: () => Uint8ClampedArray; dx: number; dy?: number }[]) {
-  const { w, h } = top;
+/** Katmanları sırayla (dx kaymış) üst üste koy; ilk katman en arkada. */
+function stack(w: number, h: number, layers: { d: () => Uint8ClampedArray; dx?: number }[]) {
   return asFrame(w, h, () => {
     const out = new Uint8ClampedArray(w * h * 4);
-    const lay = (s: Uint8ClampedArray, dx: number, dy: number) => {
+    for (const { d, dx = 0 } of layers) {
+      const s = d();
       for (let y = 0; y < h; y++)
-        for (let x = 0; x < w; x++) {
-          const a = x - dx,
-            b = y - dy;
-          if (a < 0 || b < 0 || a >= w || b >= h) continue;
-          const i = (b * w + a) * 4,
-            j = (y * w + x) * 4;
-          if (s[i + 3]) out.set(s.subarray(i, i + 4), j);
+        for (let x = Math.max(0, dx); x < Math.min(w, w + dx); x++) {
+          const i = (y * w + x - dx) * 4;
+          if (s[i + 3]) out.set(s.subarray(i, i + 4), (y * w + x) * 4);
         }
-    };
-    for (const l of layers) lay(l.d(), l.dx, l.dy ?? 0);
-    lay(top.pixels(), 0, 0);
+    }
     return out;
   });
 }
 
-/** Kopyanın ajandayla vuruşu: kaldırır, indirir, dosyalar. */
-const SMACK: MehmetPose[] = [
+/** Vuruş: gerilir, dümdüz vurur, geri çeker, kravatını düzeltir. Öteki eli vururken bile kravattadır. */
+const STRIKE: MehmetPose[] = [
   {
     feet: [
       [-3.4, 0],
       [3.4, 0],
     ],
-    lean: -1.6,
-    eyes: 'over',
-    near: { el: [-1.6, 4], ha: [1, 7] },
-    far: { el: [3.8, -1.2], ha: [5.4, -6.4] },
-    book: -0.15,
+    lean: -0.6,
+    near: KNOT,
+    far: { el: [-2.4, 3.6], ha: [2.6, 2.6] },
     front: true,
-    sway: [-1, 0],
   },
   {
     feet: [
       [-5, 0.4],
-      [4.4, 0],
+      [4.8, 0],
     ],
     y: 1,
-    lean: 2.4,
-    eyes: 'over',
-    mouth: 'say',
-    near: { el: [-3, 3], ha: [-4, 6.4] },
-    far: { el: [2.8, -1.6], ha: [5.2, -1.8] },
-    book: 0.8,
-    sway: [1.4, -1],
-    hem: [-1.6, -0.6],
+    lean: 2,
+    near: KNOT,
+    far: { el: [5, 0.2], ha: [10.4, -0.2] },
+    hem: [-1.4, -0.4],
+    after: (c) => {
+      // yumruğun önünde kısa darbe çizgileri
+      const [x, y] = [CX + 18.6, MEHMET_FOOT + 1 + 1 + NECK + 2.4];
+      c.light((a, b) => {
+        const dx = a - x,
+          dy = b - y,
+          q = Math.hypot(dx, dy);
+        return q > 1.6 &&
+          q < 5.4 &&
+          dx > -1 &&
+          (Math.abs(dy) < 0.6 || Math.abs(Math.abs(dy) - Math.abs(dx)) < 0.8)
+          ? '#ffffff'
+          : null;
+      });
+    },
   },
   {
     feet: [
       [-5, 0.4],
-      [4.6, 0],
+      [4.8, 0],
     ],
     y: 1,
-    lean: 2.2,
-    eyes: 'over',
-    mouth: 'say',
-    near: { el: [-3, 3], ha: [-4.4, 6] },
-    far: { el: [2.8, 2], ha: [4, 4.8] },
-    book: 2.2,
-    sway: [1.6, -0.6],
-    hem: [-1.2, -0.3],
+    lean: 1.6,
+    near: KNOT,
+    far: { el: [4.6, 1], ha: [9.4, 0.6] },
+    hem: [-1, -0.2],
   },
-  {
-    feet: STAND,
-    near: { el: [-0.8, 4.4], ha: [1.6, 7.4] },
-    far: { el: [1.8, 4], ha: [3, 6.4] },
-    book: 0.5,
-    eyes: 'down',
-  },
+  { feet: STAND, near: KNOT, far: SIDE },
 ];
-/** Vuruş yayı: ajandanın ucunun izi */
-const arc =
-  (cx: number, cy: number, r0: number, r1: number, a0: number, a1: number, col = '#ffffff') =>
-  (c: Cel) =>
-    c.light((x, y) => {
-      const d = Math.hypot(x - cx, y - cy),
-        a = Math.atan2(y - cy, x - cx),
-        t = (a - a0) / (a1 - a0);
-      return t > 0 && t < 1 && d < r1 && d > r1 - (r1 - r0) * t ? (d > r1 - 1.4 ? '#ffffff' : col) : null;
-    });
-const smack = (i: number) => {
-  const c = mehmetFigure({
-    ...SMACK[i],
-    after: i === 1 ? arc(36, 27, 8, 17, -2.2, -0.1, '#cfd6e2') : undefined,
-  });
-  return c;
-};
+const strike = (i: number) => mehmetFigure(STRIKE[i]);
 
-/** Adım adım kopya: öne çıkarken elleri düzgün, bakışı ilerde */
-const stepOut = (k: number): MehmetPose => ({
-  feet: k
-    ? [
-        [-3.6, 0.5],
-        [4.4, 0],
-      ]
-    : [
-        [-1.6, 0],
-        [3.6, 0.8],
-      ],
-  lean: 1,
-  near: HOLD,
-  far: { el: [1.8, 4], ha: [4.4, 6] },
-  sway: [-0.8, 0],
-  hem: [-0.6, 0],
-});
-
-/** Kopyalar: kopya, onun içinden bir adım öne çıkar ve gidip vurur; aslı kıpırdamaz, ajandayı koltuğa koyup saate bakar. */
+/**
+ * Kopyalar: aslı kravatını tutar, kopyası içinden bir adım öne çıkar; ikisi aynı anda aynı hareketi yapar, düşmana
+ * değen kopyadır. Sonunda kopya dağılır.
+ */
 function attackF(i: number): MehmetFrame {
-  const main: MehmetPose[] = [
-    { feet: STAND, y: 1, near: HOLD, far: { el: [2, 4.6], ha: [5, 1] }, eyes: 'shut' },
-    { feet: STAND, x: -2, near: HOLD, far: WATCH, eyes: 'over', mouth: 'say' },
-    { feet: STAND, x: -3, near: HOLD, far: WATCH, tick: true },
-    { feet: STAND, x: -3, near: HOLD, far: WATCH, eyes: 'down' },
-    { feet: STAND, x: -2, near: HOLD, far: WATCH, eyes: 'down', tick: true },
-    { feet: STAND, near: HOLD, far: WATCH, mouth: 'ok' },
-  ];
-  const ghost: [MehmetFrame, number, number][][] = [
-    [[mehmetFigure(main[0]), 2, 0.55]],
-    [[mehmetFigure(stepOut(0)), 7, 1]],
-    [[mehmetFigure(SMACK[0]), 11, 1]],
-    [[smack(1), 10, 1]],
-    [[smack(2), 10, 0.72]],
-    [[smack(2), 10, 0.2]],
-  ];
-  return stack(
-    mehmetFigure(main[i]),
-    ghost[i].map(([f, dx, k]) => ({ d: () => photocopy(f, true, k), dx })),
-  );
+  const step: MehmetPose = {
+      feet: [
+        [-3, 0.5],
+        [4, 0],
+      ],
+      lean: 0.8,
+      near: KNOT,
+      far: { el: [0, 4.6], ha: [3.4, 6.6] },
+      front: true,
+      hem: [-0.6, 0],
+    },
+    pose = [{ feet: STAND, near: KNOT, far: SIDE }, step, STRIKE[0], STRIKE[1], STRIKE[2], STRIKE[3]][i],
+    // aslın ve kopyanın kayması, kopyanın doluluğu
+    [x, dx, keep] = [
+      [0, 2, 0.55],
+      [-2, 6, 1],
+      [-6, 7, 1],
+      [-6, 7, 1],
+      [-5, 7, 0.7],
+      [-2, 7, 0.2],
+    ][i],
+    f = mehmetFigure(pose),
+    // darbe çizgisi yalnız değen kopyada
+    real = { d: () => mehmetFigure({ ...pose, after: undefined }).pixels(), dx: x },
+    copy = { d: () => photocopy(f, true, keep), dx };
+  // önce içinden (arkasından) sıyrılır, sonra önüne geçer
+  return stack(MEHMET_W, MEHMET_H, i < 2 ? [copy, real] : [real, copy]);
 }
 
 /** Vuruş anı beyaz silueti (eski setin `hit_0` kuralı). */
@@ -545,26 +456,32 @@ const flash = (c: Cel): MehmetFrame =>
     return d;
   });
 
-/** Vurulma: gövde tahta gibi esner, kartlar havalanır, gözlük burnundan zıplar; yüz ifadesi değişmez. */
+/** Vurulma: gözlük bir an yana kayar, altından umursamaz bir göz çıkar; hemen tek parmakla düzeltir. */
 function hitF(i: number): MehmetFrame {
-  const P = (k: number, o: Partial<MehmetPose> = {}): MehmetPose => ({
+  const jolt: MehmetPose = {
     feet: [
-      [-2.2 - k * 0.6, 0],
-      [2.8, k > 2 ? 1.2 : 0],
+      [-3.4, 0],
+      [2.8, 1],
     ],
-    x: -k * 0.4,
-    lean: -k * 0.35,
-    near: HOLD,
-    far: { el: [2.6, 3.2], ha: [6, -0.6 - k * 0.4] },
-    ...o,
+    x: -1,
+    lean: -0.8,
+    glass: [2, 2],
+    near: { el: [-2, 4.4], ha: [-1.2, 8.8] },
+    far: { el: [2.4, 4.2], ha: [4.6, 8] },
+    hem: [0.6, 0],
+  };
+  if (i === 0) return flash(mehmetFigure(jolt));
+  if (i === 1) return mehmetFigure(jolt);
+  return mehmetFigure({
+    feet: STAND,
+    glass: [1, 0],
+    near: { el: [-1, 5], ha: [0, 9.6] },
+    far: { el: [4.4, 0.6], ha: [1.6, -6.4] },
+    front: true,
   });
-  const hard: Partial<MehmetPose> = { eyes: 'wide', glass: [3, -11], sway: [2.4, -4], hem: [0.6, 0] };
-  if (i === 0) return flash(mehmetFigure(P(3, hard)));
-  if (i === 1) return mehmetFigure(P(3, hard));
-  return mehmetFigure(P(1, { eyes: 'shut', glass: [0, -1], sway: [1, -1] }));
 }
 
-/** Eğilerek atlatma (yeni, isteğe bağlı): ayakkabısını bağlamak için eğilir; mermi tesadüfen üstünden geçer. */
+/** Eğilerek atlatma: ayakkabısını bağlamak için eğilir; mermi tesadüfen üstünden geçer. */
 function dodgeF(i: number) {
   const low: MehmetPose = {
     feet: [
@@ -575,8 +492,6 @@ function dodgeF(i: number) {
     y: 6,
     lean: 5,
     head: [1, 2],
-    eyes: 'down',
-    sway: [1.4, 0],
     near: { el: [0, 5], ha: [5.4, 10] },
     far: { el: [2, 4.6], ha: [3.6, 9.6] },
   };
@@ -593,19 +508,11 @@ function dodgeF(i: number) {
       near: { el: [-0.4, 5], ha: [3, 8.6] },
       far: { el: [2, 4.8], ha: [4, 8.6] },
     });
-  return mehmetFigure(i === 1 ? low : { ...low, eyes: 'over', mouth: 'ok' });
+  return mehmetFigure(i === 1 ? low : { ...low, brow: true });
 }
 
-/** Sırtüstü, cetvel gibi: baş solda, ayakkabı burunları tavanda. */
-function plank(o: {
-  y?: number;
-  eyes: Eyes;
-  /** ajanda: düşerken (x, y, açı) ya da yüzünde */
-  fall?: [number, number, number];
-  face?: boolean;
-  fold?: boolean;
-  after?: (c: Cel) => void;
-}) {
+/** Sırtüstü, cetvel gibi: baş solda, ayakkabı burunları tavanda; kravat göğsünde dümdüz. */
+function plank(o: { y?: number; fold?: boolean; glint?: boolean }) {
   const c = new Cel(MEHMET_W, MEHMET_H),
     G = MEHMET_FOOT + 1 - (o.y ?? 0);
   // ayakkabılar dik
@@ -614,21 +521,29 @@ function plank(o: {
     [52, 0],
   ]) {
     const id = c.ball(SHOE, x, G - 4 - far * 0.6, 1.9, 3.7);
-    c.px('#b3bccd', x - 0.4, G - 7, id);
+    c.px('#c3cede', x - 0.4, G - 7, id);
   }
   c.limb(PANTS_FAR, [
     [35, G - 4.4, 2.3],
     [49, G - 3.6, 1.8],
   ]);
-  const lg = c.limb(PANTS, [
-    [35, G - 3, 2.7],
-    [50, G - 2.4, 2],
-  ]);
-  c.crease(lg, 1, [
-    [36, G - 4],
-    [49, G - 3.4],
-  ]);
-  c.poly(
+  const lg = c.limb(
+    PANTS,
+    [
+      [35, G - 3, 2.7],
+      [50, G - 2.4, 2],
+    ],
+    { edge: 'shade' },
+  );
+  c.line(
+    LINE,
+    [
+      [36, G - 4],
+      [49, G - 3.4],
+    ],
+    lg,
+  );
+  const J = c.poly(
     SUIT,
     [
       [20, G - 6.6],
@@ -639,90 +554,93 @@ function plank(o: {
       [21, G],
       [19.6, G - 3],
     ],
-    (x, y) => toneOf((x - 28) / 14, (y - G + 3.4) / 8),
+    (x, y) => Math.max(2, toneOf((x - 28) / 14, (y - G + 3.4) / 8) - 1),
+    { edge: 'shade' },
   );
-  // gömlek, kravat
-  c.line('#f8f7f4', [
+  c.line(
+    RIM,
+    [
+      [24, G - 8],
+      [30, G - 8],
+    ],
+    J,
+  ).line(
+    LINE,
+    [
+      [31, G - 8],
+      [35, G - 7],
+    ],
+    J,
+  );
+  // gömlek, kravat, iğne: hepsi yerinde
+  c.poly(
+    SHIRT,
+    [
+      [19.6, G - 8],
+      [22, G - 8.2],
+      [30, G - 5.6],
+      [20, G - 3],
+    ],
+    () => 3,
+    { edge: 'none' },
+  );
+  c.line(TIE, [
     [20, G - 6],
-    [23, G - 7],
-  ]).line(STEEL, [
-    [21, G - 6],
-    [25, G - 7],
-  ]);
-  c.line(RED, [
-    [22, G - 5],
-    [27, G - 5],
-  ]).line(TEAL, [
-    [22, G - 4],
-    [26, G - 3],
-  ]);
-  stampAt(c, ['Rtt', 'R3t', 'Rtt'], 28, G - 7);
-  stampAt(c, ['Ttt', 'T32'], 27, G - 3);
+    [28, G - 6],
+  ]).px(PIN, 25, G - 6);
   const hx = 7,
-    hy = G - 13;
+    hy = G - 13,
+    put = (m: string[], [ex, ey]: Pt) => {
+      const w = Math.max(...m.map((r) => r.length));
+      stampAt(c, ccw(m), hx + ey, hy + HEAD[0].length - ex - w);
+    };
   stampAt(c, ccw(HEAD), hx, hy);
-  const put = (m: string[], [ex, ey]: Pt) => {
-    const w = Math.max(...m.map((r) => r.length));
-    stampAt(c, ccw(m), hx + ey, hy + HEAD[0].length - ex - w);
-  };
-  put(EYES[o.eyes], EYES_AT);
   put(MOUTH.flat, MOUTH_AT);
-  if (!o.face) put(GLASS, GLASS_AT);
-  // yakın kol: yanda ya da göbekte kavuşuk
+  put(EAR.slice(0, 6), EAR_AT);
+  put(GLASS, GLASS_AT);
+  // yakın kol: yanda ya da kravatın üstünde
   if (o.fold) {
-    c.ball(SKIN, 32.4, G - 8, 1.7, 1.5);
-    c.limb(SUIT, [
-      [23.6, G - 3.6, 2.1],
-      [27.6, G - 1.8, 1.9],
-      [30.8, G - 6.4, 1.6],
-    ]);
-    c.ball(SKIN, 31.6, G - 7.8, 2, 1.6);
-    c.px(STEEL, 30, G - 6).px(DIAL, 30, G - 7);
+    c.limb(
+      SUIT,
+      [
+        [23.6, G - 3.2, 2.1],
+        [30.6, G - 1.8, 1.9],
+        [30.4, G - 5.2, 1.6],
+      ],
+      { edge: 'shade' },
+    );
+    c.ball(SKIN, 28.8, G - 7.4, 2, 1.6);
+    c.px(CUFF, 30, G - 7).px(CUFF, 31, G - 7);
   } else {
-    c.ball(SKIN, 36.6, G - 1.8, 1.6, 1.5);
-    c.limb(SUIT, [
-      [23.6, G - 3.4, 2.1],
-      [29, G - 2, 1.9],
-      [34.6, G - 1.8, 1.7],
-    ]);
-  }
-  if (o.fall) book(c, [o.fall[0], o.fall[1]], o.fall[2]);
-  if (o.face) {
-    // açık ajanda yüzüne kapanmış: sırtı ortada, sayfa kenarı altta
-    c.px(TEAL, 5, G - 9).px(AMBER, 5, G - 7);
-    const b = c.poly(
-      BOOK,
+    c.ball(SKIN, 37, G - 1.8, 1.6, 1.5);
+    c.limb(
+      SUIT,
       [
-        [8.4, G - 14.6],
-        [18.8, G - 14.6],
-        [20.4, G - 4.6],
-        [6.6, G - 4.6],
+        [23.6, G - 3, 2.1],
+        [29, G - 2, 1.9],
+        [34, G - 1.8, 1.7],
       ],
-      (x, y) => (y < G - 12.4 ? 4 : x < 13 ? 3 : 2),
+      { edge: 'shade' },
     );
-    c.line(
-      '#3a0d1c',
-      [
-        [13, G - 13],
-        [13, G - 5],
-      ],
-      b,
-    ).line(
-      '#f4eddc',
-      [
-        [8, G - 6],
-        [19, G - 6],
-      ],
-      b,
-    );
+    c.px(CUFF, 35, G - 3).px(CUFF, 35, G - 2);
   }
-  o.after?.(c);
+  if (o.glint)
+    for (const [x, y, k] of [
+      [0, 0, 'W'],
+      [-1, 0, 'g'],
+      [1, 0, 'g'],
+      [0, -1, 'g'],
+      [0, 1, 'g'],
+      [0, -2, 'b'],
+      [-2, 0, 'b'],
+    ] as const)
+      c.px(KEY[k], 13 + x, G - 14 + y);
   return c;
 }
 
-/** Yığılma bile planlı: saate son kez bakar, çöker, oturur, cetvel gibi uzanır; ajanda yüzüne kapanır, eller göbekte. */
+/** Yığılma bile düzgün: kravatını tutar, diz çöker, oturur, cetvel gibi uzanır; son işi kravatını düzeltmek. */
 function deathF(i: number): MehmetFrame {
-  if (i === 0) return mehmetFigure({ feet: STAND, eyes: 'out', mouth: 'oh', near: HOLD, far: WATCH });
+  if (i === 0) return mehmetFigure({ feet: STAND, near: KNOT, far: SIDE, glass: [1, 1] });
   if (i === 1)
     return mehmetFigure({
       feet: [
@@ -732,13 +650,8 @@ function deathF(i: number): MehmetFrame {
       x: -1,
       y: 5,
       lean: 0.6,
-      eyes: 'out',
-      glass: [1, -1],
-      sway: [0.6, -2],
-      near: { el: [-2.4, 3.6], ha: [-2, 8] },
+      near: KNOT,
       far: { el: [2.4, 3.6], ha: [4.4, 7] },
-      book: 'none',
-      after: (c) => book(c, [16, 21], -0.5),
     });
   if (i === 2)
     return mehmetFigure({
@@ -749,22 +662,13 @@ function deathF(i: number): MehmetFrame {
       x: -4,
       y: 10,
       lean: -0.4,
-      eyes: 'out',
-      near: { el: [-2, 3.6], ha: [-1.4, 7] },
+      near: KNOT,
       far: { el: [2.6, 4], ha: [5.6, 6.6] },
-      book: 'none',
-      after: (c) => book(c, [15, 14], -1.2),
     });
-  if (i === 3) return plank({ y: 2, eyes: 'out', fall: [18, 14, -2.2] });
-  if (i === 4)
-    return plank({
-      eyes: 'out',
-      fall: [14, 25, -1.6],
-    });
-  return plank({ eyes: 'shut', face: true, fold: i === 6 });
+  return plank({ y: i === 3 ? 2 : 0, fold: i > 4, glint: i === 6 });
 }
 
-/** Kopyanın kendi seti: gri fotokopi. Bekleyişte saate bakar, yürürken aynı yürüyüş, vuruşta ajanda. */
+/** Kopyanın kendi seti (gri): bekleyiş, aynı yürüyüş, aynı vuruş. */
 const kopya = (f: (i: number) => MehmetFrame) => (i: number) => {
   const c = f(i);
   return asFrame(c.w, c.h, () => photocopy(c, false));
@@ -780,16 +684,11 @@ export const MEHMET_ANIMS: Record<
   mehmet_hit: { n: 3, fps: 12, repeat: 0, f: hitF },
   mehmet_death: { n: 7, fps: 12, repeat: 0, f: deathF },
   mehmet_dodge: { n: 3, fps: 10, repeat: 0, f: dodgeF },
-  kopya_idle: {
-    n: 2,
-    fps: 2,
-    repeat: -1,
-    f: kopya((i) => mehmetFigure({ ...idleP(0), eyes: 'down', tick: i === 1 })),
-  },
+  kopya_idle: { n: 2, fps: 2, repeat: -1, f: kopya((i) => idleF(i * 2)) },
   kopya_walk: { n: 6, fps: 10, repeat: -1, f: kopya(walkF) },
-  kopya_attack: { n: 4, fps: 12, repeat: 0, f: kopya(smack) },
+  kopya_attack: { n: 4, fps: 12, repeat: 0, f: kopya(strike) },
 };
-/** Kare adı → çizim (saf; adlar atlas adlarıyla aynı; `mehmet_dodge` ve `kopya_*` yeni). */
+/** Kare adı → çizim (saf; adlar atlas adlarıyla aynı; `mehmet_dodge` ve `kopya_*` atlasta yok). */
 export const MEHMET_FRAMES: Record<string, () => MehmetFrame> = Object.fromEntries(
   Object.entries(MEHMET_ANIMS).flatMap(([k, d]) =>
     Array.from({ length: d.n }, (_, i) => [`${k}_${i}`, () => d.f(i)] as const),
@@ -797,71 +696,32 @@ export const MEHMET_FRAMES: Record<string, () => MehmetFrame> = Object.fromEntri
 );
 
 // ---------- büyük figür (karakter seçimi, giriş, boss sahnesi) ----------
-const F_SKIN = tones('#7d402c', '#a9654a', '#cc8a62', '#eab288', '#fbd0a6', '#ffe8cc');
-const F_HAND = tones('#a45f45', '#bd7a57', '#d5966d', '#efb98f', '#fbd0a6', '#ffe8cc');
-const F_SUIT = tones('#0e1016', '#191c25', '#262a36', '#343949', '#454b5f', '#646c86');
-const F_HAIR = tones('#110e10', '#1b1719', '#282225', '#372f33', '#4a4045', '#6b5f65');
-const F_BOOK = tones('#3a0d1c', '#571529', '#7a2038', '#98294a', '#b83f5b', '#df7c8d');
-const F_PAGE = tones('#a89a80', '#c9bda4', '#e2d8c2', '#f6f0e2', '#fffaf0', '#ffffff');
-const F_TIE = tones('#3a4256', '#525c74', '#6b768f', '#8a96ae', '#aeb9cd', '#dfe6f0');
-const F_STEEL = tones('#3c4356', '#68728a', '#98a2b8', '#c3cbda', '#eef2f8', '#ffffff');
-const F_CARD = tones('#8793ab', '#a9b4c9', '#d3dae6', '#f4f7fb', '#ffffff', '#ffffff');
-const F_SHIRT = tones('#7f859c', '#a9adc2', '#d5d8e4', '#f8f7f4', '#ffffff', '#ffffff');
-const F_RED = tones('#7e2230', '#a8323f', '#c8404c', RED, '#f07a80', '#ffb0b0'),
-  F_TEAL = tones('#125a52', '#1b7c70', '#249a8b', TEAL, '#5cd6c6', '#b0f2e8'),
-  F_AMBER = tones('#8a5a10', '#b57c18', '#d79a22', AMBER, '#ffd46a', '#ffecb0');
+const F_SKIN = tones('#6e3f36', '#985f4e', '#bd8a70', '#e2b699', '#f4d2b8', '#ffecdc');
+const F_HAND = tones('#96604f', '#b27c65', '#cc987c', '#e8bd9f', '#f6d5bc', '#ffecdc');
+const F_SUIT = tones('#050609', '#0b0c11', '#12141b', '#1a1d27', '#272d3d', '#343c50');
+const F_LAPEL = tones('#050609', '#0b0c11', '#14161e', '#20242f', '#3a4359', '#8794ae');
+const F_HAIR = tones('#08090c', '#0e0f14', '#161820', '#20232d', '#363e50', '#66748f');
+const F_TIE = tones('#050609', '#090a0e', '#0e0f15', '#171923', '#2c3345', '#566179');
+const F_SHIRT = tones('#7f88a0', '#aab3c6', '#d6dce8', '#fbfcfd', '#ffffff', '#ffffff');
 /** çizim tuvali; giriş karesi `CROP` ile daraltılır (Pınar v2 ile aynı kadraj) */
 const DRAW_W = 164,
   DRAW_H = 116;
 export const MEHMET_FIGURE_W = 120,
   MEHMET_FIGURE_H = 92;
 
-const EYE_KEY: Record<string, string> = {
-  l: '#1b1417',
-  c: '#b8704f',
-  v: '#d9986f',
-  w: '#fffaf0',
-  W: '#d5cbd0',
-  E: '#1d0d0b',
-  I: '#4c2917',
-  i: '#85502c',
-  g: '#ffffff',
-  u: '#c17f5a',
-};
-type FEyes = 'over' | 'side' | 'down' | 'shut';
-/** [yakın göz 11 px, uzak göz 10 px]; ağır kapaklı, sakin */
-const F_EYES: Record<FEyes, [string[], string[]]> = {
-  over: [
-    ['..ccccccc..', '.vvvvvvvvv.', '.vvvvvvvvv.', 'lllllllllll', '.WWEEEEwwl.', '.wwEgEiwwv.', '..wEEIiwv..'],
-    ['..cccccc..', '.vvvvvvvv.', '.vvvvvvvv.', 'llllllllll', '.WEEEEwwl.', '.wEgEiwwv.', '..EEIiwv..'],
-  ],
-  side: [
-    ['..ccccccc..', '.vvvvvvvvv.', '.vvvvvvvvv.', 'lllllllllll', '.WWwwEEEEl.', '.wwwwEgEiv.', '..wwwEEIv..'],
-    ['..cccccc..', '.vvvvvvvv.', '.vvvvvvvv.', 'llllllllll', '.WwwEEEEl.', '.wwwEgEiv.', '..wwEEIv..'],
-  ],
-  down: [
-    ['...........', '..ccccccc..', '.vvvvvvvvv.', '.vvvvvvvvv.', '.vvvvvvvvv.', 'lllllllllll', '..wEEEEwl..'],
-    ['..........', '..cccccc..', '.vvvvvvvv.', '.vvvvvvvv.', '.vvvvvvvv.', 'llllllllll', '..wEEEwl..'],
-  ],
-  shut: [
-    ['...........', '..ccccccc..', '.vvvvvvvvv.', '.vvvvvvvvv.', '.vvvvvvvvv.', 'lllllllllll', '..uuuuuuu..'],
-    ['..........', '..cccccc..', '.vvvvvvvv.', '.vvvvvvvv.', '.vvvvvvvv.', 'llllllllll', '..uuuuuu..'],
-  ],
-};
-type FMouth = 'flat' | 'ok' | 'talk' | 'talk2';
-/** köşe: yüz merkezinin 5 px solu, 14 px altı; hep ölçülü, dişini göstermez */
+type FMouth = 'flat' | 'talk' | 'talk2';
+/** köşe: yüz merkezinin 5 px solu, 14 px altı; hep dümdüz */
 const F_MOUTH: Record<FMouth, string[]> = {
   flat: ['............', '.dddddddddd.', '...rrrrrr...', '....uuuu....'],
-  ok: ['..........d.', '.ddddddddd..', '...rrrrrr...', '....uuuu....'],
-  talk: ['.dddddddddd.', '..dwwwwwwd..', '..dmmmmmmd..', '...drrrrd...', '....uuuu....'],
+  talk: ['.dddddddddd.', '..wwwwwwww..', '..mmmmmmmm..', '..dddddddd..', '....uuuu....'],
   talk2: ['............', '.dddddddddd.', '..dmmmmmmd..', '...rrrrrr...', '....uuuu....'],
 };
 const MOUTH_KEY: Record<string, string> = {
-  d: '#6e2a28',
-  r: '#c57a68',
-  u: '#cc8a62',
+  d: '#6a2f2c',
+  r: '#bb7565',
+  u: '#bd8a70',
   w: '#fffaf0',
-  m: '#5a141a',
+  m: '#4a141a',
 };
 
 interface FigArm {
@@ -869,90 +729,58 @@ interface FigArm {
   el: Pt;
   ha: Pt;
 }
-/** el biçimi: kavrayış, saate bakarken gevşek el (sırtı bize), kalem tutan, çeneye dayalı */
-type HandKind = 'grip' | 'loose' | 'pen' | 'chin';
+/** el biçimi: yumruk (kravatı tutar), elin sırtı (önde bağlı), tek işaret parmağı uzanmış */
+type HandKind = 'grip' | 'back' | 'point';
 interface FigHand {
   kind: HandKind;
   a?: number;
   k?: number;
-  flip?: 1 | -1;
 }
-type FigBook =
-  | { kind: 'arm' }
-  | { kind: 'open'; at: Pt; a: number }
-  | { kind: 'shut'; at: Pt; a: number }
-  | { kind: 'week'; at: Pt; a: number };
 interface FigPose {
   /** tuvalde yatay kayma (kopyalarla yan yana dururken) */
   dx?: number;
   dy?: number;
   head?: Pt;
-  eyes?: FEyes;
   mouth?: FMouth;
-  /** kaş yüksekliği (yakın, uzak) */
-  brows?: Pt;
+  /** tek kaş havada (px) */
+  brow?: number;
   far: FigArm;
   near: FigArm;
-  farHand: FigHand;
+  farHand?: FigHand;
   nearHand?: FigHand;
-  book?: FigBook;
+  /** yakın el üstte (önde bağlı eller) */
+  nearTop?: boolean;
+  /** camda parıltı */
   glint?: boolean;
-  after?: (c: Cel, M: (p: Pt) => Pt) => void;
 }
 
-/** Parçanın yerel dikdörtgenini boya: dönmüş yüzeyde kenarlar temiz kalır. */
-function decal(c: Cel, id: number, col: string, at: Pt, a: number, k: number, [u0, v0, u1, v1]: number[]) {
-  const B = back(at, a, k),
-    R = Math.hypot(Math.max(Math.abs(u0), Math.abs(u1)), Math.max(Math.abs(v0), Math.abs(v1))) * k + 1;
-  for (let y = Math.floor(at[1] - R); y <= at[1] + R; y++)
-    for (let x = Math.floor(at[0] - R); x <= at[0] + R; x++) {
-      const [u, v] = B(x + 0.5, y + 0.5);
-      if (u >= u0 && u <= u1 && v >= v0 && v <= v1) c.px(col, x, y, id);
-    }
-}
-
-/** Büyük el; yerel eksende parmaklar yukarı, başparmak solda (`flip` ile sağda). */
-function bigHand(c: Cel, at: Pt, wrist: Pt, h: FigHand) {
+/** Büyük el; yerel eksende parmaklar yukarı. Uzak elde işaret parmağı sağda, yakın elde (`flip`) solda. */
+function bigHand(c: Cel, at: Pt, wrist: Pt, h: FigHand, flip: 1 | -1) {
   const k = h.k ?? 1,
-    f = h.flip ?? 1,
     T0 = turn(at, h.a ?? 0, k),
-    T = (x: number, y: number): Pt => T0(x * f, y),
-    N = (x: number, y: number, r: number): Node => [...T(x, y), r * k],
+    N = (x: number, y: number, r: number): Node => [...T0(x * flip, y), r * k],
     L = (...p: Node[]) => c.limb(F_HAND, p);
   c.limb(F_SKIN, [[...wrist, 3.6 * k], N(0, 3, 4 * k)]);
   switch (h.kind) {
-    case 'loose':
-      // elin sırtı: parmaklar yan yana, hafif kıvrık
+    case 'back':
+      // parmaklar yan yana, düz
       for (const [x, y, u, v] of [
-        [4.4, -2, 3, -8.4],
-        [2, -3.4, 0.2, -11],
-        [-0.8, -3.6, -2.8, -11],
-        [-3.4, -2.6, -5.6, -9],
+        [4, -2.4, 3.4, -9],
+        [1.6, -3.4, 1, -10.6],
+        [-1, -3.4, -1.4, -10.4],
+        [-3.4, -2.6, -3.8, -8.6],
       ])
-        L(N(x, y, 2), N((x + u) / 2 + 0.6, (y + v) / 2, 1.9), N(u, v, 1.6));
-      c.limb(F_HAND, [N(-0.4, 2.4, 4.4), N(0.4, -1.4, 4.7)]);
-      L(N(-4, 2, 2), N(-7, -1.4, 1.7));
+        L(N(x, y, 1.9), N(u, v, 1.6));
+      c.limb(F_HAND, [N(-0.2, 2.4, 4.4), N(0.2, -1.4, 4.6)]);
       break;
-    case 'pen': {
-      // kalem işaret parmağıyla başparmak arasında, ucu yukarı
-      c.limb(F_HAND, [N(0, 3, 4.6), N(1.4, -0.6, 4.8)]);
-      c.limb(F_CARD, [N(4.4, 4, 1.7), N(-6.6, -17, 1.7)]);
-      c.limb(F_BOOK, [N(-3.6, -11.4, 1.8), N(4.4, 4, 1.8)]);
-      c.px(AMBER, ...T(-3.8, -11.8)).px(AMBER, ...T(-2.9, -12.2));
-      L(N(1.4, -4, 2), N(-0.6, -8.6, 1.9), N(-2.8, -7.4, 1.7));
-      L(N(4.4, -3.2, 2), N(4.2, -7, 1.9), N(1.4, -5.6, 1.7));
-      L(N(6.4, -1, 1.8), N(5.6, 2.6, 1.7));
-      L(N(-3.6, 2.4, 2.2), N(-5.4, -3, 2), N(-3.2, -5.6, 1.7));
-      break;
-    }
-    case 'chin':
-      // yumruk çenenin altında, işaret parmağı yanakta
-      c.limb(F_HAND, [N(-0.6, 3, 4.6), N(0.6, -1, 5)]);
-      L(N(3.6, -3, 2), N(5, -9, 1.9), N(5.6, -13, 1.6));
+    case 'point':
+      // işaret parmağı uzanır, ötekiler avuçta
+      c.limb(F_HAND, [N(-0.6, 3, 4.6), N(0.4, -1, 5)]);
+      L(N(3.4, -3, 2), N(4.6, -9, 1.9), N(5, -14, 1.6));
       for (const [x, y] of [
         [-4, -2.6],
-        [-1.4, -3.4],
-        [1.2, -3],
+        [-1.6, -3.4],
+        [0.9, -3.2],
       ])
         L(N(x, y, 2), N(x + 0.4, y + 4, 1.9));
       break;
@@ -968,116 +796,59 @@ function bigHand(c: Cel, at: Pt, wrist: Pt, h: FigHand) {
   }
 }
 
-/** Kocaman gümüş saat: halka, beyaz kadran, iki ibre; yazı yok. */
-function bigWatch(c: Cel, at: Pt, u: Pt) {
-  const n: Pt = [-u[1], u[0]];
-  c.limb(F_STEEL, [
-    [at[0] - n[0] * 4.4, at[1] - n[1] * 4.4, 2.6],
-    [at[0] + n[0] * 4.4, at[1] + n[1] * 4.4, 2.6],
-  ]);
-  c.ball(F_STEEL, at[0], at[1], 5.2, 5.2);
-  const X = Math.round(at[0] - 0.5),
-    Y = Math.round(at[1] - 0.5);
-  const id = c.ball(F_CARD, X + 0.5, Y + 0.5, 3.7, 3.7, { edge: 'none' });
-  for (const [a, b] of [
-    [0, -3],
-    [3, 0],
-    [0, 3],
-    [-3, 0],
+/** Güneş gözlüğü: tek parça düz üst çubuk, dar köşeli camlar, camlardan yalnız birinde soğuk yansıma. */
+function shades(c: Cel, X: number, Y: number, glint: boolean) {
+  for (const [x0, x1, near] of [
+    [X - 14, X - 2, 1],
+    [X + 4, X + 14, 0],
   ])
-    c.px('#8793ab', X + a, Y + b, id);
-  // 17:59'a pek yakın
-  c.line('#1a1c25', [
-    [X, Y],
-    [X, Y - 2],
-  ]).line(RED, [
-    [X, Y],
-    [X + 2, Y + 1],
+    for (let y = 0; y < 8; y++)
+      for (let x = x0; x <= x1; x++) {
+        const cut = y === 7 ? 2 : y === 6 ? 1 : 0;
+        if (x < x0 + cut || x > x1 - cut) continue;
+        const rim = y === 0 || y === 7 || x === x0 + cut || x === x1 - cut,
+          s = x - x0 + y; // çapraz yansıma
+        c.px(
+          rim
+            ? '#07080b'
+            : near && (s === 6 || s === 7) && y < 6
+              ? '#dcebfb'
+              : near && s === 9 && y < 6
+                ? '#6c82a6'
+                : y > 4
+                  ? '#232937'
+                  : '#12141c',
+          x,
+          Y + y,
+        );
+      }
+  // üst çubuğun ince ışığı, köprü, sap
+  c.line('#4b566e', [
+    [X - 13, Y - 1],
+    [X + 13, Y - 1],
   ]);
-}
-
-/** Ajanda, dört hâl: koltuk altında dik, okunurken (kapağı bize), kapalı (elde), hafta sayfası bize dönük. */
-function bigBook(c: Cel, b: FigBook, M: (p: Pt) => Pt) {
-  if (b.kind === 'arm') {
-    // gövdeye yaslı, hafif yatık; üst kenardan ayraçlar taşar
-    const at = M([33, 96]),
-      a = -0.1,
-      P = turn(at, a);
-    for (const [x, r] of [
-      [3.4, F_TEAL],
-      [8.6, F_RED],
-    ] as const)
-      c.poly(r, [P(x - 1.8, -23), P(x + 1.8, -23), P(x + 1.8, -15), P(x - 1.8, -15)], () => 3);
-    c.poly(F_PAGE, [P(-6, -18.4), P(13.6, -18.4), P(13.6, 24), P(-11, 24)], () => 2);
-    const id = c.poly(F_BOOK, [P(-7, -17), P(11.6, -17), P(11.6, 24), P(-13, 24)], (x, y) => {
-      const [u, v] = back(at, a)(x, y);
-      return u < -11 || v < -15.4 ? 4 : u + v * 0.4 > 10 ? 2 : 3;
-    });
-    decal(c, id, '#571529', at, a, 1, [6, -16, 7.6, 24]);
-    return;
+  c.line('#07080b', [
+    [X - 14, Y],
+    [X + 14, Y],
+  ]).line('#07080b', [
+    [X - 1, Y + 1],
+    [X + 3, Y + 1],
+  ]);
+  for (const y of [0, 1])
+    c.line('#07080b', [
+      [X - 15, Y + y],
+      [X - 17, Y + y + 1],
+    ]);
+  if (!glint) return;
+  // dört kollu soğuk parıltı
+  const gx = X - 11,
+    gy = Y + 1;
+  for (let k = -6; k <= 6; k++) {
+    const q = Math.abs(k),
+      col = q < 3 ? '#ffffff' : q < 5 ? '#d8e8fa' : '#8fa6c8';
+    c.px(col, gx + k, gy).px(col, gx, gy + k);
   }
-  const at = M(b.at),
-    P = turn(at, b.a),
-    B = back(at, b.a);
-  if (b.kind === 'shut') {
-    for (const [y, r] of [
-      [-6, F_TEAL],
-      [0, F_AMBER],
-      [6, F_RED],
-    ] as const)
-      c.poly(r, [P(12, y - 1.8), P(19, y - 1.8), P(19, y + 1.8), P(12, y + 1.8)], () => 3);
-    c.poly(F_PAGE, [P(-13, -10), P(16, -10), P(16, 12.6), P(-13, 12.6)], () => 3);
-    const id = c.poly(F_BOOK, [P(-15, -12), P(14.4, -12), P(14.4, 10.6), P(-15, 10.6)], (x, y) => {
-      const [u, v] = B(x, y);
-      return v < -10.4 || u < -13.4 ? 4 : u * 0.5 + v > 9 ? 2 : 3;
-    });
-    decal(c, id, '#571529', at, b.a, 1, [8, -12, 9.6, 10.6]);
-    decal(c, id, '#df7c8d', at, b.a, 1, [-10, -6, 1, -5]);
-    return;
-  }
-  if (b.kind === 'open') {
-    // kapak bize dönük: iki kanat, ortada sırt; üstte sayfa kenarı ve ayraçlar
-    for (const [x, r] of [
-      [-13, F_TEAL],
-      [-6, F_RED],
-      [12, F_AMBER],
-    ] as const)
-      c.poly(r, [P(x - 1.8, -17), P(x + 1.8, -17), P(x + 1.8, -9), P(x - 1.8, -9)], () => 3);
-    c.poly(F_PAGE, [P(-19, -13.4), P(-2, -11), P(2, -11), P(19, -13.4), P(19, 8), P(-19, 8)], () => 3);
-    const L = c.poly(F_BOOK, [P(-21, -11.6), P(-1.6, -9), P(-1.6, 14), P(-21, 11)], (x, y) =>
-      B(x, y)[1] < -9.4 + (B(x, y)[0] + 21) * 0.13 ? 4 : 3,
-    );
-    c.poly(F_BOOK, [P(1.6, -9), P(21, -11.6), P(21, 11), P(1.6, 14)], () => 2);
-    c.poly(F_BOOK, [P(-1.6, -9), P(1.6, -9), P(1.6, 14), P(-1.6, 14)], () => 1);
-    decal(c, L, '#571529', at, b.a, 1, [-17, -12, -15.6, 13]);
-    return;
-  }
-  // hafta sayfası: yedi sütun; ilk beşi dolu, son ikisi (hafta sonu) kırmızı çember içinde
-  for (const [x, r] of [
-    [-17, F_TEAL],
-    [-9, F_AMBER],
-  ] as const)
-    c.poly(r, [P(x - 1.8, -22), P(x + 1.8, -22), P(x + 1.8, -14), P(x - 1.8, -14)], () => 3);
-  c.poly(F_BOOK, [P(-26, -18), P(26, -18), P(26, 16), P(-26, 16)], () => 3);
-  const pg = c.poly(F_PAGE, [P(-24, -16), P(24, -16), P(24, 14), P(-24, 14)], (x, y) =>
-    B(x, y)[1] > 12 ? 2 : 4,
-  );
-  decal(c, pg, '#8793ab', at, b.a, 1, [-22, -13.6, 22, -11]);
-  for (let i = 0; i < 7; i++) {
-    const x = -21.6 + i * 6.3,
-      we = i > 4;
-    decal(c, pg, we ? '#f6b7b4' : '#d3dae6', at, b.a, 1, [x, -9, x + 4.6, 10]);
-    if (!we)
-      for (let r = 0; r < 3; r++)
-        decal(c, pg, '#8793ab', at, b.a, 1, [x + 0.8, -7 + r * 6, x + 3.6, -5.6 + r * 6]);
-  }
-  // hafta sonu kırmızı kalemle çember içinde
-  const [ox, oy] = P(16.2, 0.6);
-  for (let y = -16; y <= 16; y++)
-    for (let x = -11; x <= 11; x++) {
-      const q = (x / 8.6) ** 2 + (y / 13) ** 2;
-      if (q <= 1.04 && q > 0.66) c.px(RED, ox + x, oy + y);
-    }
+  c.box('#ffffff', gx - 1, gy - 1, 3, 3);
 }
 
 /** Figür tuvalde 16 px sağda durur (iki yanda kola ve kopyaya yer). */
@@ -1092,52 +863,41 @@ function mehmetBig(o: FigPose): Cel {
     hx = 52 + DX + (o.head?.[0] ?? 0),
     hy = 40 + DY + (o.head?.[1] ?? 0),
     H = (u: number, v: number): Pt => [hx + u, hy + v];
-  const sleeveBig = (A0: FigArm, r: number, far: boolean) => {
+  const arm = (A0: FigArm, r: number, hand: FigHand | undefined, flip: 1 | -1) => {
     const A = { s: M(A0.s), el: M(A0.el), ha: M(A0.ha) },
       d = Math.hypot(A.ha[0] - A.el[0], A.ha[1] - A.el[1]) || 1,
       u: Pt = [(A.ha[0] - A.el[0]) / d, (A.ha[1] - A.el[1]) / d],
-      q = far ? 15 : 9,
-      w: Pt = [A.ha[0] - u[0] * q, A.ha[1] - u[1] * q];
-    c.limb(F_SKIN, [
-      [...w, r * 0.5],
-      [A.ha[0] - u[0] * 2, A.ha[1] - u[1] * 2, r * 0.46],
-    ]);
-    // beyaz manşet
-    c.limb(F_SHIRT, [
-      [...w, r * 0.72],
-      [w[0] + u[0] * 2.6, w[1] + u[1] * 2.6, r * 0.7],
-    ]);
+      w: Pt = [A.ha[0] - u[0] * 9, A.ha[1] - u[1] * 9];
+    // beyaz manşet: ceketin ucundan bir parmak taşar
+    c.limb(F_SHIRT, [[w[0] - u[0] * 1.4, w[1] - u[1] * 1.4, r * 0.72]]);
     const id = c.limb(
       F_SUIT,
       [
         [...A.s, r],
         [...A.el, r * 0.92],
-        [w[0] - u[0], w[1] - u[1], r * 0.8],
+        [w[0] - u[0] * 5, w[1] - u[1] * 5, r * 0.8],
       ],
-      { cast: [1, 2] },
+      { edge: 'shade', cast: [1, 2] },
     );
     c.crease(id, -1, [
       [A.el[0] - r * 0.5, A.el[1] + 1],
       [A.el[0] + r * 0.6, A.el[1] - 2],
     ]);
-    c.crease(id, 1, [
-      [A.s[0] - r * 0.4, A.s[1] + 3],
-      [A.el[0] - r * 0.45, A.el[1] - 3],
-    ]);
-    return { w, u, ha: A.ha };
+    if (hand) bigHand(c, A.ha, [w[0] + u[0] * 5, w[1] + u[1] * 5], hand, flip);
   };
-  // gömlek, kravat
-  const tee = c.poly(F_SHIRT, [T(42, 62), T(64, 62), T(60, 100), T(47, 100)], (x) =>
-    x > T(57, 0)[0] || x < T(47, 0)[0] ? 2 : 3,
+  // gömlek, ince siyah kravat, gümüş iğne
+  const tee = c.poly(F_SHIRT, [T(42, 62), T(64, 62), T(60, 104), T(47, 104)], (x) =>
+    x > T(58, 0)[0] || x < T(46, 0)[0] ? 2 : 3,
   );
-  c.crease(tee, -1, [T(46, 74), T(49, 84)]).crease(tee, -1, [T(60, 74), T(57, 84)]);
+  c.crease(tee, -1, [T(46, 74), T(48, 84)]).crease(tee, -1, [T(60, 74), T(58, 84)]);
   const tie = c.poly(
     F_TIE,
-    [T(50.4, 72.4), T(55.6, 72.4), T(55, 76.6), T(57, 96), T(53, 101), T(49, 96), T(51, 76.6)],
+    [T(50, 71.4), T(56, 71.4), T(54.8, 76.4), T(56.4, 98), T(53, 103), T(49.6, 98), T(51.2, 76.4)],
     (x) => (x < T(52, 0)[0] ? 4 : 3),
+    { cast: [1, 1] },
   );
-  for (let k = 0; k < 5; k++) c.crease(tie, -2, [T(49, 82 + k * 5), T(57, 78.6 + k * 5)]);
-  c.crease(tie, -1, [T(50, 76), T(56, 76)]);
+  c.crease(tie, 1, [T(51, 72), T(53, 75)]).crease(tie, -2, [T(51, 76), T(55, 76)]);
+  c.line('#8f9bb3', [T(51.6, 82), T(54.6, 82)], tie).px('#eef3fa', ...T(51.6, 82), tie);
   // boyun
   {
     const id = c.poly(F_SKIN, [H(-6.4, 14), H(8, 14), T(60, 66), T(53, 72), T(45.6, 66)], () => 3, {
@@ -1146,87 +906,55 @@ function mehmetBig(o: FigPose): Cel {
     for (let k = 0; k < 6; k++) c.crease(id, -1, [H(-7, 16 + k), H(9, 16 + k)]);
   }
   // gömlek yakası: iki sivri uç, kusursuz simetri
-  c.poly(F_SHIRT, [T(44.4, 62), T(47, 64), T(52.4, 72), T(47, 78), T(42.8, 68)], (x) =>
+  c.poly(F_SHIRT, [T(44.4, 61), T(47, 63), T(52.6, 72), T(47, 78), T(42.8, 68)], (x) =>
     x < T(46, 0)[0] ? 3 : 4,
   );
-  c.poly(F_SHIRT, [T(61.6, 62), T(59, 64), T(53.6, 72), T(59, 78), T(63.2, 68)], () => 3);
-  // ceket: düz omuz, tek sıra kapalı, ince çizgili
-  const body = (x: number, y: number) => toneOf((x - T(50, y)[0]) / 36, (y - 86 - DY) / 60);
+  c.poly(F_SHIRT, [T(61.6, 61), T(59, 63), T(53.4, 72), T(59, 78), T(63.2, 68)], () => 3);
+  // ceket: düz omuz, tek sıra kapalı, desensiz siyah
+  const body = (x: number, y: number) => Math.min(4, toneOf((x - T(48, y)[0]) / 34, (y - 88 - DY) / 46));
   const L = c.poly(
       F_SUIT,
-      [T(43.4, 63), T(33, 65.6), T(26, 68.4), T(23, 78), T(25, 117), T(54, 117), T(52, 99), T(46.6, 82)],
+      [T(43.4, 63), T(33, 65.6), T(26, 68.4), T(23, 78), T(25, 117), T(54, 117), T(52, 103), T(46, 82)],
       body,
-      { cast: [2, 1] },
+      { edge: 'shade', cast: [2, 1] },
     ),
     R = c.poly(
       F_SUIT,
-      [T(62.4, 63), T(73, 65.6), T(79.6, 68.4), T(82, 78), T(80, 117), T(52, 117), T(54, 99), T(59.4, 82)],
+      [T(62.4, 63), T(73, 65.6), T(79.6, 68.4), T(82, 78), T(80, 117), T(52, 117), T(54, 103), T(60, 82)],
       body,
+      { edge: 'shade' },
     );
-  for (const x of [29, 34, 39]) c.crease(L, 1, [T(x + 0.6, 70), T(x + 1.4, 117)]);
-  for (const x of [66, 71, 76]) c.crease(R, 1, [T(x + 0.6, 70), T(x, 117)]);
-  const lapel = (p: Pt[], t: number) => c.poly(F_SUIT, p, () => t, { cast: [1, 2] });
+  // omuz çizgisi: iki yanda soğuk ışık
+  c.line('#9aa8c0', [T(42, 64), T(34, 66)], L).line('#66748f', [T(33, 67), T(27, 69)], L);
+  c.line('#9aa8c0', [T(65, 64), T(73, 66)], R).line('#66748f', [T(74, 67), T(79, 69)], R);
+  // yaka: jilet kenarı
+  const lapel = (p: Pt[], t: number) => c.poly(F_LAPEL, p, () => t, { edge: 'shade', cast: [1, 2] });
   const LL = lapel(
-      [T(44, 61.4), T(38.4, 64.6), T(34, 77), T(39, 79), T(36.6, 82.6), T(51.6, 101), T(47, 80)],
-      4,
+      [T(43.4, 61), T(38, 64.4), T(34, 77), T(39, 79), T(36.6, 82.6), T(51.6, 105), T(46.4, 80)],
+      3,
     ),
     LR = lapel(
-      [T(62, 61.4), T(67.6, 64.6), T(71.4, 76), T(66.8, 78.6), T(69, 82), T(54.4, 101), T(59, 80)],
+      [T(62.6, 61), T(68, 64.4), T(71.4, 76), T(66.8, 78.6), T(69, 82), T(54.4, 105), T(59.6, 80)],
       3,
     );
-  c.crease(LL, 1, [T(39, 66), T(35.4, 76)]).crease(LR, 1, [T(67, 66), T(70, 75)]);
-  // üç yaka kartı: üç askı, üç renk (her toplantı ayrı kart ister)
-  const badge = (from: Pt, mid: Pt, to: Pt, ramp: typeof F_RED, a: number) => {
-    const [hd, sh] =
-      ramp === F_RED ? [RED, '#a8323f'] : ramp === F_TEAL ? [TEAL, '#1b7c70'] : [AMBER, '#b57c18'];
-    const strap = [from, mid, to];
-    for (const [q, col] of [
-      [-1, hd],
-      [0, hd],
-      [1, sh],
-    ] as const)
-      c.line(
-        col,
-        strap.map(([x, y]) => T(x + q, y)),
-      );
-    const at = T(to[0], to[1] + 8),
-      P = turn(at, a);
-    c.px('#c3cbda', at[0], at[1] - 8);
-    const id = c.poly(
-      F_CARD,
-      [P(-5.4, -6.6), P(5.4, -6.6), P(5.4, 7.6), P(-5.4, 7.6)],
-      (x, y) => {
-        const [u, v] = back(at, a)(x, y);
-        return u > 4 || v > 6.2 ? 2 : 4;
-      },
-      { cast: [1, 1] },
-    );
-    decal(c, id, hd, at, a, 1, [-4.4, -5.6, 4.4, -3]);
-    decal(c, id, '#8793ab', at, a, 1, [-1.6, -1.6, 1.6, 1]);
-    decal(c, id, sh, at, a, 1, [-3, 1.6, 3, 3.6]);
-    decal(c, id, '#c3cbda', at, a, 1, [-3.4, 4.8, 3.4, 5.8]);
-  };
-  badge([60, 66], [63.6, 74], [67, 84], F_TEAL, 0);
-  badge([46, 66], [44.4, 76], [48.6, 86], F_AMBER, 0);
-  badge([61.6, 65], [61, 76], [58, 80], F_RED, 0);
-  // kulak, yüz: köşeli çene, uzun ve düz
+  c.line('#7685a1', [T(38, 65), T(34, 77), T(39, 79), T(37, 83), T(51, 104)], LL);
+  c.line('#4b566e', [T(68, 65), T(71, 76), T(67, 79), T(69, 82), T(55, 104)], LR);
+  c.line('#4b566e', [T(44, 63), T(47, 80), T(51, 98)], LL);
+  // kulaklar, yüz: köşeli çene
   c.ball(F_SKIN, ...H(-15, 3), 2.8, 4.8);
-  c.px('#a9654a', ...H(-15.4, 2))
-    .px('#a9654a', ...H(-15.4, 3))
-    .px('#a9654a', ...H(-14.6, 4));
   c.ball(F_SKIN, ...H(14.8, 3), 2.1, 4.4);
   c.poly(
     F_SKIN,
     [
       H(-14, -8),
       H(-14.4, 3),
-      H(-13.6, 12),
-      H(-11.4, 17.4),
-      H(-6, 21.4),
+      H(-13.8, 12),
+      H(-12, 18),
+      H(-6.4, 21.8),
       H(1, 22.4),
-      H(8, 21),
-      H(12.2, 16.4),
-      H(14, 9),
+      H(8.4, 21.4),
+      H(12.6, 17),
+      H(14.2, 9),
       H(14.8, 1),
       H(14.2, -8),
       H(9, -16),
@@ -1236,9 +964,9 @@ function mehmetBig(o: FigPose): Cel {
     (x, y) => {
       const u = x - hx,
         v = y - hy;
-      return u > 12.4 - Math.max(0, v - 6) * 0.6 || v > 20.4 || (v > 16 && u > 7)
+      return u > 11.6 - Math.max(0, v - 6) * 0.5 || v > 20.4 || (v > 16 && u > 6)
         ? 2
-        : ((u + 5) / 8) ** 2 + ((v + 9) / 3) ** 2 < 1 || ((u + 9) / 3) ** 2 + ((v - 12) / 2) ** 2 < 1
+        : ((u + 6) / 5) ** 2 + ((v + 10) / 2.2) ** 2 < 1
           ? 4
           : 3;
     },
@@ -1247,11 +975,19 @@ function mehmetBig(o: FigPose): Cel {
   );
   const X = Math.round(hx),
     Q = Math.round(hy);
-  // üç numara saç: kafatasını izleyen ince kat, düz kesilmiş alın çizgisi, nokta doku
+  // yanak çukuru: ifadesiz, keskin
+  c.line('#cf9f84', [
+    [X - 12, Q + 9],
+    [X - 9, Q + 14],
+  ]).line('#985f4e', [
+    [X + 11, Q + 9],
+    [X + 9, Q + 14],
+  ]);
+  // kısa koyu saç: yana taranmış, alın çizgisi dümdüz
   const hair = c.poly(
     F_HAIR,
     [
-      H(-15.4, 1),
+      H(-15.4, 0),
       H(-15.8, -7),
       H(-14.4, -14.6),
       H(-9, -20.4),
@@ -1259,134 +995,88 @@ function mehmetBig(o: FigPose): Cel {
       H(9, -20.8),
       H(14.4, -15.4),
       H(16, -7),
-      H(15.6, 1),
-      H(13.8, 1),
-      H(13.2, -7),
-      H(11.4, -11.4),
-      H(5, -13),
-      H(-4, -13),
-      H(-11, -11.4),
-      H(-12.6, -7),
-      H(-13.4, 1),
+      H(15.6, 0),
+      H(13.8, 0),
+      H(13.4, -9),
+      H(13, -11),
+      H(10.6, -13.4),
+      H(4, -14),
+      H(-5, -14),
+      H(-10.4, -13.4),
+      H(-12.6, -11),
+      H(-13, -9),
+      H(-13.4, 0),
     ],
-    (x, y) => toneOf(((x - hx + 1) / 18) * 0.95, (y - hy + 13) / 13),
+    (x, y) => Math.min(4, toneOf(((x - hx + 1) / 18) * 0.95, (y - hy + 13) / 13)),
     { cast: [0, 1] },
   );
-  for (let y = -22; y <= 0; y++)
-    for (let x = -15; x <= 15; x++) {
-      const k = (x * 3 + y * 5 + 200) % 7;
-      if (k === 0)
-        c.crease(hair, 1, [
-          [X + x, Q + y],
-          [X + x, Q + y],
-        ]);
-      else if (k === 4)
-        c.crease(hair, -1, [
-          [X + x, Q + y],
-          [X + x, Q + y],
-        ]);
-    }
-  // alın çizgisinde seyrelen dipler
-  for (let x = -10; x <= 11; x++) if (x & 1) c.px('#b98666', X + x, Q - 12 + (Math.abs(x) > 8 ? 1 : 0));
-  // kaş: kalın, dümdüz
-  const [bn, bf] = o.brows ?? [0, 0];
-  for (const d of [0, 1]) {
-    c.line(d ? '#2a2225' : '#1b1719', [
-      [X - 13, Q - 8 + bn + d],
-      [X - 3, Q - 8 + bn + d],
-    ]);
-    c.line(d ? '#2a2225' : '#1b1719', [
-      [X + 4, Q - 8 + bf + d],
-      [X + 13, Q - 8 + bf + d],
-    ]);
-  }
-  const [en, ef] = F_EYES[o.eyes ?? 'over'];
-  c.stamp(X - 13, Q - 5, en, EYE_KEY).stamp(X + 4, Q - 5, ef, EYE_KEY);
+  // ayrık ve tarak izleri; tepede tek şerit soğuk ışık
+  c.line('#08090c', [H(-7, -14), H(-6, -20)], hair);
+  for (const x of [-2, 2, 6, 9.6]) c.crease(hair, -1, [H(x - 2, -20.4 + x * 0.12), H(x + 1, -14)]);
+  c.line('#66748f', [H(-4, -20), H(3, -20.4)], hair).line('#4b566e', [H(-4, -19), H(1, -19)], hair);
   // burun
-  c.line('#cc8a62', [
-    [X + 3, Q + 1],
-    [X + 5, Q + 9],
-  ]).line('#ffe8cc', [
-    [X + 1, Q],
+  c.line('#bd8a70', [
+    [X + 3, Q + 2],
+    [X + 4, Q + 9],
+  ]).line('#ffecdc', [
     [X + 1, Q + 3],
+    [X + 1, Q + 6],
   ]);
-  c.px('#7d402c', X - 1, Q + 11)
-    .px('#a9654a', X, Q + 11)
-    .px('#cc8a62', X + 1, Q + 12)
-    .px('#a9654a', X + 2, Q + 11)
-    .px('#7d402c', X + 3, Q + 11)
-    .px('#a9654a', X + 5, Q + 10);
+  c.px('#6e3f36', X - 1, Q + 10)
+    .px('#985f4e', X, Q + 10)
+    .px('#bd8a70', X + 1, Q + 11)
+    .px('#985f4e', X + 2, Q + 10)
+    .px('#6e3f36', X + 3, Q + 10)
+    .px('#985f4e', X + 4, Q + 9);
   c.stamp(X - 5, Q + 14, F_MOUTH[o.mouth ?? 'flat'], MOUTH_KEY);
-  // yakın gözlüğü: burnun ucunda, siyah yarım çerçeve; sapı kulağa çıkar
-  const gy = Q + 5;
-  for (const [x0, x1] of [
-    [X - 13, X - 2],
-    [X + 4, X + 14],
-  ]) {
-    for (let y = gy + 1; y <= gy + 5; y++)
-      for (let x = x0 + 1; x < x1; x++) {
-        if (y === gy + 5 && (x === x0 + 1 || x === x1 - 1)) continue;
-        const q = x - x0 + (y - gy);
-        c.px(
-          o.glint ? (q % 7 < 5 ? '#ffffff' : '#dbe9f2') : q === 4 || q === 5 ? '#fff6ea' : '#f0cdb0',
-          x,
-          y,
-        );
-      }
-    c.line('#14141b', [
-      [x0, gy],
-      [x1, gy],
-    ]).line('#2b2d38', [
-      [x0, gy + 1],
-      [x1, gy + 1],
-    ]);
-    c.line('#14141b', [
-      [x0, gy + 1],
-      [x0, gy + 4],
-    ]).line('#14141b', [
-      [x1, gy + 1],
-      [x1, gy + 4],
-    ]);
-    c.line('#6d7488', [
-      [x0 + 2, gy + 6],
-      [x1 - 2, gy + 6],
-    ])
-      .px('#6d7488', x0 + 1, gy + 5)
-      .px('#6d7488', x1 - 1, gy + 5);
+  // kalkan tek kaş (uzak); öteki gözlüğün arkasında kalır
+  const b = o.brow ?? 0;
+  if (b)
+    for (const d of [0, 1])
+      c.line(d ? '#1a1c24' : '#14161d', [
+        [X + 4, Q - 9 - b + d],
+        [X + 9, Q - 10 - b + d],
+        [X + 13, Q - 9 - b + d],
+      ]);
+  shades(c, X, Q - 6, !!o.glint);
+  // kulaklık: kulakta siyah tıpa, enseden yakaya inen halka halka kablo (gümüş gri, kısa)
+  for (let k = 0; k < 18; k++) {
+    const x = X - 16 + Math.round(k * 0.24),
+      y = Q + 7 + k;
+    [
+      ['#c9d3e2', '#93a0b8', '#566179'],
+      ['#3a4359', '#2c3345', '#1a1d27'],
+    ][k & 1].forEach((col, j) => c.px(col, x + j, y));
   }
-  c.line('#14141b', [
-    [X - 1, gy + 1],
-    [X + 3, gy + 1],
-  ]);
-  c.line('#14141b', [
-    [X - 14, gy],
-    [X - 17, gy - 3],
-  ]);
-  // ajanda, kollar, eller
-  const bookPart = () => o.book && bigBook(c, o.book, M);
-  if (o.book?.kind === 'arm') bookPart();
-  const near = sleeveBig(o.near, 7.8, false),
-    far = sleeveBig(o.far, 7.6, true);
-  if (o.book && o.book.kind !== 'arm') bookPart();
-  if (o.nearHand) bigHand(c, near.ha, near.w, { flip: -1, ...o.nearHand });
-  bigHand(c, far.ha, far.w, o.farHand);
-  bigWatch(c, [far.ha[0] - far.u[0] * 9.6, far.ha[1] - far.u[1] * 9.6], far.u);
-  o.after?.(c, M);
+  c.ball(F_TIE, ...H(-14.8, 4), 2.6, 2.8);
+  c.px('#8fd6ff', X - 15, Q + 3);
+  // kollar, eller
+  if (o.nearTop) {
+    arm(o.far, 7.6, o.farHand, 1);
+    arm(o.near, 7.8, o.nearHand, -1);
+  } else {
+    arm(o.near, 7.8, o.nearHand, -1);
+    arm(o.far, 7.6, o.farHand, 1);
+  }
   return c;
 }
 
-/** sağ kenarda gümüş kenar ışığı (persona rengi) */
+/** Soğuk kenar ışığı: sağ kenarda gümüş, solda sönük; siyah takım koyu zeminde kaybolmaz. */
 const rim = (c: Cel): MehmetFrame =>
   asFrame(c.w, c.h, () => {
     const d = c.pixels(),
       s = new Uint8ClampedArray(d),
-      ink = (i: number) => s[i] === 0x15 && s[i + 1] === 0x17 && s[i + 2] === 0x1c;
+      ink = (i: number) => s[i] === 0x15 && s[i + 1] === 0x17 && s[i + 2] === 0x1c,
+      put = (i: number, r: number, g: number, b: number) => {
+        // yalnız koyu kumaş ve saç; ten ve gömlek kendi ışığını taşır
+        if (s[i] <= s[i + 2] && s[i] < 0x70) [d[i], d[i + 1], d[i + 2]] = [r, g, b];
+      };
     for (let y = 0; y < c.h; y++)
-      for (let x = 0; x < c.w - 2; x++) {
+      for (let x = 2; x < c.w - 2; x++) {
         const i = (y * c.w + x) * 4;
-        if (!s[i + 3] || ink(i) || !s[i + 7] || !ink(i + 4) || s[i + 11]) continue;
-        const dark = s[i] + s[i + 1] + s[i + 2] < 330;
-        [0xc9, 0xd1, 0xde].forEach((v, q) => (d[i + q] = dark ? v : (s[i + q] * 2 + v) / 3));
+        if (!s[i + 3] || ink(i)) continue;
+        if (ink(i + 4) && !s[i + 11]) put(i, 0x9a, 0xa8, 0xc0);
+        else if (ink(i - 4) && !s[i - 5]) put(i, 0x56, 0x63, 0x7d);
       }
     return d;
   });
@@ -1394,16 +1084,16 @@ const rim = (c: Cel): MehmetFrame =>
 /** Kadraj: çizim tuvalinden giriş karesi (Pınar v2 ile aynı köşe). */
 const CROP: Pt = [13, 6];
 interface Scene extends FigPose {
-  /** arkadaki kopyalar (kendi pozu; önce çizilen en arkada) */
+  /** arkadaki kopyalar (önce çizilen en arkada) */
   crew?: FigPose[];
 }
-/** Kopya kare kenarına yaklaştıkça toner gibi seyrelir: kenarda kesik görünmez. */
-const edgeFade = (x: number) => Math.min(1, Math.min(x - CROP[0] - 1, CROP[0] + MEHMET_FIGURE_W - 2 - x) / 9);
+/** Kopya kare kenarına yaklaştıkça seyrelir: kenarda kesik görünmez. */
+const edgeFade = (x: number) => Math.min(1, Math.min(x - CROP[0] - 1, CROP[0] + MEHMET_FIGURE_W - 2 - x) / 5);
 const frame = (o: Scene): MehmetFrame => {
-  const all = stack(
-    rim(mehmetBig(o)),
-    (o.crew ?? []).map((q) => ({ d: () => photocopy(mehmetBig(q), true, edgeFade), dx: 0 })),
-  );
+  const all = stack(DRAW_W, DRAW_H, [
+    ...(o.crew ?? []).map((q) => ({ d: () => photocopy(rim(mehmetBig(q)), true, edgeFade) })),
+    { d: () => rim(mehmetBig(o)).pixels() },
+  ]);
   return asFrame(MEHMET_FIGURE_W, MEHMET_FIGURE_H, () => {
     const s = all.pixels(),
       d = new Uint8ClampedArray(MEHMET_FIGURE_W * MEHMET_FIGURE_H * 4);
@@ -1414,118 +1104,75 @@ const frame = (o: Scene): MehmetFrame => {
     return d;
   });
 };
+/**
+ * Üç Mehmet: iki yanda, bir adım geride kopyaları; hepsi aynı anda aynı pozda. Aralık 27 px: 390 px telefonda iki yüz de
+ * kadrajda kalır. Kopyanın uzak dirseği gövdeye yakın, sağ kenara sığar.
+ */
+const trio = (p: FigPose): Scene => {
+  const q: FigPose = { ...p, dy: -3, far: { ...p.far, el: [p.far.el[0] - 6, p.far.el[1]] } };
+  return {
+    ...p,
+    crew: [
+      { ...q, dx: -27 },
+      { ...q, dx: 27 },
+    ],
+  };
+};
 
-const HUG: FigArm = { s: [29, 76], el: [19, 101], ha: [44, 116] };
-/** saate bakan poz (aslı ve kopyaları aynı anda) */
-const TIME: FigPose = {
-  eyes: 'down',
-  head: [2, 1],
-  near: HUG,
-  book: { kind: 'arm' },
-  far: { s: [76, 76], el: [90, 100], ha: [71, 75] },
-  farHand: { kind: 'loose', a: -0.75 },
+/** eller önde bağlı */
+const CLASPED: FigPose = {
+  near: { s: [29, 76], el: [20.5, 101], ha: [47, 93] },
+  nearHand: { kind: 'back', a: 1.75 },
+  far: { s: [76, 76], el: [86, 101], ha: [59, 94] },
+  farHand: { kind: 'grip', a: -1.2 },
+  nearTop: true,
 };
-/** Kapanış sesi: ajandanın iki yanında kısa çizgiler */
-const clap = (c: Cel, M: (p: Pt) => Pt) => {
-  for (const [a, b] of [
-    [
-      [38, 71],
-      [34, 66],
-    ],
-    [
-      [33, 77],
-      [27, 74],
-    ],
-    [
-      [66, 71],
-      [70, 66],
-    ],
-    [
-      [71, 77],
-      [77, 74],
-    ],
-  ] as [Pt, Pt][])
-    c.line('#fffaf0', [M(a), M(b)]).line('#fffaf0', [M([a[0], a[1] + 1]), M([b[0], b[1] + 1])]);
-};
-/** ajandayı kapatan poz */
-const CLAP: FigPose = {
-  eyes: 'shut',
-  near: { s: [29, 76], el: [20, 102], ha: [34, 90] },
-  nearHand: { kind: 'grip', a: 0.1 },
-  book: { kind: 'shut', at: [51, 88], a: -0.06 },
-  far: { s: [76, 76], el: [87, 103], ha: [69, 90] },
-  farHand: { kind: 'grip', a: -0.1 },
-  after: clap,
-};
-/** boss'u onun yerine dinleyen kopya: el çenede, pürdikkat, göz boss'ta */
-const STANDIN: FigPose = {
-  dx: 27,
-  dy: -2,
-  eyes: 'side',
-  head: [1, 0],
-  brows: [-2, -2],
-  mouth: 'ok',
-  near: HUG,
-  far: { s: [76, 76], el: [82, 100], ha: [63, 68] },
-  farHand: { kind: 'chin', a: -0.2 },
-};
+/** yakın kol yanda, dümdüz (el kadraj dışında) */
+const DOWN: FigArm = { s: [29, 76], el: [20.5, 100], ha: [23, 126] };
 const FIG_POSES: Scene[] = [
-  // 0 bekleyiş: ajanda koltukta, saat ortada, gözlüğün üstünden sana bakar
+  // 0 bekleyiş: dimdik, eller önde
+  { ...CLASPED, head: [0, -1] },
+  // 1 boss konuşurken: parmağı kulaklıkta, dinliyor
   {
     head: [0, -1],
-    near: HUG,
-    book: { kind: 'arm' },
-    far: { s: [76, 76], el: [92, 99], ha: [77, 77] },
-    farHand: { kind: 'loose', a: -0.6 },
+    near: { s: [29, 76], el: [17, 88], ha: [31, 57] },
+    nearHand: { kind: 'point', a: 0.75 },
+    far: { s: [76, 76], el: [84, 101], ha: [82, 126] },
   },
-  // 1 boss konuşurken: ajandasını okur, başını kaldırmaz
-  {
-    head: [0, 2],
-    eyes: 'down',
-    near: { s: [29, 76], el: [18, 102], ha: [32, 92] },
-    nearHand: { kind: 'grip', a: 0.1 },
-    book: { kind: 'open', at: [52, 88], a: 0 },
-    far: { s: [76, 76], el: [88, 104], ha: [72, 92] },
-    farHand: { kind: 'grip', a: -0.1 },
-  },
-  // 2 arkasından kopyası çıkar, onun yerine dinler; kendisi saatine bakar
-  { ...TIME, dx: -8, crew: [STANDIN] },
-  // 3 ikisi ajandayı aynı anda kapatır
-  { ...CLAP, dx: -8, crew: [{ ...CLAP, dx: 27, dy: -2 }] },
-  // 4 üçü aynı anda saate bakar
-  {
-    ...TIME,
-    crew: [
-      { ...TIME, dx: -31, dy: -3 },
-      { ...TIME, dx: 31, dy: -3 },
-    ],
-  },
-  // 5 kaçınılmaz olan: hafta sayfası, son iki gün kırmızı çember içinde
-  {
-    head: [0, -2],
-    brows: [0, -2],
-    near: { s: [29, 76], el: [15, 102], ha: [25, 90] },
-    nearHand: { kind: 'grip', a: 0.1 },
-    book: { kind: 'week', at: [52, 85], a: 0 },
-    far: { s: [76, 76], el: [90, 104], ha: [80, 93] },
-    farHand: { kind: 'grip', a: -0.1 },
-  },
-  // 6–7 söz: kalem havada, sesi hiç yükselmez; iki ağız karesi
+  // 2 kopyaları gelmiş: üçü kıpırdamadan dinler
+  trio({ ...CLASPED, head: [0, -1] }),
+  // 3 üçü aynı anda kravatını düzeltir
+  trio({
+    head: [0, -1],
+    near: { s: [29, 76], el: [21, 102], ha: [46, 91] },
+    nearHand: { kind: 'grip', a: 0.7, k: 0.95 },
+    far: { s: [76, 76], el: [87, 100], ha: [60, 76] },
+    farHand: { kind: 'grip', a: -0.7, k: 0.95 },
+  }),
+  // 4 üçü aynı anda gözlüğünü tek parmakla iter
+  trio({
+    head: [0, 0],
+    near: DOWN,
+    far: { s: [76, 76], el: [88, 90], ha: [64, 50] },
+    farHand: { kind: 'point', a: -0.95 },
+  }),
+  // 5 eller yeniden önde; camda parıltı, tek kaş havada
+  trio({ ...CLASPED, head: [0, -1], glint: true, brow: 1 }),
+  // 6–7 söz: eli kravatında, sesi hiç yükselmez; iki ağız karesi
   ...(['talk', 'talk2'] as FMouth[]).map((mouth, i): Scene => ({
     head: [0, i ? 0 : -1],
     mouth,
-    brows: [0, i ? 0 : -1],
-    near: HUG,
-    book: { kind: 'arm' },
-    far: { s: [76, 76], el: [90, 101], ha: [91, i ? 77 : 75] },
-    farHand: { kind: 'pen', a: 0.05 },
+    brow: i ? 0 : 1,
+    near: DOWN,
+    far: { s: [76, 76], el: [87, 101], ha: [59, 82] },
+    farHand: { kind: 'grip', a: -0.9, k: 0.95 },
   })),
 ];
 
 export const MEHMET_FIGURE_FRAMES: Record<string, () => MehmetFrame> = Object.fromEntries(
   FIG_POSES.map((o, i) => [`mehmetf_${i}`, () => frame(o)]),
 );
-/** Karelerin sahnedeki işi: bekleyiş, boss konuşurken (okur → kopyası dinler), imza hareketi, söz (iki ağız karesi). */
+/** Karelerin sahnedeki işi: bekleyiş, boss konuşurken (kulaklık → üçü dinler), imza hareketi, söz (iki ağız karesi). */
 export const MEHMET_FIGURE_USE = { idle: [0], listen: [1, 2], move: [3, 4, 5], talk: [6, 7] } as const;
 /** Yüz merkezi (kare pikseli): giriş sahneleri figürü buradan oturtur. */
 export const MEHMET_FIGURE_FACE: Pt[] = FIG_POSES.map((o) => [

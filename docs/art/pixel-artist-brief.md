@@ -143,7 +143,7 @@ Silah efektleri en çok tekrarlanan görsellerdir; az kareyle net olmalı ve dü
 
 **Ara sahneler** 160×90 px panellerdir (16:9), her biri 1–2 hareketli öğe içerir: ev 05:40 (alarm), karanlık sokak, metrobüs (sıkışık, sallanan kalabalık), bozuk yürüyen merdiven, Levent gündoğumu, turnike, çay ocağı, gelen kutusu, açık ofis, yemekhane, performans toplantı odası, asansör (GM). Akşam sürümleri aynı panellerin karanlık/turuncu tonlu varyantıdır.
 
-**Kilitli personalar** (ikinci faz; önce konsept eskiz): Kurumsal Hüseyin (plaza veteranı), Lodos Erhan (hava durumu büyücüsü developer), Sensei Timur (uzun beyaz sakallı direktör), Ajan Mehmet (iç denetim müdürü; antrasit çizgili takım, boynunda üç yaka kartı, bordo ajanda, gümüş saat, burnunun ucunda yarım çerçeve yakın gözlüğü), Don Juan Nuri (kel Latin playboy danışman, ince kıvrık bıyık), Neyse Hale (hayattan bıkmış, flörtöz sarışın).
+**Kilitli personalar** (ikinci faz; önce konsept eskiz): Kurumsal Hüseyin (plaza veteranı), Lodos Erhan (hava durumu büyücüsü developer), Sensei Timur (uzun beyaz sakallı direktör), Ajan Mehmet (müdür; siyah takımlı ajan: beyaz gömlek, ince siyah kravat ve gümüş iğnesi, içeride de çıkmayan dar siyah gözlük, kulağından yakasına inen kablo, kısa koyu saç, sıfır duygu), Don Juan Nuri (kel Latin playboy danışman, ince kıvrık bıyık), Neyse Hale (hayattan bıkmış, flörtöz sarışın).
 
 **Teslim sırası:**
 

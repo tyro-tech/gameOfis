@@ -48,13 +48,13 @@ const opaque = (s: Shot, n: string) => {
   for (let i = 3; i < s.d.length; i += 4)
     if (s.d[i] !== 0 && s.d[i] !== 255) throw new Error(`${n}: yarı saydam piksel`);
 };
-/** gömülü tint'li kopya pikseli: gri × 0x9fb8ff */
+/** gömülü tint'li kopya pikseli: gri × 0x9fb8ff (koyu kumaş aslında da soğuk siyah, sayılmaz) */
 const isCopy = (c: string) => {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
-  return Math.abs(r - (b * 0x9f) / 255) < 1.1 && Math.abs(g - (b * 0xb8) / 255) < 1.1;
+  return b > 0x48 && Math.abs(r - (b * 0x9f) / 255) < 1.1 && Math.abs(g - (b * 0xb8) / 255) < 1.1;
 };
 
-describe('Mehmet v2 saha kareleri (art/mehmet-art.ts)', () => {
+describe('Mehmet saha kareleri (art/mehmet-art.ts)', () => {
   it('atlastaki 26 kare aynı ad ve sayıda; eğilme ve kopya seti ek', () => {
     expect(Object.fromEntries(Object.entries(MEHMET_ANIMS).map(([k, a]) => [k, a.n]))).toEqual({
       mehmet_idle: 4,
@@ -94,17 +94,23 @@ describe('Mehmet v2 saha kareleri (art/mehmet-art.ts)', () => {
     expect(r - l + 1).toBeLessThanOrEqual(27);
   });
 
-  it('saldırıda kopya ondan ayrılır (tint gömülü); kopya seti gri, oyunun tintiyle uyumlu', () => {
+  it('saldırıda kopya ondan ayrılır (tint gömülü); kopya seti gri, ama takımı ve gözlüğü siyah', () => {
     const n = (k: string) => count(shot(MEHMET_FRAMES[k]), (c) => !!c && isCopy(c));
-    expect(n('mehmet_idle_0')).toBeLessThan(40);
+    expect(n('mehmet_idle_0')).toBeLessThan(10);
     expect(n('mehmet_attack_1')).toBeGreaterThan(120);
     expect(n('mehmet_attack_2')).toBeGreaterThan(n('mehmet_attack_1'));
     for (const [k, f] of field)
-      if (k.startsWith('kopya'))
+      if (k.startsWith('kopya')) {
+        const s = shot(f);
         expect(
-          count(shot(f), (c) => !!c && c.slice(1, 3) !== c.slice(5, 7)),
+          count(s, (c) => !!c && c.slice(1, 3) !== c.slice(5, 7)),
           k,
         ).toBe(0);
+        expect(
+          count(s, (c) => !!c && parseInt(c.slice(1, 3), 16) < 0x20),
+          k,
+        ).toBeGreaterThan(100);
+      }
   });
 });
 
@@ -122,7 +128,7 @@ describe('Mehmet büyük figür (karakter seçimi, giriş, boss sahnesi)', () =>
         for (const c of [s.at(0, y), s.at(s.w - 1, y)]) expect([null, '#15171c'], `${n} y${y}`).toContain(c);
       expect(s.at(52, s.h - 1), n).not.toBeNull();
       const [fx, fy] = MEHMET_FIGURE_FACE[i];
-      expect(['#eab288', '#fbd0a6', '#cc8a62', '#ffe8cc'], `${n} yüz`).toContain(
+      expect(['#e2b699', '#f4d2b8', '#bd8a70', '#ffecdc'], `${n} yüz`).toContain(
         s.at(Math.round(fx) - 1, Math.round(fy) + 2),
       );
     });
