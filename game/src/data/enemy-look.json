@@ -1,0 +1,28 @@
+{
+  "_": "Düşman v2 çiziminin görüntü ayarları (Cenk 2026-12-22). Yalnız çizim: hız, can, çarpışma ve RNG'ye dokunmaz. Kod: art/enemy-look.ts (atlas `en`), systems/corpses.ts.",
+  "_fps": "animasyon kare hızı: önce tam ad (`dasher_tired`), sonra varsa eski animasyonun hızı, sonra son ek (`walk`), en son `_`. Kadro yürüyüşü 10, böcekler 8 (eski hızları).",
+  "fps": {
+    "_": 8,
+    "idle": 6,
+    "walk": 10,
+    "hit": 12,
+    "death": 12,
+    "invite": 12,
+    "dasher_walk": 12,
+    "dasher_tele": 10,
+    "dasher_dash": 14,
+    "dasher_tired": 3,
+    "hamam_walk": 8,
+    "fitne_walk": 8,
+    "kene_walk": 8,
+    "salyangoz_walk": 8,
+    "sinek_walk": 8,
+    "sahmeran_walk": 8
+  },
+  "_mid": "çapası kare ortası olan tipler (kadro görünümleri de böyle): eskiden çapasız dokudan çiziliyorlardı, sahada aynı yerde dursunlar. Listede olmayan 40×34 ayak hizasından, küçükler tabandan. Değişirse `npm run game:enemies`.",
+  "mid": ["dasher", "invite", "hamam", "fitne", "kene", "salyangoz", "sinek", "sahmeran"],
+  "_corpse": "ölüm kareleri: cap aynı anda en çok ceset (doluysa eski puf), hold son karede bekleme (sn), fade solma (sn), max animasyon dahil en uzun süre (sn), depth çizim derinliği (XP pulları -1000/-1001, altı).",
+  "corpse": { "cap": 12, "hold": 0.3, "fade": 0.25, "max": 0.9, "depth": -1002 },
+  "_hit": "vurulma karesi (öldürmeyen vuruş): gap aynı düşmanda iki vurulma karesi arası en az (sn); 0 = kapalı.",
+  "hit": { "gap": 0.35 }
+}

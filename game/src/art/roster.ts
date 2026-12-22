@@ -1,11 +1,10 @@
-import type Phaser from 'phaser';
-import { FRAME_H, FRAME_W, lookFrames, toCanvas, type Look } from './zombies';
+import type { Look } from './zombies';
 
 /**
  * IT kadrosu (docs/design/content-plan-v3.md §3): zombileşmiş beyaz yakalılar. Her rolün iki farklı kişisi var
- * (beden, kıyafet, saç, yüz, eldeki eşya; art/zombies.ts), ayrıca rolsüz beyaz yakalılar. Açılışta çizilir →
- * doku `zw_<görünüm>`, kareler `<görünüm>_walk_<i>` / `<görünüm>_death_<i>`, animasyonlar `<görünüm>_walk|death`.
- * Pixel artist aynı adlarla atlas verirse üretim atlanır.
+ * (beden, kıyafet, saç, yüz, eldeki eşya; art/zombies.ts), ayrıca rolsüz beyaz yakalılar. Kareler düşman atlasında
+ * (`<görünüm>_walk|hit|death_<i>`, çizim art/enemy-art.ts, yükleme art/enemy-look.ts); yeni görünümden sonra
+ * `npm run game:enemies`.
  */
 export interface Role {
   id: string;
@@ -226,28 +225,3 @@ export const LOOKS: Look[] = [
     must: true,
   },
 ];
-
-/** BootScene.create: tüm görünümleri doku + animasyon olarak kur. */
-export function buildRoster(scene: Phaser.Scene) {
-  const tex = scene.textures;
-  for (const L of LOOKS) {
-    const key = `zw_${L.id}`;
-    if (tex.exists(key) || tex.get('sp').has(`${L.id}_walk_0`)) continue;
-    const { walk, death } = lookFrames(L);
-    const t = tex.addCanvas(key, toCanvas([...walk, ...death]))!;
-    walk.forEach((_, i) => t.add(`${L.id}_walk_${i}`, 0, i * FRAME_W, 0, FRAME_W, FRAME_H));
-    death.forEach((_, i) => t.add(`${L.id}_death_${i}`, 0, (walk.length + i) * FRAME_W, 0, FRAME_W, FRAME_H));
-    scene.anims.create({
-      key: `${L.id}_walk`,
-      frames: walk.map((_, i) => ({ key, frame: `${L.id}_walk_${i}` })),
-      frameRate: 10,
-      repeat: -1,
-    });
-    scene.anims.create({
-      key: `${L.id}_death`,
-      frames: death.map((_, i) => ({ key, frame: `${L.id}_death_${i}` })),
-      frameRate: 12,
-      repeat: 0,
-    });
-  }
-}

@@ -2,6 +2,7 @@
 // Tasarımcı/yazar metinleri JSON'da düzenleyebilir; kod sadece tipleri bilir.
 import PERSONA_ from './persona.json';
 import ROSTER_ from './roster.json';
+import ENEMY_LOOK_ from './enemy-look.json';
 import OPENING_ from './opening.json';
 import { freshPick } from '../systems/gen';
 import { BAL, type Balance, type ContractTune, type GradeStepFx } from '../systems/balance';
@@ -464,6 +465,14 @@ export interface CutPanel {
 
 export const PERSONA = PERSONA_ as Record<PersonaId, Persona>;
 export const ROSTER = ROSTER_ as Record<RosterId, RosterEntry>;
+/** Düşman v2 görüntü ayarları (art/enemy-look.ts, systems/corpses.ts): yalnız çizim. */
+export const ENEMY_LOOK = ENEMY_LOOK_ as {
+  fps: Record<string, number>;
+  /** çapası kare ortası olan tipler (tools/enemy-atlas.mjs) */
+  mid: string[];
+  corpse: { cap: number; hold: number; fade: number; max: number; depth: number };
+  hit: { gap: number };
+};
 /** Açılış metinleri (docs/ux/opening-and-character-select.md): yükleme satırları, kapak duyuru bandı, komutlar. */
 export interface Opening {
   boot: string[];

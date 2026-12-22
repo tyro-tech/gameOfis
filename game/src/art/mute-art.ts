@@ -15,7 +15,7 @@ import { Cel, tones, toneOf, type Pt } from './cel';
  * - `muteD_*` davet: takvim kartını başının arkasına gerer, fırlatır; `muteP_*` ekran paylaşımı: çöker, dizüstünü
  *   iki eliyle başının üstüne kaldırır; `muteS_*` sessize alma: parmak dudakta, sonra kolunu uzatıp kırmızı düğmeye basar.
  * Saldırı kareleri fps ile değil saldırının kendi saatiyle seçilir (`MUTE_ATK`, `muteFrame`): vuruş karesi her zaman
- * uyarının bittiği anda gelir. Maiyet `invite_0..5` 20×20: dönen takvim kartı (ön, 3/4, kenar, arka…).
+ * uyarının bittiği anda gelir. Maiyeti uçan davet: `art/enemy-paper-art.ts` (düşman atlası).
  */
 const SHIRT = tones('#363a5e', '#5d668f', '#8c97bb', '#bcc7dd', '#e4eaf3', '#fffdf4');
 const CUFF = tones('#4a5078', '#7d88ad', '#aab5d0', '#dbe2ee', '#f6f7f6', '#ffffff');
@@ -1149,16 +1149,6 @@ function pressed(c: Cel, at: { near: Pt }, r: number, burst: boolean) {
   muteDisc(c, x, y, r);
 }
 
-// ---------- maiyet ----------
-/** Uçan toplantı daveti: 6 karelik dönüş (ön, 3/4, kenar, arka 3/4, kenar, 3/4), hafif iniş çıkış. */
-function invite(f: number): Cel {
-  const c = new Cel(20, 20),
-    w = [13, 9, 3, 9, 3, 9][f],
-    y = 10.5 + [0, 0, -1, -1, 0, 1][f];
-  card(c, 10.5, y, w, 13, f === 3);
-  return c;
-}
-
 /**
  * Saldırı zaman çizelgesi: `[başlangıç ms, kare]`. Uyarı süresi (`tele`) `data/boss-attacks.json` ile aynıdır (test);
  * `hit` karesi tam o anda gelir, sonrası toparlanma. Uyarı süresi değişirse çizelge de elle güncellenir (test kırmızı olur).
@@ -1258,7 +1248,6 @@ export const MUTE_ANIMS: Record<
   muteD: { n: 7, fps: 8, repeat: 0, f: davet, name: (i) => `muteD_${i}` },
   muteP: { n: 9, fps: 8, repeat: 0, f: paylas, name: (i) => `muteP_${i}` },
   muteS: { n: 8, fps: 8, repeat: 0, f: sessize, name: (i) => `muteS_${i}` },
-  invite: { n: 6, fps: 12, repeat: -1, f: invite, name: (i) => `invite_${i}` },
 };
 
 /** Kare adı → çizim (saf; testte `pixels()` okunur). */
@@ -1268,7 +1257,7 @@ export const MUTE_FRAMES: Record<string, () => Cel> = Object.fromEntries(
   ),
 );
 
-/** Boot: kareleri bir kez üretip `boss_mute` ve `bug_invite` dokularına diz, animasyonları kur (atlas `sp`'de varsa atla). */
+/** Boot: kareleri bir kez üretip `boss_mute` dokusuna diz, animasyonları kur (atlas `sp`'de varsa atla). */
 export function buildMute(scene: Phaser.Scene) {
   const tex = scene.textures;
   const sheet = (key: string, anims: string[], cols: number) => {
@@ -1297,7 +1286,7 @@ export function buildMute(scene: Phaser.Scene) {
     const t = tex.addCanvas(key, cv)!;
     names.forEach((n, i) => {
       const f = t.add(n, 0, (i % cols) * fw, Math.floor(i / cols) * fh, fw, fh);
-      if (!f || key !== 'boss_mute') return; // takvim kartı ortadan
+      if (!f) return;
       f.customPivot = true;
       [f.pivotX, f.pivotY] = MUTE_PIVOT;
     });
@@ -1313,7 +1302,6 @@ export function buildMute(scene: Phaser.Scene) {
     }
   };
   sheet('boss_mute', ['mute', 'muteA', 'muteD', 'muteP', 'muteS'], 8);
-  sheet('bug_invite', ['invite'], 6);
 }
 
 /** Boss başına süren poz (Herkes Davetli kopyası olabilir). */

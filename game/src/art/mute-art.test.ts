@@ -30,24 +30,23 @@ const shot = (n: string) => {
 };
 
 describe('Mute Bey v2 kareleri (art/mute-art.ts)', () => {
-  it('yürüyüş 8, konuşarak yürüyüş 8, davet 7, paylaşım 9, sessize 8, davet kartı 6; adlar <anim>_<i>', () => {
+  it('yürüyüş 8, konuşarak yürüyüş 8, davet 7, paylaşım 9, sessize 8; adlar <anim>_<i>', () => {
     expect(Object.fromEntries(Object.entries(MUTE_ANIMS).map(([k, a]) => [k, a.n]))).toEqual({
       mute: 8,
       muteA: 8,
       muteD: 7,
       muteP: 9,
       muteS: 8,
-      invite: 6,
     });
     expect(names).toEqual(
       Object.entries(MUTE_ANIMS).flatMap(([k, a]) => Array.from({ length: a.n }, (_, i) => `${k}_${i}`)),
     );
   });
 
-  it('boss 72×72, maiyet 20×20; kenarda yalnız dış çizgi, yarı saydam piksel yok', () => {
+  it('72×72; kenarda yalnız dış çizgi, yarı saydam piksel yok', () => {
     for (const n of names) {
       const p = shot(n),
-        want = n.startsWith('invite') ? 20 : MUTE_SIZE;
+        want = MUTE_SIZE;
       expect([p.w, p.h], n).toEqual([want, want]);
       for (let k = 0; k < want; k++)
         for (const c of [p.at(k, 0), p.at(k, want - 1), p.at(0, k), p.at(want - 1, k)])
@@ -59,7 +58,7 @@ describe('Mute Bey v2 kareleri (art/mute-art.ts)', () => {
 
   it('ayak tabanı her karede y=58 (sprite ortasından 22 px: 56×56 karedeki y=50 ile aynı dünya yeri)', () => {
     expect(MUTE_FOOT - MUTE_SIZE / 2).toBe(50 - 56 / 2);
-    for (const n of names.filter((q) => !q.startsWith('invite'))) {
+    for (const n of names) {
       const p = shot(n),
         // muteP_2: dizüstünü kaldırırken iki ayak 1 px sıçrar
         y0 = n === 'muteP_2' ? MUTE_FOOT - 1 : MUTE_FOOT,

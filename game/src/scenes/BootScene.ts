@@ -4,8 +4,7 @@ import { buildFrames } from '../ui/frames';
 import { addFrameAliases } from '../ui/frame-alias';
 import { Audio } from '../systems/audio';
 import { keepAtlasAnims } from '../art/hero-look';
-import { buildRoster } from '../art/roster';
-import { buildBugs } from '../art/bugs';
+import { buildEnemies, EN_TEX } from '../art/enemy-look';
 import { buildLoot } from '../art/loot-art';
 import { buildS2 } from '../art/s2-weapon-art';
 import { bootDone, bootProgress } from '../platform/boot-progress';
@@ -22,6 +21,7 @@ export class BootScene extends Phaser.Scene {
   }
   preload() {
     this.load.atlas('sp', 'assets/sprites.png', 'assets/sprites.json');
+    this.load.atlas(EN_TEX, 'assets/enemies.png', 'assets/enemies.json'); // düşman v2 (npm run game:enemies)
     loadPxfx(this); // PixelLab efekt şeritleri (art/pxfx.ts), create'te tek `pxfx` dokusu
     // ses dosyaları burada değil: decode açılışı yavaşlatmasın, Personel Dosyası'nda yüklenir (Audio.loadMusic)
     this.load.on('progress', (p: number) => bootProgress(0.35 + 0.4 * p));
@@ -39,7 +39,7 @@ export class BootScene extends Phaser.Scene {
     const fps: Record<string, number> = { idle: 6, walk: 10, attack: 16, hit: 12, death: 12 };
     for (const [k, frames] of groups) {
       frames.sort((a, b) => +a.split('_').pop()! - +b.split('_').pop()!);
-      const anim = k.split('_')[1];
+      const anim = k.slice(k.lastIndexOf('_') + 1); // son ek: `yazilimci_a_death` → death
       this.anims.create({
         key: k,
         frames: frames.map((f) => ({ key: 'sp', frame: f })),
@@ -48,9 +48,8 @@ export class BootScene extends Phaser.Scene {
       });
     }
     keepAtlasAnims(this); // kapak eski kahraman karelerini kullanır (art/hero-look.ts)
-    buildRoster(this); // IT kadrosu: zombinin rol renkleri (art/roster.ts)
-    buildBugs(this); // ofis böcekleri (art/bugs.ts)
     buildBosses(this); // saha boss'larının kodla çizilen kareleri (art/boss-look.ts); atlas animasyonlarından sonra
+    buildEnemies(this); // düşman v2 atlası: aynı adlı animasyonların yerine (art/enemy-look.ts); hepsinden sonra
     buildLoot(this); // C: kırılabilir dekor + zemin eşyası geçici kareleri (art/loot-art.ts)
     buildS2(this); // S2: Mülakat evrim mermileri + Gül kalbi (art/s2-weapon-art.ts)
     buildIcons(this); // 16×16 pixel ikonlar (ui/icons.ts), emoji yerine

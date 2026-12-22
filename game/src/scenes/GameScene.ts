@@ -63,6 +63,7 @@ import {
   type DayEvent,
   type PersonaId,
   SURVIVOR,
+  ENEMY_LOOK,
 } from '../data';
 import { Save } from '../systems/save';
 import { isSelfMurat, selfMod, selfMuratEvents } from '../systems/self-murat';
@@ -350,6 +351,9 @@ import {
   type PxfxName,
 } from '../art/pxfx';
 import { DEATH_FX, pickDeath } from '../systems/death-fx';
+import { Corpses } from '../systems/corpses';
+import { deathAnim, EN_TEX, hasEnemy, hitFrame } from '../art/enemy-look';
+import { vsReduced } from '../ui/vs-fx';
 const DEATH_CAP = DEATH_FX.cap;
 /** T9b kahraman isabet havuzu: en çok 32 (hafif 20; ağır/kritik yer bulur), tek doku tek batch */
 const PX_HIT_CAP = 32,
@@ -453,6 +457,8 @@ export interface Enemy {
   type: string;
   /** çizim ölçeği (vuruş ezilmesinden dönmek için) */
   sc0?: number;
+  /** vurulma karesi yeniden bu andan sonra (rt; yalnız çizim) */
+  hitPoseAt?: number;
   /** doğduğu an (rt; boss karnesi için) */
   born?: number;
   /** IT kadrosu rolü (zombi çeşitleri; art/roster.ts) */
@@ -1192,6 +1198,9 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
    */
   pxSparks = new SparkPool(PX_HIT_CAP, PX_HIT_LIGHT);
   private pxHitImg?: VfxImgPool;
+  /** düşman ölüm kareleri (systems/corpses.ts) */
+  private corpses = new Corpses(ENEMY_LOOK.corpse);
+  private corpseImg!: VfxImgPool;
   /** T9b Legacy/Monolit birikintisi (zemin; Monolit levhası y sırasında) ve Tepsi Turu izi */
   private pxGround?: VfxImgPool;
   private pxTrail?: VfxImgPool;
@@ -1607,6 +1616,8 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     this.groundImg = new VfxImgPool(this, -8e5 + 1, 24);
     this.pxTop = new VfxImgPool(this, 1e5 + 1, 32, PXFX_TEX); // T8b: boss isabetleri de burada
     this.pxDeath = new VfxImgPool(this, 0, DEATH_CAP, PXFX_TEX);
+    this.corpses = new Corpses(ENEMY_LOOK.corpse);
+    this.corpseImg = new VfxImgPool(this, ENEMY_LOOK.corpse.depth, ENEMY_LOOK.corpse.cap, EN_TEX);
     this.pxHitImg = new VfxImgPool(this, 1e5 + 1, PX_HIT_CAP, PXFX_TEX);
     this.pxGround = new VfxImgPool(this, -8e5 + 2, 40, PXFX_TEX); // birikinti tavanı (projectiles.ts) 40
     this.pxTrail = new VfxImgPool(this, 1e5 - 0.5, 40, PXFX_TEX);
@@ -1904,14 +1915,11 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
               ? this.rng.pick(GENERIC)
               : undefined,
       sk = look ?? d.spr,
-      texKey =
-        look && this.textures.exists(`zw_${look}`)
-          ? `zw_${look}`
-          : !this.textures.get('sp').has(`${sk}_walk_0`) && this.textures.exists(`bug_${sk}`)
-            ? `bug_${sk}`
-            : this.textures.exists(`boss_${sk}`)
-              ? `boss_${sk}` // kodla çizilmiş boss (art/boss-look.ts), atlastaki eski karenin önünde
-              : 'sp';
+      texKey = hasEnemy(this.textures, sk)
+        ? EN_TEX // düşman v2 atlası (art/enemy-look.ts), IT kadrosu dahil
+        : this.textures.exists(`boss_${sk}`)
+          ? `boss_${sk}` // kodla çizilmiş boss (art/boss-look.ts), atlastaki eski karenin önünde
+          : 'sp';
     const spr = this.add.sprite(
       x,
       y,
@@ -2459,6 +2467,20 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     this.stats[wid] = (this.stats[wid] || 0) + d;
     Audio.sfx('hit', { vary: 150 }); // ± yarım ton: art arda vuruşlar tek düze çalmasın
     if (e.hp <= 0 && !tryRevive(this, e)) this.kill(e, false, false, wid);
+    else this.hitPose(e);
+  }
+  /**
+   * Vurulma karesi (düşman v2, öldürmeyen vuruş): tek `setFrame`; yürüyüş animasyonu durmaz, sıradaki karesi (≤ 0,1 sn)
+   * üstüne yazar. Aynı düşmanda en az `hit.gap` sn arayla; atılan düşmanın uyarı ve atılma pozu bozulmaz.
+   */
+  private hitPose(e: Enemy) {
+    const gap = ENEMY_LOOK.hit.gap;
+    if (!(gap > 0) || e.dead || e.boss || e.seg || this.rt < (e.hitPoseAt ?? 0)) return;
+    if (e.dsh && e.dsh.st !== 'walk') return;
+    const f = hitFrame(this.textures, e.skin ?? ED[e.type].spr);
+    if (!f || e.spr.texture.key !== EN_TEX) return;
+    e.hitPoseAt = this.rt + gap;
+    e.spr.setFrame(f);
   }
   /**
    * Uçan yazı (hasar sayısı, "+30 çay"…): 0,7 sn, yukarı süzülür; ekranda en çok 60, bunların en çok NUM_CAP'i
@@ -2550,7 +2572,9 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     else this.ultiBar?.onKill(e.xp);
     // devirme hissi: küçük piksel patlaması (boss'ta büyük + kısa donma). T3: sıradan zombi PixelLab ölümüyle
     // (puf / piksel dağılması), havuz doluysa eski yol; boss ve özel düşmanlar değişmedi
-    const dk = this.deathKind(e);
+    // düşman v2: ölüm kareleri (systems/corpses.ts); havuz doluysa, hareketi azaltta ve ulti silmelerinde eski yol
+    const dk0 = this.deathKind(e),
+      dk = dk0 !== 'pixels' && !noCharge && this.layCorpse(e) ? 'corpse' : dk0;
     if (dk === 'pop')
       this.addFx({
         k: 'pop',
@@ -2559,7 +2583,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
         R: e.boss ? 34 : 12,
         T: e.boss ? 0.5 : 0.28,
       });
-    else {
+    else if (dk !== 'corpse') {
       const px = dk === 'pixels' ? 'death_pixels' : 'death_poof';
       this.deathLive++;
       this.addFx({
@@ -2638,6 +2662,14 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
       if (!e.seg && dk !== 'pixels') this.debris.drop(e.x, e.y, !!e.boss);
     }
     e.spr.destroy();
+  }
+  /** Ölüm kareleri varsa cesedi bırakır (yalnız çizim, RNG yok); bırakılmadıysa false. */
+  private layCorpse(e: Enemy) {
+    if (e.boss || e.seg || e.sizi || vsReduced(Access.shake)) return false;
+    const a = deathAnim(this, e.skin ?? ED[e.type].spr);
+    return (
+      !!a && this.corpses.add({ x: e.x, y: e.y, t0: this.rt, a, sc: e.sc0 ?? e.spr.scaleX, flip: e.face < 0 })
+    );
   }
   /**
    * T3 ölüm efekti türü (saf seçim `pickDeath`): yalnız sıradan zombi (boss, segment, özel düşman eski `pop`).
@@ -3594,7 +3626,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
           talking: this.bubbles.some((b) => b.e === e),
           dist: Math.hypot(e.x - p.x, e.y - p.y),
         });
-      // Deadline Koşucusu: evresine göre kare (art/dasher-art.ts dasher_walk|tele|dash|tired); yalnız çizim, RNG yok
+      // Deadline Koşucusu: evresine göre kare (`dasher_walk|tele|dash|tired`); yalnız çizim, RNG yok
       if (e.dsh) {
         const want = `dasher_${e.dsh.st}`;
         if (e.spr.anims.currentAnim?.key !== want && this.anims.exists(want)) e.spr.play(want);
@@ -3618,6 +3650,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
         e.spr.setTint(e.tint0).setTintMode(Phaser.TintModes.MULTIPLY);
       else e.spr.clearTint();
     }
+    this.corpses.draw(this.corpseImg, this.rt);
     for (const g of this.gems) g.o.setPosition(g.x, g.y);
     for (const [g, h] of this.gemHalo)
       if (g.got || !g.o.scene) {

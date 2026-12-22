@@ -107,19 +107,20 @@ export function playThrow(ps: Phaser.GameObjects.Sprite, id: PersonaId) {
   ps.play({ key, startFrame: hit });
 }
 
-/** Boot, atlas animasyonlarından sonra: v2 çizimi yerine geçecek animasyonların atlas hâli `atlas:<ad>` olarak kalır. */
+/** Yerine yenisi geçecek atlas animasyonunun eski hâli `atlas:<ad>` olarak kalır (kapak onu oynatır). */
+export function keepAtlasAnim(scene: Phaser.Scene, key: string) {
+  const old = scene.anims.exists(key) ? scene.anims.get(key) : null;
+  if (!old || scene.anims.exists(`atlas:${key}`)) return;
+  scene.anims.create({
+    key: `atlas:${key}`,
+    frames: old.frames.map((f) => ({ key: f.textureKey, frame: f.textureFrame })),
+    frameRate: old.frameRate,
+    repeat: old.repeat,
+  });
+}
+/** Boot, atlas animasyonlarından sonra: v2 çizimi yerine geçecek kahraman animasyonları. */
 export function keepAtlasAnims(scene: Phaser.Scene) {
-  for (const look of BY_SPR.values())
-    for (const a of Object.keys(look.field.anims)) {
-      const old = scene.anims.exists(a) ? scene.anims.get(a) : null;
-      if (!old || scene.anims.exists(`atlas:${a}`)) continue;
-      scene.anims.create({
-        key: `atlas:${a}`,
-        frames: old.frames.map((f) => ({ key: f.textureKey, frame: f.textureFrame })),
-        frameRate: old.frameRate,
-        repeat: old.repeat,
-      });
-    }
+  for (const look of BY_SPR.values()) for (const a of Object.keys(look.field.anims)) keepAtlasAnim(scene, a);
 }
 /** Personanın saha dokusu ve animasyonları (bir kez). Aynı adlı atlas animasyonunun yerine geçer. */
 function buildHero(scene: Phaser.Scene, spr: string) {

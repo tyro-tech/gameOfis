@@ -25,6 +25,7 @@ import {
   type PersonaId,
 } from '../data';
 import { heroTex } from '../art/hero-look';
+import { EN_TEX, hasEnemy } from '../art/enemy-look';
 import { GENERIC, LOOKS, ROSTER as ROLES } from '../art/roster';
 import { bossBust } from '../ui/bossArt';
 import { spriteFrame } from '../ui/portrait';
@@ -280,26 +281,21 @@ ${MID.murat ? `<h4>Ara sahne</h4><div class="pans">${MID.murat.map((c) => `<figu
   const CV = catalogView('all');
   const enemyCard = (x: (typeof CV.enemies)[number]) => {
     const k = x.id,
-      key = T.exists(`bug_${k}`) ? `bug_${k}` : 'sp',
-      names =
-        key === 'sp'
-          ? seq('sp', `${x.spr}_walk`).length
-            ? seq('sp', `${x.spr}_walk`)
-            : seq('sp', x.spr)
-          : seq(key, `${k}_walk`);
+      key = hasEnemy(T, x.spr) ? EN_TEX : 'sp',
+      names = seq(key, `${x.spr}_walk`).length ? seq(key, `${x.spr}_walk`) : seq(key, x.spr);
     return `<div class="mini">${img(frames(key, names.slice(0, 2), 3), k)}<div><h3>${esc(x.name)}</h3>
 <p class="mut">can ${x.hp} · hız ${x.spd} · temas ${x.dmg} · puan ${x.xp}</p>${x.bug ? `<p><i>${esc(x.bug.tur)}.</i> ${esc(x.bug.line)}</p>` : ''}${lines(x.says)}${x.lose ? `<p class="lose">☠ ${esc(x.lose)}</p>` : ''}</div></div>`;
   };
   sec.push(`<h2 id="dusmanlar">Düşmanlar</h2><div class="grid">${CV.enemies.map(enemyCard).join('')}</div>`);
   const roles = ROLES.map((r) => {
     const looks = r.looks
-      .map((l) => img(frames(`zw_${l}`, seq(`zw_${l}`, `${l}_walk`).slice(0, 2), 3), l))
+      .map((l) => img(frames(EN_TEX, seq(EN_TEX, `${l}_walk`).slice(0, 2), 3), l))
       .join('');
     return `<div class="mini"><div class="looks">${looks}</div><div><h3>${esc(r.id[0].toLocaleUpperCase('tr') + r.id.slice(1))}</h3>${r.hp ? `<p class="mut">can ×${r.hp}${r.spd ? ` · hız ×${r.spd}` : ''}</p>` : ''}${lines(SAY[`z_${r.id}`])}</div></div>`;
   }).join('');
-  const generic = GENERIC.map((l) =>
-    img(frames(`zw_${l}`, seq(`zw_${l}`, `${l}_walk`).slice(0, 2), 3), l),
-  ).join('');
+  const generic = GENERIC.map((l) => img(frames(EN_TEX, seq(EN_TEX, `${l}_walk`).slice(0, 2), 3), l)).join(
+    '',
+  );
   sec.push(
     `<h3 class="h3s">IT kadrosu (zombileşmiş beyaz yakalılar)</h3><div class="grid">${roles}</div><h3 class="h3s">Rolsüz beyaz yakalılar</h3><div class="row">${generic}</div><p class="mut">Toplam ${LOOKS.length} görünüm.</p>`,
   );

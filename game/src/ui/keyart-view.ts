@@ -77,7 +77,7 @@ export class KeyArtView {
         .setScale(this.s)
         .setFlipX(z.flip)
         .setTint(z.far ? 0x564c78 : 0x7c72a4)
-        .play({ key: 'zombie_walk', startFrame: Math.floor(z.x) % 6 }),
+        .play({ key: atlasAnim(scene, 'zombie_walk'), startFrame: Math.floor(z.x) % 6 }),
     );
     this.heroes = this.L.heroes.map((h, i) =>
       scene.add

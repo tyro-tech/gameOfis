@@ -8,14 +8,14 @@ updated: 2026-12-22
 # Ofis böcekleri görünüm kanonu
 
 Cenk (2026-12-01): yılan Şahmeran gibi, böcekler son dönemin viral AI videolarındaki gibi insansı ofis çalışanı olsun.
-Çizim kodu `game/src/art/bugs.ts` (`Pix`, `ui/pixelkit.ts`); kareler `<id>_walk_0..3`, doku `bug_<id>`, animasyon `<id>_walk` (8 fps).
+Çizim kodu `game/src/art/enemy-bugs-art.ts`; kareler `<id>_walk_0..3`, doku `en` (düşman atlası, `art/enemy-look.ts`), animasyon `<id>_walk` (8 fps).
 Önizleme (×6): `docs/art/office-bugs-preview.png`. Story-bible'a girecek.
 
 Ortak: pixel art, 1 px `#15171c` dış çizgi, ışık sol üst, yüz sağa, ayak tabanı alt satır. 4 kareli yürüme (0/2 adım, 1/3 geçiş: gövde 1 px yukarı). Sıradan düşman: okunur ama sade, boss halkası/rengi yok.
 
-## v2 görünüm (2026-12-22, önizleme; oyuna bağlı değil)
+## v2 görünüm (2026-12-22, oyunda)
 
-Çizim `game/src/art/enemy-bugs-art.ts`, PNG atlas `npm run game:enemies`. Kare adı, boyu ve yürüyüş sayısı aynı; + 1 vurulma + 2–4 ölüm. Aşağıdaki bölümler bugün oyunda duran v1'i anlatır; v2 bağlanınca bu tablo geçerli olur.
+Çizim `game/src/art/enemy-bugs-art.ts`, PNG atlas `npm run game:enemies`. Kare adı, boyu ve yürüyüş sayısı aynı; + 1 vurulma + 2–4 ölüm. Aşağıdaki bölümler eski v1'i anlatır; bu tablo geçerlidir.
 
 | Tip | Siluet | Yürüyüş huyu | Ölüm |
 |---|---|---|---|

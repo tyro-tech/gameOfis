@@ -1,3 +1,4 @@
+import { EN_TEX } from '../art/enemy-look';
 import type Phaser from 'phaser';
 
 /**
@@ -39,13 +40,13 @@ export function portraitFrame(scene: Phaser.Scene, type: string, spr: string, ri
 }
 
 /**
- * Bir ED sprite'ının ilk karesi: kodla çizilmiş boss (`boss_<spr>`, art/boss-look.ts; atlasta eski karesi duruyor
- * olabilir), sonra atlas `sp` (`<spr>_0`), sonra `bug_<spr>` böcek/maiyet. Hiçbiri yoksa atlas adı (çökmez).
+ * Bir ED sprite'ının ilk karesi: düşman v2 atlası (art/enemy-look.ts), sonra kodla çizilmiş boss (`boss_<spr>`, art/boss-look.ts; atlasta eski karesi duruyor
+ * olabilir), sonra atlas `sp` (`<spr>_0`). Hiçbiri yoksa atlas adı (çökmez).
  */
 export function spriteFrame(scene: Phaser.Scene, spr: string): { key: string; frame: string } {
   const frame = `${spr}_0`,
     T = scene.textures;
-  for (const key of [`boss_${spr}`, 'sp', `bug_${spr}`])
+  for (const key of [EN_TEX, `boss_${spr}`, 'sp'])
     if (T.exists(key) && T.get(key).has(frame)) return { key, frame };
   return { key: 'sp', frame };
 }
