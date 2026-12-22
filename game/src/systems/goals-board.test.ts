@@ -477,5 +477,5 @@ describe('R16 kapı: madde kapalıyken terfi kabuğuna kilit alanı girmez', () 
     } finally {
       F3_GOALS.approved = true;
     }
-  });
+  }, 30_000); // faz2-fx modül ağacını testin içinde yükler; yüklü makinede yalnız yükleme ~9 sn
 });
