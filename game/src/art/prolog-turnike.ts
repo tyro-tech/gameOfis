@@ -12,10 +12,14 @@ import { castOf } from './prolog-cast';
 import { guard } from './prolog-crowd';
 import {
   INK,
+  BOT,
   PH,
+  SIDE,
+  TOP,
   PW,
   Stage,
-  cel,
+  full,
+  fullInk,
   celInk,
   clamp,
   crop,
@@ -110,12 +114,14 @@ const plaza = (ev: boolean) => {
   s.bands(
     ev
       ? [
+          [-TOP, '#0e0a24'],
           [0, '#1a1238'],
           [60, '#4a2658'],
           [104, '#b04a5a'],
           [162, '#e07a4a'],
         ]
       : [
+          [-TOP, '#2a5ca0'],
           [0, '#4a86c8'],
           [56, '#8fc0e2'],
           [100, '#ffe0b0'],
@@ -132,12 +138,16 @@ const plaza = (ev: boolean) => {
     [232, 16, 48],
     [196, 48, 40],
     [0, 60, 34],
+    [206, -34, 70],
+    [226, -29, 90],
+    [-18, -52, 40],
+    [168, -58, 44],
   ])
     s.rect(cl, x, y, w, 2).rect(cl, x + 6, y - 2, w - 18, 2);
   const c = ev
     ? { a: '#3a2a56', b: '#8a4668', frame: '#231a3c', lit: '#ffd27a', litK: 0.4 }
     : { a: '#5a88b4', b: '#bfe0f4', frame: '#33567e', lit: '#fff2c8', litK: 0.1 };
-  tower(s, 222, 300, 140, 26, 6, {
+  tower(s, 222, 322, 140, 26, 8, {
     ...c,
     a: ev ? '#2e2248' : '#6f94b4',
     seed: 9,
@@ -145,7 +155,19 @@ const plaza = (ev: boolean) => {
     sideC: ev ? '#1e1634' : '#46688c',
   });
   // asıl bina: soldan yükselir, tepesi kadrajın dışında
-  tower(s, -14, 122, 150, -4, 8, { ...c, seed: 4, side: 20, sideC: ev ? '#1c1430' : '#2f5078' });
+  tower(s, -34, 122, 150, -46, 9, { ...c, seed: 4, side: 20, sideC: ev ? '#1c1430' : '#2f5078' });
+  // tepe: teknik kat, korkuluk, anten; en üst köşe camı: Kartal Yuvası'nın ışığı
+  {
+    const L = toward(-34, 150, -46),
+      R = toward(122, 150, -46),
+      d = hx(ev ? '#1c1430' : '#2a4668'),
+      l = hx(ev ? '#4a3a6a' : '#8fb4d2');
+    s.rect(d, L - 1, -50, R - L + 14, 4).rect(l, L - 1, -50, R - L + 2, 1);
+    s.rect(d, L + 14, -58, 34, 8).rect(l, L + 14, -58, 34, 1);
+    s.rect(d, R - 14, -68, 2, 18)
+      .rect(d, R - 18, -62, 10, 1)
+      .rect(hx('#ff5a5a'), R - 15, -70, 4, 3);
+  }
   if (!ev) {
     // güneş camda patlar: tek sıcak leke
     s.glow(hx('#fff3c8'), 96, 34, 26, 20, 0.75, 4);
@@ -163,16 +185,16 @@ const plaza = (ev: boolean) => {
   }
   // saçak + tabela
   s.poly(hx(ev ? '#1a1530' : '#28405e'), [
-    [-4, 78],
+    [-20, 77],
     [118, 88],
     [118, 98],
-    [-4, 92],
+    [-20, 91],
   ]);
   s.poly(hx(ev ? '#3a2c56' : '#5d86ae'), [
-    [-4, 78],
+    [-20, 77],
     [118, 88],
     [118, 90],
-    [-4, 80],
+    [-20, 79],
   ]);
   s.rect(INK, 6, 70, 84, 18).rect(hx(ev ? '#ffe6b0' : '#f4efe0'), 7, 71, 82, 16);
   const g = {
@@ -181,53 +203,55 @@ const plaza = (ev: boolean) => {
   } as unknown as CanvasRenderingContext2D;
   ptext(g, 'PLAZA A.Ş.', 13, 74, '#1b2440', 2);
   // giriş camı ve zemin
-  s.rect(hx(ev ? '#ffcf8a' : '#d8ecf6'), 0, 114, 118, 20).rect(
+  s.rect(hx(ev ? '#ffcf8a' : '#d8ecf6'), -SIDE, 114, 118 + SIDE, 20).rect(
     hx(ev ? '#2a2040' : '#3a5474'),
-    0,
+    -SIDE,
     113,
-    118,
+    118 + SIDE,
     2,
   );
-  for (let x = 6; x < 118; x += 22) s.rect(hx(ev ? '#2a2040' : '#3a5474'), x, 114, 2, 22);
+  for (let x = -16; x < 118; x += 22) s.rect(hx(ev ? '#2a2040' : '#3a5474'), x, 114, 2, 22);
   s.bands(
     ev
       ? [
           [134, '#4a3452'],
           [162, '#2a2038'],
+          [PH + BOT, '#1c1428'],
         ]
       : [
           [134, '#b9c2cc'],
           [162, '#8a97a8'],
+          [PH + BOT, '#6d7a8c'],
         ],
     6,
   );
-  return { w: PW, h: PH, px: s.px } as Bitmap;
+  return s.bmp();
 };
 
 /** Görevlinin kulübesi: camlı bölme, masa lambası; içinde görevli (telefonuna bakıyor). */
 const booth = lazy(() =>
-  cel(PW, PH, (c) => {
+  full((c) => {
     c.poly(
       DARK,
       [
         [222, 34],
-        [300, 24],
-        [300, 36],
+        [312, 23],
+        [312, 34],
         [222, 43],
       ],
       (_, y) => (y < 35 ? 4 : 3),
     );
-    c.rect(STEEL, 224, 41, 5, 100, (x) => (x < 226 ? 5 : 3));
+    c.rect(STEEL, 224, 41, 5, 120, (x) => (x < 226 ? 5 : 3));
   }),
 );
 const deskFront = lazy(() =>
-  cel(PW, PH, (c) => {
+  full((c) => {
     c.poly(
       DARK,
       [
         [218, 126],
-        [300, 122],
-        [300, 132],
+        [312, 121],
+        [312, 131],
         [218, 136],
       ],
       (_, y) => (y < 129 ? 5 : 3),
@@ -236,18 +260,23 @@ const deskFront = lazy(() =>
       DARK,
       [
         [222, 135],
-        [300, 131],
-        [300, 170],
-        [222, 170],
+        [312, 130],
+        [312, 250],
+        [222, 250],
       ],
       (x) => (x < 226 ? 3 : 2),
     );
+    for (const x of [246, 276, 304])
+      c.line('#10131e', [
+        [x, 136],
+        [x, 176],
+      ]);
   }),
 );
 
 /** Okuyucu kabini, çok yakın (sol ön): eğik üst yüz, halka ışık, işaret (kırmızı çarpı / yeşil tik) */
 const cabinet = lazy(() =>
-  celInk(PW, PH, (c) => {
+  fullInk((c) => {
     // sağdaki eş kabin (daha uzak)
     c.poly(
       STEEL,
@@ -255,8 +284,8 @@ const cabinet = lazy(() =>
         [196, 142],
         [212, 138],
         [220, 144],
-        [220, 172],
-        [196, 172],
+        [220, 190],
+        [196, 190],
       ],
       (x) => (x < 200 ? 5 : x > 211 ? 2 : 3),
     );
@@ -268,8 +297,8 @@ const cabinet = lazy(() =>
         [22, 116],
         [84, 116],
         [92, 126],
-        [92, 174],
-        [4, 174],
+        [92, 200],
+        [4, 200],
       ],
       (x, y) => (x > 82 ? 2 : y < 130 ? 5 : x < 10 ? 4 : 3),
       {},
@@ -294,6 +323,92 @@ const cabinet = lazy(() =>
     for (const x of [22, 30, 38]) c.box('#0b0d16', x, 164, 5, 1);
   }),
 );
+/**
+ * Güvenlik bandı (uzun kadrajın altı): önde, boydan boya. Kauçuk bandın dişleri `t` ile akar, üstünde bir tepsi:
+ * anahtar, bozukluk, gözlük kabı. Yatay ekranda görünmez.
+ */
+const BELT = 186;
+const belt = lazy(() =>
+  fullInk((c) => {
+    c.poly(
+      DARK,
+      [
+        [-24, BELT],
+        [312, BELT],
+        [312, BELT + 24],
+        [-24, BELT + 24],
+      ],
+      (_, y) => (y < BELT + 3 ? 4 : 2),
+    );
+    c.poly(
+      STEEL,
+      [
+        [-24, BELT + 24],
+        [312, BELT + 24],
+        [312, BELT + 34],
+        [-24, BELT + 34],
+      ],
+      (_, y) => (y < BELT + 27 ? 5 : y < BELT + 31 ? 4 : 3),
+    );
+    c.poly(
+      STEEL,
+      [
+        [-24, BELT + 35],
+        [312, BELT + 35],
+        [312, 252],
+        [-24, 252],
+      ],
+      (_, y) => (y < BELT + 37 ? 1 : 2),
+    );
+    for (const x of [30, 122, 214, 300]) c.box('#2a3040', x, BELT + 36, 2, 40);
+    for (const x of [34, 118, 126, 210, 218]) c.box('#d3dae6', x, BELT + 40, 2, 2);
+  }),
+);
+const tray = lazy(() =>
+  celInk(92, 40, (c) => {
+    const G = tones('#2f3a52', '#4d5c7c', '#6b7da2', '#8b9ec4', '#b2c2e2', '#e8f0ff');
+    c.poly(
+      G,
+      [
+        [8, 8],
+        [84, 8],
+        [90, 22],
+        [2, 22],
+      ],
+      (_, y) => (y < 12 ? 2 : 1),
+    );
+    // gözlük kabı, anahtarlık, bozukluklar
+    c.ball(DARK, 30, 14, 14, 5);
+    c.limb(tones('#7a5a12', '#b8861c', '#e0ac34', '#ffd45c', '#ffe9a0', '#ffffff'), [
+      [54, 12, 1.4],
+      [58, 9, 1.4],
+      [62, 12, 1.4],
+      [58, 15, 1.4],
+      [54, 12, 1.4],
+    ]);
+    c.limb(STEEL, [
+      [62, 14, 1.2],
+      [72, 17, 1.2],
+    ]);
+    for (const [x, y] of [
+      [50, 18],
+      [76, 13],
+    ])
+      c.ball(tones('#7a5a12', '#b8861c', '#e0ac34', '#ffd45c', '#ffe9a0', '#ffffff'), x, y, 2.6, 1.8);
+    c.poly(
+      G,
+      [
+        [1, 21],
+        [91, 21],
+        [86, 36],
+        [6, 36],
+      ],
+      (x, y) => (y < 24 ? 5 : x < 12 ? 4 : x > 80 ? 2 : 3),
+    );
+    c.rect(DARK, 36, 26, 20, 4, () => 1);
+  }),
+);
+
 type Led = 'idle' | 'red' | 'green';
 const LED: Record<Led, [string, string, string]> = {
   idle: ['#3a5f9a', '#6fa0e8', '#22365c'],
@@ -471,7 +586,7 @@ export function turnikeScene(id: PersonaId): PrologScene {
       get(`h${led}${ev}`, () => {
         const b = who.figure('card');
         return who.light(
-          crop(b, 0, 0, b.w, PH - HY, (x) => id === 'pinar' || x >= fx - 52),
+          crop(b, 0, 0, b.w, b.h, (x) => id === 'pinar' || x >= fx - 52),
           glow(led, ev, 50 - HX, 128 - HY),
         );
       }),
@@ -495,10 +610,15 @@ export function turnikeScene(id: PersonaId): PrologScene {
       ),
     boothB = (ev: boolean) =>
       get(`b${ev}`, () => relight(booth(), { amb: ev ? [0.7, 0.62, 0.84] : [0.92, 0.95, 1] })),
+    beltB = (ev: boolean) =>
+      get(`belt${ev}`, () => inked(relight(belt(), { amb: ev ? [0.72, 0.62, 0.84] : [0.94, 0.95, 1] }))),
+    trayB = (ev: boolean) =>
+      get(`tray${ev}`, () => inked(relight(tray(), { amb: ev ? [0.8, 0.7, 0.9] : [1, 1, 1] }))),
     deskB = (ev: boolean) =>
       get(`d${ev}`, () => relight(deskFront(), { amb: ev ? [0.8, 0.7, 0.9] : [1, 1, 1] }));
 
   return {
+    first: () => who.warm.length + 7,
     warm: [
       ...who.warm,
       (o) => bg(!!o.ev),
@@ -506,6 +626,7 @@ export function turnikeScene(id: PersonaId): PrologScene {
       (o) => cab('idle', !!o.ev),
       (o) => hand('idle', !!o.ev),
       (o) => boothB(!!o.ev) && deskB(!!o.ev),
+      (o) => beltB(!!o.ev) && trayB(!!o.ev),
       (o) => man(0, !!o.ev) && man(1, !!o.ev),
       (o: SceneOpts) => !o.ev && hero('red', false),
       (o: SceneOpts) => !o.ev && cab('red', false) && hand('red', false),
@@ -571,22 +692,22 @@ export function turnikeScene(id: PersonaId): PrologScene {
           [
             [x0, 132],
             [x0 + w, 132],
-            [x0 + w, 162],
-            [x0, 162],
+            [x0 + w, 200],
+            [x0, 200],
           ],
           k,
         );
         s.rect(INK, x0, 130, w, 1)
           .rect(G, x0, 131, w, 2, 0.95)
-          .rect(G, d ? x0 : x0 + w - 2, 131, 2, 32, 0.8);
+          .rect(G, d ? x0 : x0 + w - 2, 131, 2, 70, 0.8);
         if (w > 20)
           s.poly(
             0xffffff,
             [
               [x0 + 18, 132],
               [x0 + 30, 132],
-              [x0 + 14, 162],
-              [x0 + 2, 162],
+              [x0 + 4, 200],
+              [x0 - 2 < 92 ? x0 : x0 - 2, 200],
             ],
             0.3,
           );
@@ -599,7 +720,14 @@ export function turnikeScene(id: PersonaId): PrologScene {
         n = ev ? tap(TURN_T.evOk) : Math.max(tap(TURN_T.tap), tap(TURN_T.tap + 1.2)),
         X = 27 + (1 - n) * 13,
         Y = 84 + (1 - n) * 9 + (green ? span(t, ok + 0.4, ok + 1) * 70 : 0);
-      if (Y < PH) s.blit(hand(led, ev), X, Y + br);
+      if (Y < 190) s.blit(hand(led, ev), X, Y + br);
+      s.blit(beltB(ev), 0, 0);
+      // bandın dişleri akar; tepsi görevlinin önünde durur, yeşilde yürür
+      const go = Math.round((green ? (t - ok) * 34 : 0) + Math.min(t, TURN_T.tap) * 10),
+        seam = hx(ev ? '#3a3050' : '#4a5468');
+      for (let x = -SIDE + (go % 12); x < PW + SIDE; x += 12) s.rect(seam, x, BELT + 4, 2, 18);
+      s.blit(trayB(ev), 86 + go, BELT - 18);
+      if (led !== 'idle') s.glow(hx(LED[led][1]), 49, BELT, 90, 26, 0.3, 3);
       s.vignette(hx(ev ? '#0c0818' : '#1c3050'), ev ? 0.4 : 0.2);
     },
   };

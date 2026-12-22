@@ -11,7 +11,7 @@ import { Stage, type PrologScene } from './prolog-kit';
 import { metroScene } from './prolog-metro';
 import { turnikeScene } from './prolog-turnike';
 
-export { PH, PW } from './prolog-kit';
+export { BOT, PH, PW, SH, SIDE, SW, TOP } from './prolog-kit';
 const SCENES: Readonly<Record<string, (id: PersonaId) => PrologScene>> = {
   home: homeScene,
   metro: metroScene,
@@ -31,27 +31,40 @@ export class PrologReel {
     if (!s) this.made.set(sc, (s = SCENES[sc](this.id)));
     return s;
   }
+  /** Görünen pencere: güvenli kadrajın üst, alt ve yan payı (sanat pikseli; yatay ekranda 0). */
+  frame(top: number, bot: number, side: number) {
+    this.stage.frame(top, bot, side);
+  }
+  get size() {
+    return { w: this.stage.w, h: this.stage.h };
+  }
+  private at(sc: string, o: SceneOpts) {
+    const key = `${sc}${o.ev ? 1 : 0}${o.wx ?? ''}`;
+    return { key, i: this.next.get(key) ?? 0, s: this.scene(sc) };
+  }
+  /** İlk kare tek seferde çizilebilir mi (`first` işleri bitti mi)? Bitmediyse oynatıcı kapağı kapalı tutar. */
+  ready(sc: string, o: SceneOpts) {
+    const { i, s } = this.at(sc, o);
+    return i >= Math.min(s.first?.(o) ?? 0, s.warm.length);
+  }
   /** Sıradaki sahnelerin eksik karelerinden birini üret; iş kalmadıysa false. */
   warm(list: readonly { sc: string; o: SceneOpts }[]): boolean {
     for (const { sc, o } of list) {
       if (!hasProlog(sc, this.id)) continue;
-      const { warm } = this.scene(sc),
-        key = `${sc}${o.ev ? 1 : 0}${o.wx ?? ''}`,
-        i = this.next.get(key) ?? 0;
-      if (i >= warm.length) continue;
-      this.next.set(key, i + 1);
-      warm[i](o);
+      const { key, i, s } = this.at(sc, o);
+      if (i >= s.warm.length) continue;
+      if (s.warm[i](o) !== true) this.next.set(key, i + 1);
       return true;
     }
     return false;
   }
-  /** RGBA (küçük uçlu 32 bit) tampona çiz: `new Uint32Array(imageData.data.buffer)` */
-  draw(sc: string, t: number, o: SceneOpts, out: Uint32Array) {
+  /**
+   * RGBA (küçük uçlu 32 bit) tampona çiz: `new Uint32Array(imageData.data.buffer)`, boyu `size`. `shut` 0..1: göz kapağı
+   * (açılış); `fade`: alttan bu kadar satır panel zeminine erir.
+   */
+  draw(sc: string, t: number, o: SceneOpts, out: Uint32Array, shut = 0, fade = 0) {
     this.scene(sc).draw(this.stage, t, o);
-    const { px } = this.stage;
-    for (let i = 0; i < px.length; i++) {
-      const c = px[i];
-      out[i] = 0xff000000 | ((c & 255) << 16) | (c & 0xff00) | (c >> 16);
-    }
+    if (shut > 0) this.stage.lids(shut, 0x0e0c16);
+    this.stage.out(out, fade);
   }
 }

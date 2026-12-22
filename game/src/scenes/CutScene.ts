@@ -6,7 +6,7 @@ import { makeScenes, type Frame, type SceneFn } from '../art/cutscenes.js';
 import { heroCanvases } from '../art/hero-look';
 import { storyScenes } from '../art/story-scenes';
 import { commuteScenes, weather } from '../art/commute-scenes';
-import { PH, PW, PrologReel, hasProlog } from '../art/prolog-scenes';
+import { BOT, PH, PW, PrologReel, SIDE, TOP, hasProlog } from '../art/prolog-scenes';
 import { PERSONA, type CutPanel, type PersonaId } from '../data';
 import { choiceSay } from '../systems/choice-say';
 import { cutQuote, cutText, midKeyOf } from '../systems/cuts';
@@ -38,8 +38,9 @@ import { Flow } from '../systems/flow-director';
 /**
  * Ara sahne oynatıcı — prototipteki playCut/renderCutText/cutNext/cutEnd/drawCut.
  * Çizim kodu art/cutscenes.js (dondurulmuş prototipteki kopyadan ayrıldı, ADR 0011); burada aynı SP/FR biçimi sprite atlasından üretilir
- * ve 160×90 CanvasTexture'a her karede çizilir. Prolog sahneleri (art/prolog-scenes.ts kaydı) 288×162 kendi dokusunda
- * oynar; kaydı olmayan sahne eski çizimiyle aynı kutuda büyür. Metin 24 ms'de 2 harf daktilo; dokununca tamamlanır, sonra ilerler.
+ * ve 160×90 CanvasTexture'a her karede çizilir. Prolog sahneleri (art/prolog-scenes.ts kaydı) kendi dokusunda oynar:
+ * yatay ekranda 288×162 güvenli kadraj, dikey telefonda ekranın üstünden yazıya kadar uzun kadraj (en çok 324×312);
+ * kaydı olmayan sahne eski çizimiyle aynı kutuda büyür. Metin 24 ms'de 2 harf daktilo; dokununca tamamlanır, sonra ilerler.
  * Vurgulu satır (systems/markup.ts: {red} {shake} {fade}, satır sonu "—") `ui/rich-text.ts` ile çizilir: soluk parça
  * yavaş yazılır, kesilmede kısa duraklama + 1 px sarsıntı. İşaretsiz satır eski tek Text yolunda.
  */
@@ -57,8 +58,15 @@ export interface CutData {
 
 const CW = 160,
   CH = 90;
-/** yeni sahnede yanlardan kırpılabilecek pay (sanat pikseli): 375 pt ekranda da ×4 kalsın */
-const BLEED = 4,
+/** yeni sahnede güvenli kadrajın yanlarından kırpılabilecek pay (sanat pikseli): 360 pt ekranda da ×4 kalsın */
+const BLEED = 9,
+  /** dikey ekranda resmin altında yazı, noktalar ve düğmeye kalan yer (pt) */
+  TEXT_H = 320,
+  /** resmin son satırları panel zeminine erir */
+  FADE = 12,
+  /** hazır olmayan sahnede kapak kapalı bekler, sonra bu sürede (sn) açılır; kare başına üretim bütçesi (ms) */
+  LID = 0.24,
+  WARM_MS = 24,
   /** yeni sahne en çok saniyede bu kadar çizilir (piksel animasyonu; telefonda pil) */
   FPS = 30;
 /** dokunuş/tuş ilerlemesinde en kısa ara (ms): bir dokunuş bir ilerleme (D1) */
@@ -75,6 +83,10 @@ export class CutScene extends Phaser.Scene {
   private wide?: { tex: Phaser.Textures.CanvasTexture; im: ImageData; img: Phaser.GameObjects.Image };
   private img!: Phaser.GameObjects.Image;
   private drawn = -1;
+  /** sahne kapak kapalıyken üretiliyor mu, kapak açılıyor mu */
+  private wait = false;
+  private lid = false;
+  private fade = 0;
   /** gövde ve alıntı yazı boyları (sığmazsa ikincisi), ilerleme noktalarının yeri */
   private sizes = ['17px', '15px'];
   private dotsY = 0;
@@ -161,25 +173,34 @@ export class CutScene extends Phaser.Scene {
       k2 = Math.max(
         1,
         Math.floor(
-          Math.min((W * K) / (PW - BLEED * 2), ((H - sa.top - sa.bottom - (land ? low : 320)) * K) / PH),
+          Math.min((W * K) / (PW - BLEED * 2), ((H - sa.bottom - (land ? sa.top + low : TEXT_H)) * K) / PH),
         ),
       ),
+      // dikey: resim ekranın üst kenarından yazıya iner; sığmayan satırlar üstten ve alttan orantılı kısalır
+      extra = land
+        ? 0
+        : Math.max(0, Math.min(TOP + BOT, Math.floor(((H - sa.bottom - TEXT_H) * K) / k2) - PH)),
+      padT = Math.round((extra * TOP) / (TOP + BOT)),
+      side = land ? 0 : Math.min(SIDE, Math.max(0, Math.ceil(((W * K) / k2 - PW) / 2))),
+      tall = PH + extra,
       sc =
         Math.max(
           1,
           Math.floor(
             wide
-              ? Math.min(((W - 4) * K) / CW, (PH * k2 + K * 4) / CH)
+              ? Math.min(((W - 4) * K) / CW, (tall * k2 + K * 4) / CH)
               : Math.min(((W - 12) * K) / CW, (H * 0.4 * K) / CH),
           ),
         ) / K,
-      picH = wide ? Math.max(CH * sc, (PH * k2) / K) : CH * sc,
+      picH = wide ? Math.max(CH * sc, (tall * k2) / K) : CH * sc,
       // resim + yazı bloğu (~150 px yazı payı) düğmenin üstündeki alanda dikeyde ortalanır (denetim: altta ~400 px boşluk)
       top =
-        sa.top +
-        (land
-          ? Math.max(8, (H - sa.top - sa.bottom - picH - low) / 2 + 8)
-          : Math.max(40, (H - sa.top - sa.bottom - 130 - (picH + 150)) / 2));
+        wide && !land
+          ? 0
+          : sa.top +
+            (land
+              ? Math.max(8, (H - sa.top - sa.bottom - picH - low) / 2 + 8)
+              : Math.max(40, (H - sa.top - sa.bottom - 130 - (picH + 150)) / 2));
     this.sizes = land ? (small ? ['13px', '12px'] : ['15px', '13px']) : ['17px', '15px'];
     this.dotsY = H - sa.bottom - (land ? 62 : 112);
     const img = (this.img = this.add
@@ -188,21 +209,21 @@ export class CutScene extends Phaser.Scene {
       .setScale(sc)
       .setInteractive({ useHandCursor: true }));
     if (wide) {
-      this.reel = new PrologReel(this.d.persona);
-      const tex = (
-          this.textures.exists('cutWide')
-            ? this.textures.get('cutWide')
-            : this.textures.createCanvas('cutWide', PW, PH)
-        ) as Phaser.Textures.CanvasTexture,
+      const reel = (this.reel = new PrologReel(this.d.persona));
+      reel.frame(padT, extra - padT, side);
+      const { w, h } = reel.size;
+      if (this.textures.exists('cutWide')) this.textures.remove('cutWide'); // ekran döndüyse boyu değişmiştir
+      const tex = this.textures.createCanvas('cutWide', w, h)!,
         // sol kenar tam cihaz pikselinde: kesirli yerde komşu pikseller karışır
-        x = Math.round((W * K - PW * k2) / 2) / K,
+        x = Math.round((W * K - w * k2) / 2) / K,
         im2 = this.add
           .image(x, Math.round(top * K) / K, 'cutWide')
           .setOrigin(0)
           .setScale(k2 / K)
           .setInteractive({ useHandCursor: true });
       this.guard.add(im2, () => this.tap());
-      this.wide = { tex, im: tex.getContext().createImageData(PW, PH), img: im2 };
+      this.wide = { tex, im: tex.getContext().createImageData(w, h), img: im2 };
+      this.fade = land ? 0 : FADE;
       // kareler (~10 MB) yalnız ara sahne açıkken durur
       this.events.once('shutdown', () => (this.reel = this.wide = undefined));
     }
@@ -243,12 +264,18 @@ export class CutScene extends Phaser.Scene {
       undefined,
       this.guard,
     );
+    // resmin üstünde de okunsun: koyu, yarı saydam zemin (yatay ekranda resmin dışında)
+    if (wide && !land)
+      this.add
+        .graphics()
+        .fillStyle(0x0e0c16, 0.72)
+        .fillRoundedRect(W - 72, 8 + sa.top, 64, 32, 10);
     const skip = this.add
       .text(W - 16, 14 + sa.top, 'Geç ›', {
         fontFamily: FONT_BODY,
         fontSize: '14px',
         fontStyle: '800',
-        color: '#b9b3d0',
+        color: wide && !land ? '#f4efff' : '#b9b3d0',
       })
       .setOrigin(1, 0)
       .setInteractive({ useHandCursor: true });
@@ -286,6 +313,8 @@ export class CutScene extends Phaser.Scene {
     this.t = 0;
     this.drawn = -1;
     const isWide = !!this.wide && hasProlog(c.sc, this.d.persona);
+    this.wait = isWide && !this.reel!.ready(c.sc, this.opts(c));
+    this.lid = this.wait;
     this.wide?.img.setVisible(isWide);
     this.img.setVisible(!isWide);
     this.meta.setText(c.meta);
@@ -555,7 +584,25 @@ export class CutScene extends Phaser.Scene {
     this.tickChoice();
     const c = this.panel();
     if (!c) return;
-    this.drawPanel(c, this.t);
+    if (this.wait) this.prepare(c);
+    this.drawPanel(c, this.t, this.wait ? 1 : this.lid && this.t < LID ? 1 - this.t / LID : 0);
+  }
+
+  /**
+   * Sahnenin ilk karesi hazır değil: kapak kapalı, sahne saati durur, parçalar kare başına küçük bir bütçeyle üretilir
+   * (takılma yerine kısa karanlık). Yazı bu arada akar.
+   */
+  private prepare(c: CutPanel) {
+    const o = this.opts(c),
+      a = performance.now();
+    this.t = 0;
+    do {
+      if (this.reel!.ready(c.sc, o)) {
+        this.wait = false;
+        return;
+      }
+      this.reel!.warm([{ sc: c.sc, o }]);
+    } while (performance.now() - a < WARM_MS);
   }
 
   /** Panelin sahne seçenekleri. */
@@ -563,17 +610,19 @@ export class CutScene extends Phaser.Scene {
     return { ev: this.d.ev, alarm: c.alarm, clk: c.clk, walk: c.walk, wx: c.wx, calm: Access.calm };
   }
 
-  /** Sahneyi kendi tuvaline çiz (testler de çağırır); döner: doku anahtarı. */
-  drawPanel(c: CutPanel, t: number): string {
+  /** Sahneyi kendi tuvaline çiz (testler de çağırır); `shut` göz kapağı (1 = henüz hazır değil). Döner: doku anahtarı. */
+  drawPanel(c: CutPanel, t: number, shut = 0): string {
     if (this.wide && this.reel && hasProlog(c.sc, this.d.persona)) {
       // boş zamanda eksik kareler: önce bu panel, sonra gelecekler (panel açılırken takılma olmasın)
       // panelin ilk karesi yalnız kendi parçalarını üretir, ısıtma ondan sonra başlar
-      if (this.drawn >= 0)
+      if (this.drawn >= 0 && !this.wait)
         this.reel.warm(this.d.list.slice(this.i).map((p) => ({ sc: p.sc, o: this.opts(p) })));
       if (this.drawn >= 0 && t >= this.drawn && t - this.drawn < 1 / FPS - 0.004) return 'cutWide';
       this.drawn = t;
-      const { tex, im } = this.wide;
-      this.reel.draw(c.sc, t, this.opts(c), new Uint32Array(im.data.buffer));
+      const { tex, im } = this.wide,
+        px = new Uint32Array(im.data.buffer);
+      if (shut >= 1) px.fill(0xff160c0e);
+      else this.reel.draw(c.sc, t, this.opts(c), px, shut, this.fade);
       tex.getContext().putImageData(im, 0, 0);
       tex.refresh();
       return 'cutWide';

@@ -40,6 +40,8 @@ export interface Cast {
   nail?: string;
   /** ağır parçalar, tek tek (ilk sahne uyurken üretilir; oynarken takılma olmasın) */
   warm: readonly (() => unknown)[];
+  /** 1 kat başın (`bust(1)`) ağır parçaları */
+  small: readonly (() => unknown)[];
   /** sahnenin ışığı + dış mürekkep */
   light(b: Bitmap, l: Light): Bitmap;
 }
@@ -52,7 +54,64 @@ const px = (f: { w: number; h: number; pixels(): Uint8ClampedArray }): Bitmap =>
     return d[i + 3] ? (d[i] << 16) | (d[i + 1] << 8) | d[i + 2] : -1;
   });
 };
-const port = { 1: lazy(() => px(inkPortrait(1))), 2: lazy(() => px(inkPortrait(2))) };
+/**
+ * Portre çizimi ~40 ağır adım; tek karede üretilirse takılır. Adımlar banda alınır (`InkPad` metotları çizmek yerine
+ * kaydeder), sonra `step()` ile birer birer oynatılır. Çizen dosya (`pinar-ink.ts`) değişmez.
+ */
+function chunked(k: 1 | 2) {
+  type Pad = Record<string, (...a: unknown[]) => unknown>;
+  let pad: InkPad | undefined, out: Bitmap | undefined;
+  const hold = (p: InkPad) => (pad = p),
+    ops: (() => unknown)[] = [],
+    start = () => {
+      const proto = InkPad.prototype as unknown as Pad,
+        keep = { ...Object.fromEntries(['shape', 'spot', 'px', 'stamp', 'frame'].map((n) => [n, proto[n]])) };
+      for (const n of ['shape', 'spot', 'px', 'stamp'])
+        proto[n] = function (this: InkPad, ...a: unknown[]) {
+          hold(this);
+          ops.push(() => keep[n].apply(this, a));
+          return this;
+        };
+      proto.frame = function (this: InkPad) {
+        return { w: this.w, h: this.h, pixels: () => new Uint8ClampedArray() };
+      };
+      try {
+        inkPortrait(k);
+      } finally {
+        Object.assign(proto, keep);
+      }
+    },
+    end = () => {
+      const { w, h, d } = pad!;
+      // `InkPad.frame(1, [k, k])` ile aynı dış kontur ve gölge
+      out = inked(
+        bitmap(w, h, (x, y) => (d[y * w + x] ? hx(d[y * w + x]!) : -1)),
+        1,
+        k,
+        k,
+      );
+      pad = undefined;
+    };
+  return {
+    /** bir parça üret; iş bitmediyse true */
+    step(ms = 5): boolean {
+      if (out) return false;
+      if (!pad) start();
+      else {
+        const a = performance.now();
+        while (ops.length && performance.now() - a < ms) ops.shift()!();
+        if (!ops.length) end();
+      }
+      return !out;
+    },
+    get(): Bitmap {
+      while (this.step(1e9));
+      return out!;
+    },
+  };
+}
+const PORT = { 1: chunked(1), 2: chunked(2) },
+  port = { 1: () => PORT[1].get(), 2: () => PORT[2].get() };
 const inPoly = (p: Pt[]) => (x: number, y: number) => {
   let r = false;
   for (let i = 0, j = p.length - 1; i < p.length; j = i++) {
@@ -85,10 +144,10 @@ const CUP: ((x: number, y: number) => boolean)[] = [
     [42, 122],
   ]),
 ];
-const inCup = (x: number, y: number) => CUP.some((f) => f(x + 0.5, y + 0.5));
+const inCup = (x: number, y: number) => x < 90 && y > 112 && CUP.some((f) => f(x + 0.5, y + 0.5));
 /** bardağın arkasında kalan omuz ve saç tutamı (portredeki ölçülerle) */
 const behindCup = lazy(() => {
-  const pad = new InkPad(240, 184, 0.1286, [461, 44], [116, 5], 2, 3),
+  const pad = new InkPad(100, 184, 0.1286, [461, 44], [116, 5], 2, 3),
     body = (p: Pt[]): Pt[] => p.map(([x, y]) => [x - 150, y + 790]),
     stripe = (x: number) => (((x + 7) % 47) + 47) % 47 < 17;
   pad.shape(
@@ -143,7 +202,7 @@ const cup = lazy(() => crop(port[2](), 32, 112, 56, 72, inCup)),
     return bitmap(a.w, a.h, (x, y) => {
       const i = y * a.w + x,
         c = inCup(x, y) || (y > 128 && x < 66);
-      return c ? b.px[i] : a.px[i];
+      return c ? b.px[y * b.w + x] : a.px[i];
     });
   });
 const put = (base: Bitmap, b: Bitmap, X: number, Y: number) =>
@@ -235,7 +294,8 @@ const pinar: Cast = {
   skin: lazy(() => tones('#8a4a34', P.skinSh, P.skinSh, P.skin, P.skinHi, P.skinHi)),
   sleeve: lazy(() => tones('#5c7bb0', P.shirtSh, P.shirtSh, P.shirt, P.stripe, P.stripe)),
   nail: P.nail,
-  warm: [port[2], behindCup, bare, cup],
+  warm: [() => PORT[2].step(), behindCup, bare, cup],
+  small: [() => PORT[1].step()],
   // kontur ve kaymış gölge portrede hazır
   light: relight,
 };
@@ -268,6 +328,7 @@ export function castOf(id: PersonaId): Cast {
     skin: () => skinOf(id),
     sleeve: () => sleeveOf(id),
     warm: [],
+    small: [],
     light: (q, l) => inked(relight(q, l)),
   };
 }

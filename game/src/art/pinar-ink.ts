@@ -14,7 +14,7 @@ export interface InkFrame {
   h: number;
   pixels(): Uint8ClampedArray;
 }
-type Mask = (x: number, y: number) => boolean;
+export type Mask = (x: number, y: number) => boolean;
 
 export const INK = '#15171c';
 /** iki ton + leke */
@@ -67,7 +67,7 @@ const boxed = (p: Pt[], r: number, m: Mask): Mask => {
     [x0, x1, y0, y1] = [Math.min(...xs) - r, Math.max(...xs) + r, Math.min(...ys) - r, Math.max(...ys) + r];
   return (x, y) => x >= x0 && x <= x1 && y >= y0 && y <= y1 && m(x, y);
 };
-const inPoly = (p: Pt[]): Mask =>
+export const inPoly = (p: Pt[]): Mask =>
   boxed(p, 0, (x, y) => {
     let r = false;
     for (let i = 0, j = p.length - 1; i < p.length; j = i++) {
@@ -78,7 +78,7 @@ const inPoly = (p: Pt[]): Mask =>
     return r;
   });
 /** köşeleri yuvarlanmış kapalı eğri (Catmull-Rom) */
-const smooth = (p: Pt[], n = 6): Pt[] =>
+export const smooth = (p: Pt[], n = 6): Pt[] =>
   p.flatMap((b, i) => {
     const a = p[(i + p.length - 1) % p.length],
       c = p[(i + 1) % p.length],
@@ -94,12 +94,12 @@ const smooth = (p: Pt[], n = 6): Pt[] =>
       return [f(0), f(1)];
     });
   });
-const inOval =
+export const inOval =
   (cx: number, cy: number, rx: number, ry: number): Mask =>
   (x, y) =>
     ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1;
 /** kalınlıklı kırık çizgi */
-const inLimb = (p: Pt[], r: number): Mask =>
+export const inLimb = (p: Pt[], r: number): Mask =>
   boxed(p, r, (x, y) =>
     p.slice(1).some(([bx, by], i) => {
       const [ax, ay] = p[i],
@@ -116,6 +116,12 @@ export class InkPad {
   /** piksellerin ortası, kaynak biriminde: düz ve el titremeli (kenar uzun dalgayla hafif kırılır) */
   private readonly flat: Pt[];
   private readonly hand: Pt[];
+  /** sonraki şekiller bu kadar piksel kayar (baş ya da gövde oynatmak için) */
+  shift: Pt = [0, 0];
+  /** ince saç: tepe, tutamlar ve kulaklık başa yaklaşır (saç başın eninden ~%25 taşar); kapağın kadrajında kapalı */
+  slim = false;
+  /** şekil koordinatının son bükümü (`slim` kullanır) */
+  warp: ((x: number, y: number) => Pt) | null = null;
   constructor(
     readonly w: number,
     readonly h: number,
@@ -143,8 +149,11 @@ export class InkPad {
   }
   /** Şekil: çevresine `lw` mürekkep, içine taban; sonra lekeler sırayla. */
   shape(m: Mask, base: string, spots: [string, Mask][] = [], lw = this.lw) {
-    const on = new Uint8Array(this.w * this.h);
-    this.hand.forEach(([x, y], i) => m(x, y) && (on[i] = 1));
+    const on = new Uint8Array(this.w * this.h),
+      [ox, oy] = this.shift.map((q) => q / this.k);
+    const at = (p: Pt): Pt =>
+      this.warp ? this.warp(p[0] - ox, p[1] - oy) : ox || oy ? [p[0] - ox, p[1] - oy] : p;
+    this.hand.forEach((p, i) => m(...at(p)) && (on[i] = 1));
     if (lw)
       for (let i = 0; i < on.length; i++) {
         if (!on[i]) continue;
@@ -157,7 +166,7 @@ export class InkPad {
       }
     for (let i = 0; i < on.length; i++)
       if (on[i]) {
-        const p = this.hand[i];
+        const p = at(this.hand[i]);
         let c = base;
         for (const [q, f] of spots) if (f(...p)) c = q;
         this.d[i] = c;
@@ -166,9 +175,12 @@ export class InkPad {
   }
   /** Çizgisiz leke; `only`: yalnız bu renklerin üstüne. */
   spot(m: Mask, c: string, only?: string[]) {
+    const [ox, oy] = this.shift.map((q) => q / this.k);
     this.flat.forEach(([x, y], i) => {
       const q = this.d[i];
-      if (q && (!only || only.includes(q)) && m(x, y)) this.d[i] = c;
+      if (!q || (only && !only.includes(q))) return;
+      const p: Pt = [x - ox, y - oy];
+      if (m(...(this.warp ? this.warp(...p) : p))) this.d[i] = c;
     });
     return this;
   }
@@ -201,12 +213,14 @@ export class InkPad {
   }
 }
 
-const P = INK_PAL,
-  MID = 461;
+const P = INK_PAL;
+/** yüz ortası (kaynak birimi) */
+export const MID = 461;
 const mirror = (p: Pt[]): Pt[] => p.map(([x, y]) => [2 * MID - 2 - x, y]);
 
 // ---------- yüz: küçük boyun piksel haritaları (yüz ortasına göre)
-const KEY: Record<string, string> = {
+/** harita harfi → renk (saha boyunun harfleri ayrı: `FKEY`) */
+export const KEY: Record<string, string> = {
   l: INK,
   c: '#bd7350',
   v: P.lid,
@@ -224,7 +238,7 @@ const KEY: Record<string, string> = {
   r: '#d67783',
   p: P.blush,
 };
-const EYE_L = [
+export const EYE_L = [
     '...ccccccc.',
     '..vvvvvvvvv',
     'l.vvvvvvvvv',
@@ -243,7 +257,7 @@ const EYE_L = [
     '..wIiIww...',
   ];
 
-const any =
+export const any =
     (...m: Mask[]): Mask =>
     (x, y) =>
       m.some((f) => f(x, y)),
@@ -254,7 +268,7 @@ const any =
       !m(x + dx, y + dy);
 
 /** iki kat ayrıntılı boyun yüz haritaları */
-const EYE_L2 = [
+export const EYE_L2 = [
     '.....cccccccccccccc....',
     '..cccvvvvvvvvvvvvvvcc..',
     '..vvvvvvvvvvvvvvvvvvvc.',
@@ -296,13 +310,37 @@ const EYE_L2 = [
   flip = (r: string[]) => r.map((q) => [...q].reverse().join(''));
 
 /** parktaki boy (yüz 18 px) */
-const EYE_L0 = ['..cccc.', '.vvvvvv', 'lllllll', '.WEEEEw', '..wIiw.'],
-  EYE_R0 = ['.cccc..', 'vvvvvv.', 'lllllll', 'wEEEEW.', '.wIiw..'];
+export const EYE_L0 = ['..cccc.', '.vvvvvv', 'lllllll', '.WEEEEw', '..wIiw.'],
+  EYE_R0 = ['.cccc..', 'vvvvvv.', 'lllllll', 'wEEEEW.', '.wIiw..'],
+  BROW_L0 = ['..bbbb', 'bbbbb.'],
+  NOSE0 = ['.s', '.s', 'nn'],
+  MOUTH0 = ['.RRRR.', 'llllll', '..rr..', '......', '..ss..'];
+/** 120×92 boyunun kaş, burun, ağız, allık haritaları (sağ kaş = `flip`) */
+export const BROW_L1 = ['...bbbbbb', 'bbbbbbbb.'],
+  NOSE1 = ['.h.s', '.h.s', '.hss', '....', 'n..n', '.nn.'],
+  MOUTH1 = ['.RRrRRR.', 'llllllll', '..rrrr..', '........', '..ssss..'],
+  BLUSH1 = ['.ppppp.', 'ppppppp', '.ppppp.'];
+
+/** İnce saç bükümleri: `x0` içi değişmez, dışı başa doğru sıkışır; tepe alçalır (topuz da küçülür). */
+const squeeze =
+    (x0: number, k: number) =>
+    (x: number, y: number): Pt => {
+      const u = x - MID,
+        a = Math.abs(u);
+      return [a <= x0 ? x : MID + Math.sign(u) * (x0 + (a - x0) * k), y < 388 ? 388 - (388 - y) * 1.12 : y];
+    },
+  slimCrown = squeeze(230, 1.42),
+  slimLocks = squeeze(190, 1.85),
+  slimSet = (x: number, y: number): Pt => {
+    const u = x - MID;
+    return [x + Math.sign(u) * 34 * Math.min(1, Math.abs(u) / 220), y < 388 ? 388 - (388 - y) * 1.12 : y];
+  };
 
 /** Baş iki katta: gövdeden önce arka saç ve topuz, gövdeden sonra tutamlar, yüz, perçem, kulaklık. */
 /** `lift`: küçük boyda topuz banttan bu kadar yükselir (yoksa konturlar birleşip sivri okunur), tel de çizilmez */
-function headBack(pad: InkPad, lift = 0) {
+export function headBack(pad: InkPad, lift = 0) {
   // ---- arka saç, topuz
+  if (pad.slim) pad.warp = slimLocks;
   pad.shape(
     inPoly([
       [90, 560],
@@ -367,9 +405,16 @@ function headBack(pad: InkPad, lift = 0) {
       [],
       0,
     );
+  pad.warp = null;
 }
-function headFront(pad: InkPad, size: 1 | 2 | 'sit') {
+/** `face`: hazır yüz haritaları yerine kendi yüzünü basar (X = yüz ortası, `row` = kaynak y → piksel satırı) */
+export function headFront(
+  pad: InkPad,
+  size: 1 | 2 | 'sit',
+  face?: (X: number, row: (y: number) => number) => void,
+) {
   // ---- önde inen saç
+  if (pad.slim) pad.warp = slimLocks;
   const hl = inPoly([
       [80, 780],
       [68, 1030],
@@ -426,6 +471,7 @@ function headFront(pad: InkPad, size: 1 | 2 | 'sit') {
   ]);
 
   // ---- yüz
+  pad.warp = null;
   const HALF: Pt[] = [
       [461, 372],
       [530, 408],
@@ -438,7 +484,7 @@ function headFront(pad: InkPad, size: 1 | 2 | 'sit') {
       [555, 912],
       [461, 930],
     ],
-    face = inPoly(
+    oval = inPoly(
       smooth([
         ...HALF,
         ...HALF.slice(1, -1)
@@ -446,8 +492,8 @@ function headFront(pad: InkPad, size: 1 | 2 | 'sit') {
           .map(([x, y]): Pt => [2 * MID - x, y]),
       ]),
     );
-  pad.shape(face, P.skin, [
-    [P.skinSh, lee(face, 24, -14)],
+  pad.shape(oval, P.skin, [
+    [P.skinSh, lee(oval, 24, -14)],
     [
       P.skinHi,
       any(
@@ -466,29 +512,24 @@ function headFront(pad: InkPad, size: 1 | 2 | 'sit') {
       ),
     ],
   ]);
-  const X = Math.round(pad.at[0]),
-    row = (y: number) => Math.round((y - 44) * pad.k + pad.at[1]);
-  if (size === 'sit') {
+  const X = Math.round(pad.at[0] + pad.shift[0]),
+    row = (y: number) => Math.round((y - 44) * pad.k + pad.at[1] + pad.shift[1]);
+  if (face) face(X, row);
+  else if (size === 'sit') {
     const e = row(655) - 2;
     pad.stamp(X - 9, e, EYE_L0, KEY).stamp(X + 2, e, EYE_R0, KEY);
-    pad.stamp(X - 8, row(556), ['..bbbb', 'bbbbb.'], KEY).stamp(X + 2, row(556), ['bbbb..', '.bbbbb'], KEY);
+    pad.stamp(X - 8, row(556), BROW_L0, KEY).stamp(X + 2, row(556), flip(BROW_L0), KEY);
     pad.stamp(X - 9, row(772), ['pppp', '.ppp'], KEY).stamp(X + 5, row(772), ['pppp', 'ppp.'], KEY);
-    pad.stamp(X - 1, row(730), ['.s', '.s', 'nn'], KEY);
-    pad.stamp(X - 3, row(826), ['.RRRR.', 'llllll', '..rr..', '......', '..ss..'], KEY);
-  }
-  if (size === 1) {
+    pad.stamp(X - 1, row(730), NOSE0, KEY);
+    pad.stamp(X - 3, row(826), MOUTH0, KEY);
+  } else if (size === 1) {
     const e = row(655) - 3;
     pad.stamp(X - 14, e, EYE_L, KEY).stamp(X + 3, e, EYE_R, KEY);
-    pad
-      .stamp(X - 12, row(556), ['...bbbbbb', 'bbbbbbbb.'], KEY)
-      .stamp(X + 3, row(556), ['bbbbbb...', '.bbbbbbbb'], KEY);
-    pad
-      .stamp(X - 13, row(765), ['.ppppp.', 'ppppppp', '.ppppp.'], KEY)
-      .stamp(X + 7, row(765), ['.ppppp.', 'ppppppp', '.ppppp.'], KEY);
-    pad.stamp(X - 2, row(712), ['.h.s', '.h.s', '.hss', '....', 'n..n', '.nn.'], KEY);
-    pad.stamp(X - 4, row(832), ['.RRrRRR.', 'llllllll', '..rrrr..', '........', '..ssss..'], KEY);
-  }
-  if (size === 2) {
+    pad.stamp(X - 12, row(556), BROW_L1, KEY).stamp(X + 3, row(556), flip(BROW_L1), KEY);
+    pad.stamp(X - 13, row(765), BLUSH1, KEY).stamp(X + 7, row(765), BLUSH1, KEY);
+    pad.stamp(X - 2, row(712), NOSE1, KEY);
+    pad.stamp(X - 4, row(832), MOUTH1, KEY);
+  } else {
     const e = row(645) - 4;
     pad.stamp(X - 28, e, EYE_L2, KEY).stamp(X + 5, e, EYE_R2, KEY);
     pad.stamp(X - 25, row(553), BROW_L2, KEY).stamp(X + 7, row(553), flip(BROW_L2), KEY);
@@ -515,6 +556,7 @@ function headFront(pad: InkPad, size: 1 | 2 | 'sit') {
   }
 
   // ---- perçem: ortadan ayrık
+  if (pad.slim) pad.warp = slimCrown;
   const fringe = inPoly([
     ...smooth(
       [
@@ -613,6 +655,7 @@ function headFront(pad: InkPad, size: 1 | 2 | 'sit') {
   pad.spot((x, y) => y > 840 && y < 960 && ((x > 84 && x < 226) || (x > 698 && x < 788)), P.hair, [INK]);
 
   // ---- kulaklık
+  if (pad.slim) pad.warp = slimSet;
   const band = inLimb(
     [
       [104, 410],
@@ -709,6 +752,7 @@ function headFront(pad: InkPad, size: 1 | 2 | 'sit') {
     [P.cush, (x, y) => y > 712 - (x - 800) * 0.1],
     [P.rim, (x, y) => !sr(x + 20, y) && y > 600],
   ]);
+  pad.warp = null;
 }
 
 /** Kapak kadrajı: topuzdan göğse. `S` = 1 (120×92) ya da 2 (240×184). */
@@ -1237,7 +1281,7 @@ export function inkSit(): InkFrame {
 }
 
 // ---------- oyun içi: bugünkü tuval ve çapa (64×60, taban çizgisi y = 46), elle harita; kulaklık yok
-const FKEY: Record<string, string> = {
+export const FKEY: Record<string, string> = {
   k: INK,
   h: P.hair,
   m: P.hairMid,

@@ -10,12 +10,15 @@ import { fine } from './cel-fine';
 import { castOf, type Pose } from './prolog-cast';
 import {
   INK,
+  BOT,
   PH,
   PW,
   Stage,
+  TOP,
   bitmap,
-  cel,
-  crop,
+  SIDE,
+  SW,
+  fullInk,
   hx,
   lazy,
   mix,
@@ -116,15 +119,17 @@ const cabin = (ev: boolean) => {
   const wall = hx(ev ? '#3a2f4a' : '#39415c'),
     dark = hx(ev ? '#241c33' : '#232941'),
     lite = hx(ev ? '#66557a' : '#6b7698');
-  s.rect(dark, 0, 0, PW, 20).rect(wall, 0, 100, PW, PH - 100);
+  s.rect(dark, -SIDE, -TOP, SW, 20 + TOP).rect(wall, -SIDE, 100, SW, PH + BOT - 100);
   // tavan: iki floresan panel (perspektifle açılır), ortada havalandırma
   s.bands(
     ev
       ? [
+          [-70, '#120d1c'],
           [0, '#1d1629'],
           [18, '#4a3c5e'],
         ]
       : [
+          [-70, '#10131f'],
           [0, '#1d2238'],
           [18, '#4d5776'],
         ],
@@ -135,40 +140,46 @@ const cabin = (ev: boolean) => {
     [180, 268, 174, 254],
   ]) {
     s.poly(hx(ev ? '#8a7aa6' : '#8fa0c8'), [
-      [a - 3, 0],
-      [b + 3, 0],
+      [a - 3 - (a < 100 ? 46 : -6), -TOP],
+      [b + 3 + (a < 100 ? -6 : 46), -TOP],
       [d + 2, 10],
       [c - 2, 10],
     ]);
     s.poly(hx(ev ? '#ffe9cf' : '#eef6ff'), [
-      [a, 0],
-      [b, 0],
+      [a - (a < 100 ? 46 : -6), -TOP],
+      [b + (a < 100 ? -6 : 46), -TOP],
       [d, 8],
       [c, 8],
     ]);
   }
-  for (let x = 124; x < 168; x += 5) s.rect(dark, x, 2, 3, 6);
-  s.rect(lite, 0, 18, PW, 1).rect(INK, 0, 19, PW, 1);
+  // floresanın perspektifle bölünen parçaları, havalandırma ızgarası, tavan ek yerleri
+  for (const [y, h] of [
+    [-46, 5],
+    [-22, 3],
+  ])
+    s.rect(hx(ev ? '#5a4a72' : '#5d6a90'), -SIDE, y, SW, h).rect(dark, -SIDE, y + h, SW, 1);
+  for (let i = 0; i < 9; i++) s.rect(dark, 124 + i * 5, 2, 3, 6).rect(dark, 120 + i * 6, -18, 4, 12);
+  s.rect(lite, -SIDE, 18, SW, 1).rect(INK, -SIDE, 19, SW, 1);
   // cam: üç pencere, yuvarlak köşe, kauçuk fitil
   const glass = [
-    [-8, 92],
+    [-26, 92],
     [102, 186],
-    [196, 296],
+    [196, 316],
   ];
-  s.rect(wall, 0, 20, PW, 84);
+  s.rect(wall, -SIDE, 20, SW, 84);
   for (const [a, b] of glass) {
     s.rect(INK, a - 2, 22, b - a + 4, 79);
     s.rect(lite, a - 2, 101, b - a + 4, 1);
     for (let y = 24; y < 99; y++)
-      for (let x = Math.max(0, a); x < Math.min(PW, b); x++) {
+      for (let x = Math.max(-SIDE, a); x < Math.min(PW + SIDE, b); x++) {
         const e = Math.min(y - 24, 98 - y),
           q = Math.min(x - a, b - 1 - x);
-        if (e + q >= 4) s.px[y * PW + x] = -1;
+        if (e + q >= 4) s.px[Stage.at(x, y)] = -1;
       }
   }
   // cam direkleri: ışık alan kenar
   for (const x of [94, 188]) s.rect(lite, x, 20, 1, 82).rect(dark, x + 5, 20, 2, 82);
-  return { w: PW, h: PH, px: s.px } as Bitmap;
+  return s.bmp();
 };
 
 /** Kayan şehir: uzak silüet (pencereleri yanan bloklar) ve yakın karaltı (direk, ağaç, bariyer). */
@@ -207,28 +218,101 @@ function skyline(w: number, seed: number, near: boolean, ev: boolean) {
 }
 const loop = (s: Stage, b: Bitmap, off: number, y: number, k = 1) => {
   const o = ((Math.round(off) % b.w) + b.w) % b.w;
-  s.blit(b, -o, y, k);
-  if (b.w - o < PW) s.blit(b, b.w - o, y, k);
+  s.blit(b, -SIDE - o, y, k);
+  if (b.w - o < SW) s.blit(b, b.w - o - SIDE, y, k);
 };
 
 /** Öndeki karaltı: ışık almayan omuz ve tutamağa kalkan kol; kadrajı kapatır, derinlik verir. */
 const front = () =>
-  cel(PW + 24, PH, (c) => {
-    const k = COATS.black.map((v) => mix(v, 0x0b0d1a, 0.62)) as unknown as (typeof COATS)['black'];
-    const a = c.ball(k, 6, 172, 62, 44);
+  fullInk((c) => {
+    const k = COATS.black.map((v) => mix(v, 0x0b0d1a, 0.62)) as unknown as (typeof COATS)['black'],
+      far = COATS.black.map((v) => mix(v, 0x0b0d1a, 0.34)) as unknown as (typeof COATS)['black'];
+    // ortada, önde duranın sırt çantası: fermuar, askı, yaka kartı (uzun kadrajın altı)
+    const bag = c.poly(
+      far,
+      [
+        [92, 262],
+        [90, 206],
+        [98, 186],
+        [118, 177],
+        [170, 177],
+        [190, 186],
+        [198, 206],
+        [196, 262],
+      ],
+      (x, y) => (y < 184 ? 5 : x < 100 ? 4 : x > 186 ? 2 : 3),
+      {},
+      true,
+    );
+    c.crease(bag, -1, [
+      [100, 212],
+      [144, 218],
+      [188, 212],
+    ]).crease(bag, 1, [
+      [100, 214],
+      [144, 220],
+      [188, 214],
+    ]);
+    c.limb(far, [
+      [132, 178, 3.4],
+      [136, 169, 3],
+      [152, 169, 3],
+      [156, 178, 3.4],
+    ]);
+    c.poly(
+      far,
+      [
+        [108, 226],
+        [180, 226],
+        [178, 262],
+        [110, 262],
+      ],
+      (_, y) => (y < 229 ? 4 : 2),
+      {},
+      true,
+    );
+    c.line('#8a93b0', [
+      [122, 216],
+      [164, 216],
+    ])
+      .box('#ffd84d', 160, 215, 6, 4)
+      .box('#c99a1c', 162, 219, 2, 7);
+    // çantanın sağında bir omuz daha
+    const o = c.ball(far, 234, 240, 48, 52);
+    c.crease(o, -1, [
+      [206, 202],
+      [214, 222],
+      [210, 250],
+    ]);
+    const a = c.ball(k, 2, 178, 66, 50);
+    c.poly(
+      k,
+      [
+        [-20, 170],
+        [60, 160],
+        [82, 196],
+        [92, 262],
+        [-20, 262],
+      ],
+      (x) => (x < 20 ? 3 : 2),
+      { edge: 'none' },
+      true,
+    );
     c.crease(a, 1, [
-      [20, 132],
-      [44, 140],
-      [58, 152],
+      [16, 132],
+      [40, 141],
+      [56, 154],
     ]);
     const b = c.limb(k, [
-      [316, 170, 26],
-      [310, 116, 17],
-      [292, 58, 11],
+      [322, 256, 60],
+      [312, 176, 30],
+      [304, 116, 17],
+      [288, 58, 11],
+      [284, 24, 9],
     ]);
     c.crease(b, -1, [
-      [298, 104],
-      [312, 112],
+      [292, 104],
+      [306, 112],
     ]);
   });
 
@@ -293,17 +377,17 @@ export function metroScene(id: PersonaId): PrologScene {
     far = (i: number, m: Mood) => get(`f${i}${m}`, () => relight(cel1(FAR[i]), AMB[m].far)),
     hero = (f: Pose, m: Mood) =>
       get(`h${f}${m}`, () => {
-        const b = who.figure(f);
-        return who.light(crop(b, 0, 0, b.w, Math.min(b.h, PH - 7 + top)), AMB[m].hero);
+        return who.light(who.figure(f), AMB[m].hero);
       }),
     fore = lazy(front);
   const sky = (m: Mood) =>
     get(`sky${m}`, () => {
       const s = new Stage();
       s.bands(SKY[m], 6);
-      return { w: PW, h: PH, px: s.px };
+      return s.bmp();
     });
   return {
+    first: () => who.warm.length + 5 + FAR.length + NEAR.length,
     warm: [
       ...who.warm,
       (o) => cab[o.ev ? 1 : 0](),
@@ -330,8 +414,8 @@ export function metroScene(id: PersonaId): PrologScene {
       if (m === 'rain' || ev)
         for (let i = 0; i < 46; i++) {
           const y = 24 + ((i * 29 + t * 150) % 74),
-            x = (i * 53 + t * -60) % PW;
-          s.line(hx('#a9bde8'), [(x + PW) % PW, y], [((x + PW) % PW) - 2, y + 5], 0.5);
+            x = ((((i * 53 - t * 60) % SW) + SW) % SW) - SIDE;
+          s.line(hx('#a9bde8'), [x, y], [x - 2, y + 5], 0.5);
         }
       s.blit(cab[ev ? 1 : 0](), 0, jig);
       // cam yansıması: çapraz iki şerit
@@ -355,11 +439,11 @@ export function metroScene(id: PersonaId): PrologScene {
         0.07,
       );
       // boru + tutamaklar
-      s.rect(INK, 0, 12 + jig, PW, 6)
-        .rect(hx('#aab4ca'), 0, 13 + jig, PW, 4)
-        .rect(hx('#eef3fb'), 0, 13 + jig, PW, 1);
+      s.rect(INK, -SIDE, 12 + jig, SW, 6)
+        .rect(hx('#aab4ca'), -SIDE, 13 + jig, SW, 4)
+        .rect(hx('#eef3fb'), -SIDE, 13 + jig, SW, 1);
       FAR_AT.forEach(([x, y], i) => s.blit(far(i, m), x - 68 + lean(0.5), y - 41 + jig + (i % 2)));
-      [8, 92, 197, 283].forEach((x, i) =>
+      [-14, 8, 92, 197, 283].forEach((x, i) =>
         strap(s, x, (roll * 1.6 + b * 13) * (0.8 + i * 0.08) + Math.sin(t * 5 + i) * 1.2, 20, ev),
       );
       // iki yandan uyuyan yolcular: frende oynanan kişiye yaslanırlar
@@ -373,16 +457,12 @@ export function metroScene(id: PersonaId): PrologScene {
       const q = ((t * 0.62) % 1.9) - 0.3;
       if (q < 1.1 && !o.calm) {
         const X = PW + 40 - q * (PW + 90);
-        for (let y = 30; y < PH; y++)
-          for (let j = 0; j < 46; j++) {
-            const x = Math.round(X + j - (y - 30) * 0.22);
-            if (x < 0 || x >= PW) continue;
-            const i = y * PW + x,
-              c = s.px[i];
-            if (c !== INK) s.px[i] = mix(c, L.lamp, j < 8 || j > 37 ? 0.12 : 0.26);
-          }
+        s.each((c, x, y) => {
+          const j = x - Math.round(X - (y - 30) * 0.22);
+          return y < 30 || j < 0 || j > 45 || c === INK ? c : mix(c, L.lamp, j < 8 || j > 37 ? 0.12 : 0.26);
+        });
       }
-      s.blit(fore(), -12 + lean(1.8), 4 + jig);
+      s.blit(fore(), lean(1.8), 4 + jig);
       s.vignette(hx('#0b0c18'), 0.45);
     },
   };

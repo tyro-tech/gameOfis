@@ -5,15 +5,24 @@
  * Saf (DOM yok); tuvale `ui`/`scenes` tarafı koyar.
  */
 import { Cel, record, type Pt, type Tones } from './cel';
-import { fine, repaint, type Bitmap, type Ink } from './cel-fine';
+import { fine, repaint, tapeOf, type Bitmap, type Ink } from './cel-fine';
 import { heroFigure } from './hero-look';
 import { INK_PAL } from './pinar-ink';
 import type { PersonaId } from '../data';
 import type { SceneOpts } from './cutscenes';
 
 export type { Bitmap } from './cel-fine';
+/**
+ * Güvenli kadraj: PC'de ve yatay ekranda görünen kutu; sahne koordinatı (0, 0) sol üst köşesi. Dikey telefonda sahne
+ * dört yana uzar (`SIDE`, `TOP`, `BOT`): gerçek mekân sürer ama önemli hiçbir şey güvenli kadrajın dışında kalmaz.
+ */
 export const PW = 288,
-  PH = 162;
+  PH = 162,
+  SIDE = 18,
+  TOP = 70,
+  BOT = 80,
+  SW = PW + SIDE * 2,
+  SH = TOP + PH + BOT;
 export type RGB = readonly [number, number, number];
 export const INK = 0x15171c;
 export const hx = (c: string) => parseInt(c.slice(1), 16);
@@ -41,7 +50,10 @@ export function lazy<T>(f: () => T): () => T {
 /** Sahne: `draw` her karede; `warm` ağır karelerin üretimi, sahne sürerken birer birer çağrılır. */
 export interface PrologScene {
   draw(s: Stage, t: number, o: SceneOpts): void;
+  /** `true` dönen iş yarımdır: aynı iş yeniden çağrılır (parça parça üretilen portre) */
   warm: readonly ((o: SceneOpts) => unknown)[];
+  /** ilk kare için hazır olması gereken iş sayısı (`warm`ın başından); oynatıcı o ana dek kapağı kapalı tutar */
+  first?: (o: SceneOpts) => number;
 }
 
 // ---------------------------------------------------------------- bit eşlem işleri
@@ -59,19 +71,30 @@ export function cel(w: number, h: number, draw: (c: Cel) => void, ink: Ink = 1):
   });
   return repaint(tape.get(c)!, w, h, 1, ink);
 }
+/** Sahne boyu katman: uzun kadrajın tamamı, koordinatlar güvenli kadrajdan. */
+export function full(draw: (c: Cel) => void, ink: Ink = 1): Bitmap {
+  let c!: Cel;
+  const tape = record(() => {
+    c = new Cel(4, 4);
+    draw(c);
+  });
+  return { ...repaint(tape.get(c)!, SW, SH, 1, ink, SIDE, TOP), x0: -SIDE, y0: -TOP };
+}
+export const fullInk = (draw: (c: Cel) => void) => full(draw, 2);
 /** Ön plan parçası: iç çizgiler de mürekkep. */
 export const celInk = (w: number, h: number, draw: (c: Cel) => void) => cel(w, h, draw, 2);
 /** Dış kontur `out` px kalınlaşır, mürekkep gölge `[sx, sy]` px sağ alta kayar (ön plan; ışıktan SONRA). */
 export function inked(b: Bitmap, out = 1, sx = 2, sy = 2): Bitmap {
   const { w, h, px } = b,
     at = (x: number, y: number) => x >= 0 && y >= 0 && x < w && y < h && px[y * w + x] >= 0;
-  return bitmap(w, h, (x, y) => {
+  return Object.assign(bitmap(w, h, pick), { x0: b.x0, y0: b.y0 });
+  function pick(x: number, y: number) {
     if (px[y * w + x] >= 0) return px[y * w + x];
     for (let v = -out; v <= out; v++)
       for (let u = -out; u <= out; u++)
         if (u * u + v * v <= out * out + 0.3 && (at(x + u, y + v) || at(x + u - sx, y + v - sy))) return INK;
     return -1;
-  });
+  }
 }
 /** Kutuyu kes; `keep` (x, y kaynak pikseli) false dönerse piksel boşalır. */
 export function crop(
@@ -105,7 +128,8 @@ export interface Light {
 /** Figürü sahnenin ışığına al. Dış çizgi mürekkep kalır. */
 export function relight(b: Bitmap, l: Light): Bitmap {
   const { w, h, px } = b,
-    out = bitmap(w, h),
+    out = Object.assign(bitmap(w, h), { x0: b.x0, y0: b.y0 }),
+    [X0, Y0] = [b.x0 ?? 0, b.y0 ?? 0],
     rim = l.rim && { ...l.rim, c: hx(l.rim.col) },
     back = l.back ?? l.rim?.col,
     BACK = hx(INK_PAL.rim),
@@ -117,7 +141,7 @@ export function relight(b: Bitmap, l: Light): Bitmap {
       if (c < 0) continue;
       let step = 0;
       if (l.key) {
-        const d = Math.hypot(x - l.key.x, y - l.key.y) / l.key.r;
+        const d = Math.hypot(x + X0 - l.key.x, y + Y0 - l.key.y) / l.key.r;
         step = d < 0.45 ? 3 : d < 0.72 ? 2 : d < 1 ? 1 : 0;
       }
       const id = c * 4 + step;
@@ -154,25 +178,76 @@ export function relight(b: Bitmap, l: Light): Bitmap {
 
 // ---------------------------------------------------------------- tuval
 export class Stage {
-  readonly px = new Int32Array(PW * PH);
+  readonly px = new Int32Array(SW * SH);
+  /** çizilen pencere (sahne koordinatı): uzun kadraj ya da yalnız güvenli kadraj */
+  private x0 = -SIDE;
+  private x1 = PW + SIDE;
+  private y0 = -TOP;
+  private y1 = PH + BOT;
+  /** Çizilecek pencere: güvenli kadrajın çevresindeki paylar (yatay ekranda 0, dikeyde `TOP`/`BOT`/`SIDE`e kadar). */
+  frame(top = TOP, bot = BOT, side = SIDE) {
+    this.x0 = -side;
+    this.x1 = PW + side;
+    this.y0 = -top;
+    this.y1 = PH + bot;
+    return this;
+  }
+  get w() {
+    return this.x1 - this.x0;
+  }
+  get h() {
+    return this.y1 - this.y0;
+  }
+  /** Pencereyi RGBA (küçük uçlu 32 bit) tampona aktar; `fade` > 0: son satırlar basamaklarla `to` rengine erir. */
+  out(to32: Uint32Array, fade = 0, to = 0x0e0c16) {
+    let n = 0;
+    for (let y = this.y0; y < this.y1; y++) {
+      const left = this.y1 - 1 - y,
+        k = left < fade ? Math.ceil(((fade - left) / fade) * 4) / 4.4 : 0;
+      for (let x = this.x0, i = Stage.at(x, y); x < this.x1; x++, i++) {
+        const c = k ? mix(this.px[i], to, k) : this.px[i];
+        to32[n++] = 0xff000000 | ((c & 255) << 16) | (c & 0xff00) | (c >> 16);
+      }
+    }
+  }
+  /** Göz kapağı: üstten ve alttan iner; `k` 1 = ince aralık kalana dek kapalı */
+  lids(k: number, c = 0x07060c) {
+    const { x0, x1, y0, y1 } = this,
+      h = Math.round(k * ((y1 - y0) / 2 - 4));
+    return this.rect(c, x0, y0, x1 - x0, h).rect(c, x0, y1 - h, x1 - x0, h);
+  }
+  /** (x, y) sahne pikselinin tampondaki yeri */
+  static at(x: number, y: number) {
+    return (y + TOP) * SW + x + SIDE;
+  }
+  /** tamponun kendisi, katman olarak */
+  bmp(): Bitmap {
+    return { w: SW, h: SH, px: this.px, x0: -SIDE, y0: -TOP };
+  }
+  /** penceredeki her piksel (boş ve mürekkep dahil) */
+  each(f: (c: number, x: number, y: number) => number) {
+    for (let y = this.y0; y < this.y1; y++)
+      for (let x = this.x0, i = Stage.at(x, y); x < this.x1; x++, i++) this.px[i] = f(this.px[i], x, y);
+    return this;
+  }
   copy(from: Int32Array) {
     this.px.set(from);
     return this;
   }
   rect(c: number, x: number, y: number, w: number, h: number, k = 1) {
-    const x0 = Math.max(0, Math.round(x)),
-      y0 = Math.max(0, Math.round(y)),
-      x1 = Math.min(PW, Math.round(x) + Math.round(w)),
-      y1 = Math.min(PH, Math.round(y) + Math.round(h));
+    const x0 = Math.max(this.x0, Math.round(x)),
+      y0 = Math.max(this.y0, Math.round(y)),
+      x1 = Math.min(this.x1, Math.round(x) + Math.round(w)),
+      y1 = Math.min(this.y1, Math.round(y) + Math.round(h));
     for (let Y = y0; Y < y1; Y++)
       for (let X = x0; X < x1; X++) {
-        const i = Y * PW + X;
+        const i = Stage.at(X, Y);
         this.px[i] = k < 1 ? mix(this.px[i], c, k) : c;
       }
     return this;
   }
   /** Düşey geçiş, sert basamaklarla: [y, renk] durakları */
-  bands(stops: readonly (readonly [number, string])[], step = 5, x = 0, w = PW) {
+  bands(stops: readonly (readonly [number, string])[], step = 5, x = -SIDE, w = SW) {
     for (let y = stops[0][0]; y < stops[stops.length - 1][0]; y++) {
       const q = Math.floor(y / step) * step;
       let i = 0;
@@ -185,8 +260,8 @@ export class Stage {
   }
   poly(c: number, p: readonly Pt[], k = 1) {
     const ys = p.map((q) => q[1]),
-      y0 = Math.max(0, Math.floor(Math.min(...ys))),
-      y1 = Math.min(PH - 1, Math.ceil(Math.max(...ys)));
+      y0 = Math.max(this.y0, Math.floor(Math.min(...ys))),
+      y1 = Math.min(this.y1 - 1, Math.ceil(Math.max(...ys)));
     for (let y = y0; y <= y1; y++) {
       const cut: number[] = [],
         Y = y + 0.5;
@@ -208,39 +283,41 @@ export class Stage {
     return this;
   }
   blit(b: Bitmap, x: number, y: number, k = 1) {
-    const X0 = Math.round(x),
-      Y0 = Math.round(y),
-      x0 = Math.max(0, -X0),
-      x1 = Math.min(b.w, PW - X0),
-      y1 = Math.min(b.h, PH - Y0);
-    for (let v = Math.max(0, -Y0); v < y1; v++)
+    const X0 = Math.round(x) + (b.x0 ?? 0),
+      Y0 = Math.round(y) + (b.y0 ?? 0),
+      x0 = Math.max(0, this.x0 - X0),
+      x1 = Math.min(b.w, this.x1 - X0),
+      y1 = Math.min(b.h, this.y1 - Y0);
+    for (let v = Math.max(0, this.y0 - Y0); v < y1; v++)
       for (let u = x0; u < x1; u++) {
         const c = b.px[v * b.w + u];
         if (c < 0) continue;
-        const i = (v + Y0) * PW + u + X0;
+        const i = Stage.at(u + X0, v + Y0);
         this.px[i] = k < 1 ? mix(this.px[i], c, k) : c;
       }
     return this;
   }
   /** Işık havuzu: elips içinde sert basamaklarla renge doğru karışım (0 = kaynak, 1 = kenar) */
   glow(c: number, cx: number, cy: number, rx: number, ry: number, k: number, steps = 4) {
-    for (let y = Math.max(0, Math.floor(cy - ry)); y < Math.min(PH, cy + ry); y++)
-      for (let x = Math.max(0, Math.floor(cx - rx)); x < Math.min(PW, cx + rx); x++) {
+    for (let y = Math.max(this.y0, Math.floor(cy - ry)); y < Math.min(this.y1, cy + ry); y++)
+      for (let x = Math.max(this.x0, Math.floor(cx - rx)); x < Math.min(this.x1, cx + rx); x++) {
         const d = Math.hypot((x + 0.5 - cx) / rx, (y + 0.5 - cy) / ry);
         if (d >= 1) continue;
-        const i = y * PW + x;
+        const i = Stage.at(x, y);
         this.px[i] = mix(this.px[i], c, (k * Math.ceil((1 - d) * steps)) / steps);
       }
     return this;
   }
-  /** Kenar karartması: köşelerde birikir (süper elips), üç yumuşak basamak */
+  /** Kenar karartması: köşelerde birikir (süper elips), üç yumuşak basamak; görünen pencereye göre */
   vignette(c: number, k = 0.35) {
-    for (let y = 0; y < PH; y++) {
-      const v = Math.abs((y + 0.5 - PH / 2) / (PH / 2)) ** 3;
-      for (let x = 0; x < PW; x++) {
-        const d = v + Math.abs((x + 0.5 - PW / 2) / (PW / 2)) ** 3;
+    const { x0, x1, y0, y1 } = this,
+      [w, h, X, Y] = [(x1 - x0) / 2, (y1 - y0) / 2, (x0 + x1) / 2, (y0 + y1) / 2];
+    for (let y = y0; y < y1; y++) {
+      const v = Math.abs((y + 0.5 - Y) / h) ** 3;
+      for (let x = x0; x < x1; x++) {
+        const d = v + Math.abs((x + 0.5 - X) / w) ** 3;
         if (d < 0.9) continue;
-        const i = y * PW + x;
+        const i = Stage.at(x, y);
         this.px[i] = mix(this.px[i], c, k * (d < 1.15 ? 0.3 : d < 1.45 ? 0.62 : 1));
       }
     }
@@ -286,8 +363,7 @@ export function skinOf(id: PersonaId): Tones {
     x = f.face[0] + FIG_CROP[0] - 5.5,
     y = f.face[1] + FIG_CROP[1] + 5.5;
   let out: Tones | undefined;
-  for (const [, strokes] of record(() => f.frames[f.idle]()))
-    for (const s of strokes) if (s[0] === 'fill' && s[3](x, y) > 0) out = s[1];
+  for (const s of tapeOf(f.frames[f.idle])[1]) if (s[0] === 'fill' && s[3](x, y) > 0) out = s[1];
   return out!;
 }
 
@@ -297,8 +373,7 @@ export function sleeveOf(id: PersonaId): Tones {
     x = f.face[0] + FIG_CROP[0] - 27.5,
     y = 100.5;
   let out: Tones | undefined;
-  for (const [, strokes] of record(() => f.frames[f.idle]()))
-    for (const s of strokes) if (s[0] === 'fill' && s[3](x, y) > 0) out = s[1];
+  for (const s of tapeOf(f.frames[f.idle])[1]) if (s[0] === 'fill' && s[3](x, y) > 0) out = s[1];
   return out ?? skinOf(id);
 }
 

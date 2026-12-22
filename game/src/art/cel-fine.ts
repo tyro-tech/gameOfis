@@ -4,7 +4,7 @@
  * 1 px kalır, harf haritaları (göz, ağız) köşe yumuşatmasıyla (Scale2x kuralı) incelir. Prologdaki yakın planlar içindir:
  * yüz tek yerden gelir (`<ad>-art.ts` değişince burası da değişir). Saf, DOM yok.
  */
-import { record, walk, type Cel, type Pt, type Stroke, type Tones } from './cel';
+import { Cel, record, walk, type Pt, type Stroke, type Tones } from './cel';
 
 const INK = 0x15171c;
 const hex = (c: string) => parseInt(c.slice(1), 16);
@@ -16,6 +16,9 @@ export interface Bitmap {
   h: number;
   /** 0xRRGGBB, boş = -1 */
   px: Int32Array;
+  /** sol üst pikselin sahne koordinatı (sahne boyu katmanlarda eksi) */
+  x0?: number;
+  y0?: number;
 }
 
 /** Harf haritasını iki kat incelt: köşe, iki komşusu aynı ve kendisinden farklıysa o komşuyu alır. */
@@ -54,6 +57,9 @@ export function repaint(
   h0: number,
   K: 1 | 2 = 2,
   ink: Ink = 0,
+  /** çizim koordinatı (0, 0) tuvalin bu pikseline düşer */
+  ox = 0,
+  oy = 0,
 ): Bitmap {
   const w = w0 * K,
     h = h0 * K,
@@ -63,7 +69,9 @@ export function repaint(
     glow = new Int32Array(w * h).fill(-1),
     front = new Int32Array(w * h).fill(-1),
     ramps: Tones[] = [];
-  const block = (X: number, Y: number, f: (i: number) => void) => {
+  const block = (U: number, V: number, f: (i: number) => void) => {
+    const X = U + ox * K,
+      Y = V + oy * K;
     for (let b = 0; b < K; b++)
       for (let a = 0; a < K; a++)
         if (X + a >= 0 && Y + b >= 0 && X + a < w && Y + b < h) f((Y + b) * w + X + a);
@@ -78,14 +86,14 @@ export function repaint(
       case 'fill': {
         const [, ramp, box, f, o] = s,
           id = ramps.push(ramp) - 1,
-          x0 = Math.max(0, Math.floor(box[0]) * K),
-          y0 = Math.max(0, Math.floor(box[1]) * K),
-          x1 = Math.min(w - 1, Math.ceil(box[2]) * K + K - 1),
-          y1 = Math.min(h - 1, Math.ceil(box[3]) * K + K - 1),
+          x0 = Math.max(0, (Math.floor(box[0]) + ox) * K),
+          y0 = Math.max(0, (Math.floor(box[1]) + oy) * K),
+          x1 = Math.min(w - 1, (Math.ceil(box[2]) + ox) * K + K - 1),
+          y1 = Math.min(h - 1, (Math.ceil(box[3]) + oy) * K + K - 1),
           hit: number[] = [];
         for (let y = y0; y <= y1; y++)
           for (let x = x0; x <= x1; x++) {
-            const t = f((x + 0.5) / K, (y + 0.5) / K);
+            const t = f((x + 0.5) / K - ox, (y + 0.5) / K - oy);
             if (t > 0) hit.push(y * w + x, t);
           }
         if (o.cast) {
@@ -154,8 +162,8 @@ export function repaint(
         const [, x, y, rows, key] = s;
         (K === 2 ? scale2x(rows) : rows).forEach((r, b) => {
           for (let a = 0; a < r.length; a++) {
-            const X = Math.round(x) * K + a,
-              Y = Math.round(y) * K + b;
+            const X = (Math.round(x) + ox) * K + a,
+              Y = (Math.round(y) + oy) * K + b;
             if (key[r[a]] && X >= 0 && Y >= 0 && X < w && Y < h) over[Y * w + X] = hex(key[r[a]]);
           }
         });
@@ -165,7 +173,7 @@ export function repaint(
         const t = s[0] === 'light' ? glow : front;
         for (let y = K; y < h - K; y++)
           for (let x = K; x < w - K; x++) {
-            const c = s[1]((x + 0.5) / K, (y + 0.5) / K);
+            const c = s[1]((x + 0.5) / K - ox, (y + 0.5) / K - oy);
             if (c) t[y * w + x] = hex(c);
           }
       }
@@ -222,16 +230,25 @@ export interface FineOpt {
   shut?: string;
   ink?: Ink;
 }
+/** Figürün çizim adımları: kurulan son tuval. Bazı figürler (Mehmet) tuvali `pixels()` sırasında kurar. */
+export function tapeOf(draw: () => unknown): [Cel, Stroke[]] {
+  let last: [Cel, Stroke[]] | undefined;
+  for (const e of record(() => {
+    const r = draw() as { pixels?: () => unknown } | undefined;
+    if (!(r instanceof Cel)) r?.pixels?.();
+  }))
+    last = e;
+  return last!;
+}
 /** `draw`un kurduğu son tuval; figürün kendi ışığı (iz, halka) çizilmez, ışığı sahne verir. */
 export function fine(draw: () => unknown, o: FineOpt = {}): Bitmap {
-  let last: [Cel, Stroke[]] | undefined;
-  for (const e of record(draw)) last = e;
-  const strokes = last![1]
-    .filter((s) => s[0] !== 'light')
-    .map((s): Stroke => {
-      if (!o.shut || s[0] !== 'stamp' || !s[4].E || !s[3].some((r) => r.includes('E'))) return s;
-      const e = shutEye(s[3], s[4], o.shut);
-      return ['stamp', s[1], s[2], e.rows, e.key];
-    });
-  return repaint(strokes, last![0].w, last![0].h, o.k ?? 2, o.ink);
+  const [cv, tape] = tapeOf(draw),
+    strokes = tape
+      .filter((s) => s[0] !== 'light')
+      .map((s): Stroke => {
+        if (!o.shut || s[0] !== 'stamp' || !s[4].E || !s[3].some((r) => r.includes('E'))) return s;
+        const e = shutEye(s[3], s[4], o.shut);
+        return ['stamp', s[1], s[2], e.rows, e.key];
+      });
+  return repaint(strokes, cv.w, cv.h, o.k ?? 2, o.ink);
 }

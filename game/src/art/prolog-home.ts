@@ -14,11 +14,14 @@ import type { SceneOpts } from './cutscenes';
 import { castOf } from './prolog-cast';
 import { bigCat, type CatShape } from './prolog-cat';
 import {
+  BOT,
   PH,
-  PW,
+  SIDE,
+  SW,
+  TOP,
   Stage,
-  cel,
-  celInk,
+  full,
+  fullInk,
   clamp,
   clockText,
   crop,
@@ -327,7 +330,7 @@ const PROP: Record<PersonaId, (c: Cel) => void> = {
 // ---------------------------------------------------------------- A: komodin
 /** yorganın altından çıkan kol: [bilek, avuç açısı]; saatin üstüne inince parmaklar öne sarkar */
 function arm(skin: Tones, W: Pt, a: number, spread: number, hand = true): Bitmap {
-  return celInk(PW, PH, (c) => {
+  return fullInk((c) => {
     const S: Pt = [196, 106],
       el: Pt = [(S[0] + W[0]) / 2 + 12, (S[1] + W[1]) / 2 - 8],
       [ca, sa] = [Math.cos(a), Math.sin(a)],
@@ -372,7 +375,7 @@ function arm(skin: Tones, W: Pt, a: number, spread: number, hand = true): Bitmap
 }
 /** saate inmiş elin öne sarkan parmakları (saatin önünde) */
 const drape = (skin: Tones, x: number, y: number) =>
-  celInk(PW, PH, (c) => {
+  fullInk((c) => {
     [0, 8, 16, 24].forEach((d, i) => {
       const L = [12, 16, 15, 10][i];
       const id = c.limb(skin, [
@@ -399,7 +402,7 @@ const drape = (skin: Tones, x: number, y: number) =>
 const CLK = { x: 18, y: 64, w: 104, h: 60 };
 /** çalar saat gövdesi (ekran ayrı çizilir) */
 const clockBody = lazy(() =>
-  celInk(PW, PH, (c) => {
+  fullInk((c) => {
     const { x, y, w, h } = CLK;
     c.poly(
       PLASTIC,
@@ -478,16 +481,41 @@ function screen(s: Stage, dx: number, dy: number, lit: boolean, txt: string) {
     );
 }
 
+/** Tavan: kartonpiyer, sokaktan giren ışığın tavana düşen kırık penceresi, sönük lamba. */
+function ceiling(s: Stage, y: number, wall: string, lamp: number, lit: string, k: number) {
+  const w = hx(wall);
+  s.rect(mix(w, 0x05061a, 0.45), -SIDE, -TOP, SW, y + TOP);
+  s.rect(mix(w, 0xffffff, 0.12), -SIDE, y, SW, 2).rect(mix(w, 0x05061a, 0.6), -SIDE, y + 2, SW, 1);
+  s.rect(mix(w, 0xffffff, 0.05), -SIDE, y + 3, SW, 3).rect(mix(w, 0x05061a, 0.35), -SIDE, y + 6, SW, 1);
+  for (const [a, b] of [
+    [0, 34],
+    [40, 76],
+  ])
+    s.poly(
+      hx(lit),
+      [
+        [lamp - 150 + a, y - 2],
+        [lamp - 150 + b, y - 2],
+        [lamp - 188 + b * 1.3, -TOP],
+        [lamp - 188 + a * 1.3, -TOP],
+      ],
+      k,
+    );
+}
 const roomA = lazy(() => {
   const s = new Stage();
   s.bands(
     [
+      [-TOP, '#10143a'],
       [0, '#161a44'],
       [130, '#23275c'],
-      [162, '#23275c'],
+      [PH + BOT, '#23275c'],
     ],
     12,
   );
+  ceiling(s, -48, '#1c2050', 262, '#5a66b8', 0.32);
+  // pencere: üstte vasistas, altta iki kanat
+  window_(s, 96, -30, 84, 30, 0, 7);
   window_(s, 96, 9, 84, 50, 0);
   badge(s, 250, 3, 0.66);
   // perde: iki yanda kıvrım
@@ -496,20 +524,32 @@ const roomA = lazy(() => {
     [184, 15],
   ])
     for (let i = 0; i < w; i++)
-      s.rect(hx(['#2a2e68', '#343a7c', '#3e4690', '#2f3472'][(i >> 1) % 4]), x + i, 3, 1, 62 - (i % 3));
-  s.rect(hx('#4a4c84'), 72, 2, 136, 2);
+      s.rect(hx(['#2a2e68', '#343a7c', '#3e4690', '#2f3472'][(i >> 1) % 4]), x + i, -39, 1, 104 - (i % 3));
+  s.rect(0x15171c, 70, -42, 140, 4).rect(hx('#4a4c84'), 70, -41, 140, 2);
+  for (let x = 82; x < 200; x += x === 94 ? 92 : 4) s.rect(hx('#6a6eb0'), x, -39, 2, 2);
+  // duvarda küçük manzara tablosu (tatil: çerçevenin içinde)
+  s.rect(hx('#2f3472'), 10, -22, 34, 26)
+    .rect(hx('#4a4c84'), 10, -22, 34, 2)
+    .rect(hx('#1a1c44'), 13, -18, 28, 19);
+  s.poly(hx('#363c80'), [
+    [13, 1],
+    [22, -11],
+    [28, -4],
+    [33, -9],
+    [41, 1],
+  ]);
   return s.px;
 });
 const bedBack = lazy(() =>
   relight(
-    cel(PW, PH, (c) => {
+    full((c) => {
       c.poly(
         WOOD,
         [
           [268, 34],
-          [292, 30],
-          [292, 140],
-          [268, 140],
+          [310, 27],
+          [310, 206],
+          [268, 206],
         ],
         (x) => (x < 272 ? 4 : 3),
       );
@@ -517,9 +557,9 @@ const bedBack = lazy(() =>
         LINEN,
         [
           [150, 108],
-          [292, 104],
-          [292, 162],
-          [150, 162],
+          [310, 104],
+          [310, 176],
+          [150, 176],
         ],
         () => 3,
       );
@@ -562,12 +602,12 @@ const bedBack = lazy(() =>
 /** yorgan: `b` nefes (0..1), omuz ve kalça tümseği, ışık alan kıvrımlar */
 const duvetA = (b: number, lit: boolean) =>
   relight(
-    cel(PW, PH, (c) => {
+    full((c) => {
       const y = -b * 1.6;
       const id = c.poly(
         DUVET,
         [
-          [-14, 74],
+          [-24, 76],
           [18, 62],
           [52, 52 + y],
           [88, 48 + y],
@@ -579,8 +619,10 @@ const duvetA = (b: number, lit: boolean) =>
           [212, 76],
           [208, 96],
           [212, 116],
-          [200, 170],
-          [-14, 170],
+          [204, 170],
+          [214, 206],
+          [206, 214],
+          [-24, 214],
         ],
         (x, Y) => toneOf((x - 96) / 190, (Y - 88) / 70),
         { cast: [3, 2] },
@@ -678,18 +720,60 @@ const duvetA = (b: number, lit: boolean) =>
   );
 const stand = (id: PersonaId, lit: boolean) =>
   relight(
-    celInk(PW, PH, (c) => {
+    fullInk((c) => {
       const t = c.poly(
         WOOD,
         [
-          [-10, 116],
+          [-24, 116],
           [178, 116],
           [204, 150],
-          [204, 176],
-          [-10, 176],
+          [204, 156],
+          [-24, 156],
         ],
         (_, y) => (y < 120 ? 5 : y < 136 ? 4 : 3),
       );
+      // ön yüz: kenar pervazı, iki çekmece, kulplar
+      c.poly(
+        WOOD,
+        [
+          [-24, 157],
+          [204, 157],
+          [204, 164],
+          [-24, 164],
+        ],
+        (_, y) => (y < 159 ? 5 : 3),
+      );
+      c.poly(
+        WOOD,
+        [
+          [-24, 165],
+          [198, 165],
+          [198, 250],
+          [-24, 250],
+        ],
+        (x) => (x > 190 ? 1 : 2),
+      );
+      for (const [y, h] of [
+        [171, 34],
+        [211, 40],
+      ]) {
+        const d = c.rect(WOOD, -26, y, 212, h, (x, Y) => (Y < y + 2 ? 4 : x > 182 ? 2 : 3));
+        c.crease(d, -1, [
+          [20, y + 11],
+          [70, y + 13],
+          [150, y + 10],
+        ]).crease(d, -1, [
+          [4, y + 23],
+          [90, y + 21],
+          [170, y + 25],
+        ]);
+        c.limb(PLASTIC, [
+          [70, y + 13, 2.2],
+          [74, y + 18, 2.2],
+          [98, y + 18, 2.2],
+          [102, y + 13, 2.2],
+        ]);
+      }
       for (const [y, a, b] of [
         [126, 4, 120],
         [133, 60, 190],
@@ -732,42 +816,88 @@ const REACH: readonly [number, number, number, number, number][] = [
 
 // ---------------------------------------------------------------- B: yastıkta yüz
 const bedB = lazy(() =>
-  cel(PW, PH, (c) => {
+  full((c) => {
     // duvar, yatak başı, çarşaf; yastığın kenarı okunur
     c.poly(
       tones('#1a1d44', '#1f2350', '#252a5c', '#2b3068', '#343a7a', '#4a5296'),
       [
-        [-10, -10],
-        [300, -10],
-        [300, 172],
-        [-10, 172],
+        [-24, -76],
+        [312, -76],
+        [312, 250],
+        [-24, 250],
       ],
       (_, y) => (y < 14 ? 3 : 2),
     );
     c.poly(
       WOOD,
       [
-        [246, 26],
-        [300, 22],
-        [300, 172],
-        [246, 172],
+        [246, -40],
+        [312, -48],
+        [312, 250],
+        [246, 250],
       ],
-      (x, y) => (y < 30 ? 5 : x < 262 ? 2 : 3),
+      (x, y) => (y < -36 ? 5 : x < 262 ? 2 : 3),
     );
     c.line('#1c1320', [
-      [276, 32],
-      [276, 160],
+      [276, -38],
+      [276, 248],
     ]);
+    // çarşaf: başın üstünde ve altında sürer; öbür yastık boş
     c.poly(
       LINEN,
       [
-        [-10, 140],
-        [300, 132],
-        [300, 172],
-        [-10, 172],
+        [-24, -44],
+        [246, -52],
+        [246, 250],
+        [-24, 250],
       ],
-      () => 2,
+      (_, y) => (y < 4 || y > 140 ? 2 : 1),
     );
+    const free = c.poly(
+      LINEN,
+      [
+        [96, -90],
+        [230, -90],
+        [244, -52],
+        [236, -20],
+        [210, -10],
+        [120, -12],
+        [90, -26],
+      ],
+      (x, y) => toneOf((x - 190) / 110, (y + 40) / 50) - 1,
+      {},
+      true,
+    );
+    c.crease(free, -1, [
+      [214, -44],
+      [228, -38],
+      [240, -40],
+    ]).crease(free, -1, [
+      [140, -20],
+      [170, -26],
+      [196, -20],
+    ]);
+    for (const q of [
+      [
+        [130, 172],
+        [176, 180],
+        [236, 174],
+      ],
+      [
+        [150, 196],
+        [190, 206],
+        [240, 204],
+      ],
+      [
+        [132, 224],
+        [168, 232],
+        [214, 228],
+      ],
+    ] as Pt[][])
+      c.line('#3a3f78', q).line(
+        '#8a90cc',
+        q.map(([a, b]): Pt => [a, b + 1]),
+      );
     const p = c.poly(
       LINEN,
       [
@@ -833,20 +963,22 @@ const bedB = lazy(() =>
   }),
 );
 const duvetB = (cover: number) =>
-  celInk(PW, PH, (c) => {
+  fullInk((c) => {
     const k = cover,
       id = c.poly(
         DUVET,
         [
-          [-20, 24],
-          [30, 6],
-          [74, 8],
+          [-24, -78],
+          [48, -78],
+          [66, -40],
+          [76, 0],
           [98 + k, 30],
           [104 + k, 66],
           [100 + k, 104],
           [104 + k, 136],
-          [92, 176],
-          [-20, 176],
+          [98 + k, 180],
+          [112 + k, 250],
+          [-24, 250],
         ],
         (x, y) => toneOf((x - 40) / 110, (y - 70) / 100),
         { cast: [4, 2] },
@@ -855,18 +987,23 @@ const duvetB = (cover: number) =>
       lip = c.poly(
         DUVET_IN,
         [
-          [70, 6],
+          [44, -78],
+          [58, -78],
+          [80, -34],
           [94 + k, 24],
           [110 + k, 52],
           [106 + k, 84],
           [110 + k, 112],
           [104 + k, 142],
-          [92 + k, 172],
-          [80 + k, 172],
+          [102 + k, 180],
+          [118 + k, 250],
+          [102 + k, 250],
+          [88 + k, 178],
           [90 + k, 130],
           [88 + k, 92],
           [92 + k, 60],
           [80 + k, 30],
+          [66, -26],
         ],
         (x, y) => (x > 100 + k ? 4 : y > 130 ? 2 : 3),
         { cast: [3, 1] },
@@ -939,7 +1076,7 @@ const duvetB = (cover: number) =>
   });
 /** telefon arkadan, elde: ışığı yüze bakan kenardan taşar */
 const phoneB = (skin: Tones, lit: boolean) =>
-  celInk(PW, PH, (c) => {
+  fullInk((c) => {
     const O: Pt = [62, 112],
       a = -0.34,
       [ca, sa] = [Math.cos(a), Math.sin(a)],
@@ -952,6 +1089,7 @@ const phoneB = (skin: Tones, lit: boolean) =>
     const id = c.limb(PJ, [
       [...P(-5, 50), 16],
       [...P(-4, 80), 19],
+      [...P(-10, 150), 24],
     ]);
     for (const u of [-10, -2, 6])
       c.crease(id, -1, [P(u, 38), P(u, 74)]).crease(id, -1, [P(u + 1, 38), P(u + 1, 74)]);
@@ -999,34 +1137,57 @@ const roomC = lazy(() => {
   const s = new Stage();
   s.bands(
     [
+      [-TOP, '#1a1f50'],
       [0, '#20265c'],
       [120, '#343a7c'],
-      [162, '#343a7c'],
+      [PH + BOT, '#343a7c'],
     ],
     12,
   );
+  ceiling(s, -50, '#262c68', 220, '#e8a088', 0.3);
+  window_(s, 196, -34, 84, 36, 0.62, 5);
+  // tavan lambası: kapalı, kordonu kapı esintisinde durur
+  s.rect(0x15171c, 109, -TOP, 3, 34).rect(0x15171c, 93, -20, 35, 3);
+  s.poly(0x15171c, [
+    [103, -37],
+    [118, -37],
+    [130, -18],
+    [91, -18],
+  ]);
+  s.poly(hx('#5660aa'), [
+    [104, -36],
+    [117, -36],
+    [127, -19],
+    [94, -19],
+  ]).poly(hx('#7f88d0'), [
+    [104, -36],
+    [109, -36],
+    [102, -19],
+    [94, -19],
+  ]);
+  s.rect(hx('#2a2f6a'), 106, -17, 9, 4);
   window_(s, 196, 12, 84, 70, 0.62, 8);
-  s.rect(hx('#4a4c84'), 176, 3, 112, 2);
+  s.rect(0x15171c, 172, -44, 134, 4).rect(hx('#4a4c84'), 172, -43, 134, 2);
   for (let i = 0; i < 17; i++)
-    s.rect(hx(['#3a4080', '#4a5296', '#5660aa', '#424a8a'][(i >> 1) % 4]), 176 + i, 4, 1, 88 - (i % 3));
+    s.rect(hx(['#3a4080', '#4a5296', '#5660aa', '#424a8a'][(i >> 1) % 4]), 176 + i, -41, 1, 133 - (i % 3));
   badge(s, 40, 8, 0.8);
   // yatak başı + yastık
   const b = relight(
-    cel(PW, PH, (c) => {
+    full((c) => {
       c.poly(
         WOOD,
         [
-          [18, 96],
-          [270, 96],
-          [270, 170],
-          [18, 170],
+          [8, 96],
+          [310, 96],
+          [310, 250],
+          [8, 250],
         ],
         (_, y) => (y < 100 ? 5 : 3),
       );
       for (const x of [60, 104, 186, 230])
         c.line('#1c1320', [
           [x, 102],
-          [x, 162],
+          [x, 248],
         ]);
       const p = c.poly(
         LINEN,
@@ -1035,8 +1196,9 @@ const roomC = lazy(() => {
           [214, 112],
           [262, 112],
           [286, 128],
-          [282, 170],
-          [188, 170],
+          [290, 176],
+          [292, 250],
+          [180, 250],
         ],
         (x, y) => toneOf((x - 236) / 60, (y - 140) / 40),
         {},
@@ -1054,7 +1216,7 @@ const roomC = lazy(() => {
   return s.px;
 });
 const cape = lazy(() =>
-  celInk(PW, PH, (c) => {
+  fullInk((c) => {
     // arka: başın iki yanında kabaran yorgan
     const id = c.poly(
       DUVET,
@@ -1063,8 +1225,12 @@ const cape = lazy(() =>
         [82, 100],
         [58, 116],
         [40, 142],
-        [34, 176],
-        [254, 176],
+        [24, 176],
+        [6, 210],
+        [-6, 250],
+        [294, 250],
+        [282, 210],
+        [264, 176],
         [248, 142],
         [230, 116],
         [206, 100],
@@ -1090,7 +1256,9 @@ const cape = lazy(() =>
         [186, 108],
         [166, 120],
         [150, 136],
-        [146, 176],
+        [147, 176],
+        [154, 250],
+        [134, 250],
         [136, 176],
         [138, 138],
         [122, 121],
@@ -1110,6 +1278,38 @@ const cape = lazy(() =>
       [148, 130],
     ]);
     for (const [q, d] of [
+      [
+        [
+          [60, 172],
+          [44, 206],
+          [40, 246],
+        ],
+        -1,
+      ],
+      [
+        [
+          [98, 168],
+          [92, 206],
+          [104, 246],
+        ],
+        -1,
+      ],
+      [
+        [
+          [226, 170],
+          [244, 206],
+          [246, 246],
+        ],
+        -1,
+      ],
+      [
+        [
+          [188, 166],
+          [196, 204],
+          [184, 246],
+        ],
+        -1,
+      ],
       [
         [
           [92, 104],
@@ -1239,7 +1439,7 @@ export function homeScene(id: PersonaId): PrologScene {
       get(`B${on}`, () => {
         const s = new Stage();
         s.blit(relight(bedB(), bLight(on)), 0, 0);
-        return { w: PW, h: PH, px: s.px };
+        return s.bmp();
       }),
     duvB = (on: boolean) =>
       get(`D${on}`, () => {
@@ -1285,6 +1485,23 @@ export function homeScene(id: PersonaId): PrologScene {
       ),
     headC = (shut: boolean) => get(`hc${shut}`, () => who.light(head(2, shut), C_L));
 
+  const awake = AWAKE.has(id),
+    headA = () =>
+      lying(1, !awake, 'A', {
+        amb: [0.56, 0.6, 0.9],
+        rim: { dx: 0, dy: -1, col: '#8fa4e8', k: 0.4, n: 1 },
+      }),
+    clock = () => get('ck', () => inked(relight(clockBody(), { amb: [0.74, 0.8, 1.05] }))),
+    catA = (p: CatShape, lit: boolean) =>
+      cat &&
+      catBmp(
+        p,
+        1,
+        `A${lit}`,
+        lit
+          ? { amb: [0.62, 0.7, 1.04], rim: { dx: 0, dy: 1, col: '#9fdcff', k: 0.4, n: 1 } }
+          : { amb: [0.56, 0.58, 0.9] },
+      );
   const drawA = (s: Stage, t: number, calm: boolean) => {
     const ringing = t >= HOME_T.ring && t < HOME_T.slap,
       hit = t >= HOME_T.slap,
@@ -1294,13 +1511,8 @@ export function homeScene(id: PersonaId): PrologScene {
       sq = hit && t < HOME_T.slap + 0.12 ? 2 : 0;
     s.copy(roomA());
     s.blit(bedBack(), 0, 0);
-    const awake = AWAKE.has(id),
-      br = ringing || hit ? 0 : Math.round((Math.sin(t * 3) + 1) / 2);
-    s.blit(
-      lying(1, !awake, 'A', { amb: [0.56, 0.6, 0.9], rim: { dx: 0, dy: -1, col: '#8fa4e8', k: 0.4, n: 1 } }),
-      202 - (COVER[id] ?? 0),
-      90 - 23 - 4 + (ringing && !awake ? -Math.floor(t * 12) % 2 : 0),
-    );
+    const br = ringing || hit ? 0 : Math.round((Math.sin(t * 3) + 1) / 2);
+    s.blit(headA(), 202 - (COVER[id] ?? 0), 90 - 23 - 4 + (ringing && !awake ? -Math.floor(t * 12) % 2 : 0));
     s.blit(
       get(`dv${br}${lit}`, () => duvetA(br, lit)),
       0,
@@ -1308,18 +1520,7 @@ export function homeScene(id: PersonaId): PrologScene {
     );
     if (cat) {
       const p: CatShape = t < HOME_T.ring + 0.35 ? (br ? 'breath' : 'curl') : 'look';
-      s.blit(
-        catBmp(
-          p,
-          1,
-          `A${lit}`,
-          lit
-            ? { amb: [0.62, 0.7, 1.04], rim: { dx: 0, dy: 1, col: '#9fdcff', k: 0.4, n: 1 } }
-            : { amb: [0.56, 0.58, 0.9] },
-        ),
-        44,
-        13 - (p === 'look' ? 0 : br),
-      );
+      s.blit(catA(p, lit) as Bitmap, 44, 13 - (p === 'look' ? 0 : br));
     }
     let k = -1;
     REACH.forEach((r, i) => {
@@ -1333,11 +1534,7 @@ export function homeScene(id: PersonaId): PrologScene {
     if (lit) s.glow(CYAN, 70, 126, 96, 22, 0.3, 4);
     if (!hit && k >= 0) s.blit(armAt(k), 0, 0);
     if (hit) s.blit(slapArm(), 0, sq);
-    s.blit(
-      get('ck', () => inked(relight(clockBody(), { amb: [0.74, 0.8, 1.05] }))),
-      sh,
-      sq,
-    );
+    s.blit(clock(), sh, sq);
     screen(s, sh, sq, lit, '05:40');
     if (hit) s.blit(fingers(), 0, sq);
     if (ringing) {
@@ -1381,6 +1578,9 @@ export function homeScene(id: PersonaId): PrologScene {
     s.copy(planB(on).px);
     if (ev) {
       // 23:50: komodin saati arkada
+      s.rect(0x15171c, 210, 25, 96, 6)
+        .rect(hx('#4a3a5c'), 210, 26, 96, 2)
+        .rect(hx('#33284a'), 210, 28, 96, 2);
       s.rect(0x15171c, 218, -2, 66, 27)
         .rect(hx('#29304c'), 219, -1, 64, 25)
         .rect(hx('#56618a'), 219, 23, 64, 1);
@@ -1435,13 +1635,17 @@ export function homeScene(id: PersonaId): PrologScene {
     s.vignette(hx('#0a0c22'), 0.45);
   };
   return {
+    first: (o) => (o.ev ? 1e9 : who.small.length + 6),
     warm: [
       // sabah: önce A (açılışta görünür), sonra B ve C
+      ...who.small.map((f) => (o: SceneOpts) => !o.ev && f()),
       ...[
         () => roomA(),
         () => bedBack(),
         () => get('dv0false', () => duvetA(0, false)),
         () => get('stfalse', () => stand(id, false)),
+        () => catA('curl', false) && clock(),
+        () => headA(),
         () => get('dv0true', () => duvetA(0, true)),
         () => get('sttrue', () => stand(id, true)),
         () => get('dv1false', () => duvetA(1, false)),
@@ -1458,6 +1662,8 @@ export function homeScene(id: PersonaId): PrologScene {
       () => planB(true),
       () => duvB(true),
       () => phone(true),
+      () => lying(2, false, 'Btrue', PHONE_L),
+      () => lying(2, true, 'Btrue', PHONE_L),
       ...[() => roomC(), () => capeC(), () => headC(false), () => headC(true)].map(
         (f) => (o: SceneOpts) => !o.ev && f(),
       ),
@@ -1472,8 +1678,7 @@ export function homeScene(id: PersonaId): PrologScene {
       for (const c of [face, up]) {
         const d = Math.abs(t - c);
         if (d < 0.13) {
-          const h = Math.round((1 - d / 0.13) * (PH / 2 - 4));
-          s.rect(0x07060c, 0, 0, PW, h).rect(0x07060c, 0, PH - h, PW, h);
+          s.lids(1 - d / 0.13);
         }
       }
     },
