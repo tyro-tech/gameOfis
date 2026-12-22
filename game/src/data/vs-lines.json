@@ -184,7 +184,10 @@
     }
   },
   "mute": {
-    "pinar": { "boss": "Kameranız açık. Latte de görünüyor.", "hero": "Latte story'de. Siz değilsiniz." },
+    "pinar": {
+      "boss": "Kameranız açık. Latte de görünüyor.",
+      "hero": "Latte story'de. Siz değilsiniz."
+    },
     "mahmut": {
       "boss": "Sessizdesiniz. Mikrofon sol altta.",
       "hero": "Biliyorum. Bilerek bastım. Deftere yazın."
@@ -196,6 +199,34 @@
     "serkan": {
       "boss": "Bir dakikanızı alacağım. Öğle arasından.",
       "hero": "Abi dakikam faturalı. Öğle arası çift."
+    },
+    "hale": {
+      "boss": "Aksiyon maddesi size düştü.",
+      "hero": "Düştüğü yerde kalsın. Elimde kahve var."
+    },
+    "huseyin": {
+      "boss": "Karar için onayınızı rica edeceğim.",
+      "hero": "Otuz onay attım. Konu neydi?"
+    },
+    "erhan": {
+      "boss": "Paylaşımı başlattım. Ekranım geliyor mu?",
+      "hero": "Radarda iki şey geliyor. Öbürü lodos."
+    },
+    "mehmet": {
+      "boss": "Kaydı başlattım. Sizi de görüyorum.",
+      "hero": "Gördüğünüz kopyam. Ben vaktinde çıktım."
+    },
+    "timur": {
+      "boss": "Seksen slaytım var. İlkini açıyorum.",
+      "hero": "Dur. En iyi slayt, açılmayandır."
+    },
+    "nuri": {
+      "boss": "Tepkileri emojiyle alalım lütfen.",
+      "hero": "Gülü elden veriyorum. Alkış da elden."
+    },
+    "murat": {
+      "boss": "Kırk kişiyi aynı anda yönetiyorum.",
+      "hero": "Ben de kırk bardağı abim. Tek parmakla."
     }
   },
   "m55": {

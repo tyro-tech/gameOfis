@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('./audio', () => ({ Audio: { sfx: vi.fn() } }));
 vi.mock('../platform/screen', () => ({ shakeCss: vi.fn() }));
 vi.mock('../platform/haptics', () => ({ Haptic: { heavy: vi.fn(), light: vi.fn() } }));
-import { BOSS_ATK, BOSSC, BOSSQ, ED, EVENTS, OVERTIME, QUIP, SAY, SURVIVOR } from '../data';
+import { BOSS_ATK, BOSSC, BOSSQ, ED, EVENTS, OVERTIME, PERSONA, QUIP, SAY, SURVIVOR } from '../data';
 import { attacksOf, validateAttacks } from './boss-attacks';
 import { bossHpW } from './balance';
 import { HINT_IDS, hintText } from './hints';
@@ -72,14 +72,14 @@ describe('T31 Mute Bey: veri bütünlüğü', () => {
     for (const d of attacksOf(BOSS_ATK, 'mute')) if (d.bark) expect(q.atk[d.bark], d.id).toBeTruthy();
   });
 
-  it('VS: 4 Survivor personası çiftli, eksik persona (Hale) yedeğe düşer', () => {
-    for (const p of ['pinar', 'mahmut', 'ibo', 'serkan']) expect(vsPair('mute', p), p).not.toBeNull();
+  it('VS: 11 personanın hepsi çiftli (2026-12-22); çifti olmayan persona yedeğe düşer', () => {
+    for (const p of Object.keys(PERSONA)) expect(vsPair('mute', p), p).not.toBeNull();
     expect(vsPair('mute', 'pinar')).toEqual({
       boss: 'Kameranız açık. Latte de görünüyor.',
       hero: "Latte story'de. Siz değilsiniz.",
     });
-    expect(vsPair('mute', 'hale')).toBeNull();
-    expect(vsSay('mute', 'hale', { line: 'L', reply: 'R' })).toEqual({
+    expect(vsPair('mute', 'yok')).toBeNull();
+    expect(vsSay('mute', 'yok', { line: 'L', reply: 'R' })).toEqual({
       line: 'L',
       reply: 'R',
       src: 'fallback',
