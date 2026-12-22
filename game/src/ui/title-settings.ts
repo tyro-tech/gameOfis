@@ -6,7 +6,17 @@ import { RideSettings } from '../systems/flow';
 import { Audio } from '../systems/audio';
 import { Save } from '../systems/save';
 import { openSettings } from './settings-panel';
-import { Access, VFX_ALPHA_STEPS, exportSave, importSave, stepVfxAlpha, vfxAlphaLabel } from './access';
+import {
+  Access,
+  SHAKE_LABEL,
+  SHAKE_STEPS,
+  VFX_ALPHA_STEPS,
+  exportSave,
+  importSave,
+  stepShake,
+  stepVfxAlpha,
+  vfxAlphaLabel,
+} from './access';
 import { Perf, applyFps } from '../platform/perf';
 import { sideSetting } from './ulti-place';
 import type { SettingRow } from './settings-panel';
@@ -170,6 +180,20 @@ export function visualRows(tab: string): SettingRow[] {
   ];
 }
 
+/** Ekran sarsıntısı şiddeti (T33): ◀ Kapalı · Hafif · Tam ▶; varsayılan Tam (bugünkü). Anında etkili. */
+export function shakeRow(tab: string): SettingRow {
+  return {
+    tab,
+    label: 'Ekran sarsıntısı',
+    step: {
+      get: () => SHAKE_LABEL[Access.shakeLevel],
+      prev: () => (Access.shakeLevel = stepShake(Access.shakeLevel, -1)),
+      next: () => (Access.shakeLevel = stepShake(Access.shakeLevel, 1)),
+      values: SHAKE_STEPS.map((l) => SHAKE_LABEL[l]),
+    },
+  };
+}
+
 /** Oyun içi Ayarlar "Ekran" satırları (tam ekran, tuş ipuçları): yalnız masaüstü düzeninde (telefonda yok). */
 export function screenRows(tab: string): SettingRow[] {
   if (layout.current.profile !== 'DESKTOP') return [];
@@ -224,12 +248,7 @@ export function titleSettings(scene: Phaser.Scene, W: number, H: number, persona
         on: () => Access.big,
         onTap: () => (Access.big = !Access.big),
       },
-      {
-        tab: 'Erişim',
-        label: 'Ekran sarsıntısı',
-        on: () => Access.shake,
-        onTap: () => (Access.shake = !Access.shake),
-      },
+      shakeRow('Erişim'),
       ...visualRows('Ekran'),
       {
         tab: 'Erişim',

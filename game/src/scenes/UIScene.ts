@@ -229,7 +229,15 @@ import {
 } from '../ui/agenda-art';
 import { Access } from '../ui/access';
 import { openSettings } from '../ui/settings-panel';
-import { perfRow, screenRows, soundRows, ultiAutoRow, ultiSideRow, visualRows } from '../ui/title-settings';
+import {
+  perfRow,
+  screenRows,
+  shakeRow,
+  soundRows,
+  ultiAutoRow,
+  ultiSideRow,
+  visualRows,
+} from '../ui/title-settings';
 import { keyHintsShown } from '../ui/key-hint-pref';
 import { ultiPlace, type UltiSide } from '../ui/ulti-place';
 import { keyCap, keyHints, type KeyItem } from '../ui/key-hints';
@@ -5209,12 +5217,7 @@ export class UIScene extends Phaser.Scene {
                 on: () => Access.big,
                 onTap: () => (Access.big = !Access.big),
               },
-              {
-                tab: 'Erişim',
-                label: 'Ekran sarsıntısı',
-                on: () => Access.shake,
-                onTap: () => (Access.shake = !Access.shake),
-              },
+              shakeRow('Erişim'),
               perfRow(this, 'Erişim'),
               ultiAutoRow('Erişim'),
               ultiSideRow('Erişim'),

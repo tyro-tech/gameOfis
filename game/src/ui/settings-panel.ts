@@ -8,6 +8,7 @@ import { playtestToggle } from './playtest-panel';
 import { SETTINGS_COLS2_W as COLS2_W, settingsCols } from './layout';
 import {
   STEP_BTN,
+  touchRect,
   TEXT_GAP,
   fitRowText,
   stepLeft,
@@ -101,9 +102,12 @@ export function openSettings(scene: Phaser.Scene, W: number, H: number, rows: Se
   root.add(tabBg);
   const tabItems = tabs.map((name, i) => {
     const x = left + 14 + tw * i + tw / 2;
-    const bg = scene.add
-      .rectangle(x, ty, tw - 4, TAB - 6, 0x000000, 0)
-      .setInteractive({ useHandCursor: true });
+    const tr = touchRect(tw - 4, TAB - 6), // görünür 30 px, dokunma alanı ≥ 44 (T33)
+      bg = scene.add.rectangle(x, ty, tw - 4, TAB - 6, 0x000000, 0).setInteractive({
+        hitArea: new Phaser.Geom.Rectangle(tr.x, tr.y, tr.w, tr.h),
+        hitAreaCallback: Phaser.Geom.Rectangle.Contains,
+        useHandCursor: true,
+      });
     const t = scene.add
       .text(x, ty, name, { fontFamily: FONT_BODY, fontSize: '14px', fontStyle: '800', color: '#6b6480' })
       .setOrigin(0.5);
@@ -349,10 +353,15 @@ function levelRow(
     paint();
   };
   const btn = (x: number, txt: string, fn: () => void, id: string) => {
-    const b = scene.add
-      .rectangle(x, y, BTN, BTN, 0xd8d1c2)
-      .setStrokeStyle(2, 0x3c3650)
-      .setInteractive({ useHandCursor: true });
+    const tr = touchRect(BTN, BTN), // görünür 30, dokunma alanı 44×44 (T33)
+      b = scene.add
+        .rectangle(x, y, BTN, BTN, 0xd8d1c2)
+        .setStrokeStyle(2, 0x3c3650)
+        .setInteractive({
+          hitArea: new Phaser.Geom.Rectangle(tr.x, tr.y, tr.w, tr.h),
+          hitAreaCallback: Phaser.Geom.Rectangle.Contains,
+          useHandCursor: true,
+        });
     const t = scene.add
       .text(x, y - 1, txt, { fontFamily: FONT_BODY, fontSize: '18px', fontStyle: '800', color: COL.paperInk })
       .setOrigin(0.5);

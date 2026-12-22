@@ -38,8 +38,9 @@ export function view(scene: Phaser.Scene) {
  * cihazda aynı görünen en büyük kayma.
  */
 export function shakeCss(cam: Phaser.Cameras.Scene2D.Camera, ms: number, px: number) {
-  if (!Access.shake) return; // Ayarlar: ekran sarsıntısı kapalı
-  const d = px * DPR;
+  const mul = Access.shakeMul; // Ayarlar: ekran sarsıntısı Kapalı 0 / Hafif 0,5 / Tam 1
+  if (mul <= 0) return;
+  const d = px * mul * DPR;
   cam.shake(ms, {
     x: d / Math.max(1, cam.width * cam.zoom),
     y: d / Math.max(1, cam.height * cam.zoom),

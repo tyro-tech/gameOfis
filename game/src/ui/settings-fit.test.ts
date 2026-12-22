@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import {
   HINT_PX,
+  HIT_MIN,
   LABEL_PX,
   STEP_BTN,
   TEXT_GAP,
   fitRowText,
   stepLeft,
   stepValueW,
+  touchRect,
   wrapWords,
 } from './settings-fit';
 import { sideSetting, sideLabel } from './ulti-place';
@@ -87,5 +89,13 @@ describe('settings-fit: satır yazısı kontrolün soluna sığar (T16)', () => 
     const L = wrapWords('ulti karşı köşeye geçer', m, 60);
     expect(L.join(' ')).toBe('ulti karşı köşeye geçer');
     for (const l of L) expect(l.includes(' ') ? m(l) <= 60 : true).toBe(true);
+  });
+
+  it("dokunma alanı: küçük kutu 44×44'e tamamlanır (merkez sabit), yeterli kutu aynen kalır (T33)", () => {
+    expect(HIT_MIN).toBe(44);
+    expect(touchRect(30, 30)).toEqual({ x: -7, y: -7, w: 44, h: 44 }); // düzey − / + düğmesi
+    expect(touchRect(120, 30)).toEqual({ x: 0, y: -7, w: 120, h: 44 }); // sekme: genişlik yeterli, yükseklik tamamlanır
+    expect(touchRect(60, 46)).toEqual({ x: 0, y: 0, w: 60, h: 46 });
+    expect(touchRect(STEP_BTN, STEP_BTN)).toMatchObject({ w: 44, h: 44 });
   });
 });

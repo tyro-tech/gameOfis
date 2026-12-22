@@ -11,6 +11,18 @@ import { splitTwo } from './bubble-place';
 
 /** adımlı seçicinin ok kutusu (görünür; dokunma alanı 44×44) */
 export const STEP_BTN = 32;
+/** en küçük dokunma hedefi (px; Apple HIG 44 pt, GAG "büyük ve aralıklı hedefler"; `ui/layout.ts TOUCH_MIN` ile aynı) */
+export const HIT_MIN = 44;
+/**
+ * Görünür kutuyu (`w`×`h`) en az `HIT_MIN` dokunma alanına tamamlayan dikdörtgen (kutunun merkezine göre; Phaser
+ * `hitArea` yerel köşe koordinatı: sol üst 0,0). Zaten yeterliyse kutunun kendisi.
+ */
+export function touchRect(w: number, h: number, min = HIT_MIN) {
+  const W = Math.max(w, min),
+    H = Math.max(h, min);
+  return { x: (w - W) / 2, y: (h - H) / 2, w: W, h: H };
+}
+
 /** seçicinin değer alanı: en geniş değer + pay, bu aralıkta (değerler bilinmiyorsa en geniş) */
 export const STEP_VW_MIN = 44;
 export const STEP_VW_MAX = 104;

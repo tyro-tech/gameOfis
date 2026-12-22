@@ -34,6 +34,24 @@ export function stepVfxAlpha(cur: number, dir: 1 | -1) {
   return VFX_ALPHA_STEPS[Math.max(0, Math.min(VFX_ALPHA_STEPS.length - 1, (i < 0 ? 0 : i) + dir))];
 }
 
+/**
+ * Ekran sarsıntısı şiddeti (T33, GAG "ekran sarsıntısını azalt"): Kapalı / Hafif (×0,5) / Tam (×1, bugünkü görünüm).
+ * Sarsıntı kuralı (`systems/shake-policy.test.ts`) aynen geçerli; bu yalnız kuralın çıktısını çarpar (`platform/screen.ts`).
+ * Kayıt: `of_shake` '1' tam (eski değer), '0' kapalı (eski değer), 'h' hafif.
+ */
+export const SHAKE_STEPS = ['off', 'half', 'full'] as const;
+export type ShakeLevel = (typeof SHAKE_STEPS)[number];
+export const SHAKE_LABEL: Record<ShakeLevel, string> = { off: 'Kapalı', half: 'Hafif', full: 'Tam' };
+export const SHAKE_MUL: Record<ShakeLevel, number> = { off: 0, half: 0.5, full: 1 };
+export const parseShakeLevel = (v: string | null): ShakeLevel =>
+  v === '0' ? 'off' : v === 'h' ? 'half' : 'full';
+const shakeKey = (l: ShakeLevel) => (l === 'off' ? '0' : l === 'half' ? 'h' : '1');
+/** Basamak listesinde `dir` kadar ilerle (−1 azalt, +1 artır; uçlarda durur). */
+export function stepShake(cur: ShakeLevel, dir: 1 | -1): ShakeLevel {
+  const i = SHAKE_STEPS.indexOf(cur);
+  return SHAKE_STEPS[Math.max(0, Math.min(SHAKE_STEPS.length - 1, i + dir))];
+}
+
 let ultiAutoC: boolean | undefined;
 let ultiSideC: UltiSide | undefined;
 let dmgNumsC: boolean | undefined;
@@ -42,12 +60,23 @@ let vfxAlphaC: number | undefined;
 let heroTopC: boolean | undefined;
 
 export const Access = {
-  /** kamera sarsıntısı (platform/screen.ts shakeCss) */
+  /** kamera sarsıntısı şiddeti (platform/screen.ts shakeCss): Kapalı / Hafif / Tam */
+  get shakeLevel(): ShakeLevel {
+    return parseShakeLevel(read('of_shake'));
+  },
+  set shakeLevel(l: ShakeLevel) {
+    write('of_shake', shakeKey(l));
+  },
+  /** sarsıntı çarpanı: 0 / 0,5 / 1 */
+  get shakeMul() {
+    return SHAKE_MUL[this.shakeLevel];
+  },
+  /** kamera sarsıntısı açık mı (Hafif de açık sayılır; sakin kipli görünümler yalnız Kapalı'da) */
   get shake() {
-    return read('of_shake') !== '0';
+    return this.shakeLevel !== 'off';
   },
   set shake(v: boolean) {
-    write('of_shake', v ? '1' : '0');
+    this.shakeLevel = v ? 'full' : 'off';
   },
   /** büyük yazı: balonlar, ara sahne metni, kart açıklamaları ×1,25 */
   get big() {
