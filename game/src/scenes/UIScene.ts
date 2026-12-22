@@ -227,12 +227,14 @@ import {
   type Tone,
   type TodaySec,
 } from '../ui/agenda-art';
-import { Access } from '../ui/access';
+import { Access, MIN_READ_PX, readPx, clockPx, hudPixPx } from '../ui/access';
 import { openSettings } from '../ui/settings-panel';
 import {
   perfRow,
   screenRows,
   shakeRow,
+  bigTextRow,
+  bubbleRow,
   soundRows,
   ultiAutoRow,
   ultiSideRow,
@@ -1011,14 +1013,14 @@ export class UIScene extends Phaser.Scene {
     const name = this.add
       .text(sx, ny, P.lakap.toLocaleUpperCase('tr'), {
         fontFamily: FONT_PIX,
-        fontSize: '16px',
+        fontSize: Access.pfs(16),
         fontStyle: '700',
         color: pc,
       })
       .setOrigin(0, 0.5);
     if (name.width > sr - sx) {
       name.setFontFamily(FONT_BODY).setFontStyle('800');
-      for (let f = 15; name.width > sr - sx && f >= 12; f--) name.setFontSize(f);
+      for (let f = readPx(15, Access.big); name.width > sr - sx && f >= MIN_READ_PX; f--) name.setFontSize(f);
       for (let n = name.text; n.length > 1 && name.width > sr - sx;)
         name.setText((n = n.slice(0, -1)).trimEnd() + '…');
     }
@@ -1026,7 +1028,7 @@ export class UIScene extends Phaser.Scene {
     this.titleTxt = this.add
       .text(sr, ny, this.g.title, {
         fontFamily: FONT_BODY,
-        fontSize: '12px',
+        fontSize: Access.fs(12),
         fontStyle: '800',
         color: COL.muted,
       })
@@ -1060,7 +1062,8 @@ export class UIScene extends Phaser.Scene {
     this.hpTxt = this.add
       .text(bx + this.hpW - 4, hp.y + hp.h / 2, '', {
         fontFamily: FONT_PIX,
-        fontSize: '16px',
+        // T34A Büyük yazı: rakamlar (OF Rakam 5 piksel boy) 24 px'te 15 px, çubuk en az 18 ise sığar
+        fontSize: hudPixPx(16, Access.big, hp.h, 18),
         color: '#fff',
         stroke: '#000',
         strokeThickness: 3,
@@ -1094,11 +1097,14 @@ export class UIScene extends Phaser.Scene {
     this.lvl = this.add
       .text(xp.x + bw / 2, xp.y + xp.h / 2, 'SV 1', {
         fontFamily: FONT_PIX,
-        fontSize: '16px',
+        // harfli (Pixelify 7 piksel boy): 24 px'te 21 px, satır en az 22 ise
+        fontSize: hudPixPx(16, Access.big, xp.h, 22),
         fontStyle: '700',
         color: '#1b1724',
       })
       .setOrigin(0.5);
+    // T34A Büyük yazı: rozete sığmazsa bir piksel basamağı (8) geri, en az 16 (tam sayı ölçek)
+    this.fitPix(this.lvl, bw - 4, 'SV 99');
     const xb = xp.x + bw + (merged ? 2 : 4);
     this.xpW = xr - xb - 2;
     // birleşik şeritte parıltı kutunun içinde kalır (bilet hücresine taşmaz)
@@ -1114,7 +1120,7 @@ export class UIScene extends Phaser.Scene {
     this.xpLbl = this.add
       .text(xb + 6, xp.y + xp.h / 2, 'TERFİ', {
         fontFamily: FONT_BODY,
-        fontSize: '12px',
+        fontSize: Access.fs(12),
         fontStyle: '800',
         color: '#fff',
         stroke: '#000',
@@ -1137,22 +1143,23 @@ export class UIScene extends Phaser.Scene {
     this.clock = this.add
       .text(B.x + B.w / 2, B.y + (lowClock ? 1 : 4), '09:00', {
         fontFamily: FONT_PIX,
-        // kısa küme (kısa pencere 48): saat ile gün·kat satırı çakışmasın
-        fontSize: B.h < 52 ? '24px' : '32px',
+        // kısa küme (kısa pencere 48): saat ile gün·kat satırı çakışmasın; Büyük yazıda sığarsa bir basamak iri
+        fontSize: clockPx(B, Access.big),
         fontStyle: '700',
         color: COL.ink,
         stroke: '#000',
         strokeThickness: 3,
       })
       .setOrigin(0.5, 0);
-    this.add
+    const tag = this.add
       .text(B.x + B.w / 2, B.y + B.h - (lowClock ? 2 : 8), this.dayTag(), {
         fontFamily: FONT_BODY,
-        fontSize: '12px',
+        fontSize: Access.fs(12),
         fontStyle: '800',
         color: COL.muted,
       })
       .setOrigin(0.5, 1);
+    this.fitBody(tag, B.w - 4);
     // C1) ticket, C2) mola (+ Esc kapağı; F5L yatayda molanın kendi hücresinde altta)
     // F5V: dikey bantta bilet hücresi birleşik şeritte (zemin yukarıda, terfiyle birlikte çizildi)
     if (!band && !right) panel(T);
@@ -1165,13 +1172,13 @@ export class UIScene extends Phaser.Scene {
         lbl = this.add
           .text(0, topC, 'TICKET', {
             fontFamily: FONT_BODY,
-            fontSize: '11px',
+            fontSize: Access.fs(12),
             fontStyle: '800',
             color: COL.muted,
           })
           .setOrigin(0, 0.5)
           .setLetterSpacing(1),
-        gx = Math.round(T.x + (T.w - (18 + 4 + lbl.width)) / 2);
+        gx = Math.round(T.x + (T.w - (18 + 4 + this.fitBody(lbl, T.w - 26).width)) / 2);
       this.pixIcon(gx, topC - 6, TICKET, tkCol);
       lbl.setX(gx + 22);
       this.kills = this.add
@@ -1198,7 +1205,7 @@ export class UIScene extends Phaser.Scene {
         this.add
           .text(hd.pause.x + hd.pause.w / 2, B.y + B.h - 2, 'Esc', {
             fontFamily: FONT_BODY,
-            fontSize: '12px',
+            fontSize: Access.fs(12),
             fontStyle: '800',
             color: COL.muted,
           })
@@ -1263,15 +1270,34 @@ export class UIScene extends Phaser.Scene {
    * F5V: terfi yazısını çubuğa sığdır (dar telefonda bilet hücresine taşmasın): 12 → 10 px; "TERFİ HAZIR" yine
    * sığmazsa "TERFİ" (hazır hâli çubuğun dolu + parlaması zaten gösterir); "TERFİ ×2" sığmazsa "×2".
    */
+  /** T34A: gövde yazısını genişliğe sığana dek 1 px küçült (taban `MIN_READ_PX`); sığmazsa harf aralığı kalkar. */
+  private fitBody(t: Phaser.GameObjects.Text, maxW: number) {
+    for (let f = parseFloat(String(t.style.fontSize)); t.width > maxW && f > MIN_READ_PX;)
+      t.setFontSize(`${--f}px`);
+    if (t.width > maxW) t.setLetterSpacing(0);
+    return t;
+  }
+
+  /** T34A: piksel yazı genişliğe sığmazsa 8'lik basamakla küçülür (en az 16; tam sayı ölçek kuralı). */
+  private fitPix(t: Phaser.GameObjects.Text, maxW: number, probe?: string) {
+    const keep = t.text;
+    if (probe) t.setText(probe);
+    for (let f = parseFloat(String(t.style.fontSize)); t.width > maxW && f > 16;)
+      t.setFontSize(`${(f -= 8)}px`);
+    if (probe) t.setText(keep);
+  }
+
   private fitXpLbl(lbl: string) {
     const t = this.xpLbl,
       room = this.xpLblRoom;
-    t.setData('t', lbl).setFontSize(12).setText(lbl);
+    // T34A: okunurluk tabanının (12) altına küçülmez; sığmazsa kısa metin
+    const f0 = readPx(12, Access.big);
+    t.setData('t', lbl).setFontSize(f0).setText(lbl);
     if (!room) return;
-    for (let f = 11; t.width > room && f >= 10; f--) t.setFontSize(f);
+    for (let f = f0 - 1; t.width > room && f >= MIN_READ_PX; f--) t.setFontSize(f);
     if (t.width > room && lbl !== 'TERFİ') {
-      t.setFontSize(12).setText(lbl.startsWith('TERFİ ×') ? lbl.slice(6) : 'TERFİ'); // T6: sayı "×2" kalır
-      for (let f = 11; t.width > room && f >= 10; f--) t.setFontSize(f);
+      t.setFontSize(f0).setText(lbl.startsWith('TERFİ ×') ? lbl.slice(6) : 'TERFİ'); // T6: sayı "×2" kalır
+      for (let f = f0 - 1; t.width > room && f >= MIN_READ_PX; f--) t.setFontSize(f);
     }
   }
   /** F5L: unvanın kendi satırı (yatay küme); yoksa undefined */
@@ -1284,8 +1310,9 @@ export class UIScene extends Phaser.Scene {
       t = this.titleTxt;
     if (!r) return;
     let s = this.g.title;
-    t.setFontSize(12).setText(s);
-    if (t.width > r.w) t.setFontSize(11);
+    const f0 = readPx(12, Access.big);
+    t.setFontSize(f0).setText(s);
+    for (let f = f0 - 1; t.width > r.w && f >= MIN_READ_PX; f--) t.setFontSize(f);
     while (s.length > 1 && t.width > r.w) t.setText((s = s.slice(0, -1)).trimEnd() + '…');
   }
   /** köşe HUD'unda unvan adın sağına sığmıyorsa gizlenir */
@@ -1995,7 +2022,7 @@ export class UIScene extends Phaser.Scene {
       lab = this.add
         .text(x0, 8, 'GÜNDEM MADDESİ', {
           fontFamily: FONT_BODY,
-          fontSize: '10px',
+          fontSize: '12px',
           fontStyle: '800',
           color: '#6b6480',
         })
@@ -4926,7 +4953,7 @@ export class UIScene extends Phaser.Scene {
           this.add
             .text(cx - 13, cy - 13, br.toUpperCase(), {
               fontFamily: FONT_BODY,
-              fontSize: '10px',
+              fontSize: '12px',
               fontStyle: '800',
               color: '#f5f1ff',
             })
@@ -5049,7 +5076,7 @@ export class UIScene extends Phaser.Scene {
         fontStyle: '800',
         color: col,
       });
-    const h = this.add.text(left, 6, 'DEPARTMAN', st('#6b6480', 10)).setOrigin(0, 0.5).setLetterSpacing(1);
+    const h = this.add.text(left, 6, 'DEPARTMAN', st('#6b6480', 12)).setOrigin(0, 0.5).setLetterSpacing(1);
     c.add(h);
     let x = left + h.width + 10,
       y = 6;
@@ -5210,13 +5237,8 @@ export class UIScene extends Phaser.Scene {
             VH,
             [
               ...soundRows(),
-              {
-                tab: 'Erişim',
-                label: 'Büyük yazı',
-                hint: 'balonlar, kartlar, ara sahneler',
-                on: () => Access.big,
-                onTap: () => (Access.big = !Access.big),
-              },
+              bigTextRow('Erişim', () => (this.rebuild = true)),
+              bubbleRow('Erişim'),
               shakeRow('Erişim'),
               perfRow(this, 'Erişim'),
               ultiAutoRow('Erişim'),

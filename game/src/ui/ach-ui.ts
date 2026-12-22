@@ -39,7 +39,7 @@ function row(scene: Phaser.Scene, x: number, y: number, w: number, v: AchRowView
   const status = v.done
     ? scene.add.text(tx, bottom + 3, at(v.live ? 'live' : 'soon'), {
         fontFamily: FONT_BODY,
-        fontSize: '11px',
+        fontSize: '12px',
         fontStyle: '800',
         color: v.live ? OK_GREEN : MUTED2,
       })

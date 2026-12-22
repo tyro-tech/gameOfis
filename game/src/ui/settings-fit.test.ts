@@ -13,6 +13,7 @@ import {
 } from './settings-fit';
 import { sideSetting, sideLabel } from './ulti-place';
 import { KEY_HINT_LABEL } from './key-hint-pref';
+import { BUBBLE_LABEL, SHAKE_LABEL } from './access';
 
 // Rubik benzeri ölçü (mantıksal px, temkinli: gerçekten biraz geniş): dar harf 0,3 em, boşluk 0,28 em, kalın harf
 // 0,62 em, ince 0,55 em (SE ekran görüntüsünde "ulti karşı köşeye geçer" 14 px ≈ 143 px, bu ölçü 155 der)
@@ -57,6 +58,20 @@ describe('settings-fit: satır yazısı kontrolün soluna sığar (T16)', () => 
         expect(bottom).toBeLessThanOrEqual(23);
         // etiket ile açıklama dikeyde kesişmez
         expect(f.labelDy + f.labelPx / 2).toBeLessThanOrEqual(f.hintDy - f.hintPx / 2 + 1);
+      });
+      it(`${name} (${W}), ikon ${icon ? 'var' : 'yok'}: açıklamasız seçici etiketi kontrolün altına girmez (T34A)`, () => {
+        for (const [label, vals] of [
+          ['Balon süresi', Object.values(BUBBLE_LABEL)],
+          ['Ekran sarsıntısı', Object.values(SHAKE_LABEL)],
+        ] as const) {
+          const ctrl = stepLeft(rx, stepValueW(vals, measure)),
+            f = fitRowText(label, undefined, ctrl - TEXT_GAP - tx, measure),
+            lines = f.label ?? [label];
+          expect(lines.join(' ')).toBe(label);
+          expect(lines.length).toBeLessThanOrEqual(2);
+          for (const l of lines)
+            expect(tx + measure(l, f.labelPx, true)).toBeLessThanOrEqual(ctrl - TEXT_GAP);
+        }
       });
       // "Tuş ipuçları" yalnız masaüstü düzeninde (mantıksal en ≥ 640); telefonda satır yok
       if (W >= 640)

@@ -183,7 +183,10 @@ export function openSettings(scene: Phaser.Scene, W: number, H: number, rows: Se
         return f.ok;
       };
       const applyText = (f: RowText) => {
-        lt.setFontSize(f.labelPx).setY(y + f.labelDy);
+        lt.setFontSize(f.labelPx)
+          .setText(f.label ? f.label.join('\n') : r.label)
+          .setLineSpacing(f.label ? -2 : 0)
+          .setY(y + f.labelDy);
         if (ht) {
           ht.setFontSize(f.hintPx).setText(f.hint.join('\n'));
           const m = ht.getTextMetrics(),

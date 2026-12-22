@@ -27,7 +27,9 @@ export function storyFoot(scene: Phaser.Scene, left: number, by: number, inner: 
       cnt = txt(left + inner, y, `${r.have}/${r.need}`, col).setOrigin(1, 0),
       lab = txt(left, y, `${r.ok ? '✓' : '·'} ${r.label}`, col);
     lab.setName(`trueEnd:${r.id}`);
-    if (lab.width > inner - cnt.width - 8) lab.setFontSize(11);
+    // T34A: okunurluk tabanı 12; küçültmek yerine sona "…"
+    for (let s = lab.text; s.length > 1 && lab.width > inner - cnt.width - 8;)
+      lab.setText((s = s.slice(0, -1)).trimEnd() + '…');
     out.push(
       lab,
       cnt,

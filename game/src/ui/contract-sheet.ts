@@ -49,7 +49,7 @@ export function contractRow(scene: Phaser.Scene, left: number, y: number, cw: nu
     scene.add
       .text(left + 44, y + 8, contractText('row'), {
         fontFamily: FONT_BODY,
-        fontSize: '10px',
+        fontSize: '12px',
         fontStyle: '800',
         color: COL.muted,
       })
@@ -182,7 +182,7 @@ export function contractSheet(scene: Phaser.Scene, u: ContractUi) {
         scene.add
           .text(left + cw - 10, 10, tag, {
             fontFamily: FONT_BODY,
-            fontSize: '11px',
+            fontSize: '12px',
             fontStyle: '900',
             color: on ? '#1b1724' : COL.muted,
             backgroundColor: on ? '#ffd84d' : undefined,

@@ -52,7 +52,62 @@ export function stepShake(cur: ShakeLevel, dir: 1 | -1): ShakeLevel {
   return SHAKE_STEPS[Math.max(0, Math.min(SHAKE_STEPS.length - 1, i + dir))];
 }
 
+/**
+ * T34A okunurluk tabanı (GAG Basic "okunur varsayılan yazı boyutu"): oyuncunun okuması gereken her metin en az bu
+ * kadar mantıksal px (telefonda uiScale 1: CSS px). Süs yazıları (tabela, dekor) hariç; `font-floor.test.ts` tarar.
+ */
+export const MIN_READ_PX = 12;
+/** Büyük yazı katsayısı (Rubik gövde yazısı; docs/ux/layout-system.md §2.5) */
+export const BIG_TEXT_K = 1.25;
+/** Pixel yazı ızgarası (Pixelify / OF Rakam: 1 em = 8 piksel): pixel yazı yalnız bunun katlarında çizilir. */
+export const PIX_GRID = 8;
+/** Gövde yazısı boyu (px, tam sayı): Büyük yazıda ×1,25, hiçbir zaman okunurluk tabanının altında değil. */
+export const readPx = (px: number, big: boolean) =>
+  Math.max(MIN_READ_PX, Math.round(px * (big ? BIG_TEXT_K : 1)));
+/**
+ * Pixel yazı boyu: 8'in katına yuvarlanır (tam sayı ölçek), Büyük yazıda bir ızgara basamağı iri (16 → 24, 24 → 32).
+ * Taban 16 (8 px pixel yazı okunmaz).
+ */
+export const pixPx = (px: number, big: boolean) =>
+  Math.max(2 * PIX_GRID, Math.round(px / PIX_GRID) * PIX_GRID) + (big ? PIX_GRID : 0);
+
+/**
+ * HUD pixel yazısı (T34A Büyük yazı HUD'da): kutu yüksekliği `need`'e yetiyorsa bir basamak iri, yetmiyorsa taban
+ * (çubuk ve rozet dışına taşmaz). `need`: iri yazının çizilen boyu + 3 px (rakam 5/8 em, harf 7/8 em).
+ */
+export const hudPixPx = (px: number, big: boolean, boxH: number, need: number) =>
+  `${pixPx(px, big && boxH >= need)}px`;
+/** saat "88:88" genişliği / yazı boyu (OF Rakam 4×5 rakam; 32 px ≈ 88 px, ui/digit-font.ts) */
+export const CLOCK_W_PER_PX = 2.75;
+/**
+ * HUD saati (pixel): kısa hücrede (< 52) 24, yoksa 32; Büyük yazıda bir basamak iri, ancak "88:88" hücreye ve altındaki
+ * gün · kat satırıyla birlikte yüksekliğe sığarsa (saat ile gün satırı çakışmaz).
+ */
+export function clockPx(cell: { w: number; h: number }, big: boolean) {
+  const base = cell.h < 52 ? 24 : 32,
+    up = base + PIX_GRID,
+    fits = CLOCK_W_PER_PX * up <= cell.w - 4 && 0.75 * up + readPx(12, true) + 4 <= cell.h;
+  return `${big && fits ? up : base}px`;
+}
+
+/**
+ * Balon süresi (T34A, GAG "metin kendi hızında"): Normal / Uzun (×1,5) / Çok uzun (×2). Yalnız sahadaki konuşma
+ * balonunun ömrünü çarpar (GameScene.showSay); konuşma kuyruğu ve okuma normu (`systems/speech.ts` READ) aynı.
+ * Kayıt: `of_bubble` 'n' / 'l' / 'xl'; yoksa Normal.
+ */
+export const BUBBLE_STEPS = ['n', 'l', 'xl'] as const;
+export type BubbleLen = (typeof BUBBLE_STEPS)[number];
+export const BUBBLE_LABEL: Record<BubbleLen, string> = { n: 'Normal', l: 'Uzun', xl: 'Çok uzun' };
+export const BUBBLE_MUL: Record<BubbleLen, number> = { n: 1, l: 1.5, xl: 2 };
+export const parseBubbleLen = (v: string | null): BubbleLen => (v === 'l' || v === 'xl' ? v : 'n');
+/** Basamak listesinde `dir` kadar ilerle (uçlarda durur). */
+export function stepBubble(cur: BubbleLen, dir: 1 | -1): BubbleLen {
+  const i = BUBBLE_STEPS.indexOf(cur);
+  return BUBBLE_STEPS[Math.max(0, Math.min(BUBBLE_STEPS.length - 1, i + dir))];
+}
+
 let ultiAutoC: boolean | undefined;
+let bubbleC: BubbleLen | undefined;
 let ultiSideC: UltiSide | undefined;
 let dmgNumsC: boolean | undefined;
 let noFlashC: boolean | undefined;
@@ -78,7 +133,7 @@ export const Access = {
   set shake(v: boolean) {
     this.shakeLevel = v ? 'full' : 'off';
   },
-  /** büyük yazı: balonlar, ara sahne metni, kart açıklamaları ×1,25 */
+  /** büyük yazı: balonlar, ara sahne metni, kart açıklamaları ve HUD (T34A) ×1,25 */
   get big() {
     return read('of_bigtext') === '1';
   },
@@ -154,9 +209,25 @@ export const Access = {
     heroTopC = v;
     write('of_herotop', v ? '1' : '0');
   },
-  /** yazı boyutu (px), büyük yazı açıksa ölçekli */
+  /** Balon süresi (Normal / Uzun / Çok uzun); her balonda sorulur: önbellekli. */
+  get bubbleLen(): BubbleLen {
+    return (bubbleC ??= parseBubbleLen(read('of_bubble')));
+  },
+  set bubbleLen(v: BubbleLen) {
+    bubbleC = v;
+    write('of_bubble', v);
+  },
+  /** balon ömrü çarpanı: 1 / 1,5 / 2 */
+  get bubbleMul() {
+    return BUBBLE_MUL[this.bubbleLen];
+  },
+  /** yazı boyutu (px), büyük yazı açıksa ölçekli; okunurluk tabanının (12) altına inmez */
   fs(px: number) {
-    return `${Math.round(px * (this.big ? 1.25 : 1))}px`;
+    return `${readPx(px, this.big)}px`;
+  },
+  /** pixel yazı boyutu (px): 8'in katı, büyük yazıda bir basamak iri */
+  pfs(px: number) {
+    return `${pixPx(px, this.big)}px`;
   },
 };
 

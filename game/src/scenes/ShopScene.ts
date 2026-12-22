@@ -342,7 +342,7 @@ export class ShopScene extends Phaser.Scene {
           this.add
             .text(left0 + 2, ty + 9, 'TERFİ EKRANINDA · her mesai yenilenir', {
               fontFamily: FONT_BODY,
-              fontSize: '10px',
+              fontSize: '12px',
               fontStyle: '800',
               color: COL.muted,
             })
@@ -389,8 +389,12 @@ export class ShopScene extends Phaser.Scene {
       const bx = left + cw - bw / 2 - 8,
         by = y + FH / 2,
         extra: Phaser.GameObjects.GameObject[] = [];
-      // telefon: açıklama düğmenin altına taşmasın (iPhone SE, "mesai başına"): 12 → 10 px küçülür (ızgarada sarılır)
-      if (!G) for (let f = 11; ds.width > bx - bw / 2 - 6 - (left + 44) && f >= 10; f--) ds.setFontSize(f);
+      // telefon: açıklama düğmenin altına taşmasın (iPhone SE, "mesai başına"): T34A okunurluk tabanı 12, küçülmez;
+      // sığmazsa sona "…" (satır yüksekliği aynı, seviye kutucuklarıyla çakışmaz)
+      const dsRoom = bx - bw / 2 - 6 - (left + 44);
+      if (!G)
+        for (let t = ds.text; t.length > 1 && ds.width > dsRoom;)
+          ds.setText((t = t.slice(0, -1)).trimEnd() + '…');
       // R17 Zimmet alınmış: düğme seçili pasif (ikon + ▸), dokununca sıradaki; seviye satırında pasifin adı
       const zim = f3 && id === 'zimmet' && lv > 0;
       const live = can || zim;
@@ -410,7 +414,7 @@ export class ShopScene extends Phaser.Scene {
               PD[pid]?.name ?? pid,
               {
                 fontFamily: FONT_BODY,
-                fontSize: '11px',
+                fontSize: '12px',
                 fontStyle: '800',
                 color: COL.postit,
               },
@@ -462,7 +466,7 @@ export class ShopScene extends Phaser.Scene {
             this.add
               .text(rx + 9, ry, FAZ3.text.twinActive, {
                 fontFamily: FONT_BODY,
-                fontSize: '11px',
+                fontSize: '12px',
                 fontStyle: '800',
                 color: '#5be0a3',
               })

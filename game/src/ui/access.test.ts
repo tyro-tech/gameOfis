@@ -1,6 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   Access,
+  BUBBLE_LABEL,
+  BUBBLE_MUL,
+  BUBBLE_STEPS,
+  parseBubbleLen,
+  stepBubble,
   SHAKE_LABEL,
   SHAKE_MUL,
   SHAKE_STEPS,
@@ -91,5 +96,50 @@ describe('ekran sarsıntısı şiddeti (T33)', () => {
     Access.shake = true;
     expect(m.get('of_shake')).toBe('1');
     expect(Access.shakeLevel).toBe('full');
+  });
+});
+
+describe('balon süresi (T34A)', () => {
+  const store = (init: Record<string, string> = {}) => {
+    const m = new Map(Object.entries(init));
+    vi.stubGlobal('localStorage', {
+      getItem: (k: string) => m.get(k) ?? null,
+      setItem: (k: string, v: string) => void m.set(k, v),
+    });
+    return m;
+  };
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('Normal ×1, Uzun ×1,5, Çok uzun ×2; kısa düz Türkçe etiketler', () => {
+    expect(BUBBLE_STEPS.map((l) => BUBBLE_MUL[l])).toEqual([1, 1.5, 2]);
+    expect(BUBBLE_STEPS.map((l) => BUBBLE_LABEL[l])).toEqual(['Normal', 'Uzun', 'Çok uzun']);
+  });
+  it('yok ya da bozuk değer Normal (bugünkü süre); basamaklar uçlarda durur', () => {
+    expect(parseBubbleLen(null)).toBe('n');
+    expect(parseBubbleLen('x')).toBe('n');
+    expect(parseBubbleLen('l')).toBe('l');
+    expect(parseBubbleLen('xl')).toBe('xl');
+    expect(stepBubble('n', -1)).toBe('n');
+    expect(stepBubble('n', 1)).toBe('l');
+    expect(stepBubble('l', 1)).toBe('xl');
+    expect(stepBubble('xl', 1)).toBe('xl');
+  });
+  it('ayar kaydedilir ve çarpan okunur', () => {
+    const m = store();
+    expect(Access.bubbleMul).toBe(1);
+    Access.bubbleLen = 'xl';
+    expect(m.get('of_bubble')).toBe('xl');
+    expect(Access.bubbleMul).toBe(2);
+    Access.bubbleLen = 'l';
+    expect(Access.bubbleMul).toBe(1.5);
+    Access.bubbleLen = 'n';
+  });
+  it('Büyük yazı fs: 12 tabanı ve ×1,25', () => {
+    store({ of_bigtext: '0' });
+    expect(Access.fs(10)).toBe('12px');
+    expect(Access.fs(14)).toBe('14px');
+    store({ of_bigtext: '1' });
+    expect(Access.fs(12)).toBe('15px');
+    expect(Access.pfs(16)).toBe('24px');
   });
 });

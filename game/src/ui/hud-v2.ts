@@ -179,14 +179,14 @@ export const ID_W = 312,
 
 /**
  * Ulti altındaki "E" kapağı + ad satırı ölçüsü (farede), çapla orantılı: Ø ≥ 64'te kapak 20, ad 12 px; küçük ultide
- * (Ø56) kapak 16, ad 11 px. `h` halkanın altından toplam yükseklik; UIScene aynı değerlerle çizer.
+ * (Ø56) kapak 16, ad 12 px. `h` halkanın altından toplam yükseklik; UIScene aynı değerlerle çizer.
  */
 export function ultiLabel(d: number) {
   const big = d >= 64,
     gap = big ? 8 : 6,
     cap = big ? 20 : 16,
     nameGap = big ? 4 : 3,
-    font = big ? 12 : 11,
+    font = 12, // T34A okunurluk tabanı (eskiden küçük ultide 11)
     nameH = big ? 16 : 14;
   return { gap, cap, nameGap, font, nameH, h: gap + cap + nameGap + nameH };
 }

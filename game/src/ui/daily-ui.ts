@@ -204,13 +204,13 @@ export function dailyTitleRow(
   }
   const name = t(dailyText('daily.menu'), 15, COL.ink, 0, -8).setX(x0),
     date = t(dateLabel(key), 12, COL.muted, 0, -7, '600').setX(x0 + name.width + 6),
-    rule = t(dailyText('daily.rule'), 11, COL.muted, 0, 10, '700').setX(x0),
+    rule = t(dailyText('daily.rule'), 12, COL.muted, 0, 10, '700').setX(x0),
     state = row.played
       ? t(`✓ ${dailyText('daily.today', { n: row.best })}`, 13, '#5be0a3', 1, -8).setX(R)
       : t(dailyText('daily.none'), 12, '#cdb871', 1, -8).setX(R),
     streak = t(
       row.streak ? dailyText('daily.streak', { n: row.streak }) : '',
-      11,
+      12,
       COL.muted,
       1,
       10,
@@ -221,6 +221,8 @@ export function dailyTitleRow(
   // dar ekran: önce tarih, sonra seri düşer (kural satırı ve durum kalır)
   if (date.x + date.width > R - state.width - 8) date.setVisible(false);
   if (rule.x + rule.width > R - streak.width - 8) streak.setVisible(false);
-  if (rule.x + rule.width > R) rule.setFontSize(10);
+  // T34A: okunurluk tabanı 12; küçültmek yerine sona "…"
+  for (let s = rule.text; s.length > 1 && rule.x + rule.width > R;)
+    rule.setText((s = s.slice(0, -1)).trimEnd() + '…');
   return c;
 }

@@ -799,7 +799,6 @@ export class ModeScene extends Phaser.Scene {
       const tw0 = () => ctaMain.width + gap + (c.info ? ctaInfo.width : 0);
       for (let f = 15; tw0() > ctaRoom && c.info && f >= 12; f--) ctaInfo.setFontSize(f);
       for (let f = 22; tw0() > ctaRoom && f >= 20; f -= 2) ctaMain.setFontSize(f);
-      for (let f = 11; tw0() > ctaRoom && c.info && f >= 10; f--) ctaInfo.setFontSize(f);
       if (tw0() > ctaRoom) {
         ctaMain.setFontSize(16);
         gap = c.info ? 10 : 0;

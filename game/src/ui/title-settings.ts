@@ -9,6 +9,9 @@ import { openSettings } from './settings-panel';
 import {
   Access,
   SHAKE_LABEL,
+  BUBBLE_LABEL,
+  BUBBLE_STEPS,
+  stepBubble,
   SHAKE_STEPS,
   VFX_ALPHA_STEPS,
   exportSave,
@@ -194,6 +197,37 @@ export function shakeRow(tab: string): SettingRow {
   };
 }
 
+/**
+ * Büyük yazı (Erişim): balonlar, kartlar, ara sahneler ve HUD (T34A) ×1,25. `after`: oyun içinde HUD'u yeniden kur
+ * (HUD v2 bölgeleri Büyük yazıyla büyür, `layout-host.syncSafe`).
+ */
+export function bigTextRow(tab: string, after?: () => void): SettingRow {
+  return {
+    tab,
+    label: 'Büyük yazı',
+    hint: 'balonlar, kartlar, HUD',
+    on: () => Access.big,
+    onTap: () => {
+      Access.big = !Access.big;
+      after?.();
+    },
+  };
+}
+
+/** Balon süresi (T34A): ◀ Normal · Uzun · Çok uzun ▶ (×1 / ×1,5 / ×2); varsayılan Normal. Sonraki balondan geçerli. */
+export function bubbleRow(tab: string): SettingRow {
+  return {
+    tab,
+    label: 'Balon süresi',
+    step: {
+      get: () => BUBBLE_LABEL[Access.bubbleLen],
+      prev: () => (Access.bubbleLen = stepBubble(Access.bubbleLen, -1)),
+      next: () => (Access.bubbleLen = stepBubble(Access.bubbleLen, 1)),
+      values: BUBBLE_STEPS.map((l) => BUBBLE_LABEL[l]),
+    },
+  };
+}
+
 /** Oyun içi Ayarlar "Ekran" satırları (tam ekran, tuş ipuçları): yalnız masaüstü düzeninde (telefonda yok). */
 export function screenRows(tab: string): SettingRow[] {
   if (layout.current.profile !== 'DESKTOP') return [];
@@ -205,7 +239,7 @@ export function screenRows(tab: string): SettingRow[] {
  * - Oyun: gün içi ara sahneler, yolda oyna, otomatik ulti, ulti düğmesi (sol/sağ), pil tasarrufu, tuş ipuçları
  *   (yalnız masaüstü)
  * - Ses: aç/kapa, müzik ve efekt düzeyi, titreşim
- * - Erişim: büyük yazı, ekran sarsıntısı, metrobüs eğitimi, prolog, tek dokunuşla okut, açılışı yeniden izle
+ * - Erişim: büyük yazı, balon süresi, ekran sarsıntısı, metrobüs eğitimi, prolog, tek dokunuşla okut, açılışı yeniden izle
  *   (kart seçimi tek dokunuş; eski `of_hold` yok sayılır)
  * - Ekran: hasar sayıları, yanıp sönmeyi azalt, efekt saydamlığı, kahraman hep üstte (`visualRows`)
  * - Kayıt: yedekle, geri yükle, yeni oyun (kırmızı, iki dokunuş)
@@ -241,13 +275,8 @@ export function titleSettings(scene: Phaser.Scene, W: number, H: number, persona
       ultiSideRow('Oyun'),
       perfRow(scene, 'Oyun'),
       ...(layout.current.profile === 'DESKTOP' ? [keyHintRow('Oyun')] : []),
-      {
-        tab: 'Erişim',
-        label: 'Büyük yazı',
-        hint: 'balonlar, kartlar, ara sahneler',
-        on: () => Access.big,
-        onTap: () => (Access.big = !Access.big),
-      },
+      bigTextRow('Erişim'),
+      bubbleRow('Erişim'),
       shakeRow('Erişim'),
       ...visualRows('Ekran'),
       {

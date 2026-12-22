@@ -3513,10 +3513,12 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     const sc = en.type ? (ED[en.type]?.sc ?? 1) : 1,
       small = en.spr && en.type ? (en.spr.frame?.height ?? 34) < 24 : false,
       top = (style === 'hero' || style === 'npc' ? 36 : style === 'boss' ? 52 : small ? 18 : 34) * sc;
+    // T34A Balon süresi (Ayarlar → Erişim): yalnız balonun ömrü çarpılır; kuyruk zamanlaması aynı
+    const dur = r.dur * Access.bubbleMul;
     this.bubbles.push({
       e,
-      t: r.dur,
-      life: r.dur,
+      t: dur,
+      life: dur,
       text: r.text,
       style,
       top,

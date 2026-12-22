@@ -89,7 +89,7 @@ export function sealBand(scene: Phaser.Scene, sv: Pick<SaveData, 'goals'>, x: nu
       const t = scene.add
         .text(Math.round(cx), y + 34 + dy, name.toLocaleUpperCase('tr'), {
           fontFamily: FONT_BODY,
-          fontSize: '10px',
+          fontSize: '12px',
           fontStyle: '900',
           color: '#d63a52',
           align: 'center',
@@ -128,7 +128,7 @@ export function dash2(
 export function chip(scene: Phaser.Scene, x: number, y: number, s: string, bg = '#1b1724', fg = '#f5f1ff') {
   return scene.add.text(x, y, s, {
     fontFamily: FONT_BODY,
-    fontSize: '11px',
+    fontSize: '12px',
     fontStyle: '900',
     color: fg,
     backgroundColor: bg,
@@ -208,7 +208,7 @@ export function goalRow(
         scene.add
           .text(x + w - 10, y + 10, gt('okChip'), {
             fontFamily: FONT_BODY,
-            fontSize: '11px',
+            fontSize: '12px',
             fontStyle: '900',
             color: OK_GREEN,
           })
@@ -316,7 +316,7 @@ export function tipBalloon(
     P = 12;
   const lab = scene.add.text(bx + P, by + P, gt('how').toLocaleUpperCase('tr'), {
     fontFamily: FONT_BODY,
-    fontSize: '11px',
+    fontSize: '12px',
     fontStyle: '900',
     color: MUTED2,
   });

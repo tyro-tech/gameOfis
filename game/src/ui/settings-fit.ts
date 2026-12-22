@@ -55,6 +55,8 @@ export interface RowText {
   hintPitch: number;
   /** etiket ve açıklama tek satırda, en büyük olmasa da izinli puntoda sığdı */
   ok: boolean;
+  /** T34A: açıklamasız etiket en küçük puntoda da sığmadı → iki dengeli satır (metin aynen); yoksa tek satır */
+  label?: string[];
 }
 
 /**
@@ -66,8 +68,13 @@ export function fitRowText(label: string, hint: string | undefined, room: number
     sizes.find((px) => measure(t, px, bold) <= room) ?? sizes[sizes.length - 1];
   const labelPx = pick(label, LABEL_PX, true),
     labelOk = measure(label, labelPx, true) <= room;
-  if (!hint)
-    return { labelPx, hintPx: HINT_PX[0], hint: [], labelDy: 0, hintDy: 0, hintPitch: 0, ok: labelOk };
+  if (!hint) {
+    const base = { labelPx, hintPx: HINT_PX[0], hint: [], labelDy: 0, hintDy: 0, hintPitch: 0, ok: labelOk };
+    if (labelOk) return base;
+    // T34A (320 px, "Balon süresi" / "Ekran sarsıntısı"): etiket seçicinin altına girmesin, iki satıra kırılır
+    const lines = splitTwo(label, (t) => measure(t, labelPx, true), room);
+    return { ...base, label: lines, ok: lines.every((l) => measure(l, labelPx, true) <= room) };
+  }
   const one = HINT_PX.find((px) => measure(hint, px, false) <= room);
   if (one !== undefined)
     return { labelPx, hintPx: one, hint: [hint], labelDy: -9, hintDy: 10, hintPitch: 0, ok: labelOk };

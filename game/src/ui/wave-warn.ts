@@ -49,7 +49,7 @@ export class WaveWarnView {
         .setOrigin(0)
         .setDepth(this.depth);
       this.texts[i] = this.scene.add
-        .text(0, 0, '', { fontFamily: FONT_PIX, fontSize: '8px', color: '#15171c' })
+        .text(0, 0, '', { fontFamily: FONT_PIX, fontSize: '16px', color: '#15171c' })
         .setOrigin(0, 0.5)
         .setDepth(this.depth);
     }

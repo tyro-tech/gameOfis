@@ -62,7 +62,7 @@ const lastPick = () => Save.prefs.persona;
 /** F6T: kadro şeridinde yeni açılan personanın "YENİ" rozeti (kırmızı hap, beyaz yazı; küçük resmin üst kenarında) */
 function newTag(scene: Phaser.Scene, x: number, y: number) {
   const t = scene.add
-      .text(0, 0, 'YENİ', { fontFamily: FONT_BODY, fontSize: '11px', fontStyle: '900', color: '#ffffff' })
+      .text(0, 0, 'YENİ', { fontFamily: FONT_BODY, fontSize: '12px', fontStyle: '900', color: '#ffffff' })
       .setOrigin(0.5, 0.52),
     c = scene.add.container(x, y, [
       scene.add.rectangle(0, 0, Math.ceil(t.width) + 6, 15, 0xd63a52).setStrokeStyle(2, 0x15171c),

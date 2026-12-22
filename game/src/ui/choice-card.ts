@@ -10,7 +10,7 @@ import type { Branch } from '../data';
 import { TAGS } from '../systems/tags';
 import { PICTO } from './tag-picto';
 import { keyCap } from './key-hints';
-import { Access } from './access';
+import { Access, MIN_READ_PX } from './access';
 import { COL, FONT_BODY } from './theme';
 import { stampSpot, type Rect } from '../systems/promo-sheet';
 
@@ -474,12 +474,12 @@ export function formRow(s: Phaser.Scene, f: FormIn, w: number, minH: number, pho
   let any = false;
   for (const r of f.rows.slice(0, 2)) {
     // tek başına satıra sığmayan çip (Tepsi: "Can yenileme +0,5/sn → +1/sn +0,5/sn") kart dışına taşmaz:
-    // önce yazı 12 → 10'a iner, sonra kısa çip ("Ad +fark"), en sonda kapsayıcı ölçeklenir
+    // önce kısa çip ("Ad +fark", T34A: yazı okunurluk tabanı 12'nin altına inmez), en sonda kapsayıcı ölçeklenir
     const room = right - tx;
     let tmp = s.add.container(0, 0),
       wd = chipRow(s, r, tmp, csz) + 16;
     if (wd > room) {
-      for (let sz = csz - 1; sz >= 10 && wd > room; sz--) {
+      for (let sz = csz - 1; sz >= MIN_READ_PX && wd > room; sz--) {
         tmp.destroy();
         tmp = s.add.container(0, 0);
         wd = chipRow(s, r, tmp, sz) + 16;
@@ -487,7 +487,7 @@ export function formRow(s: Phaser.Scene, f: FormIn, w: number, minH: number, pho
       if (wd > room && r.d && r.k) {
         tmp.destroy();
         tmp = s.add.container(0, 0);
-        wd = chipRow(s, { k: r.k, b: r.d, good: r.good }, tmp, 10) + 16;
+        wd = chipRow(s, { k: r.k, b: r.d, good: r.good }, tmp, MIN_READ_PX) + 16;
       }
       if (wd > room) {
         tmp.setScale((room - 16) / (wd - 16));
