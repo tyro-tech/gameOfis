@@ -497,13 +497,15 @@ export class TitleScene extends Phaser.Scene {
           fs,
           silhouette(this.textures.get(fk).getSourceImage() as HTMLCanvasElement, col),
         );
-      let figK = fig ? Math.max(1, Math.floor((Math.max(BH, FIG_ROOM) * uiK()) / (fig.h - fig.top))) : 0,
+      // mürekkep kadrosu aynı ölçekte: kişinin saç payı değil ortak pay (en uzun saç, 3 satır)
+      const topPad = fig ? (fig.w > 120 ? 3 : fig.top) : 0;
+      let figK = fig ? Math.max(1, Math.floor((Math.max(BH, FIG_ROOM) * uiK()) / (fig.h - topPad))) : 0,
         cut: string | undefined;
       if (fig && fig.w > 120) {
         // iki kat ayrıntılı figürde ölçek basamağı kaba: PC'de ya da fotoğraftan kısa kalınca (320) bir basamak büyür,
         // eteğinin sığmayanı (en çok beşte biri) fotoğrafın alt kenarında kesilir
         const rows = Math.floor(((split ? panelBot - fileTop - 14 : budget) * uiK()) / (figK + 1)) + fig.top;
-        if ((split || (fig.h * figK) / uiK() < PH) && rows >= fig.h * 0.8) {
+        if ((split || (fig.h * figK) / uiK() < PH) && rows - fig.top + topPad >= fig.h * 0.8) {
           figK++;
           cut = `cut${rows}`;
           for (const t of [fk, fs]) {

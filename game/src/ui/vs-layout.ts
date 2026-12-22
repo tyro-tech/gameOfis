@@ -324,7 +324,7 @@ function figUnits(g: Fig): { den: number; u: Fig } {
 function figScale(u: Fig, den: number, kDev: number, inp: VsIn, room: number) {
   const pr = (fin(inp.dpr, 0) > 0 ? inp.dpr : 1) * (fin(inp.s, 0) > 0 ? inp.s : 1);
   if (den === 1) return kDev / pr;
-  const fit = Math.floor((room * pr) / ((u.wide[1] - u.wide[0]) * den));
+  const fit = Math.floor((room * pr) / (u.w * den)); // tuval eni: herkes aynı ölçekte (kişinin `wide`'ı değil)
   return (Math.max(1, Math.min(Math.floor(kDev / den), fit)) * den) / pr;
 }
 

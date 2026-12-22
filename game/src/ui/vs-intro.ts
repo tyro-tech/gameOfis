@@ -701,7 +701,8 @@ export function buildVsIntro(scene: Phaser.Scene, m: VsIntroMsg, o: VsIntroOpts)
     .setData('layout', L)
     .setData('plan', plan)
     .setData('events', evts)
-    .setData('evAt', evAt); // test
+    .setData('evAt', evAt)
+    .setData('fig', fig); // test
   c.setData('bubs', { boss: bossBub, hero: heroBub, bc: bcN, hc: hcN }); // test: balon önizlemesi (F6P)
 
   // figür: boss konuşurken dinleyerek girer; boss sözünü bitirince imza hareketi, sonra kendi lafı

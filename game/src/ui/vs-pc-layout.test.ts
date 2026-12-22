@@ -67,8 +67,8 @@ describe.each(SCREENS)('PC boss sahnesi %i×%i @%i', (W, H, dpr) => {
         top = L.boss.y + reach.y0 * L.sc,
         mid = L.boss.x + ((reach.x0 + reach.x1) / 2) * L.sc,
         boss = Math.min(boltY(L.bolt, mid), L.boss.y + 126 * L.sc) - top;
-      // en kısa saçlı figür (Nuri) aynı ölçekte %44,4
-      expect(b.h / inp.H, at).toBeGreaterThanOrEqual(at.startsWith('nuri') ? 0.44 : 0.45);
+      // herkes aynı ölçekte: kısa saçlılar (Mahmut, İbrahim, Nuri) 1080p'de %44,2–44,4
+      expect(b.h / inp.H, at).toBeGreaterThanOrEqual(0.44);
       expect(b.h / inp.H, at).toBeLessThanOrEqual(0.615);
       expect(b.y + b.h, at).toBeCloseTo(inp.H, 0);
       expect(b.x, at).toBeLessThan(inp.W * 0.1);
