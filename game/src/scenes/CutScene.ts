@@ -1,11 +1,12 @@
 import Phaser from 'phaser';
 import { onBack } from '../ui/keys';
-import { uiK, uiCamera, view } from '../platform/screen';
+import { DPR, uiK, uiCamera, view } from '../platform/screen';
 import { uiInsets as insets } from '../platform/screen';
 import { makeScenes, type Frame, type SceneFn } from '../art/cutscenes.js';
 import { heroCanvases } from '../art/hero-look';
 import { storyScenes } from '../art/story-scenes';
 import { commuteScenes, weather } from '../art/commute-scenes';
+import { PH, PW, PrologReel, hasProlog } from '../art/prolog-scenes';
 import { PERSONA, type CutPanel, type PersonaId } from '../data';
 import { choiceSay } from '../systems/choice-say';
 import { cutQuote, cutText, midKeyOf } from '../systems/cuts';
@@ -37,7 +38,8 @@ import { Flow } from '../systems/flow-director';
 /**
  * Ara sahne oynatıcı — prototipteki playCut/renderCutText/cutNext/cutEnd/drawCut.
  * Çizim kodu art/cutscenes.js (dondurulmuş prototipteki kopyadan ayrıldı, ADR 0011); burada aynı SP/FR biçimi sprite atlasından üretilir
- * ve 160×90 CanvasTexture'a her karede çizilir. Metin 24 ms'de 2 harf daktilo; dokununca tamamlanır, sonra ilerler.
+ * ve 160×90 CanvasTexture'a her karede çizilir. Prolog sahneleri (art/prolog-scenes.ts kaydı) 288×162 kendi dokusunda
+ * oynar; kaydı olmayan sahne eski çizimiyle aynı kutuda büyür. Metin 24 ms'de 2 harf daktilo; dokununca tamamlanır, sonra ilerler.
  * Vurgulu satır (systems/markup.ts: {red} {shake} {fade}, satır sonu "—") `ui/rich-text.ts` ile çizilir: soluk parça
  * yavaş yazılır, kesilmede kısa duraklama + 1 px sarsıntı. İşaretsiz satır eski tek Text yolunda.
  */
@@ -55,6 +57,10 @@ export interface CutData {
 
 const CW = 160,
   CH = 90;
+/** yeni sahnede yanlardan kırpılabilecek pay (sanat pikseli): 375 pt ekranda da ×4 kalsın */
+const BLEED = 4,
+  /** yeni sahne en çok saniyede bu kadar çizilir (piksel animasyonu; telefonda pil) */
+  FPS = 30;
 /** dokunuş/tuş ilerlemesinde en kısa ara (ms): bir dokunuş bir ilerleme (D1) */
 export const TAP_GAP = 180;
 
@@ -64,6 +70,14 @@ export class CutScene extends Phaser.Scene {
   private t = 0;
   private SC!: Record<string, SceneFn>;
   private tex!: Phaser.Textures.CanvasTexture;
+  /** yeni prolog sahneleri: kendi dokusu ve görüntüsü; listede yoksa kurulmaz */
+  private reel?: PrologReel;
+  private wide?: { tex: Phaser.Textures.CanvasTexture; im: ImageData; img: Phaser.GameObjects.Image };
+  private img!: Phaser.GameObjects.Image;
+  private drawn = -1;
+  /** gövde ve alıntı yazı boyları (sığmazsa ikincisi), ilerleme noktalarının yeri */
+  private sizes = ['17px', '15px'];
+  private dotsY = 0;
   private meta!: Phaser.GameObjects.Text;
   private body!: Phaser.GameObjects.Text;
   private dots!: Phaser.GameObjects.Graphics;
@@ -115,6 +129,8 @@ export class CutScene extends Phaser.Scene {
     this.clk = 0;
     this.tapAt = -Infinity;
     this.chc = undefined;
+    this.reel = undefined;
+    this.wide = undefined;
     this.rb = this.rq = undefined; // önceki oturumun nesneleri sahneyle yok edildi
   }
 
@@ -134,45 +150,93 @@ export class CutScene extends Phaser.Scene {
     this.guard.add(bg, () => this.tap());
     // ölçek cihaz pikselinde tam sayı (keskin), CSS'te kesirli olabilir: iPhone'da ×7/3 (eskiden ×2, panel ekranın
     // yarısındaydı; denetim 2026-11-30). Yazıya yer kalsın diye yükseklik %40 ile sınırlı.
-    const sc = Math.max(1, Math.floor(Math.min(((W - 12) * uiK()) / CW, (H * 0.4 * uiK()) / CH))) / uiK(),
+    const K = uiK(),
       sa = insets(),
+      wide = this.d.list.some((c) => hasProlog(c.sc, this.d.persona)),
+      // yatay ekranda (PC) resim büyük, altı sıkı: küçük yazı, geniş sütun, alçak düğme
+      land = wide && W > H,
+      small = land && K / DPR >= 1.5,
+      low = small ? 200 : 225,
+      // yeni düzen (288×162): genişliği dolduran en büyük tam sayı; yatay ekranda yazı ve düğmeye kalan yere göre
+      k2 = Math.max(
+        1,
+        Math.floor(
+          Math.min((W * K) / (PW - BLEED * 2), ((H - sa.top - sa.bottom - (land ? low : 320)) * K) / PH),
+        ),
+      ),
+      sc =
+        Math.max(
+          1,
+          Math.floor(
+            wide
+              ? Math.min(((W - 4) * K) / CW, (PH * k2 + K * 4) / CH)
+              : Math.min(((W - 12) * K) / CW, (H * 0.4 * K) / CH),
+          ),
+        ) / K,
+      picH = wide ? Math.max(CH * sc, (PH * k2) / K) : CH * sc,
       // resim + yazı bloğu (~150 px yazı payı) düğmenin üstündeki alanda dikeyde ortalanır (denetim: altta ~400 px boşluk)
-      top = sa.top + Math.max(40, (H - sa.top - sa.bottom - 130 - (CH * sc + 150)) / 2);
-    const img = this.add
-      .image(W / 2, top, 'cutCanvas')
+      top =
+        sa.top +
+        (land
+          ? Math.max(8, (H - sa.top - sa.bottom - picH - low) / 2 + 8)
+          : Math.max(40, (H - sa.top - sa.bottom - 130 - (picH + 150)) / 2));
+    this.sizes = land ? (small ? ['13px', '12px'] : ['15px', '13px']) : ['17px', '15px'];
+    this.dotsY = H - sa.bottom - (land ? 62 : 112);
+    const img = (this.img = this.add
+      .image(W / 2, Math.round((top + (picH - CH * sc) / 2) * K) / K, 'cutCanvas')
       .setOrigin(0.5, 0)
       .setScale(sc)
-      .setInteractive({ useHandCursor: true });
+      .setInteractive({ useHandCursor: true }));
+    if (wide) {
+      this.reel = new PrologReel(this.d.persona);
+      const tex = (
+          this.textures.exists('cutWide')
+            ? this.textures.get('cutWide')
+            : this.textures.createCanvas('cutWide', PW, PH)
+        ) as Phaser.Textures.CanvasTexture,
+        // sol kenar tam cihaz pikselinde: kesirli yerde komşu pikseller karışır
+        x = Math.round((W * K - PW * k2) / 2) / K,
+        im2 = this.add
+          .image(x, Math.round(top * K) / K, 'cutWide')
+          .setOrigin(0)
+          .setScale(k2 / K)
+          .setInteractive({ useHandCursor: true });
+      this.guard.add(im2, () => this.tap());
+      this.wide = { tex, im: tex.getContext().createImageData(PW, PH), img: im2 };
+      // kareler (~10 MB) yalnız ara sahne açıkken durur
+      this.events.once('shutdown', () => (this.reel = this.wide = undefined));
+    }
     this.guard.add(img, () => this.tap());
     // yazı sütunu resimden bağımsız: küçük ekranda resim küçülse de satırlar dar kalmasın
-    const bw = Math.min(420, W - 32),
+    const bw = Math.min(land ? 560 : 420, W - 32),
       left = W / 2 - bw / 2,
-      y0 = top + CH * sc + 14;
+      y0 = top + picH + (land ? 6 : 14),
+      y1 = y0 + (land ? 20 : 26);
     this.meta = this.add.text(left, y0, '', { fontFamily: FONT_PIX, fontSize: '16px', color: COL.postit });
     // okunabilirlik (Cenk): gövde 17 px, geniş satır aralığı; alıntı düz (eğik değil) ve kalın
-    this.body = this.add.text(left, y0 + 26, '', {
+    this.body = this.add.text(left, y1, '', {
       fontFamily: FONT_BODY,
       fontSize: Access.fs(17),
       color: COL.ink,
-      lineSpacing: 6,
+      lineSpacing: land ? 3 : 6,
       wordWrap: { width: bw },
     });
     this.qbar = this.add.graphics();
-    this.quote = this.add.text(left + 14, y0 + 26, '', {
+    this.quote = this.add.text(left + 14, y1, '', {
       fontFamily: FONT_BODY,
       fontSize: Access.fs(17),
       fontStyle: '800',
       color: '#ffd98a',
-      lineSpacing: 6,
+      lineSpacing: land ? 3 : 6,
       wordWrap: { width: bw - 14 },
     });
     this.dots = this.add.graphics();
     this.nextBtn = button(
       this,
       W / 2,
-      H - 70 - sa.bottom,
+      H - (land ? 32 : 70) - sa.bottom,
       Math.min(380, W - 32),
-      50,
+      land ? 40 : 50,
       'Devam',
       () => this.tap(),
       true,
@@ -220,6 +284,10 @@ export class CutScene extends Phaser.Scene {
   private showPanel() {
     const c = this.panel();
     this.t = 0;
+    this.drawn = -1;
+    const isWide = !!this.wide && hasProlog(c.sc, this.d.persona);
+    this.wide?.img.setVisible(isWide);
+    this.img.setVisible(!isWide);
     this.meta.setText(c.meta);
     this.full = cutText(c, this.d.persona);
     this.fullQ = cutQuote(c, this.d.persona);
@@ -235,18 +303,17 @@ export class CutScene extends Phaser.Scene {
     this.body.setVisible(!this.rb);
     this.quote.setVisible(!this.rq);
     // alıntının yeri gövdenin son yüksekliğine göre (bir kez ölç); düğmenin üstüne sığmazsa yazı bir kademe küçülür
-    const limit =
-      this.chc && !this.chc.clock.done
-        ? this.chc.ui.top - 12
-        : view(this).height - 112 - insets().bottom - 14;
+    const limit = this.chc && !this.chc.clock.done ? this.chc.ui.top - 12 : this.dotsY - 14;
     let qy = 0,
       qh = 0;
-    for (const size of ['17px', '15px']) {
+    for (const size of this.sizes) {
       this.body.setFontSize(size);
       this.quote.setFontSize(size);
       this.body.setText(this.full);
       this.rb?.setFontSize(size).setText(this.full);
-      qy = this.body.y + (this.full ? (this.rb?.height ?? this.body.height) + 14 : 0);
+      qy =
+        this.body.y +
+        (this.full ? (this.rb?.height ?? this.body.height) + (this.sizes[0] === '17px' ? 14 : 7) : 0);
       this.quote.setText(this.fullQ).setY(qy);
       this.rq?.setFontSize(size).setText(this.fullQ).setPosition(this.quote.x, qy);
       qh = this.fullQ ? (this.rq?.height ?? this.quote.height) : 0;
@@ -273,7 +340,7 @@ export class CutScene extends Phaser.Scene {
     for (let j = 0; j < n; j++)
       this.dots
         .fillStyle(j <= this.i ? 0xffd84d : 0x4a4560, 1)
-        .fillCircle(W / 2 - ((n - 1) * gap) / 2 + j * gap, view(this).height - 112 - insets().bottom, 3);
+        .fillCircle(W / 2 - ((n - 1) * gap) / 2 + j * gap, this.dotsY, 3);
     const ch = this.chc;
     if (ch && !ch.clock.done) {
       // seçim saati yalnız açılış (seçim) panelinde başlar (B1): önceki anlatıcı panelleri saati kurmaz
@@ -491,19 +558,36 @@ export class CutScene extends Phaser.Scene {
     this.drawPanel(c, this.t);
   }
 
-  /** 160×90 tuvale sahneyi çiz (testler de çağırır). */
-  drawPanel(c: CutPanel, t: number) {
+  /** Panelin sahne seçenekleri. */
+  private opts(c: CutPanel) {
+    return { ev: this.d.ev, alarm: c.alarm, clk: c.clk, walk: c.walk, wx: c.wx, calm: Access.calm };
+  }
+
+  /** Sahneyi kendi tuvaline çiz (testler de çağırır); döner: doku anahtarı. */
+  drawPanel(c: CutPanel, t: number): string {
+    if (this.wide && this.reel && hasProlog(c.sc, this.d.persona)) {
+      // boş zamanda eksik kareler: önce bu panel, sonra gelecekler (panel açılırken takılma olmasın)
+      this.reel.warm(this.d.list.slice(this.i).map((p) => ({ sc: p.sc, o: this.opts(p) })));
+      if (this.drawn >= 0 && t >= this.drawn && t - this.drawn < 1 / FPS - 0.004) return 'cutWide';
+      this.drawn = t;
+      const { tex, im } = this.wide;
+      this.reel.draw(c.sc, t, this.opts(c), new Uint32Array(im.data.buffer));
+      tex.getContext().putImageData(im, 0, 0);
+      tex.refresh();
+      return 'cutWide';
+    }
     const g = this.tex.getContext();
     g.imageSmoothingEnabled = false;
     g.save();
     g.clearRect(0, 0, CW, CH);
-    this.SC[c.sc](g, t, { ev: this.d.ev, alarm: c.alarm, clk: c.clk, walk: c.walk, wx: c.wx });
+    this.SC[c.sc](g, t, this.opts(c));
     weather(g, t, c.wx);
     g.restore();
     g.fillStyle = 'rgba(0,0,0,.35)';
     g.fillRect(0, 0, CW, 3);
     g.fillRect(0, 87, CW, 3);
     this.tex.refresh();
+    return 'cutCanvas';
   }
 }
 

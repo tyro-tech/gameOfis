@@ -26,6 +26,28 @@ export function toneOf(nx: number, ny: number) {
   return v > 0.94 ? 5 : v > 0.72 ? 4 : v > 0.3 ? 3 : v > -0.12 ? 2 : 1;
 }
 
+/** Çizim bandı: açıkken her çizim adımı kaydedilir; `art/cel-fine.ts` aynı figürü iki kat ayrıntıyla yeniden boyar. */
+export type Stroke =
+  | ['fill', Tones, [number, number, number, number], (x: number, y: number) => number, PartOpt]
+  | ['crease', number, number, Pt[]]
+  | ['px', string, number, number, number | undefined]
+  | ['line', string, Pt[], number | undefined]
+  | ['box', string, number, number, number, number]
+  | ['stamp', number, number, string[], Record<string, string>]
+  | ['light' | 'flare', (x: number, y: number) => string | null];
+let tape: Map<Cel, Stroke[]> | null = null;
+/** `f` çalışırken kurulan bütün tuvallerin adımları (kurulma sırasıyla). */
+export function record(f: () => void): Map<Cel, Stroke[]> {
+  const outer = tape,
+    mine = (tape = new Map<Cel, Stroke[]>());
+  try {
+    f();
+  } finally {
+    tape = outer;
+  }
+  return mine;
+}
+
 export interface PartOpt {
   /** iç çizgi: alttaki parçaya değen kenar koyu (varsayılan), yalnız gölge tarafı ya da hiç */
   edge?: 'all' | 'shade' | 'none';
@@ -50,6 +72,10 @@ export class Cel {
     this.tone = new Uint8Array(w * h);
     this.over = new Int32Array(w * h).fill(-1);
     this.glow = new Int32Array(w * h).fill(-1);
+    tape?.set(this, []);
+  }
+  private rec(...s: Stroke) {
+    tape?.get(this)?.push(s);
   }
 
   /** Genel parça: `f(x, y)` ton (1..5) ya da 0 (dışarıda). Döner: parça kimliği. */
@@ -59,6 +85,7 @@ export class Cel {
     f: (x: number, y: number) => number,
     o: PartOpt = {},
   ) {
+    this.rec('fill', ramp, box, f, o);
     const { w, h, part, tone, over } = this,
       id = this.ramps.push(ramp) - 1,
       x0 = Math.max(0, Math.floor(box[0])),
@@ -194,6 +221,7 @@ export class Cel {
 
   /** Parçanın tonunu çizgi boyunca kaydır (kumaş kıvrımı, kas, çene gölgesi); parça dışına taşmaz. */
   crease(id: number, d: number, pts: Pt[]) {
+    this.rec('crease', id, d, pts);
     const seen = new Set<number>();
     for (let k = 0; k < pts.length - 1; k++)
       walk(pts[k], pts[k + 1], (x, y) => {
@@ -207,6 +235,10 @@ export class Cel {
 
   /** Düz ayrıntı pikseli; `id` verilirse yalnız o parçanın üstüne. */
   px(c: string, x: number, y: number, id?: number) {
+    this.rec('px', c, x, y, id);
+    return this.dot(c, x, y, id);
+  }
+  private dot(c: string, x: number, y: number, id?: number) {
     x = Math.round(x);
     y = Math.round(y);
     const i = y * this.w + x;
@@ -216,16 +248,19 @@ export class Cel {
     return this;
   }
   line(c: string, pts: Pt[], id?: number) {
-    if (pts.length === 1) return this.px(c, pts[0][0], pts[0][1], id);
-    for (let k = 0; k < pts.length - 1; k++) walk(pts[k], pts[k + 1], (x, y) => this.px(c, x, y, id));
+    this.rec('line', c, pts, id);
+    if (pts.length === 1) return this.dot(c, pts[0][0], pts[0][1], id);
+    for (let k = 0; k < pts.length - 1; k++) walk(pts[k], pts[k + 1], (x, y) => this.dot(c, x, y, id));
     return this;
   }
   box(c: string, x: number, y: number, w: number, h: number) {
-    for (let b = 0; b < h; b++) for (let a = 0; a < w; a++) this.px(c, x + a, y + b);
+    this.rec('box', c, x, y, w, h);
+    for (let b = 0; b < h; b++) for (let a = 0; a < w; a++) this.dot(c, x + a, y + b);
     return this;
   }
   /** Işık ya da hız izi: `f` renk ya da null; siluetin arkasında kalır, çizgisi yoktur, kare kenarına değmez. */
   light(f: (x: number, y: number) => string | null) {
+    this.rec('light', f);
     for (let y = 1; y < this.h - 1; y++)
       for (let x = 1; x < this.w - 1; x++) {
         const c = f(x + 0.5, y + 0.5);
@@ -235,6 +270,7 @@ export class Cel {
   }
   /** Figürün önünden geçen ışık (`light`'ın ön yüzü): silueti ve dış çizgiyi değiştirmez. */
   flare(f: (x: number, y: number) => string | null) {
+    this.rec('flare', f);
     const t = (this.front ??= new Int32Array(this.w * this.h).fill(-1));
     for (let y = 1; y < this.h - 1; y++)
       for (let x = 1; x < this.w - 1; x++) {
@@ -245,8 +281,9 @@ export class Cel {
   }
   /** harf haritası: her satır bir dize, `key` harf → renk (boşluk atlanır) */
   stamp(x: number, y: number, rows: string[], key: Record<string, string>) {
+    this.rec('stamp', x, y, rows, key);
     rows.forEach((r, b) => {
-      for (let a = 0; a < r.length; a++) if (key[r[a]]) this.px(key[r[a]], x + a, y + b);
+      for (let a = 0; a < r.length; a++) if (key[r[a]]) this.dot(key[r[a]], x + a, y + b);
     });
     return this;
   }
@@ -277,7 +314,7 @@ export class Cel {
 }
 
 /** a → b tam sayı pikselleri (uçlar dahil) */
-function walk(a: Pt, b: Pt, f: (x: number, y: number) => void) {
+export function walk(a: Pt, b: Pt, f: (x: number, y: number) => void) {
   const n = Math.max(1, Math.round(Math.max(Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1]))));
   for (let i = 0; i <= n; i++)
     f(Math.round(a[0] + ((b[0] - a[0]) * i) / n), Math.round(a[1] + ((b[1] - a[1]) * i) / n));

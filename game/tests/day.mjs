@@ -1615,8 +1615,8 @@ try {
       for (const c of all)
         for (const t of [0, 1.3, 3.1])
           try {
-            C.drawPanel(c, t);
-            const d = g.textures.get('cutCanvas').getContext().getImageData(0, 0, 160, 90).data;
+            const T = g.textures.get(C.drawPanel(c, t));
+            const d = T.getContext().getImageData(0, 0, T.width, T.height).data;
             const cols = new Set();
             for (let i = 0; i < d.length; i += 4 * 37) cols.add((d[i] << 16) | (d[i + 1] << 8) | d[i + 2]);
             // 'black' sahnesi bilerek simsiyah (yalnızca alarm bayrağında telefon görünür)

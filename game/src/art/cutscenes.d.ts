@@ -25,6 +25,8 @@ export interface SceneOpts {
   walk?: number | boolean;
   /** hava bindirmesi (game/src/art/commute-scenes.ts weather) */
   wx?: string;
+  /** hareketi azalt (Ayarlar): titreme, yanıp sönme, savrulma yok (yeni prolog sahneleri) */
+  calm?: boolean;
 }
 export type SceneFn = (g: CanvasRenderingContext2D, t: number, o: SceneOpts) => void;
 export function makeScenes(env: SceneEnv): Record<string, SceneFn>;
