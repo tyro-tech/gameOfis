@@ -34,22 +34,74 @@ export function dull(h: string, sat = 0.72, top = 158) {
     k = Math.min(1, top / Math.max(1, l)) * (l > 60 ? 0.92 : 1);
   return hex(c.map((v) => (l + (v - l) * sat) * k));
 }
-const shift = (h: string, k: number, cool = 0) => {
+const mix = (a: string, b: string, t: number) => {
+  const p = rgb(a),
+    q = rgb(b);
+  return hex(p.map((v, i) => v + (q[i] - v) * t));
+};
+/** kumaş, saç, eşya: kadro rengiyle matının ortası (Cenk: "canlı"); koyu kumaş zeminde erimesin diye bir ton açılır */
+export const cloth = (h: string, sat = 0.72, top = 158) => {
+  const c = mix(h, dull(h, sat, top), 0.5),
+    l = lum(rgb(c));
+  if (l >= 66) return c;
+  const t = (66 - l) / 66;
+  return hex(rgb(c).map((v, i) => v * (1 + 0.35 * t) + (i === 2 ? 24 : 17) * t));
+};
+/**
+ * Giysi (üst, pantolon): `cloth` + alt parlaklık sınırı. Lacivert takım lacivert halıyla, gri kapüşon koridorla aynı
+ * tondaydı; koyu kumaş zeminden bir ton açık kalır (saç koyu kalır, kır saçla karışmasın).
+ */
+export const fabric = (h: string, sat = 0.72, top = 158) => {
+  const c = rgb(cloth(h, sat, top)),
+    l = lum(c),
+    want = 70 + 0.28 * l;
+  if (l >= want) return hex(c);
+  const k = Math.min(1.3, want / l),
+    add = want - l * k;
+  return hex(c.map((v, i) => v * k + add * (i === 2 ? 1.25 : 0.97)));
+};
+export const shift = (h: string, k: number, cool = 0) => {
   const c = rgb(h);
   return hex([c[0] * k - cool, c[1] * k - cool * 0.4, c[2] * k + cool]);
 };
 /** tek renkten 3 tonluk rampa: iç çizgi, gölge, ana, açık */
-const ramp = (h: string): Tones => {
+export const ramp = (h: string): Tones => {
   const s = shift(h, 0.7, 5);
   return tones(shift(h, 0.42, 4), s, s, h, h, shift(h, 1.14));
 };
+
+/**
+ * Sol üst kenar ışığı: koyu saç ve omuz koyu zeminde erimesin. Dış çizginin hemen içindeki koyu piksel bir ton açılır;
+ * kare sayısı ve ölçü değişmez, zemin ayrımı renk değil kenarla gelir.
+ */
+export function rimmed(c: Cel): EnemyFrame {
+  const { w, h } = c,
+    s = c.pixels(),
+    d = s.slice(),
+    ink = (i: number) => s[i * 4 + 3] && s[i * 4] === 0x15 && s[i * 4 + 1] === 0x17 && s[i * 4 + 2] === 0x1c,
+    out = (x: number, y: number) => x < 0 || y < 0 || !s[(y * w + x) * 4 + 3];
+  for (let y = 1; y < h - 6; y++)
+    for (let x = 1; x < w; x++) {
+      const i = y * w + x,
+        k = i * 4;
+      if (!s[k + 3] || ink(i)) continue;
+      const top = ink(i - w) && out(x, y - 2),
+        left = ink(i - 1) && out(x - 2, y),
+        l = lum([s[k], s[k + 1], s[k + 2]]);
+      if ((top || left) && l < 84) {
+        const t = top ? 0.42 : 0.26;
+        [0x9a, 0xa8, 0xcc].forEach((v, j) => (d[k + j] = Math.round(s[k + j] + (v - s[k + j]) * t)));
+      }
+    }
+  return { w, h, pixels: () => d };
+}
 
 // ---------- ofis zombisi ----------
 export const ZOMBIE_W = 40,
   ZOMBIE_H = 34,
   /** taban çizgisi (dış çizgi) satırı; çapa 31/34 */
   ZOMBIE_FOOT = 33;
-const SKIN = { green: '#8a9c78', gray: '#8f9488', teal: '#789a90' };
+const SKIN = { green: '#93aa7e', gray: '#9aa193', teal: '#82aca0' };
 
 /** Baş haritası 16 sütun; kafatası sütun 3–13, satır 3–13, sağa bakan 3/4. L S d ten, H h n saç. */
 const SKULL = [
@@ -188,13 +240,13 @@ const HAIRS: Record<Hair, string[]> = {
   ],
 };
 type Eyes = 'half' | 'shut' | 'wide';
-/** göz haritası, köşe (7, 6): e ak, p bebek, l çizgi, b çökük göz çukuru */
+/** göz haritası, köşe (7, 6): e ak, p bebek, l kapak, b göz çukuru. Öndeki göz iri: telefonda tanıtan açık leke bu. */
 const EYES: Record<Eyes, string[]> = {
-  half: ['.bb..bb', 'bbbbbbb', 'bep.bep', 'bbb.bbb'],
-  shut: ['', '.bb..bb', 'bbb.bbb', 'lll.lll', '.b...b'],
-  wide: ['eee.eee', 'epe.epe', 'eee.eee', 'bbb.bbb'],
+  half: ['....lll', 'llbeeee', 'eebepee', 'epbbbbb', 'bb'],
+  shut: ['', '....bbb', 'bbb.bbb', 'lll.lll', '.b..bb'],
+  wide: ['ee.eeee', 'ee.eppe', 'ep.eppe', 'bb.eeee', '...bbbb'],
 };
-const EYEW = '#d5dcc0',
+const EYEW = '#f1f4e2',
   PUPIL = '#2b1f26',
   MOUTH = '#2c2130';
 
@@ -231,32 +283,62 @@ function item(c: Cel, hold: NonNullable<Look['hold']>, x: number, y: number) {
       c.stamp(X - Math.floor(rows[0].length / 2), Y - rows.length, rows, key);
   if (hold === 'cup')
     put(['nnnn', 'wwws', 'aaab', 'aaab', 'wwws'], {
-      n: '#4a3a38',
-      w: '#c4bfb2',
-      s: '#958f88',
-      a: '#8a5f40',
-      b: '#6a4732',
+      n: '#54403a',
+      w: '#dcd7ca',
+      s: '#aaa49a',
+      a: '#99683f',
+      b: '#744c33',
     });
   else if (hold === 'phone')
-    put(['nnnn', 'nccn', 'nccn', 'nCCn', 'nCCn', 'nnnn'], { n: '#23252e', c: '#6f9db8', C: '#4d7793' });
+    put(['nnnn', 'nccn', 'nccn', 'nCCn', 'nCCn', 'nnnn'], { n: '#23252e', c: '#74b4dc', C: '#4f86ac' });
   else if (hold === 'folder')
     put(['pppp..', 'yyyyyy', 'yyyyys', 'ybbbys', 'yyyyys', 'ybbyys', 'ssssss'], {
-      p: '#c4bfb2',
-      y: '#b0935c',
-      s: '#846c42',
-      b: '#6f5a37',
+      p: '#dcd7ca',
+      y: '#cbab6b',
+      s: '#97794a',
+      b: '#7c633b',
     });
   else
     put(['.nnnnn', '.nccCn', '.ncCcn', '.nCccn', 'gggggg', 'ssssss'], {
       n: '#2a303c',
       c: '#35424f',
-      C: '#5d9d82',
+      C: '#5cc096',
       g: '#7f8693',
       s: '#59606d',
     });
 }
 
-export function zombieFigure(L: Look, o: ZombiePose): Cel {
+/** Kadro görünümü + insan tipleri (`art/enemy-crew-art.ts`): ten, bakış, kendi saç haritası ve eşyası. */
+export interface Foe extends Look {
+  /** insan teni; yoksa zombi */
+  flesh?: string;
+  /** yüz haritası: bakışı kendi çizer (yoksa zombi gözü) */
+  face?: (
+    put: (rows: string[], x: number, y: number, key: Record<string, string>) => void,
+    o: FoePose,
+  ) => void;
+  hairMap?: string[];
+  /** uzak eldeki eşya; (x, y) el ya da havadaysa eşyanın alt ortası */
+  prop?: (c: Cel, x: number, y: number, o: FoePose) => void;
+}
+export interface Joints {
+  near: Pt;
+  far: Pt;
+  /** gövde yerel → kare */
+  at: (x: number, y: number) => Pt;
+}
+export interface FoePose extends ZombiePose {
+  /** dirsek kayması (yakın, uzak) */
+  elbow?: [Pt, Pt];
+  /** diz kayması (oturuş) */
+  knee?: Pt;
+  /** eşya biçimi (kareye özel) */
+  v?: number;
+  under?: (c: Cel, at: Joints['at']) => void;
+  after?: (c: Cel, j: Joints) => void;
+}
+
+export function foeFigure(L: Foe, o: FoePose): Cel {
   const c = new Cel(ZOMBIE_W, ZOMBIE_H),
     sin = Math.sin(o.rot ?? 0),
     cos = Math.cos(o.rot ?? 0),
@@ -270,16 +352,17 @@ export function zombieFigure(L: Look, o: ZombiePose): Cel {
     // yerel ışık: dönse de ton gövdeyle kalır (kısa kareler, titremesin)
     back = (x: number, y: number): Pt => [(x - ox) * cos + (y - oy) * sin, -(x - ox) * sin + (y - oy) * cos],
     // kel + yeşil ten masal devini çağrıştırıyordu: kel görünüm gri tenli
-    skin = SKIN[L.hair === 'bald' ? 'gray' : (L.skin ?? 'green')],
+    skin = L.flesh ?? SKIN[L.hair === 'bald' ? 'gray' : (L.skin ?? 'green')],
     SK = ramp(skin),
-    top = dull(L.col[0]),
+    top = fabric(L.col[0]),
     TOP = ramp(top),
     hood = L.top === 'hoodie',
-    sleeve = L.top === 'vest' ? ramp(dull(L.shirt ?? '#d7dac4', 0.6, 140)) : TOP,
+    sleeve = L.top === 'vest' ? ramp(fabric(L.shirt ?? '#d7dac4', 0.6, 140)) : TOP,
     short = L.top === 'polo',
-    legC = dull(L.leg?.[0] ?? '#3a3f4a'),
+    legC = fabric(L.leg?.[0] ?? '#3a3f4a'),
     skirt = L.bottom === 'skirt';
 
+  o.under?.(c, B);
   if (o.dust)
     for (const [dx, dy] of [
       [-1, 0],
@@ -296,7 +379,10 @@ export function zombieFigure(L: Look, o: ZombiePose): Cel {
       up = lift + (o.rot ? 0 : (o.y ?? 0)),
       hx = far ? 1.8 : -1.5,
       an: Pt = [fx - 0.4, -2.4 - up],
-      kn: Pt = [(hx + an[0]) / 2 + (up ? 1.4 : 0.5), (-8 + an[1]) / 2],
+      kn: Pt = [
+        (hx + an[0]) / 2 + (up ? 1.4 : 0.5) + (o.knee?.[0] ?? 0),
+        (-8 + an[1]) / 2 + (o.knee?.[1] ?? 0),
+      ],
       r = skirt ? 1.15 : 1.75,
       p = (q: Pt, k: number): Node => [...T(q[0], q[1]), k];
     c.limb(ramp(far ? shift(skirt ? '#453c4c' : legC, 0.78) : skirt ? '#453c4c' : legC), [
@@ -324,7 +410,11 @@ export function zombieFigure(L: Look, o: ZombiePose): Cel {
     arm = (far: boolean, ha: Pt) => {
       const s = sh(far),
         h = far ? B(w - 1 + ha[0], -15.2 + ha[1]) : B(1.2 - w + ha[0], -15.2 + ha[1]),
-        el: Pt = [(s[0] + h[0]) / 2 + (far ? 0.2 : -0.8) * cos, (s[1] + h[1]) / 2 + 0.8 * cos],
+        bend = o.elbow?.[far ? 1 : 0] ?? [far ? 0.2 : -0.8, 0.8],
+        el: Pt = [
+          (s[0] + h[0]) / 2 + bend[0] * cos - bend[1] * sin,
+          (s[1] + h[1]) / 2 + bend[0] * sin + bend[1] * cos,
+        ],
         r = 1.6;
       c.ball(SK, h[0], h[1], 1.45, 1.45);
       if (short) c.limb(SK, [[...el, 1.2] as Node, [...h, 1.2] as Node], { edge: 'none' });
@@ -362,7 +452,7 @@ export function zombieFigure(L: Look, o: ZombiePose): Cel {
       return u - (ln * (-8 - v)) / 9 > w * 0.4 || v > -8.8 ? 2 : u < -w * 0.35 && v < -13 ? 5 : 3;
     },
   );
-  const shirt = dull(L.shirt ?? '#d7dac4', 0.6, 150),
+  const shirt = cloth(L.shirt ?? '#d7dac4', 0.6, 150),
     dot = (col: string, x: number, y: number) => {
       const [a, b] = B(x, y);
       c.px(col, Math.floor(a), Math.floor(b), body);
@@ -373,7 +463,7 @@ export function zombieFigure(L: Look, o: ZombiePose): Cel {
       dot(k ? shirt : shift(shirt, 0.82), 1.2 + k, -15.5 + i);
   if (L.tie) {
     // gevşek, yana kaymış kravat
-    const t = dull(L.tie, 0.8, 120);
+    const t = cloth(L.tie, 0.85, 140);
     for (const [x, y] of [
       [1.8, -14.5],
       [2.2, -13.5],
@@ -385,12 +475,12 @@ export function zombieFigure(L: Look, o: ZombiePose): Cel {
   }
   if (hood) for (let i = -2; i < 3; i++) dot(shift(top, 0.62), i, -10.5);
   if (L.badge) {
-    dot(dull(L.badge), -0.5, -14.5);
-    dot(dull(L.badge), 0, -13.5);
-    dot('#b9b6b0', 0, -12.5);
-    dot('#b9b6b0', 1, -12.5);
-    dot('#8f8c90', 0, -11.5);
-    dot('#8f8c90', 1, -11.5);
+    dot(cloth(L.badge), -0.5, -14.5);
+    dot(cloth(L.badge), 0, -13.5);
+    dot('#d2cfc8', 0, -12.5);
+    dot('#d2cfc8', 1, -12.5);
+    dot('#a5a2a6', 0, -11.5);
+    dot('#a5a2a6', 1, -11.5);
   }
 
   // baş: harita, gövdeyle döner; köşe (0, 0) çene altı hizasından
@@ -398,7 +488,7 @@ export function zombieFigure(L: Look, o: ZombiePose): Cel {
     straight = !o.rot,
     cx = straight ? Math.round(hx - 8.5) : hx,
     cy = straight ? Math.round(hy - 14) : hy,
-    rows = HAIRS[hood ? 'hood' : L.hair],
+    rows = L.hairMap ?? HAIRS[hood ? 'hood' : L.hair],
     at = (m: string[], x: number, y: number) => {
       if (y >= ZOMBIE_FOOT) return '.'; // yatarken saç zeminin altına taşmaz
       const u = straight ? x - cx : (x - cx) * cos + (y - cy) * sin + 8.5,
@@ -420,16 +510,19 @@ export function zombieFigure(L: Look, o: ZombiePose): Cel {
           if (k) c.px(k, x, y);
         }
     },
-    HC = dull(L.hairC, 0.75, 130);
-  face(EYES[o.eyes ?? 'half'], 7, 6, { e: EYEW, p: PUPIL, l: shift(skin, 0.42), b: shift(skin, 0.7) });
+    HC = cloth(L.hairC, 0.8, 140);
+  if (L.face) L.face(face, o);
+  else {
+    face(EYES[o.eyes ?? 'half'], 7, 6, { e: EYEW, p: PUPIL, l: shift(skin, 0.5), b: shift(skin, 0.7) });
+    face(o.mouth === 'open' ? ['.mmm', '.mmm'] : ['mm', '.m'], 9, 11, { m: MOUTH });
+  }
   if (L.beard) face(['d.d.d.d', 'hdhdhd', '.hdhd'], 6, 11, { h: HC, d: shift(HC, 0.8) });
   if (L.must) face(['hhhhh'], 8, 10, { h: HC });
-  face(o.mouth === 'open' ? ['.mmm', '.mmm'] : ['mm', '.m'], 9, 11, { m: MOUTH });
   if (L.glasses) face(['ggggggg', 'g.....g'], 7, 6, { g: DARK });
   map(hood ? TOP : ramp(HC), rows, { H: 5, h: 3, n: 2 });
   if (L.hair === 'bald') map(SK, ['', '', '', '', '......LL'], { L: 5 });
   if (hood) face(['.hhhh', 'h.h'], 7, 4, { h: HC });
-  if (L.hairRoot) face(['rrrrrr'], 5, 1, { r: dull(L.hairRoot) });
+  if (L.hairRoot) face(['rrrrrr'], 5, 1, { r: cloth(L.hairRoot) });
   if (L.shades) face(['ggggggg', '.gg.gg'], 6, 2, { g: DARK });
   if (L.headset)
     face(
@@ -441,19 +534,21 @@ export function zombieFigure(L: Look, o: ZombiePose): Cel {
       { k: '#30323d' },
     );
 
-  arm(false, o.near);
+  const nh = arm(false, o.near);
   // eşya: elde ya da havada (devrilirken o ayakta kalır)
   const hold = L.hold ?? 'cup';
-  if (o.item) item(c, hold, o.item[0], o.item[1]);
+  if (L.prop) L.prop(c, ...(o.item ?? fh), o);
+  else if (o.item) item(c, hold, o.item[0], o.item[1]);
   else {
     const lap = hold === 'laptop' ? 3 : hold === 'folder' ? 2.6 : 1.8;
     item(c, hold, fh[0] + lap, fh[1] + 2.6);
     c.px(shift(skin, 1.14), Math.round(fh[0]), Math.round(fh[1])); // saran parmak
   }
+  o.after?.(c, { near: nh, far: fh, at: B });
   return c;
 }
 
-const pick = <T>(i: number, ...v: T[]): T => v[i % v.length];
+export const pick = <T>(i: number, ...v: T[]): T => v[i % v.length];
 /** Yürüyüş: yakın ayak adım atar, uzak ayak sürünür; gövde çöker, içi geçer (3. kare), irkilip doğrulur. */
 const WALK: ZombiePose[] = Array.from({ length: 6 }, (_, i) => ({
   feet: [
@@ -463,53 +558,38 @@ const WALK: ZombiePose[] = Array.from({ length: 6 }, (_, i) => ({
   y: pick(i, 0, 1, 1, 0, 0, -1),
   lean: pick(i, 2.6, 3.4, 3.8, 3, 2, 1.6),
   head: pick<Pt>(i, [0.4, 1], [0.6, 1], [1, 2], [0.8, 3], [0, 1], [-0.4, 1]),
-  eyes: pick<Eyes>(i, 'half', 'half', 'shut', 'shut', 'half', 'half'),
+  eyes: pick<Eyes>(i, 'half', 'half', 'shut', 'half', 'half', 'half'),
   near: pick<Pt>(i, [-2.6, 7.4], [-1.6, 7.8], [-0.4, 8], [0.8, 7.8], [0.4, 8], [-1.4, 7.8]),
   far: pick<Pt>(i, [5, 4.6], [4.8, 5.2], [4.6, 5.8], [4.8, 5.4], [5, 4.8], [5.2, 4.2]),
 }));
-const HIT: ZombiePose[] = [
-  {
-    feet: [
-      [-2, 0],
-      [2.6, 0],
-    ],
-    x: -1,
-    lean: -3,
-    head: [-1.6, 0],
-    eyes: 'wide',
-    mouth: 'open',
-    near: [-3.4, 5.4],
-    far: [5.4, 2],
-  },
-  {
-    feet: [
-      [-2.6, 0],
-      [3, 0.8],
-    ],
-    x: -2,
-    lean: -4.6,
-    head: [-2, 0.6],
-    eyes: 'wide',
-    mouth: 'open',
-    near: [-5, 2.6],
-    far: [5.8, -0.6],
-  },
-  {
-    feet: [
-      [-2, 0],
-      [2, 0],
-    ],
-    x: -1,
-    y: 1,
-    lean: 1,
-    head: [0.4, 0],
-    eyes: 'shut',
-    near: [-1.6, 7.4],
-    far: [5, 4],
-  },
-];
-/** Ölüm: kalas gibi yüzüstü devrilir; elindeki eşya havada döner, dik iner, sırtında durur. */
-const STIFF = {
+/** Ayakta uyuklama: başı düşer, son karede toparlar. */
+const IDLE: ZombiePose[] = Array.from({ length: 4 }, (_, i) => ({
+  feet: [
+    [-2, 0],
+    [2.2, 0],
+  ],
+  y: pick(i, 0, 0, 1, 1),
+  lean: pick(i, 1.6, 2, 2.6, 2.2),
+  head: pick<Pt>(i, [0, 0], [0.4, 1], [0.8, 2], [0.4, 1]),
+  eyes: pick<Eyes>(i, 'half', 'half', 'shut', 'half'),
+  near: pick<Pt>(i, [-1, 7.8], [-1, 7.8], [-0.6, 7.6], [-0.8, 7.6]),
+  far: pick<Pt>(i, [5, 4.4], [5, 4.6], [4.8, 5], [5, 4.6]),
+}));
+const HIT: ZombiePose = {
+  feet: [
+    [-2.6, 0],
+    [3, 0.8],
+  ],
+  x: -2,
+  lean: -4.4,
+  head: [-1.8, 0.4],
+  eyes: 'wide',
+  mouth: 'open',
+  near: [-5, 3],
+  far: [5.8, -0.4],
+};
+/** kalas gibi: kollar gövdeye yapışık, bacaklar düz */
+export const STIFF = {
   feet: [
     [-1.6, 0],
     [1.6, 0],
@@ -517,14 +597,14 @@ const STIFF = {
   near: [-0.6, 7.6] as Pt,
   far: [-0.8, 7.4] as Pt,
 };
+/** yüzüstü yatış (kök): baş hizası ve zemin payı */
+export const FLAT = { ...STIFF, rot: Math.PI / 2, x: -13, y: -5.4, head: [-2.5, 0] as Pt };
+/** Ölüm (vurulma karesinden sonra): kalas gibi yüzüstü devrilir; eşyası havada kalır, dik iner, sırtında durur. */
 const DEATH: ZombiePose[] = [
-  { ...HIT[0], x: 0, item: [30, 17] },
-  { ...STIFF, eyes: 'wide', mouth: 'open', rot: 0.42, x: -4, y: -1.8, item: [30, 11] },
-  { ...STIFF, eyes: 'wide', mouth: 'open', rot: 1.05, x: -10, y: -4, item: [26, 8] },
-  { ...STIFF, eyes: 'shut', rot: Math.PI / 2, x: -13, y: -7, head: [-2.5, 0], dust: 15, item: [20, 13] },
-  { ...STIFF, eyes: 'shut', rot: Math.PI / 2, x: -13, y: -5.4, head: [-2.5, 0], dust: 17, item: [16, 24] },
-  { ...STIFF, eyes: 'shut', rot: Math.PI / 2, x: -13, y: -5.4, head: [-2.5, 0], item: [16, 21] },
-  { ...STIFF, eyes: 'shut', rot: Math.PI / 2, x: -13, y: -5.4, head: [-2.5, 0], item: [16, 24] },
+  { ...STIFF, eyes: 'wide', mouth: 'open', rot: 0.42, x: -4, y: -1.8, item: [35, 10] },
+  { ...STIFF, eyes: 'wide', mouth: 'open', rot: 1.05, x: -10, y: -4, item: [30, 8] },
+  { ...FLAT, eyes: 'shut', y: -7, dust: 15, item: [20, 13] },
+  { ...FLAT, eyes: 'shut', item: [16, 24] },
 ];
 
 /** Atlastaki klasik gri zombi (sprite motoru): gri takım, kırmızı kravat, mavi yaka kartı, kahve. */
@@ -540,20 +620,25 @@ export const CLASSIC: Look = {
   badge: '#4a78d0',
 };
 
-const once = <T>(f: () => T) => {
+export const once = <T>(f: () => T) => {
   let v: T | undefined;
   return () => (v ??= f());
 };
-/** Bir görünümün kareleri: walk 6, hit 3 (kadroda 2), death 7. */
-export function zombieFrames(L: Look): Record<string, () => EnemyFrame> {
-  const out: Record<string, () => EnemyFrame> = {},
-    add = (n: string, p: ZombiePose[]) =>
-      p.forEach((q, i) => (out[`${L.id}_${n}_${i}`] = once(() => zombieFigure(L, q))));
-  add('walk', WALK);
-  add('hit', L.id === 'zombie' ? HIT : HIT.slice(0, 2));
-  add('death', DEATH);
-  return out;
-}
+/** Kare tablosu: `<ön ek>_<i>` → çizim (bir kez çizilir, kenar ışığı eklenir). */
+export const foeFrames = (L: Foe, sets: Record<string, FoePose[]>): Record<string, () => EnemyFrame> =>
+  Object.fromEntries(
+    Object.entries(sets).flatMap(([n, poses]) =>
+      poses.map((o, i) => [`${n}_${i}`, once(() => rimmed(foeFigure(L, o)))] as const),
+    ),
+  );
+/** Bir görünümün kareleri: walk 6, hit 1, death 4 (klasik zombide ayrıca idle 4: kovulma sahnesi). */
+export const zombieFrames = (L: Look) =>
+  foeFrames(L, {
+    [`${L.id}_walk`]: WALK,
+    ...(L.id === 'zombie' ? { zombie_idle: IDLE } : {}),
+    [`${L.id}_hit`]: [HIT],
+    [`${L.id}_death`]: DEATH,
+  });
 
 /** Harita katmanı: satırlar, köşe, `skew` (sağ uç bu kadar aşağı: süzülme ve sekme eğimi). */
 type Layer = [rows: string[], x: number, y: number, skew?: number];
@@ -574,7 +659,7 @@ export const MAIL_W = 18,
 /** kâğıt mat, soğuk gri: eski beyaz zarf ekrandaki en parlak şeydi */
 const MAIL_KEY: Record<string, string> = {
   P: '#aeb0bf',
-  L: '#c6c8d2',
+  L: '#c1c3ce',
   s: '#888aa0',
   n: '#666780',
   k: '#262433',
@@ -599,7 +684,7 @@ const MAIL: Record<string, () => EnemyFrame> = {
     '..PPPPPPPPPPss..',
     '..ssssssssssss..',
   ]),
-  // kapak iner, iki ucu kanat gibi yana açılır; gövde yükselir ve süzülür
+  // kapak iner, iki ucu kanat gibi kalkar; gövde yükselir
   mail_1: mail([
     'LL............LL',
     'iLLLLLLLLLLLLLLi',
@@ -611,6 +696,20 @@ const MAIL: Record<string, () => EnemyFrame> = {
     '..PPPPPPPPPPss..',
     '...sssssssssss..',
   ]),
+  // süzülür: uçlar yana iner, gövde yavaşça alçalır
+  mail_2: mail(
+    [
+      '..LLLLLLLLLLLL..',
+      'LLLLLLLLLLLLLLLL',
+      'iinnLLLLLLLLnnii',
+      '..PPnnLLLLnnPs..',
+      '..PkwPnRrnwkPs..',
+      '..PkkPPrrPkkss..',
+      '..PPPPPPPPPPss..',
+      '...sssssssssss..',
+    ],
+    3,
+  ),
   // kapak açılır, mektup fırlar
   mail_hit_0: mail([
     '.....wwwwww.....',
@@ -644,55 +743,70 @@ const MAIL: Record<string, () => EnemyFrame> = {
 export const BOT_W = 16,
   BOT_H = 12;
 const BOT_KEY: Record<string, string> = {
-  T: '#6b7688',
-  L: '#8792a3',
-  s: '#4b5464',
+  T: '#6f7d93',
+  L: '#93a1b6',
+  s: '#4d5869',
   v: '#1b2029',
-  c: '#5cb8cf',
-  C: '#35788c',
-  a: '#b8743a',
-  l: '#566071',
-  f: '#39414f',
-  g: '#94703f',
-  x: '#b0555c',
-  o: '#77727e',
+  c: '#6fdcf2',
+  C: '#3a94ad',
+  a: '#f0963c',
+  l: '#5a6578',
+  f: '#3c4555',
+  g: '#c98a3c',
+  G: '#94622a',
+  x: '#d8616a',
+  o: '#8a8592',
 };
 const bot = (...L: Layer[]) => layers(BOT_W, BOT_H, BOT_KEY, ...L);
-const BOT_BODY = ['.LLLLLLLL.', 'LTTTTTTTTs', 'LvvvvvvvvT', 'TvvvvvvvvT', 'TvvvvvvvvT', '.ssssssss.'],
-  BOT_EYE = ['c....c', 'cc..cc', 'CC..CC'];
+const BOT_BODY = [
+    '.LLLLLLLL.',
+    'LTTTTTTTTs',
+    'LvvvvvvvvT',
+    'TvvvvvvvvT',
+    'TvvvvvvvvT',
+    'TTTTTTTTTs',
+    '.ssssssss.',
+  ],
+  BOT_EYE = ['cc..cc', 'cc..cc', 'CC..CC'],
+  /** kıskaç: tek parça C; açık ve kapalı */
+  CLAW = ['gggg', 'gG..', 'gG..', 'gG..', 'gggg'],
+  SHUT = ['gggg', 'gG..', 'gggg'];
 const BOT: Record<string, () => EnemyFrame> = {
   // ön ayak havada, gövde geri yatar, kıskaç açık
   bot_0: bot(
-    [['aa'], 3, 1],
+    [['aaa'], 3, 1],
     [BOT_BODY, 1, 2, -0.6],
     [BOT_EYE, 3, 4],
-    [['..gg', '.g..', 'gg..', '.g..', '..gg'], 11, 2],
-    [['.ll', '.ll', 'fff'], 2, 8],
-    [['ll..', '.lff'], 8, 7],
+    [CLAW, 11, 3],
+    [['.ll', 'fff'], 2, 9],
+    [['lff'], 8, 9],
   ),
   // ön ayak basar, gövde öne çöker, kıskaç kapanır
   bot_1: bot(
-    [['aa'], 6, 1],
+    [['aaa'], 6, 1],
     [BOT_BODY, 1, 2, 0.6],
     [BOT_EYE, 3, 4],
-    [['.ggg', 'gg..', '.ggg'], 11, 5],
-    [['.ll', 'ff.'], 1, 8],
-    [['ll.', 'll.', 'fff'], 8, 8],
+    [SHUT, 11, 5],
+    [['ffl'], 1, 9],
+    [['ll.', 'fff'], 8, 9],
   ),
   bot_hit_0: bot(
-    [['aa'], 1, 1],
+    [['aaa'], 1, 1],
     [BOT_BODY, 1, 2, -0.6],
     [['x.x..x.x', '.x....x.', 'x.x..x.x'], 2, 4],
-    [['g.g', 'g.g', '.g.', '.g.', 'gg.'], 11, 1],
-    [['ll...ll.', 'll...ll.', 'ff....ff'], 2, 8],
+    [['gg.g', 'gG.g', 'gGGg', '.gg.'], 11, 1],
+    [['ll...ll.', 'ff....ff'], 2, 9],
   ),
   // sırtüstü, ayaklar havada, pil bitmiş
   bot_death_0: bot(
     [['ff...ff.', '.l...l..', '.l...l..'], 2, 1],
-    [['.ssssssss.', 'TvvvvvvvvL', 'TvvvvvvvvL', 'TvvvvvvvvL', 'sTTTTTTTTL', '.LLLLLLLL.'], 1, 4],
+    [
+      ['.ssssssss.', 'TvvvvvvvvL', 'TvvvvvvvvL', 'TvvvvvvvvL', 'sTTTTTTTTL', 'sTTTTTTTTL', '.LLLLLLLL.'],
+      1,
+      4,
+    ],
     [['CC..CC'], 3, 6],
-    [['.a'], 5, 10],
-    [['gg.', '.gg'], 11, 8],
+    [['gggg', 'gG..'], 11, 9],
     [['.o', 'o.', '.o'], 12, 2],
   ),
 };

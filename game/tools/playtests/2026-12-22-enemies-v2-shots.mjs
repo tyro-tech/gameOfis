@@ -1,8 +1,10 @@
-// Düşman v2 pilotu (zombi, mail, bot; Cenk 2026-12-22) sahada, ÖNİZLEME: oyun kodu değişmez. Atlas isteği yolda yakalanır:
-// iki sette de Pınar v2, yalnız `new` setinde `art/enemy-art.ts` kareleri. IT kadrosunun dokuları (`zw_*`) açılıştan
-// sonra yerinde boyanır (aynı ölçü ve kare düzeni), böylece çizim çağrısı ve doku sayısı iki sette aynıdır.
+// Düşman v2 (zombi ve kadrosu, mail, bot + zombi iskeletini paylaşan sekiz tip; Cenk 2026-12-22) sahada, ÖNİZLEME: oyun
+// kodu değişmez. Atlas isteği yolda yakalanır: iki sette de Pınar v2, yalnız `new` setinde yeni düşman kareleri
+// (`game/tools/enemy-atlas.mjs`). IT kadrosunun dokuları (`zw_*`) açılıştan sonra yerinde boyanır (aynı ölçü ve kare
+// düzeni; ölüm 7 → 4 kare, artan yerler son karenin kopyası), böylece çizim çağrısı ve doku sayısı iki sette aynıdır.
 //   node game/tools/playtests/2026-12-22-enemies-v2-shots.mjs [klasör]   (BENCH=0 ölçümü atlar, SECS=6)
-//   → crowd-390.png, crowd-390-old.png (aynı tohum, ~200 düşman + Mute Bey), 220 düşmanla kare süresi (konsol).
+//   → crowd-390-2.png (tüm tipler, Mute Bey, XP kâğıdı, latte), crowd-dark.png (koyu halı ve koridor, yakın plan),
+//     220 düşmanla kare süresi (konsol).
 // Tarayıcı bir kez açılır, sessiz (?test, --mute-audio, of_mute=1). Önce `npm run game:build`.
 import { spawn } from 'node:child_process';
 import { mkdirSync, readFileSync } from 'node:fs';
@@ -11,6 +13,7 @@ import net from 'node:net';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 import { chromium } from 'playwright';
+import { enemyFrames } from '../enemy-atlas.mjs';
 
 const here = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const OUT = path.resolve(process.argv[2] || path.join(here, '../docs/generated/enemies-v2-pilot'));
@@ -21,7 +24,7 @@ const SAVE = { seenTut: true, seenProlog: true, seenOpening: true, day: 2, runs:
 
 const js = await build({
   stdin: {
-    contents: `export * from './enemy-art'; export * from './pinar-art'; export { LOOKS } from './roster';`,
+    contents: `export * from './pinar-art'; export { LOOKS } from './roster';`,
     resolveDir: path.join(here, 'src/art'),
   },
   bundle: true,
@@ -37,11 +40,15 @@ const raw = (f, anchor) => {
 };
 const set = (o, anchor) => Object.fromEntries(Object.entries(o).map(([n, f]) => [n, raw(f, anchor)]));
 const PINAR = set(art.PINAR_FRAMES, art.PINAR_ANCHOR),
-  FOES = {
-    ...set(art.zombieFrames(art.CLASSIC), { x: 0.5, y: 31 / 34 }),
-    ...set(art.SMALL_FRAMES, { x: 0.5, y: 1 }),
-  },
-  CREW = Object.fromEntries(art.LOOKS.map((L) => [L.id, set(art.zombieFrames(L))]));
+  crew = new RegExp(`^(${art.LOOKS.map((L) => L.id).join('|')})_`),
+  FOES = {},
+  CREW = Object.fromEntries(art.LOOKS.map((L) => [L.id, {}]));
+for (const [n, f] of Object.entries(await enemyFrames())) {
+  const v = { w: f.w, h: f.h, d: f.px.toString('base64'), anchor: f.anchor },
+    id = crew.exec(n)?.[1];
+  if (id) CREW[id][n] = v;
+  else FOES[n] = v;
+}
 const ATLAS = {
   png: readFileSync(path.join(here, 'public/assets/sprites.png')).toString('base64'),
   json: JSON.parse(readFileSync(path.join(here, 'public/assets/sprites.json'), 'utf8')),
@@ -157,7 +164,7 @@ async function open(name) {
         g.clearRect(0, 0, t.width, t.height);
         const names = [
           ...[0, 1, 2, 3, 4, 5].map((i) => `${id}_walk_${i}`),
-          ...[0, 1, 2, 3, 4, 5, 6].map((i) => `${id}_death_${i}`),
+          ...[0, 1, 2, 3, 3, 3, 3].map((i) => `${id}_death_${i}`),
         ];
         names.forEach((n, i) => {
           const { w, h, d } = fr[n];
@@ -188,9 +195,9 @@ async function open(name) {
 }
 
 /** n düşmanı görüş kutusuna sabit tohumla dizer (sarsılmış ızgara); boss isteğe bağlı. */
-const stage = (pg, n, boss) =>
+const stage = (pg, n, boss, dx = 0, dy = 0) =>
   pg.evaluate(
-    async ([n, boss]) => {
+    async ([n, boss, dx, dy]) => {
       const G = window.__ofis.scene.getScene('Game'),
         U = window.__ofis.scene.getScene('UI'),
         p = G.p,
@@ -210,6 +217,8 @@ const stage = (pg, n, boss) =>
         bo = G.bosses.find((e) => e.type === 'mute' && !e.dead);
         for (const e of [...G.en]) if (!e.dead && e !== bo) G.kill(e, true);
       }
+      p.x += dx;
+      p.y += dy;
       for (let i = 0; i < 60; i++) {
         p.hp = p.maxHp;
         if (bo) {
@@ -220,6 +229,7 @@ const stage = (pg, n, boss) =>
         G.step(1 / 60);
       }
       for (let i = 0; i < 4; i++) await raf();
+      const SPECIAL = ['yalaka', 'dakika', 'torpilli', 'kidemli', 'fikir', 'hediye', 'kseg', 'dasher'];
       let s = 11;
       const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647,
         v = G.cameras.main.worldView,
@@ -235,38 +245,77 @@ const stage = (pg, n, boss) =>
       );
       while (free.length > n) free.splice(Math.floor(rnd() * free.length), 1);
       for (const [x, y, k] of free) {
-        const e = G.spawn(k < 0.56 ? 'zombie' : k < 0.79 ? 'mail' : 'bot', x, y);
+        // yarısı zombi ve kadrosu, beşte biri mail/bot, kalanı sekiz özel tip (oyundakinden sık: hepsi görünsün)
+        const e = G.spawn(
+          k < 0.48
+            ? 'zombie'
+            : k < 0.6
+              ? 'mail'
+              : k < 0.68
+                ? 'bot'
+                : SPECIAL[Math.floor(((k - 0.68) / 0.32) * 8)],
+          x,
+          y,
+        );
         e.face = x > p.x ? -1 : 1;
+        e.spr.anims.setProgress(rnd()); // adımlar karışık
       }
       p.face = 1;
       p.hurt = 0;
       G.bubbles = [];
       return { zoom: G.cameras.main.zoom, view: [v.width, v.height], en: G.en.filter((e) => !e.dead).length };
     },
-    [n, boss],
+    [n, boss, dx, dy],
   );
 
-for (const name of ['old', 'new']) {
-  const { ctx, pg } = await open(name),
+{
+  const { ctx, pg } = await open('new'),
+    settle = () =>
+      pg.evaluate(async () => {
+        const G = window.__ofis.scene.getScene('Game'),
+          raf = () => new Promise((res) => requestAnimationFrame(res)),
+          p = G.p;
+        // yerde XP kâğıtları, havada latte: düşmanın önünde okunuyor mu
+        for (let i = 0; i < 26; i++) {
+          const a = i * 2.4,
+            d = 26 + i * 4.6;
+          G.addGem(p.x + Math.cos(a) * d, p.y + Math.sin(a) * d * 1.3, i % 5 ? 1 : 5);
+        }
+        G.step(1 / 60);
+        for (const [x, y] of [
+          [30, -40],
+          [-34, -22],
+          [-46, 30],
+          [38, 34],
+          [8, 58],
+        ])
+          G.add.image(p.x + x, p.y + y, 'pxfx', 'latte_proj_0').setDepth(1e5);
+        p.hurt = 0;
+        p.hp = p.maxHp;
+        G.bubbles = [];
+        for (let i = 0; i < 20; i++) await raf();
+        const spr = G.ps;
+        spr.play = () => spr;
+        spr.anims.stop();
+        spr.setFrame('pinar_walk_1');
+        for (let i = 0; i < 3; i++) await raf();
+      }),
     r = await stage(pg, 200, true);
-  await pg.evaluate(async () => {
-    const G = window.__ofis.scene.getScene('Game'),
-      raf = () => new Promise((res) => requestAnimationFrame(res));
-    G.step(1 / 60);
-    G.p.hurt = 0;
-    G.p.hp = G.p.maxHp;
-    G.bubbles = [];
-    for (let i = 0; i < 20; i++) await raf();
-    const spr = G.ps;
-    spr.play = () => spr;
-    spr.anims.stop();
-    spr.setFrame('pinar_walk_1');
-    for (let i = 0; i < 3; i++) await raf();
-  });
+  await settle();
   await pg.waitForTimeout(500);
-  await pg.screenshot({ path: path.join(OUT, name === 'new' ? 'crowd-390.png' : 'crowd-390-old.png') });
-  console.log(name, JSON.stringify(r));
+  await pg.screenshot({ path: path.join(OUT, 'crowd-390-2.png') });
+  console.log('kalabalık', JSON.stringify(r));
   await ctx.close();
+  // koyu halı: Pınar sağdaki lacivert odaya; HUD dışında kalan orta bölge
+  const d = await open('new'),
+    q = await stage(d.pg, 200, false, +(process.env.DX ?? 320), +(process.env.DY ?? 0));
+  await d.pg.waitForTimeout(500);
+  await d.pg.screenshot({
+    path: path.join(OUT, 'crowd-dark.png'),
+    clip: { x: 0, y: 120, width: 390, height: 480 },
+  });
+  console.log('koyu zemin', JSON.stringify(q));
+  await d.ctx.close();
 }
 
 // kare süresi: 220 düşman, gerçek döngü, silahsız; A/B/A/B (makine yükü kayması dengelensin)

@@ -8,78 +8,119 @@ import {
   SMALL_FRAMES,
   ZOMBIE_H,
   ZOMBIE_W,
+  cloth,
   dull,
   zombieFrames,
   type EnemyFrame,
 } from './enemy-art';
+import { CREW_FOES, CREW_FRAMES } from './enemy-crew-art';
+import { PINAR_FRAMES } from './pinar-art';
 import { LOOKS } from './roster';
 
-const all = Object.assign({}, SMALL_FRAMES, ...[CLASSIC, ...LOOKS].map(zombieFrames)) as Record<
+const all = Object.assign({}, SMALL_FRAMES, CREW_FRAMES, ...[CLASSIC, ...LOOKS].map(zombieFrames)) as Record<
   string,
   () => EnemyFrame
 >;
+const lumOf = (d: ArrayLike<number>, i: number) => 0.3 * d[i * 4] + 0.59 * d[i * 4 + 1] + 0.11 * d[i * 4 + 2];
 const shot = (f: () => EnemyFrame) => {
   const { w, h } = f(),
     d = f().pixels(),
     xs: number[] = [],
     ys: number[] = [];
-  let sum = 0;
+  let sum = 0,
+    bright = 0;
   for (let i = 0; i < w * h; i++)
     if (d[i * 4 + 3]) {
       xs.push(i % w);
       ys.push(Math.floor(i / w));
-      sum += 0.3 * d[i * 4] + 0.59 * d[i * 4 + 1] + 0.11 * d[i * 4 + 2];
+      sum += lumOf(d, i);
+      if (lumOf(d, i) > 200) bright++;
     }
-  const min = (a: number[]) => Math.min(...a),
-    max = (a: number[]) => Math.max(...a);
-  return { w, h, d, x0: min(xs), x1: max(xs), y0: min(ys), y1: max(ys), lum: sum / xs.length };
+  return {
+    w,
+    h,
+    d,
+    y0: Math.min(...ys),
+    y1: Math.max(...ys),
+    lum: sum / xs.length,
+    bright: bright / xs.length,
+  };
 };
 const count = (re: RegExp) => Object.keys(all).filter((n) => re.test(n)).length;
+const small = (n: string) => /^(mail|bot)_/.test(n);
+/** tip → bugünkü hareket kareleri (atlas ya da `dasher-art.ts`) */
+const MOVES: Record<string, Record<string, number>> = {
+  yalaka: { yalaka_walk: 6, yalaka_idle: 4 },
+  dakika: { dakika: 6 },
+  torpilli: { torpilli: 6 },
+  kidemli: { kidemli: 6 },
+  fikir: { fikir: 6 },
+  hediye: { hediye: 6 },
+  kseg: { kseg: 6 },
+  dasher: { dasher_walk: 6, dasher_tele: 2, dasher_dash: 2, dasher_tired: 2 },
+};
 
-describe('düşman v2 pilotu (art/enemy-art.ts)', () => {
-  it('adlar atlasla aynı; tip başına kare sayısı bugünkünden en çok 2 fazla', () => {
-    expect(count(/^zombie_(walk|hit|death)_\d$/)).toBe(16); // atlasta 6 + 3 + 7
-    for (const L of LOOKS) {
-      expect(count(new RegExp(`^${L.id}_(walk|death)_\\d$`)), L.id).toBe(13); // bugün 6 + 7
-      expect(count(new RegExp(`^${L.id}_hit_\\d$`)), L.id).toBe(2);
+describe('düşman v2 (art/enemy-art.ts, art/enemy-crew-art.ts)', () => {
+  it('kare adları oyundaki gibi; hareket kareleri aynı, tip başına 1 vurulma ve 4 ölüm', () => {
+    for (const id of ['zombie', ...LOOKS.map((L) => L.id)]) {
+      expect(count(new RegExp(`^${id}_walk_\\d$`)), id).toBe(6);
+      expect(count(new RegExp(`^${id}_hit_\\d$`)), id).toBe(1);
+      expect(count(new RegExp(`^${id}_death_\\d$`)), id).toBe(4);
     }
-    for (const t of ['mail', 'bot']) {
-      expect(Object.keys(all)).toEqual(expect.arrayContaining([`${t}_0`, `${t}_1`]));
-      expect(count(new RegExp(`^${t}_`)), t).toBe(4); // bugün 2
+    expect(count(/^zombie_idle_\d$/)).toBe(4);
+    expect(CREW_FOES.map((f) => f.id).sort()).toEqual(Object.keys(MOVES).sort());
+    for (const [id, m] of Object.entries(MOVES)) {
+      for (const [a, n] of Object.entries(m)) expect(count(new RegExp(`^${a}_\\d$`)), a).toBe(n);
+      const move = Object.values(m).reduce((a, b) => a + b, 0);
+      expect(count(new RegExp(`^${id}_`)), id).toBe(move + 5);
     }
+    // mail: üçüncü çırpma; küçüklerde 1 vurulma, 1 ölüm
+    expect(count(/^mail_\d$/)).toBe(3);
+    expect(count(/^bot_\d$/)).toBe(2);
+    expect(count(/^(mail|bot)_(hit|death)_0$/)).toBe(4);
   });
 
-  it('kare boyu atlastaki; yarı saydam piksel yok', () => {
+  it('kare boyu atlastaki; yarı saydam piksel yok; kenarda yalnız dış çizgi (kırpılma yok)', () => {
     for (const [n, f] of Object.entries(all)) {
       const s = shot(f);
       expect([s.w, s.h], n).toEqual(
         n.startsWith('mail') ? [MAIL_W, MAIL_H] : n.startsWith('bot') ? [BOT_W, BOT_H] : [ZOMBIE_W, ZOMBIE_H],
       );
-      for (let i = 3; i < s.d.length; i += 4) if (s.d[i] % 255) throw new Error(`${n} alfa`);
+      for (let y = 0; y < s.h; y++)
+        for (let x = 0; x < s.w; x++) {
+          const k = (y * s.w + x) * 4;
+          if (s.d[k + 3] % 255) throw new Error(`${n} alfa`);
+          const rim = x === 0 || y === 0 || x === s.w - 1 || y === s.h - 1;
+          if (rim && s.d[k + 3])
+            expect([...s.d.slice(k, k + 3)], `${n} ${x},${y}`).toEqual([0x15, 0x17, 0x1c]);
+        }
     }
   });
 
-  it('zombi yürürken taban çizgisi sabit (y 33) ve eski boyda; ölümde kareden taşmaz', () => {
-    for (const [n, f] of Object.entries(all)) {
-      if (/^(mail|bot)/.test(n)) continue;
-      const s = shot(f);
-      if (/walk|hit/.test(n)) {
-        expect(s.y1, n).toBe(33);
-        expect(s.y1 - s.y0 + 1, n).toBeLessThanOrEqual(32); // eski 29–31
-      }
-      // alt satır yalnız dış çizgi: ayak ya da baş kareden kesilmez
-      for (let x = 0; x < s.w; x++) {
-        const k = (33 * s.w + x) * 4;
-        if (s.d[k + 3]) expect([...s.d.slice(k, k + 3)], `${n} x${x}`).toEqual([0x15, 0x17, 0x1c]);
-      }
-      expect(s.x0, n).toBeGreaterThan(0);
-      expect(s.x1, n).toBeLessThan(ZOMBIE_W);
-    }
-  });
-
-  it('kahramandan mat: hiçbir yürüyüş karesinin ortalama parlaklığı 125i geçmez', () => {
+  it('yürürken taban çizgisi sabit (y 33): ayak yerden kopmaz', () => {
     for (const [n, f] of Object.entries(all))
-      if (!/hit|death/.test(n)) expect(shot(f).lum, n).toBeLessThan(125);
-    expect(dull('#ffffff')).toBe('#919191');
+      if (!small(n) && !/death/.test(n)) expect(shot(f).y1, n).toBe(33);
+  });
+
+  it('kahraman önde: hareket karelerinde parlak piksel Pınar’ınkinden az', () => {
+    const hero = shot(PINAR_FRAMES.pinar_walk_0);
+    for (const [n, f] of Object.entries(all)) {
+      if (/hit|death/.test(n)) continue;
+      const s = shot(f);
+      expect(s.bright, n).toBeLessThan(hero.bright * 0.8);
+      // mail kâğıdı açık gridir ama beyazı yoktur
+      expect(s.lum, n).toBeLessThan(n.startsWith('mail') ? 125 : hero.lum + 8);
+    }
+  });
+
+  it('kumaş rengi eskiyle matın ortası; koyu kumaş zeminden bir ton açık', () => {
+    const l = (h: string) =>
+      lumOf(
+        [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)),
+        0,
+      );
+    expect(l(cloth('#ffffff'))).toBeGreaterThan(l(dull('#ffffff')) + 40);
+    expect(l(cloth('#ffffff'))).toBeLessThan(230);
+    expect(l(cloth('#1c1e26'))).toBeGreaterThan(l('#1c1e26') + 12);
   });
 });
