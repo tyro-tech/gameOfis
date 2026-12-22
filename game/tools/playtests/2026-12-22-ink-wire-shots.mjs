@@ -1,6 +1,6 @@
 // Mürekkep kahraman seti oyunda (Cenk 2026-12-22; art/hero-looks.ts `ink(...)`): seçim, HUD, boss sahnesi, saha, giriş.
 //   DIST=<dist> node game/tools/playtests/2026-12-22-ink-wire-shots.mjs [klasör]   (varsayılan docs/generated/ink-wire)
-//   ONLY=secim,hud,vs,saha,giris,perf · BOSS=can · PC=1440x900x1. Önce `npm run game:build`.
+//   KADRO=1 ONLY=- PARCA=secim,vs,saha,hud,lodos,gul: bütün kadro · ONLY=secim,hud,vs,saha,giris,perf · BOSS=can · PC=1440x900x1. Önce `npm run game:build`.
 // Tek tarayıcı, sanal saat. Sessiz: ?test, --mute-audio, of_mute=1.
 import { spawn } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -122,18 +122,19 @@ const grab = async (pg, group, label, clip) => {
     group,
     label,
     png: (
-      await pg.screenshot({ clip, scale: group === 'saha-390' || group === 'hud' ? 'device' : 'css' })
+      await pg.screenshot({
+        clip,
+        scale: ['saha-390', 'saha', 'hud', 'hud-kadro', 'gul'].includes(group) ? 'device' : 'css',
+      })
     ).toString('base64'),
   });
   console.log(group, label);
 };
-const startGame = async (pg, persona) => {
+const startGame = async (pg, persona, iv = false) => {
   await pg.evaluate(
-    (p) =>
-      window.__ofis.scene
-        .getScenes(true)[0]
-        .scene.start('Game', { persona: p, seed: 7, manual: true, iv: false }),
-    persona,
+    ([p, iv]) =>
+      window.__ofis.scene.getScenes(true)[0].scene.start('Game', { persona: p, seed: 7, manual: true, iv }),
+    [persona, iv],
   );
   await pg.waitForFunction(
     () => window.__ofis.scene.isActive('UI') && window.__ofis.scene.getScene('Game').p,
@@ -374,6 +375,170 @@ if (want('saha')) {
   await ctx.close();
 }
 await sheet('saha-390', 4);
+// KADRO=1: on bir kişi yan yana (seçim, boss sahnesi, saldırı anı), Lodos ve Gül sekiz yönde; ONLY ile parça parça
+if (process.env.KADRO) {
+  const ids = (process.env.KIM || IDS.join(',')).split(','),
+    kad = (n) => !process.env.PARCA || process.env.PARCA.split(',').includes(n);
+  if (kad('secim'))
+    for (const [group, w, h, d] of [
+      ['secim-390', 390, 844, 3],
+      ['secim-pc', 1440, 900, 1],
+    ]) {
+      const { ctx, pg } = await open(w, h, d),
+        at = await pg.evaluate(() => {
+          window.__freeze();
+          return window.__ofis.scene.getScene('Title').pages.map((q) => q.id);
+        });
+      for (const id of at) {
+        if (ids.includes(id)) await grab(pg, group, id);
+        await pg.keyboard.press('ArrowRight');
+        await pg.evaluate(() => window.__run(420, 20));
+      }
+      await ctx.close();
+    }
+  if (kad('vs'))
+    for (const [group, w, h, d] of [
+      ['vs-390', 390, 844, 3],
+      ['vs-pc', 1440, 900, 1],
+    ])
+      for (const id of ids) {
+        const { ctx, pg } = await open(w, h, d);
+        await startGame(pg, id);
+        const plan = await intro(pg, BOSS);
+        // imza vuruşunun içi; ANLAR=1 her imza karesi ve söz
+        const seq = await pg.evaluate(() => {
+          const L = window.__ofis.scene.getScene('UI').intro.getData('fig');
+          return L ? { move: L.move, hit: L.hit } : null;
+        });
+        const move = seq?.move ?? [[0, 420]],
+          hit = seq?.hit ?? 0,
+          t0 = (k) => move.slice(0, k).reduce((a, m) => a + m[1], 0) + Math.min(150, move[k][1] / 2);
+        let at = 10;
+        const go = async (t, label) => {
+          await pg.evaluate((dt) => window.__run(dt), Math.max(0, t - at));
+          at = Math.max(at, t);
+          await grab(pg, group, label);
+        };
+        if (process.env.ANLAR) {
+          for (let k = 0; k < move.length; k++) await go(plan.moveAt + t0(k), `${id} imza ${k}`);
+          await go((plan.replyRead || plan.holdMs) - 300, `${id} laf`);
+        } else await go(plan.moveAt + t0(hit), id);
+        console.log(group, id, await figInfo(pg));
+        await ctx.close();
+      }
+  const clip = { x: W / 2 - 97, y: H / 2 - 110, width: 194, height: 200 };
+  if (kad('saha'))
+    for (const id of ids) {
+      const { ctx, pg } = await open();
+      await startGame(pg, id);
+      await pg.evaluate(() => {
+        window.__freeze();
+        const G = window.__ofis.scene.getScene('Game'),
+          a = G.attackAnim.bind(G);
+        let hit = false;
+        G.attackAnim = () => (a(), (hit = true));
+        for (let i = 0; i < 1200 && !hit; i++) {
+          G.p.hp = G.p.maxHp;
+          G.step(1 / 60);
+          if (i % 6 === 5) window.__run(100, 100);
+        }
+        for (let i = 0; i < 3; i++) G.step(1 / 60);
+        window.__run(20, 20);
+      });
+      await grab(
+        pg,
+        'saha',
+        `${id} ${await pg.evaluate(() => window.__ofis.scene.getScene('Game').ps.frame.name)}`,
+        clip,
+      );
+      await ctx.close();
+    }
+  if (kad('hud'))
+    for (const [w, h, d, list] of [
+      [390, 844, 3, ids],
+      [320, 568, 2, ids.filter((i) => ['pinar', 'mahmut', 'nuri'].includes(i))],
+    ])
+      for (const id of list) {
+        const { ctx, pg } = await open(w, h, d);
+        await startGame(pg, id);
+        await pg.evaluate(() => (window.__freeze(), window.__run(600, 100)));
+        await grab(pg, 'hud-kadro', `${id} ${w}`, { x: 0, y: 0, width: 190, height: 100 });
+        await ctx.close();
+      }
+  // silahı sekiz yönde: yön = son hareket; tek hedef 60 px ötede, başka düşman yok
+  const DIRS = [
+      [1, 0],
+      [1, 1],
+      [0, 1],
+      [-1, 1],
+      [-1, 0],
+      [-1, -1],
+      [0, -1],
+      [1, -1],
+    ],
+    /** `iv`: Mülakat (Lodos baktığı yöne); yoksa Hikâye (en yakına) */
+    eight = async (group, id, w, iv, wait, half = 185) => {
+      const { ctx, pg } = await open();
+      await startGame(pg, id, iv);
+      await pg.evaluate(() => {
+        window.__freeze();
+        const G = window.__ofis.scene.getScene('Game');
+        if (G.iv) G.iv.card = 0;
+        G.t = 150;
+        window.__run(1500, 100);
+      });
+      for (const [dx, dy] of DIRS) {
+        await pg.evaluate(
+          ([x, y, w, k]) => {
+            const G = window.__ofis.scene.getScene('Game'),
+              p = G.p,
+              L = Math.hypot(x, y),
+              step = (n, keep) => {
+                for (let i = 0; i < n; i++) {
+                  G.spawnT = 1e9;
+                  for (const e of G.en) if (!e.dead && e !== keep) G.kill(e, true);
+                  p.hp = p.maxHp;
+                  G.step(1 / 60);
+                  window.__run(16, 16);
+                }
+              };
+            G.w = {};
+            step(70);
+            const e = G.spawn('zombie', p.x + (x / L) * 60, p.y + (y / L) * 60);
+            e.maxhp *= 50;
+            e.hp = e.maxhp;
+            e.spd = 0;
+            [p.dx, p.dy] = [x / L, y / L];
+            if (x) p.face = x;
+            G.w = { ...w };
+            for (const q in w) G.wt[q] = 0;
+            step(k, e);
+          },
+          [dx, dy, w, wait],
+        );
+        await grab(pg, group, `${Object.keys(w)[0]} ${dx},${dy}`, {
+          x: W / 2 - half,
+          y: H / 2 - half,
+          width: half * 2,
+          height: half * 2 - 10,
+        });
+      }
+      await ctx.close();
+    };
+  if (kad('lodos')) {
+    await eight('lodos', 'erhan', { lodos: 3 }, true, 6);
+    await eight('lodos', 'erhan', { poyraz: 1 }, true, 6);
+  }
+  if (kad('gul')) await eight('gul', 'nuri', { gul: 1 }, false, 2, 50);
+  await sheet('secim-390', 6);
+  await sheet('secim-pc', 4, 0.6);
+  await sheet('vs-390', 6);
+  await sheet('vs-pc', 4, 0.6);
+  await sheet('saha', 6);
+  await sheet('hud-kadro', 5, 0.7);
+  await sheet('lodos', 4);
+  await sheet('gul', 4);
+}
 await b.close();
 stop();
 console.log('ERR', errs);
