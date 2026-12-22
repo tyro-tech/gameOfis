@@ -11,7 +11,7 @@ import { setLineRule } from '../systems/lines/book';
 import { readTime } from '../systems/speech';
 import { Save } from '../systems/save';
 import { COL, FONT_BODY, FONT_PIX } from '../ui/theme';
-import { heroFigure, isInk } from '../art/hero-look';
+import { heroFigure, isInk, scaleTop } from '../art/hero-look';
 import { bustKey } from '../ui/bust-face';
 import { figureFrame, figureTexture } from '../ui/hero-figure';
 import { HERO_COL } from '../ui/heroArt';
@@ -22,6 +22,9 @@ import { Access } from '../ui/access';
 import { onConfirm } from '../ui/keys';
 import { vsReduced } from '../ui/vs-fx';
 import { clipShape } from '../ui/clip';
+
+/** Mürekkep figürün tuvali ekran enini en çok bu kadar aşar (telefon) */
+const INTRO_BLEED = 1.13;
 
 /**
  * Mesai başı kahraman cut-in'i (boss gelişiyle aynı dil: eğik şerit, hız çizgileri, önden büst, isim).
@@ -136,10 +139,12 @@ export class HeroIntroScene extends Phaser.Scene {
     if (this.textures.get('sp').has(`hero_${id}`)) img = this.add.image(0, 0, 'sp', `hero_${id}`);
     else img = this.add.image(0, 0, fig ? figureTexture(this, id, fig.listen[0]) : bustKey(this, id));
     const bw = fig ? fig.body[1] - fig.body[0] : img.width,
-      bh = fig ? fig.h - fig.top : img.height,
+      bh = fig ? fig.h - scaleTop(fig) : img.height,
       // büst yazıların altında kalsın (baş rol satırına binmesin)
       room = bandBottom(W / 2) - (role.y + role.height + 6),
-      fitK = Math.min((W * (fig ? 0.96 : 0.92)) / bw, (H * 0.5) / bh, room / bh),
+      // mürekkep kadrosu: ölçek kişinin gövdesine değil ortak tuvale göre (herkes aynı), kenardan taşma payı INTRO_BLEED
+      fitW = fig && isInk(fig) ? (W * INTRO_BLEED) / fig.w : (W * (fig ? 0.96 : 0.92)) / bw,
+      fitK = Math.min(fitW, (H * 0.5) / bh, room / bh),
       // mürekkep figürü iki kat ayrıntılı: ölçeği cihaz pikselinde tam sayı
       sc = fig && isInk(fig) ? Math.max(1, Math.floor(fitK * uiK())) / uiK() : Math.max(3, Math.floor(fitK)),
       bx = Math.round(W / 2 + (fig ? (fig.w - fig.body[0] - fig.body[1]) / 2 : 0) * sc),
@@ -252,7 +257,10 @@ export class HeroIntroScene extends Phaser.Scene {
       onComplete: () => {
         shakeCss(this.cameras.main, 120, 3);
         Haptic.medium();
-        if (fig) this.act(img, id, bx, isInk(fig) ? W - (fig.wide[1] - fig.w / 2) * sc : bx);
+        // imza boyunca tuvalin tamamı ekranda: eşya, kopya, el kenarda kesilmez
+        const half = fig ? (fig.w * sc) / 2 : 0,
+          moveX = half * 2 >= W ? W / 2 : Phaser.Math.Clamp(bx, half, W - half);
+        if (fig) this.act(img, id, bx, isInk(fig) ? moveX : bx);
       },
     });
     Audio.sfx('lvl');
@@ -266,8 +274,8 @@ export class HeroIntroScene extends Phaser.Scene {
     onConfirm(this, () => this.done()); // PC: Enter / Space
   }
   /** v2 figür: yudumlayarak girdi; yerine oturunca imza hareketi (gerilme → fırlatma), sonra bekleyiş ve yudum.
-   * `x`: figürün yeri, `throwX`: vuruş karesinde sağ ucun ekranda kaldığı yer (fırlatılan eşya kenarda kesilmesin) */
-  private act(img: Phaser.GameObjects.Image, id: PersonaId, x: number, throwX: number) {
+   * `x`: figürün yeri, `moveX`: imza karelerinde tuvalin ekranda kaldığı yer */
+  private act(img: Phaser.GameObjects.Image, id: PersonaId, x: number, moveX: number) {
     const fig = heroFigure(id)!;
     const clock = {
       from: 0,
@@ -278,14 +286,14 @@ export class HeroIntroScene extends Phaser.Scene {
       calm: vsReduced(Access.shake && !Access.noFlash),
     };
     let el = 0;
-    const hits = fig.move.slice(fig.hit).map((m) => m[0]),
+    const moves = fig.move.map((m) => m[0]),
       step = (_t: number, d: number) => {
         if (!img.active) return;
         const f = figureFrame(fig, clock, (el += d));
         img.setTexture(figureTexture(this, id, f));
-        const to = hits.includes(f) ? Math.min(x, throwX) : x,
+        const to = moves.includes(f) ? moveX : x,
           k = uiK();
-        // vuruşla birlikte geri teper, sonra yerine oturur (~60 ms)
+        // imza başlarken yana kayar, sonra yerine oturur (~60 ms)
         img.x =
           Math.abs(to - img.x) < 1 ? to : Math.round((img.x + (to - img.x) * Math.min(1, d / 60)) * k) / k;
       };

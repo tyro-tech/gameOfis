@@ -1,6 +1,6 @@
 // Mürekkep kahraman seti oyunda (Cenk 2026-12-22; art/hero-looks.ts `ink(...)`): seçim, HUD, boss sahnesi, saha, giriş.
 //   DIST=<dist> node game/tools/playtests/2026-12-22-ink-wire-shots.mjs [klasör]   (varsayılan docs/generated/ink-wire)
-//   KADRO=1 ONLY=- PARCA=secim,vs,saha,hud,lodos,gul: bütün kadro · ONLY=secim,hud,vs,saha,giris,perf · BOSS=can · PC=1440x900x1. Önce `npm run game:build`.
+//   KADRO=1 ONLY=- PARCA=secim,vs,saha,hud,lodos,gul: bütün kadro · ONLY=secim,hud,vs,saha,giris,perf · KIM=ids · BOSS=can · PC=1440x900x1. Önce `npm run game:build`.
 // Tek tarayıcı, sanal saat. Sessiz: ?test, --mute-audio, of_mute=1.
 import { spawn } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -240,7 +240,7 @@ if (want('hud'))
   }
 await sheet('hud', 1);
 if (want('giris'))
-  for (const id of ['pinar', 'mahmut']) {
+  for (const id of process.env.KIM?.split(',') ?? ['pinar', 'mahmut']) {
     const { ctx, pg } = await open();
     await pg.evaluate((p) => {
       window.__freeze();

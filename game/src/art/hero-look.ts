@@ -80,6 +80,8 @@ export const heroLook = (id: PersonaId): HeroLook | null => LOOK[id] ?? null;
 export const heroFigure = (id: PersonaId): HeroFigure | null => LOOK[id]?.figure ?? null;
 /** Kareleri atlastan gelen iki kat ayrıntılı figür (240×184). */
 export const isInk = (g: HeroFigure): boolean => typeof g.frames[g.idle] === 'string';
+/** Ölçek hesabında başın üstündeki boş satır: mürekkep kadrosunda kişinin saçı değil ortak pay (en uzun saç, 3 satır); herkes aynı ölçekte çıkar. */
+export const scaleTop = (fig: HeroFigure) => (isInk(fig) ? 3 : fig.top);
 export const heroAvatar = (id: PersonaId): string | null => LOOK[id]?.avatar ?? null;
 
 /** Atlas karesinde çapa (piksel): sahnelerin 40×34 varsayan yerleri bu noktaya göre hizalanır. */

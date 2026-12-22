@@ -39,7 +39,7 @@ import {
 import { KIT, num } from '../ui/kit-ink';
 import { clip, desk, glyph, panel, tag } from '../ui/kit-parts';
 import { COL, FONT_BODY, FONT_PIX, button } from '../ui/theme';
-import { heroFigure } from '../art/hero-look';
+import { heroFigure, scaleTop } from '../art/hero-look';
 import { HERO_COL, HERO_H } from '../ui/heroArt';
 import { figureTexture } from '../ui/hero-figure';
 import { bars, effects, roleLine, toolLine } from '../ui/persona-info';
@@ -497,8 +497,7 @@ export class TitleScene extends Phaser.Scene {
           fs,
           silhouette(this.textures.get(fk).getSourceImage() as HTMLCanvasElement, col),
         );
-      // mürekkep kadrosu aynı ölçekte: kişinin saç payı değil ortak pay (en uzun saç, 3 satır)
-      const topPad = fig ? (fig.w > 120 ? 3 : fig.top) : 0;
+      const topPad = fig ? scaleTop(fig) : 0;
       let figK = fig ? Math.max(1, Math.floor((Math.max(BH, FIG_ROOM) * uiK()) / (fig.h - topPad))) : 0,
         cut: string | undefined;
       if (fig && fig.w > 120) {
