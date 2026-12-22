@@ -146,8 +146,11 @@ try {
     });
     const still = JSON.stringify(card.en) === JSON.stringify(before.en);
     ok(
-      card.ev.join() === 'boss,bossLine,hero,heroLine,vs' && !card.short && !!card.line && !!card.reply,
-      `${type}: Hikâye'de ilk kez tam VS boss → laf → kahraman → karşı laf → VS (${JSON.stringify({ ev: card.ev, fx: card.fx, line: card.line, reply: card.reply })})`,
+      card.ev.join() === 'sign,title,boss,bossLine,hero,heroLine,vs' &&
+        !card.short &&
+        !!card.line &&
+        !!card.reply,
+      `${type}: Hikâye'de ilk kez tam VS anime girişi → boss → laf → kahraman → karşı laf → VS (${JSON.stringify({ ev: card.ev, fx: card.fx, line: card.line, reply: card.reply })})`,
     );
     ok(
       card.t === before.t && still && card.cutting && card.world,
