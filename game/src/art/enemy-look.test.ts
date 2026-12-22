@@ -2,7 +2,8 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { ED, ENEMY_LOOK } from '../data';
-import { animGroups, enemyFps } from './enemy-look';
+import type Phaser from 'phaser';
+import { animGroups, enemyFps, enemyTex, EN_TEX } from './enemy-look';
 import { LOOKS } from './roster';
 
 type Atlas = { w: number; h: number; px: Uint8Array; frames: Record<string, unknown> };
@@ -68,5 +69,25 @@ describe('düşman atlası (public/assets/enemies.*, art/enemy-look.ts)', () => 
       ['a', ['a_2', 'a_10']],
       ['b_walk', ['b_walk_0']],
     ]);
+  });
+});
+
+describe('sahadaki doku (enemyTex)', () => {
+  const T = (...keys: string[]) =>
+    ({
+      exists: (k: string) => k === EN_TEX || keys.includes(k),
+      get: () => ({ has: (f: string) => f in json.frames }),
+    }) as unknown as Phaser.Textures.TextureManager;
+
+  it("her boss kendi çizimiyle görünür; İK boss'u adaşı İK çalışanı zombisine dönmez", () => {
+    const bosses = Object.entries(ED).filter(([, d]) => d.boss);
+    expect(bosses.length).toBeGreaterThan(5);
+    for (const [id, d] of bosses) expect(enemyTex(T(`boss_${d.spr}`), d.spr, true), id).toBe(`boss_${d.spr}`);
+  });
+
+  it('İK çalışanı zombisi ve sıradan düşman atlastan; bilinmeyen eski atlastan', () => {
+    expect(enemyTex(T('boss_ik'), 'ik')).toBe(EN_TEX);
+    expect(enemyTex(T(), 'zombie')).toBe(EN_TEX);
+    expect(enemyTex(T(), 'yok_boyle_biri')).toBe('sp');
   });
 });

@@ -353,7 +353,7 @@ import {
 } from '../art/pxfx';
 import { DEATH_FX, pickDeath } from '../systems/death-fx';
 import { Corpses } from '../systems/corpses';
-import { deathAnim, EN_TEX, hasEnemy, hitFrame } from '../art/enemy-look';
+import { deathAnim, EN_TEX, enemyTex, hitFrame } from '../art/enemy-look';
 import { vsReduced } from '../ui/vs-fx';
 const DEATH_CAP = DEATH_FX.cap;
 /** T9b kahraman isabet havuzu: en çok 32 (hafif 20; ağır/kritik yer bulur), tek doku tek batch */
@@ -1942,11 +1942,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
               ? this.rng.pick(GENERIC)
               : undefined,
       sk = look ?? d.spr,
-      texKey = hasEnemy(this.textures, sk)
-        ? EN_TEX // düşman v2 atlası (art/enemy-look.ts), IT kadrosu dahil
-        : this.textures.exists(`boss_${sk}`)
-          ? `boss_${sk}` // kodla çizilmiş boss (art/boss-look.ts), atlastaki eski karenin önünde
-          : 'sp';
+      texKey = enemyTex(this.textures, sk, !!d.boss); // boss önce kendi çizimi, sonra düşman v2 atlası
     const spr = this.add.sprite(
       x,
       y,

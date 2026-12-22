@@ -298,6 +298,15 @@ async function muteCheck() {
   ok(r.band > 0, `Mute: paylaş bandı kuruldu (${r.band} adım)`);
   ok(r.minions > 0, `Mute: invite maiyeti doğdu (${r.minions})`);
   ok(r.dead, 'Mute: öldü');
+  // Boss sahada kendi çizimiyle doğar: `spr` adı bir zombiyle çakışabilir (`ik`: İK boss'u ve İK çalışanı)
+  const tex = await pg.evaluate(() => {
+    const G = window.__ofis.scene.getScene('Game');
+    return ['kuyruk', 'can', 'bedo', 'gm', 'm55', 'mute'].map((t) => {
+      const e = G.spawn(t, G.p.x + 90, G.p.y);
+      return [t, e.spr.texture.key];
+    });
+  });
+  for (const [t, k] of tex) ok(k.startsWith('boss_'), `${t}: sahada kendi çizimi (${k})`);
   console.log(`  · Mute isabet eden saldırılar: ${r.atkHits.join(', ') || '-'}`);
   await ctx.close();
 }

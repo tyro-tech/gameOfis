@@ -51,6 +51,16 @@ export function buildEnemies(scene: Phaser.Scene) {
 export const hasEnemy = (T: Phaser.Textures.TextureManager, spr: string) =>
   T.exists(EN_TEX) && (T.get(EN_TEX).has(`${spr}_walk_0`) || T.get(EN_TEX).has(`${spr}_0`));
 
+/**
+ * Sahadaki düşmanın dokusu. Boss önce kendi çizimine bakar (`boss_<spr>`, art/boss-look.ts): İK boss'unun `spr`'ı `ik`,
+ * atlasta aynı adlı İK çalışanı zombisi var. Boss değilse düşman v2 atlası (IT kadrosu dahil), sonra eski atlas.
+ */
+export const enemyTex = (T: Phaser.Textures.TextureManager, spr: string, boss = false) => {
+  const own = `boss_${spr}`;
+  if (boss && T.exists(own)) return own;
+  return hasEnemy(T, spr) ? EN_TEX : T.exists(own) ? own : 'sp';
+};
+
 /** Vurulma karesi (yoksa null). */
 export const hitFrame = (T: Phaser.Textures.TextureManager, spr: string) =>
   T.exists(EN_TEX) && T.get(EN_TEX).has(`${spr}_hit_0`) ? `${spr}_hit_0` : null;
