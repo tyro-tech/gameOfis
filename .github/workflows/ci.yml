@@ -1,5 +1,5 @@
 # CI: tam `npm run check`, YALNIZ elle başlatılır (Cenk 2026-12-10: "yalnız büyük işte"; ücretsiz). İki iş yan yana:
-# `static` (check:static) ve dört parça `headless` (scripts/ci-game-tests.mjs; takılan test kendi süresinde düşer).
+# `static` (check:static) ve sekiz parça `headless` (scripts/ci-game-tests.mjs; takılan test kendi süresinde düşer).
 # Büyük işten (oyun akışı, saat, boss, kayıt) sonra: gh workflow run CI --repo tyro-tech/gameOfis (ya da Actions → CI → Run).
 # Küçük işte yerelde `npm run check:fast` (docs/engineering/checks.md). Hata e-postasını GitHub kendisi yollar.
 # Ses yok: testler --mute-audio / ?test / of_mute=1 kullanır; CI'da ses aygıtı zaten yok.
@@ -38,7 +38,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -48,4 +48,4 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npm run game:build
-      - run: node scripts/ci-game-tests.mjs ${{ matrix.shard }}/4
+      - run: node scripts/ci-game-tests.mjs ${{ matrix.shard }}/8

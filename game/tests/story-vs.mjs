@@ -315,3 +315,5 @@ if (fails.length || errs.length) {
   console.log(`\n${fails.length} kontrol başarısız`);
   process.exit(1);
 }
+// npx'in alt süreci (vite) boruyu açık tutabilir: GitHub'da test bitti ama süreç kapanmadı (2026-12-22)
+process.exit(0);

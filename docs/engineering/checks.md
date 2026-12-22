@@ -35,8 +35,8 @@ Sonuç PASS, CONCERNS, FAIL ya da NOT ASSESSED'dir. Bekleme süresi olmayan alan
 ## CI
 
 - Tetik: yalnız elle (`workflow_dispatch`; Cenk 2026-12-10: "yalnız büyük işte"). Push ve PR'da koşmaz. Başlatma: `gh workflow run CI --repo tyro-tech/gameOfis` ya da GitHub Actions → CI → Run workflow.
-- ubuntu-latest, `.nvmrc` Node sürümü, `npm ci`, Playwright Chromium (`--with-deps`), python3 (proto build). İki iş yan yana: `static` (`npm run check:static`, tam check'in headless öncesi adımları) ve dört parçalı `headless` (`scripts/ci-game-tests.mjs`, liste `game:test` satırından; test başına 14 dk sınır, düşen bir kez tekrar, `FLAKY` yazar).
-- `concurrency`: aynı dalda koşan iptal edilmez. Zaman aşımı parça başına 60 dk (2026-12-22: tek iş vs-drag'de takılıp 60 dk'yı doldurdu, o yüzden bölündü). Hata olursa GitHub kendi e-postasını yollar; ek bildirim yok.
+- ubuntu-latest, `.nvmrc` Node sürümü, `npm ci`, Playwright Chromium (`--with-deps`), python3 (proto build). İki iş yan yana: `static` (`npm run check:static`, tam check'in headless öncesi adımları) ve sekiz parçalı `headless` (`scripts/ci-game-tests.mjs`, liste `game:test` satırından; test başına 14 dk sınır, düşen bir kez tekrar, `FLAKY` yazar).
+- `concurrency`: aynı dalda koşan iptal edilmez. Zaman aşımı parça başına 60 dk (2026-12-22: tek iş vs-drag'de takılıp 60 dk'yı doldurdu, o yüzden bölündü; 4 parça → 8: en uzun parça ~11 dk). Hata olursa GitHub kendi e-postasını yollar; ek bildirim yok.
 - Ses yok: testler `--mute-audio` / `?test` / `of_mute=1` ile koşar.
 - Yayın ayrıdır: `pages.yml` main'e push'ta CI'dan bağımsız deploy eder. CI kırmızı olsa da Pages çıkar; kırmızıyı hemen düzelt.
 - iOS/WebKit (`npm run game:test:ios`) CI'da yok; yayın öncesi yerelde ([qa/ios-release-checklist.md](../qa/ios-release-checklist.md)).
