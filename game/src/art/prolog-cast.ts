@@ -1,14 +1,19 @@
 /**
  * Prologun oyuncusu: sahneler figürü buradan ister, kim olduğunu bilmez. Pınar mürekkep dilinin haritalarından gelir
- * (`art/pinar-ink.ts`, 240×184 portre; burada bardak ayrı parça olur, gözler kapanır, yana bakar). Öbür on kişi kendi
- * büyük figürüyle, aynı dile çekilmiş boyayla oynar (`cel-fine.ts` `ink`); kendi mürekkep haritası gelince buraya bir dal.
+ * (`art/pinar-ink.ts`, 240×184 portre; burada bardak ayrı parça olur, gözler kapanır, yana bakar). Mahmut, İbrahim ve
+ * Murat Bey kendi mürekkep figürleriyle (`<persona>-ink-figure.ts`) oynar. Öbür yedi kişi büyük figürüyle, aynı dile
+ * çekilmiş boyayla (`cel-fine.ts` `ink`); kendi mürekkep figürü gelince `INKED` tablosuna bir kayıt.
  */
 import { PERSONA, type PersonaId } from '../data';
 import { tones, type Pt, type Tones } from './cel';
 import { fine } from './cel-fine';
 import { heroFigure, heroLook } from './hero-look';
+import { IBO_INK_FIGURE, IBO_INK_POSES, IBO_PAL, iboInk } from './ibo-ink-figure';
+import { MAHMUT_INK_FIGURE, MAHMUT_INK_POSES, MAHMUT_PAL, mahmutInkPose } from './mahmut-ink-figure';
+import { MURAT_INK_FIGURE, MURAT_INK_POSES, MURAT_PAL, muratInk } from './murat-ink-figure';
 import { INK_PAL as P, InkPad, inkPortrait, type Mask } from './pinar-ink';
 import {
+  INK,
   bitmap,
   faceAt,
   heroFine,
@@ -43,6 +48,11 @@ export interface Cast {
   slim?: boolean;
   /** ağır parçalar, tek tek (ilk sahne uyurken üretilir; oynarken takılma olmasın) */
   warm: readonly (() => unknown)[];
+  /** `warm`ın ilk kareye yeten başı (rahat duruş) ve kalanı */
+  lead: readonly (() => unknown)[];
+  rest: readonly (() => unknown)[];
+  /** poz hazır mı: değilse sahne rahat duruşla sürer, takılmaz */
+  can(p: Pose): boolean;
   /** 1 kat başın (`bust(1)`) ağır parçaları */
   small: readonly (() => unknown)[];
   /** sahnenin ışığı + dış mürekkep */
@@ -54,7 +64,7 @@ export interface Cast {
  * Portre ve bardak onlarca ağır adım; tek karede üretilirse takılır. Adımlar banda alınır (`InkPad` metotları çizmek
  * yerine kaydeder), sonra `step()` ile birer birer oynatılır. Çizen dosya (`pinar-ink.ts`) değişmez.
  */
-function chunked(draw: () => unknown, finish: (raw: Bitmap) => Bitmap) {
+export function chunked(draw: () => unknown, finish: (raw: Bitmap) => Bitmap) {
   type Pad = Record<string, (...a: unknown[]) => unknown>;
   let pad: InkPad | undefined, raw: Bitmap | undefined, out: Bitmap | undefined;
   const hold = (p: InkPad) => (pad = p),
@@ -64,8 +74,11 @@ function chunked(draw: () => unknown, finish: (raw: Bitmap) => Bitmap) {
         keep = { ...Object.fromEntries(['shape', 'spot', 'px', 'stamp', 'frame'].map((n) => [n, proto[n]])) };
       for (const n of ['spot', 'px', 'stamp'])
         proto[n] = function (this: InkPad, ...a: unknown[]) {
-          hold(this);
-          ops.push(() => keep[n].apply(this, a));
+          const { shift, warp } = hold(this);
+          ops.push(() => {
+            Object.assign(this, { shift, warp });
+            keep[n].apply(this, a);
+          });
           return this;
         };
       // geniş şekil tek adımda ağır: maskeler satır satır tabloya alınır, şekil tablodan basılır
@@ -76,16 +89,16 @@ function chunked(draw: () => unknown, finish: (raw: Bitmap) => Bitmap) {
             [string, Mask][] | undefined,
             number | undefined,
           ],
-          { w, h } = hold(this),
+          { w, h, shift, warp } = hold(this),
           hand = (this as unknown as { hand: Pt[] }).hand,
           hit = new Uint8Array(w * h),
           top = new Uint8Array(w * h);
         for (let y = 0; y < h; y += 8)
           ops.push(() => {
-            const [ox, oy] = this.shift.map((q) => q / this.k);
+            const [ox, oy] = shift.map((q) => q / this.k);
             for (let i = y * w; i < Math.min(h, y + 8) * w; i++) {
               const [X, Y] = [hand[i][0] - ox, hand[i][1] - oy],
-                p = this.warp ? this.warp(X, Y) : ([X, Y] as Pt);
+                p = warp ? warp(X, Y) : ([X, Y] as Pt);
               if (!m(...p)) continue;
               hit[i] = 1;
               spots.forEach(([, f], j) => f(...p) && (top[i] = j + 1));
@@ -94,7 +107,6 @@ function chunked(draw: () => unknown, finish: (raw: Bitmap) => Bitmap) {
         ops.push(() => {
           let i = -1,
             q = -1;
-          const { warp } = this;
           this.warp = null; // yer tabloda, büküm ikinci kez hesaplanmaz
           keep.shape.call(
             this,
@@ -109,7 +121,6 @@ function chunked(draw: () => unknown, finish: (raw: Bitmap) => Bitmap) {
             ]),
             lw,
           );
-          this.warp = warp;
         });
         return this;
       };
@@ -123,6 +134,8 @@ function chunked(draw: () => unknown, finish: (raw: Bitmap) => Bitmap) {
       }
     };
   return {
+    /** hazır mı (`get` beklemeden döner) */
+    done: () => !!out,
     /** bir parça üret; iş bitmediyse true */
     step(ms = 5): boolean {
       if (out) return false;
@@ -432,17 +445,97 @@ const pinar: Cast = {
   slim: true,
   warm: [() => PORT[2].step(), () => BEHIND.step(), () => CUP_DRAW.step(), bare],
   small: [() => PORT[1].step()],
+  get lead() {
+    return this.warm;
+  },
+  rest: [],
+  can: () => true,
   // kontur ve kaymış gölge portrede hazır
   light: relight,
 };
 
-// ---------------------------------------------------------------- öbür on persona
+// ---------------------------------------------------------------- mürekkep figürü hazır olanlar
+/** Yarı boy: 2×2'lik kutuda en sık renk (iki mürekkep varsa mürekkep), ince kontur kaybolmaz */
+const halve = (b: Bitmap) =>
+  bitmap(b.w >> 1, b.h >> 1, (x, y) => {
+    const q = [0, 1, b.w, b.w + 1].map((d) => b.px[y * 2 * b.w + x * 2 + d]),
+      n = (c: number) => q.filter((v) => v === c).length;
+    return n(INK) > 1 ? INK : q.reduce((a, c) => (n(c) > n(a) ? c : a));
+  });
+interface InkPal {
+  skin: string;
+  skinSh: string;
+  skinHi: string;
+}
+/** Mürekkep figürlü persona: [rahat, sakınan, gözü kapalı] çizimleri kendi dosyasından, aynen */
+function inkCast(
+  draw: readonly (() => unknown)[],
+  half: number,
+  p: InkPal,
+  coat: readonly [string, string, string],
+): Cast {
+  const F = draw.map((d) => chunked(d, (b) => taller(inked(b, 1, 2, 2), 70))),
+    at = (i: number) => F[i].get(),
+    head = [2, 0].map((i) => lazy(() => bitmap(240, 184, (x, y) => at(i).px[y * 240 + x]))),
+    small = head.map((f) => lazy(() => halve(f())));
+  return {
+    figure: (q) => at(q === 'guard' ? 1 : 0),
+    bust: (k, shut) => (k === 1 ? small : head)[shut ? 0 : 1](),
+    face: [104, 78],
+    top: 22,
+    half,
+    skin: lazy(() => tones('#8a4a34', p.skinSh, p.skinSh, p.skin, p.skinHi, p.skinHi)),
+    sleeve: lazy(() => tones(coat[0], coat[0], coat[0], coat[1], coat[2], coat[2])),
+    warm: F.map((f) => () => f.step()),
+    lead: [() => F[0].step()],
+    rest: [() => F[1].step(), () => F[2].step()],
+    can: (q) => F[q === 'guard' ? 1 : 0].done(),
+    small: [() => F[2].step(), small[0], () => F[0].step(), small[1]],
+    light: relight,
+  };
+}
+const INKED: Partial<Record<PersonaId, () => Cast>> = {
+  mahmut: lazy(() =>
+    inkCast(
+      [
+        MAHMUT_INK_FIGURE.mahmutf_0,
+        MAHMUT_INK_FIGURE.mahmutf_1,
+        () => mahmutInkPose({ ...MAHMUT_INK_POSES[0], shut: true }),
+      ],
+      48,
+      MAHMUT_PAL,
+      [MAHMUT_PAL.shirtSh, MAHMUT_PAL.shirt, MAHMUT_PAL.shirtHi],
+    ),
+  ),
+  ibo: lazy(() =>
+    inkCast(
+      [IBO_INK_FIGURE.ibof_0, IBO_INK_FIGURE.ibof_1, () => iboInk({ ...IBO_INK_POSES[0], shut: true })],
+      44,
+      IBO_PAL,
+      [IBO_PAL.coatSh, IBO_PAL.coat, IBO_PAL.coatHi],
+    ),
+  ),
+  murat: lazy(() =>
+    inkCast(
+      [
+        MURAT_INK_FIGURE.muratf_0,
+        MURAT_INK_FIGURE.muratf_5,
+        () => muratInk({ ...MURAT_INK_POSES[0], eyes: 'pour' }),
+      ],
+      44,
+      MURAT_PAL,
+      [MURAT_PAL.navySh, MURAT_PAL.navy, MURAT_PAL.navyHi],
+    ),
+  ),
+};
+
+// ---------------------------------------------------------------- öbürleri
 /** [rahat, sakınan, kart] kareleri (`heroFigure` sırası) */
-const POSE: Record<Exclude<PersonaId, 'pinar'>, readonly [number, number, number]> = {
-  mahmut: [0, 1, 0],
-  ibo: [0, 1, 0],
+const POSE: Record<
+  Exclude<PersonaId, 'pinar' | 'mahmut' | 'ibo' | 'murat'>,
+  readonly [number, number, number]
+> = {
   serkan: [0, 1, 0],
-  murat: [0, 1, 0],
   hale: [2, 0, 0],
   huseyin: [0, 2, 0],
   timur: [0, 1, 0],
@@ -454,7 +547,9 @@ const POSE: Record<Exclude<PersonaId, 'pinar'>, readonly [number, number, number
 const HEAD: Partial<Record<PersonaId, number>> = { nuri: 4 };
 export function castOf(id: PersonaId): Cast {
   if (id === 'pinar') return pinar;
-  const [a, b, c] = POSE[id];
+  const own = INKED[id];
+  if (own) return own();
+  const [a, b, c] = POSE[id as keyof typeof POSE];
   return {
     figure: (p) => taller(heroFine(id, p === 'idle' ? a : p === 'guard' ? b : c), 70),
     bust: (k, shut) => heroFine(id, HEAD[id] ?? 0, k, shut),
@@ -464,6 +559,9 @@ export function castOf(id: PersonaId): Cast {
     skin: () => skinOf(id),
     sleeve: () => sleeveOf(id),
     warm: [],
+    lead: [],
+    rest: [],
+    can: () => true,
     small: [],
     slim: id === 'hale',
     light: (q, l) => inked(relight(q, l)),
