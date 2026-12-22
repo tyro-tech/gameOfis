@@ -559,9 +559,7 @@ try {
       await pg.waitForFunction(
         () => window.__ofis.scene.getScene('Title').unlockProbe?.revealed === 2,
         null,
-        {
-          timeout: 20000,
-        },
+        { timeout: 60000 }, // GitHub makinesinde ekran kartı yok: tören yavaş akar, 20 sn sınırda kalıyordu
       );
       await pg.waitForTimeout(400); // dürtme biter
       const u = await pg.evaluate(() => {
