@@ -17,7 +17,7 @@ import {
   v3Layout,
   v3Shake,
 } from './opening-v3';
-import { PARK_PLANS } from './pinar-park';
+import { CLOSE_IN, PARK_PLANS } from './pinar-park';
 import { DIGIT_GLYPHS } from '../ui/digit-font';
 
 describe('açılış v3 sahnesi', () => {
@@ -172,7 +172,7 @@ describe('açılış v3 sahnesi', () => {
     }
     expect(seen).toEqual(['far', 'near', 'mid', 'close']);
     // sıçrama yok: komşu planlar en çok 1,6 kat; son plan ilkinin 2,5 katından büyük ve en az 0,6 sn ekranda
-    const k = seen.map((p) => PARK_PLANS[p as keyof typeof PARK_PLANS].k);
+    const k = seen.map((p) => PARK_PLANS[p as keyof typeof PARK_PLANS].k * (p === 'close' ? CLOSE_IN[0] : 1));
     for (let i = 1; i < k.length; i++) expect(k[i] / k[i - 1]).toBeLessThanOrEqual(1.6);
     expect(k[3] / k[0]).toBeGreaterThan(2.5);
     const [, , mid, close] = V3_RUN.plans;
