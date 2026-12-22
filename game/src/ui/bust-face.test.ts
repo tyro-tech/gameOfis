@@ -110,5 +110,8 @@ describe('figür ikonu penceresi', () => {
     expect(f.k).toBe(portraitFrame(32, 32, 3, 0).k);
     expect(f.cy).toBeLessThanOrEqual(4);
     expect(f.cy + f.ch).toBeGreaterThanOrEqual(48); // çene satırı 46 + kontur
+    // kısa PC penceresi (36 satır): saçın tepesinden (11) çeneye (46)
+    const n = portraitFrame(36, 36, 1, avatarTop(0, 36, 36, 1));
+    expect([n.cy, n.cy + n.ch]).toEqual([11, 47]);
   });
 });

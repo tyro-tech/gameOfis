@@ -472,8 +472,8 @@ function check(tag, p, needNotice) {
     );
   } else
     ok(
-      // kısa pencerede yuva kafadan küçük (36 satır): topuz değil yüz görünür
-      !!p.pf && (p.short && p.pf.ch < 48 ? p.pf.cy <= 8 : p.pf.cy <= 2 && p.pf.ch >= 48),
+      // kısa pencerede yuva kafadan küçük (36 satır): topuz değil yüz görünür (avatarda saçın tepesi 11. satır)
+      !!p.pf && (p.short && p.pf.ch < 48 ? p.pf.cy <= 11 : p.pf.cy <= 2 && p.pf.ch >= 48),
       `${tag}: avatar kafanın tepesi kırpılmadan (${p.pf && [p.pf.cx, p.pf.cy, p.pf.cw, p.pf.ch, p.pf.k].join(',')})`,
     );
   if (p.ulti) {

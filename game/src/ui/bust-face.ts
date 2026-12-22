@@ -94,14 +94,16 @@ export function focusTop(focus: number, w: number, h: number, k0: number): numbe
 const AVATARS = new Set<string>();
 /** avatarda çene ve boynun altı (satır): dar yuvada da görünür */
 const AVATAR_LOW = 50;
+/** avatarda saçın tepesi (satır; üstünde yalnız topuz): pencere en çok buraya kayar, kafa üstten kesilmez */
+const AVATAR_CROWN = 11;
 /**
  * Avatarda pencerenin ilk satırı: baştan başlar; yuva çeneye yetmiyorsa (kadro şeridi) avatar yalnız çene görünecek kadar
- * yukarı kayar, ölçek değişmez.
+ * yukarı kayar (en çok saçın tepesine dek), ölçek değişmez.
  */
 export function avatarTop(top: number, w: number, h: number, k0: number): number {
   const ph = Math.floor(h * k0),
     k = Math.max(1, Math.floor(Math.min(Math.floor(w * k0), ph) / PORTRAIT_NEED));
-  return Math.max(top, AVATAR_LOW + HEAD_PAD - Math.floor(ph / k));
+  return Math.max(top, HEAD_PAD + Math.min(AVATAR_CROWN, AVATAR_LOW - Math.floor(ph / k)));
 }
 /** Avatar yuvasının zemini: persona rengi koyuya karışır (siyah saç koyu yuvada kayboluyordu, Cenk 2026-12-22). */
 export const avatarBg = (id: PersonaId) =>
