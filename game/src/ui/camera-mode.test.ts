@@ -7,7 +7,8 @@ import { computeLayout, type InputMode } from './layout';
 
 /**
  * 1b mod kamerası (survivor-mode §13, docs/ux/2026-12-17-survivor-camera.md; Cenk 2026-12-17 "survivorda deneyelim,
- * beğenirsem tüm modlarda olur"): Survivor `wide`, öteki modlar `classic` = bugünkü zoom ve doğuş halkası birebir.
+ * beğenirsem tüm modlarda olur"; 2026-12-23 "hikaye modunda da survivor uzaklığı kullanalım"): bütün modlar `wide`,
+ * aralarında kamera zıplamaz (eğitim → Hikâye → fazla mesai). `classic` profili kural olarak durur, kullanan mod yok.
  */
 type Dev = [name: string, w: number, h: number, dpr: number, input: InputMode, classic: number, wide: number];
 // UX §5 tablosu (bugün → önerilen). PC'de deskK, ikisi aynı.
@@ -26,18 +27,18 @@ const lay = ([, w, h, dpr, input]: Dev) =>
   computeLayout({ cssW: w, cssH: h, dpr, input, safe: { t: 0, b: 0, l: 0, r: 0 }, hud2: true });
 
 describe('modes.json kamera', () => {
-  it('profiller geçerli; Survivor wide, öteki modlar classic', () => {
+  it('profiller geçerli; bütün modlar wide', () => {
     expect(validateCameras()).toEqual([]);
     expect(Object.keys(MODES_JSON.cameras).sort()).toEqual(['classic', 'wide']);
-    for (const id of MODE_IDS) expect(MODES[id].camera, id).toBe(id === 'survivor' ? 'wide' : 'classic');
+    for (const id of MODE_IDS) expect(MODES[id].camera, id).toBe('wide');
     expect(cameraOf('survivor')).toBe(CAMERAS.wide);
-    expect(cameraOf('story')).toBe(CAMERAS.classic);
+    expect(cameraOf('story')).toBe(CAMERAS.wide);
   });
   it('mülakat kapalı Survivor (eski takvimli gün, testler/bot) Hikâye kamerasıyla', () => {
     expect(cameraFor({ mode: 'survivor', iv: true })).toBe(CAMERAS.wide);
-    expect(cameraFor({ mode: 'survivor', iv: false })).toBe(CAMERAS.classic);
-    expect(cameraFor({ mode: 'survivor' })).toBe(CAMERAS.classic);
-    expect(cameraFor({ mode: 'overtime' })).toBe(CAMERAS.classic);
+    expect(cameraFor({ mode: 'survivor', iv: false })).toBe(cameraOf('story'));
+    expect(cameraFor({ mode: 'survivor' })).toBe(cameraOf('story'));
+    expect(cameraFor({ mode: 'overtime' })).toBe(CAMERAS.wide);
   });
   it('sayılar veride (kural UX §4)', () => {
     const w = CAMERAS.wide;
@@ -52,10 +53,10 @@ describe('mod başına zoom', () => {
     it(`${d[0]}: classic z${d[5]}, wide z${d[6]}`, () => {
       const L = lay(d);
       expect(L.world.zoom, 'bugünkü layout').toBe(d[5]);
-      // classic: bütün öteki modlar layout.world'ün kendisi (aynı nesne → bayt bayt aynı kamera)
-      for (const id of MODE_IDS.filter((m) => m !== 'survivor'))
-        expect(modeWorld(L, cameraOf(id)), id).toBe(L.world);
-      const W = modeWorld(L, cameraOf('survivor'));
+      // classic: layout.world'ün kendisi (aynı nesne)
+      expect(modeWorld(L, CAMERAS.classic)).toBe(L.world);
+      const W = modeWorld(L, CAMERAS.wide);
+      for (const id of MODE_IDS) expect(modeWorld(L, cameraOf(id)).zoom, id).toBe(d[6]);
       expect(W.zoom).toBe(d[6]);
       expect(Number.isInteger(W.zoom)).toBe(true);
       // cihaz pikseli aynı ekran: görüş = cihaz px / zoom; takip ofseti (mantıksal px) değişmez
