@@ -1,6 +1,6 @@
 // Prolog v2 (Cenk 2026-12-22; art/prolog-scenes.ts): yeni sahneler gerçek ekranda, uzun kadrajla.
 //   DIST=<dist> node game/tools/playtests/2026-12-22-prolog-v2-shots.mjs [klasör]   (varsayılan docs/generated/prolog-v2)
-//   ONLY=tel,kare,pc,olcum  SCENES=home,bus,…  PERSONA=pinar   (olcum: açılış ve kare süresi, 4× yavaş işlemci)
+//   ONLY=tel,kare,pc,olcum  SCENES=home,bus,…  PERSONA=pinar  EV=1 (akşam)   (olcum: açılış ve kare süresi, 4× yavaş işlemci)
 // Çıktı: tel/ (390 kareleri, gif için), kare/<en>-<sahne>-<persona>.png, pc-<en>-<sahne>.png.
 // Tek tarayıcı, sanal saat. Sessiz: ?test, --mute-audio, of_mute=1. Önce `npm run game:build`.
 import { spawn } from 'node:child_process';
@@ -142,7 +142,7 @@ mkdirSync(path.join(OUT, 'kare'), { recursive: true });
 
 if (want('tel')) {
   const { ctx, pg } = await open(390, 844, 3);
-  await cut(pg, PERSONA, SC);
+  await cut(pg, PERSONA, SC, !!process.env.EV);
   let n = 0;
   for (const i of SC.keys()) {
     if (i) await next(pg);
