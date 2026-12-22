@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { PinarPose } from './opening-v3';
-import { PARK_PLANS, parkFrame, parkSeat, type ParkPlan } from './pinar-park';
+import { PINAR_REST, type PinarPose } from './opening-v3';
+import { HEAD } from './park-ink';
+import { PARK_PLANS, parkFrame, parkSeat, seatBones, type ParkPlan } from './pinar-park';
 import {
   LATTE_FALL_AT,
   PINAR_BED,
@@ -104,5 +105,28 @@ describe('Pınar v2 sahne çizimleri', () => {
       }
       expect(frames.size, plan).toBe(n);
     }
+  });
+  it('park oturuşu: yetişkin oranı (Cenk 2026-12-22), kollar ve bacaklar eşit, iki bot ayrı', () => {
+    const b = seatBones(PINAR_REST),
+      len = (a: number[], c: number[]) => Math.hypot(a[0] - c[0], a[1] - c[1]) / HEAD,
+      crotch = Math.max(b.hip[0][1], b.hip[1][1]) + 3;
+    expect((126 - (b.chin[1] - HEAD)) / HEAD).toBeGreaterThan(4.9); // tepe–taban, baş boyu
+    expect((126 - (b.chin[1] - HEAD)) / HEAD).toBeLessThan(5.5);
+    expect((crotch - b.chin[1]) / HEAD).toBeCloseTo(2.6, 1);
+    expect((b.shoulder[1][0] - b.shoulder[0][0] + 7.8) / HEAD).toBeCloseTo(1.7, 1); // kol kalınlığıyla
+    for (const [p, q] of [
+      ['shoulder', 'elbow'],
+      ['elbow', 'wrist'],
+      ['hip', 'knee'],
+      ['knee', 'ankle'],
+    ] as const)
+      expect(Math.abs(len(b[p][0], b[q][0]) - len(b[p][1], b[q][1])), p).toBeLessThan(0.1);
+    // botlar arasında boş sütun kalır (bilek hizası)
+    const c = parkSeat(PINAR_REST, 0),
+      d = c.pixels(),
+      row = (y: number) => Array.from({ length: c.w }, (_, x) => d[(y * c.w + x) * 4 + 3] > 0);
+    const r = row(108),
+      runs = r.filter((on, x) => on && !r[x - 1]).length;
+    expect(runs).toBe(2);
   });
 });

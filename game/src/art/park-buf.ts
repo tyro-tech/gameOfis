@@ -43,6 +43,17 @@ export function grade(c: number, hero = false) {
 }
 
 export type Pt = [number, number];
+/** `Buf.inked` kenar payı */
+export const INKED = 2;
+const RING = [
+  [-1, 0],
+  [1, 0],
+  [0, -1],
+  [0, 1],
+  [1, 1],
+  [2, 1],
+  [1, 2],
+];
 export class Buf {
   d: Uint32Array;
   w: number;
@@ -76,10 +87,15 @@ export class Buf {
     x = Math.floor(x) + this.ox;
     y = Math.floor(y) + this.oy;
     const k = this.col(c),
+      x0 = Math.max(0, x),
       x1 = Math.min(this.w, x + w),
       y1 = Math.min(this.h, y + h);
-    for (let j = Math.max(0, y); j < y1; j++)
-      for (let i = Math.max(0, x); i < x1; i++) this.d[j * this.w + i] = k;
+    if (x1 <= x0) return;
+    for (let j = Math.max(0, y); j < y1; j++) {
+      const o = j * this.w;
+      if (x1 - x0 > 8) this.d.fill(k, o + x0, o + x1);
+      else for (let i = x0; i < x1; i++) this.d[o + i] = k;
+    }
   }
   line(x0: number, y0: number, x1: number, y1: number, c: number) {
     const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1);
@@ -169,6 +185,29 @@ export class Buf {
         )
           d[y * w + x] = k;
       }
+  }
+  /**
+   * Ön plan mürekkebi (kapaktaki dil): dış çizgi 1 px kalınlaşır, gölgesi sağ alta 1 px kayar. Yeni tampon her yandan
+   * `INKED` px büyüktür, çizerken o kadar geri alınır.
+   */
+  inked(c: number) {
+    const s = new Buf(this.w + 2 * INKED, this.h + 2 * INKED);
+    s.mode = this.mode;
+    const k = s.col(c),
+      { w, h, d } = this,
+      put = (x: number, y: number) => {
+        const i = (y + INKED) * s.w + x + INKED;
+        if (!s.d[i]) s.d[i] = k;
+      };
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) s.d[(y + INKED) * s.w + x + INKED] = d[y * w + x];
+    for (let y = 0; y < h; y++)
+      for (let x = 0; x < w; x++) {
+        const i = y * w + x;
+        if (!d[i] || (x && y && x < w - 1 && y < h - 1 && d[i - 1] && d[i + 1] && d[i - w] && d[i + w]))
+          continue;
+        for (const [u, v] of RING) put(x + u, y + v);
+      }
+    return s;
   }
   /** dolu pikseli `c`'ye doğru `a` (0..1) kadar boyar (pus, ışık huzmesi, yansıma) */
   tint(x: number, y: number, c: number, a: number) {

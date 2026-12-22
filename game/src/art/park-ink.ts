@@ -22,16 +22,28 @@ const boxed = (p: Pt[], r: number, m: Mask): Mask => {
   f.box = b;
   return f;
 };
-export const poly = (...p: Pt[]): Mask =>
-  boxed(p, 0, (x, y) => {
-    let r = false;
-    for (let i = 0, j = p.length - 1; i < p.length; j = i++) {
-      const [ax, ay] = p[i],
-        [bx, by] = p[j];
-      if (ay > y !== by > y && x < ((bx - ax) * (y - ay)) / (by - ay) + ax) r = !r;
+export const poly = (...p: Pt[]): Mask => {
+  // satır başına kesişimler bir kez hesaplanır
+  const rows = new Map<number, number[]>();
+  let last = NaN,
+    cut: number[] = [];
+  return boxed(p, 0, (x, y) => {
+    if (y !== last) {
+      last = y;
+      const old = rows.get(y);
+      cut = old ?? [];
+      if (!old) rows.set(y, cut);
+      for (let i = 0, j = p.length - 1; !old && i < p.length; j = i++) {
+        const [ax, ay] = p[i],
+          [bx, by] = p[j];
+        if (ay > y !== by > y) cut.push(((bx - ax) * (y - ay)) / (by - ay) + ax);
+      }
     }
+    let r = false;
+    for (let i = 0; i < cut.length; i++) if (x < cut[i]) r = !r;
     return r;
   });
+};
 /** köşeleri yuvarlanmış kapalı eğri (Catmull-Rom) */
 export const curve = (...p: Pt[]): Mask =>
   poly(
@@ -53,20 +65,31 @@ export const curve = (...p: Pt[]): Mask =>
   );
 /** uzuv: düğümler [x, y, yarıçap], arası incelir */
 export type Joint = [number, number, number];
-export const limb = (...p: Joint[]): Mask =>
-  boxed(
+export const limb = (...p: Joint[]): Mask => {
+  const n = Math.max(1, p.length - 1),
+    q = Array.from({ length: n }, (_, i) => {
+      const [ax, ay, ar] = p[i],
+        [bx, by, br] = p[Math.min(i + 1, p.length - 1)],
+        [ex, ey] = [bx - ax, by - ay];
+      return { ax, ay, ar, ex, ey, er: br - ar, l: ex * ex + ey * ey || 1 };
+    });
+  return boxed(
     p.map(([x, y]) => [x, y]),
-    Math.max(...p.map((q) => q[2])),
-    (x, y) =>
-      p.slice(1).some(([bx, by, br], i) => {
-        const [ax, ay, ar] = p[i],
-          ex = bx - ax,
-          ey = by - ay,
-          t = Math.max(0, Math.min(1, ((x - ax) * ex + (y - ay) * ey) / (ex * ex + ey * ey || 1))),
-          r = ar + (br - ar) * t;
-        return (x - ax - ex * t) ** 2 + (y - ay - ey * t) ** 2 <= r * r;
-      }),
+    Math.max(...p.map((j) => j[2])),
+    (x, y) => {
+      for (let i = 0; i < n; i++) {
+        const { ax, ay, ar, ex, ey, er, l } = q[i],
+          u = ((x - ax) * ex + (y - ay) * ey) / l,
+          t = u < 0 ? 0 : u > 1 ? 1 : u,
+          r = ar + er * t,
+          dx = x - ax - ex * t,
+          dy = y - ay - ey * t;
+        if (dx * dx + dy * dy <= r * r) return true;
+      }
+      return false;
+    },
   );
+};
 export const oval = (cx: number, cy: number, rx: number, ry: number): Mask =>
   boxed(
     [
@@ -88,10 +111,11 @@ export const lee =
   (m: Mask, dx: number, dy = 0): Mask =>
   (x, y) =>
     !m(x + dx, y + dy);
-export const both =
-  (a: Mask, b: Mask): Mask =>
-  (x, y) =>
-    a(x, y) && b(x, y);
+export const both = (a: Mask, b: Mask): Mask => {
+  const f: Mask = (x, y) => a(x, y) && b(x, y);
+  f.box = a.box;
+  return f;
+};
 
 const rgb = new Map<string, number>();
 const pack = (c: string) => {
@@ -140,28 +164,37 @@ export class ParkPad {
       [x0, y0, x1, y1] = this.range(m, 0),
       W = x1 - x0 + 1,
       H = y1 - y0 + 1,
-      ink = pack(INK);
+      ink = pack(INK),
+      c0 = pack(base),
+      cs = spots.map(([c]) => pack(c));
     if (W < 1 || H < 1) return this;
-    const on = new Uint8Array(W * H),
-      un = (x: number, y: number): Pt => [(x + 0.5 - at[0]) / k, (y + 0.5 - at[1]) / k];
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (m(...un(x + x0, y + y0))) on[y * W + x] = 1;
-    const has = (x: number, y: number) => x >= 0 && y >= 0 && x < W && y < H && on[y * W + x];
-    for (let y = 0; y < H; y++)
+    // kenarda bir piksellik boş çerçeve: komşu denetimi sınırsız
+    const S = W + 2,
+      on = new Uint8Array(S * (H + 2));
+    for (let y = 0; y < H; y++) {
+      const v = (y + y0 + 0.5 - at[1]) / k;
+      for (let x = 0; x < W; x++) if (m((x + x0 + 0.5 - at[0]) / k, v)) on[(y + 1) * S + x + 1] = 1;
+    }
+    for (let y = 0; y < H; y++) {
+      const v = (y + y0 + 0.5 - at[1]) / k;
       for (let x = 0; x < W; x++) {
-        if (!on[y * W + x]) continue;
-        if (lw && !(has(x - 1, y) && has(x + 1, y) && has(x, y - 1) && has(x, y + 1)))
-          for (let v = -lw; v <= lw; v++)
-            for (let u = -lw; u <= lw; u++) {
-              const X = x + x0 + u,
-                Y = y + y0 + v;
-              if (u * u + v * v > lw * lw + 0.3 || has(x + u, y + v)) continue;
-              if (X >= 0 && Y >= 0 && X < w && Y < h) d[Y * w + X] = ink;
+        const i = (y + 1) * S + x + 1;
+        if (!on[i]) continue;
+        if (lw && !(on[i - 1] && on[i + 1] && on[i - S] && on[i + S]))
+          for (let b = -lw; b <= lw; b++)
+            for (let a = -lw; a <= lw; a++) {
+              const X = x + x0 + a,
+                Y = y + y0 + b;
+              if (a * a + b * b > lw * lw + 0.3 || X < 0 || Y < 0 || X >= w || Y >= h) continue;
+              const [u, q] = [x + a, y + b];
+              if (u < 0 || q < 0 || u >= W || q >= H || !on[(q + 1) * S + u + 1]) d[Y * w + X] = ink;
             }
-        const q = un(x + x0, y + y0);
-        let c = base;
-        for (const [s, f] of spots) if (f(...q)) c = s;
-        d[(y + y0) * w + x + x0] = pack(c);
+        const u = (x + x0 + 0.5 - at[0]) / k;
+        let c = c0;
+        for (let q = 0; q < cs.length; q++) if (spots[q][1](u, v)) c = cs[q];
+        d[(y + y0) * w + x + x0] = c;
       }
+    }
     return this;
   }
   /** Çizgisiz leke; `only`: yalnız bu renklerin üstüne. */
@@ -278,21 +311,172 @@ export interface FaceOpt {
   mouth: PinarPose['mouth'];
   /** saç ucu rüzgârda sağa kayar (0..2) */
   sw?: number;
+  /** 1: koşu, saç arkaya (sağa) savrulur; `phase` dalgası */
+  flow?: 0 | 1;
+  phase?: number;
 }
-
 /** Gövdeden önce: ense saçı ve topuz. `(x, y)` çene ucu. */
 export function headBack(pad: ParkPad, x: number, y: number, o: FaceOpt) {
   const at = (p: Pt): Pt => [x + p[0], y + p[1]],
     s = (o.sw ?? 0) * 0.6;
-  pad.shape(
-    poly(at([-8.6, -10]), at([8.6, -10]), at([8.8, 4]), at([7.6 + s, 14]), at([-7.6 + s, 14]), at([-8.8, 4])),
-    P.hairLo,
-  );
+  if (o.flow) {
+    // uzun saç arkada tek kütle savrulur, uçları sivri tutamlara ayrılır
+    const w = (o.phase ?? 0) * 1.55,
+      wave = (q: number, n: number) => Math.sin(w + q) * n,
+      tip = (u: number, v: number, q: number): Pt => at([u + wave(q + 1, 1.2), v + wave(q, 2.2)]),
+      cut = (u: number, v: number, q: number): Pt => at([u, v + wave(q, 1)]),
+      mass = poly(
+        at([3, -17]),
+        cut(13, -16.4, 0.2),
+        cut(21, -15, 0.4),
+        tip(30, -14.6, 0.6),
+        cut(23.4, -11, 0.7),
+        tip(35, -7.4, 1),
+        cut(24.6, -5.4, 1.2),
+        tip(33.4, 1.4, 1.6),
+        cut(20.4, 0.2, 1.8),
+        tip(26.6, 9.4, 2.2),
+        cut(13.6, 4.6, 2.4),
+        tip(16.4, 14.6, 2.8),
+        at([7, 6.4]),
+        at([-4, 6]),
+        at([-8.4, 0]),
+        at([-8.4, -10]),
+      ),
+      lock = (u0: number, v0: number, u: number, v: number, q: number, n: number) => {
+        const [a, b, c] = [at([u0, v0]), cut((u0 + u) / 2, (v0 + v) / 2 - 1.6, q), tip(u, v, q)];
+        return poly(a, b, c, [b[0] - 0.4, b[1] + n]);
+      };
+    pad.shape(mass, P.hair, [
+      [
+        P.hairLo,
+        any(
+          poly(at([-9, -2]), at([9, -2]), at([14, 2.6]), at([7, 7]), at([-9, 8])),
+          lock(8, -3, 31, 0.6, 1.6, 1.6),
+          lock(8, 1, 24.6, 8, 2.2, 1.6),
+        ),
+      ],
+      [
+        P.hairMid,
+        any(lock(9, -13.4, 28, -13.6, 0.6, 1.2), lock(9, -8.4, 33, -7, 1, 1.4), lock(9, -4, 25, 0, 1.6, 0.9)),
+      ],
+      [P.hairHi, lock(12, -10.4, 24, -9, 1, 0.7)],
+      [P.rim, both(lee(mass, 0, -0.7), (h, v) => h > x + 12.5 && v < y - 11.6)],
+    ]);
+  } else
+    pad.shape(
+      poly(
+        at([-8.6, -10]),
+        at([8.6, -10]),
+        at([8.8, 4]),
+        at([7.6 + s, 14]),
+        at([-7.6 + s, 14]),
+        at([-8.8, 4]),
+      ),
+      P.hairLo,
+    );
   const bun = oval(x, y - 25.7, 3.3, 2.7);
   pad.shape(bun, P.hair, [
     [P.hairMid, limb([x - 2.4, y - 25.2, 0.5], [x + 1.6, y - 27.2, 0.5])],
     [P.rim, both(lee(bun, 1), (_, v) => v > y - 27)],
   ]);
+}
+
+/**
+ * Koşu planlarının yüzü: ölçüler kapaktan (çene ucuna göre, baş 22 birim); alçak yarı kapalı badem göz, düz kısa kaş.
+ * Koşarken kararlı: kaşların iç ucu iner, dudak çizgisi düz. Çizgiler her boyda en az bir piksel.
+ */
+function bigFace(pad: ParkPad, x: number, y: number, o: FaceOpt) {
+  const px = 1 / pad.k,
+    big = pad.k > 2.4,
+    mad = o.brows === -1 ? 1 : 0,
+    skin = [P.skin, P.skinHi, P.skinSh];
+  for (const s of [-1, 1]) {
+    const A = (...p: Pt[]) => p.map(([u, v]): Pt => [x + s * u, y + v]),
+      white = curve(...A([6.2, -8.9], [1.9, -8.6 + mad * 0.2], [2.5, -7.5], [4, -7], [5.6, -7.6])),
+      ix = x + s * 4.05,
+      iris = both(oval(ix, y - 8.2, 1.35, 1.35), white),
+      t = Math.max(0.5, px);
+    // kapak ve kapak kıvrımı
+    if (big) {
+      pad.spot(poly(...A([6.4, -9], [6, -10], [4, -10.4], [2, -9.9], [1.8, -8.8])), P.lid, skin);
+      pad.spot(
+        limb(...A([6, -10.1], [4, -10.5], [2, -10]).map(([u, v]): Joint => [u, v, 0.18])),
+        '#bd7350',
+        skin,
+      );
+    }
+    pad.spot(white, '#fffaf0');
+    pad.spot(iris, big ? '#6b3519' : '#5a2c15');
+    if (big) {
+      pad.spot(both(oval(ix, y - 7.6, 0.95, 0.65), white), '#a35c2e');
+      pad.spot(both(oval(ix, y - 8.4, 0.78, 0.85), white), '#23110d');
+      pad.spot(oval(ix - 0.62, y - 8.35, 0.34, 0.34), '#ffffff');
+    }
+    // kirpik çizgisi: düz ve kalın, dış uç hafif dışarı
+    pad.spot(
+      poly(
+        ...A(
+          [7, -9.3],
+          [6.2, -9.6],
+          [1.6, -9.1 + mad * 0.35],
+          [1.6, -9.1 + mad * 0.35 + t],
+          [6.2, -9.5 + t * 1.2],
+        ),
+      ),
+      INK,
+    );
+    // kaş
+    pad.spot(
+      poly(
+        ...A(
+          [6.4, -12.2],
+          [2, -11.7 + mad * 0.7],
+          [1.8, -11.7 + mad * 0.7 + Math.max(0.6, px)],
+          [6.4, -12.1 + Math.max(0.6, px)],
+        ),
+      ),
+      '#1c1419',
+    );
+    // allık
+    pad.spot(oval(x + s * 5.3, y - 4.9, 1.7, 0.85), P.blush, skin);
+    if (big)
+      for (const d of [0, 0.9])
+        pad.spot(
+          limb(...A([5.3 + d * s, -4.5], [5.7 + d * s, -5.3]).map(([u, v]): Joint => [u, v, 0.16])),
+          '#d9626a',
+        );
+  }
+  if (big) {
+    pad.spot(poly([x - 0.35, y - 7.4], [x + 0.1, y - 5.2], [x - 0.5, y - 5.2]), P.skinHi, skin);
+    pad.spot(poly([x + 0.4, y - 7.4], [x + 1.2, y - 5.2], [x + 0.4, y - 4.8]), P.skinSh, skin);
+  } else pad.spot(limb([x + 0.4, y - 7, 0.4], [x + 0.6, y - 5.4, 0.4]), P.skinSh, skin);
+  pad.spot(
+    limb(
+      [x - 0.9, y - 4.7, 0.24],
+      [x - 0.4, y - 4.35, 0.3],
+      [x + 0.4, y - 4.35, 0.3],
+      [x + 0.9, y - 4.7, 0.24],
+    ),
+    big ? INK : '#8a4a34',
+  );
+  // dudak
+  pad.spot(
+    poly([x - 1.6, y - 2.6], [x - 0.6, y - 3.3], [x, y - 3.1], [x + 0.6, y - 3.3], [x + 1.6, y - 2.6]),
+    '#b9505f',
+    skin,
+  );
+  pad.spot(poly([x - 1.4, y - 2.5], [x + 1.4, y - 2.5], [x + 0.7, y - 1.7], [x - 0.7, y - 1.7]), '#d67783');
+  pad.spot(
+    poly(
+      [x - 2, y - 2.7],
+      [x + 2, y - 2.7],
+      [x + 2, y - 2.7 + Math.max(0.36, px)],
+      [x - 2, y - 2.7 + Math.max(0.36, px)],
+    ),
+    big ? INK : '#6d2733',
+  );
+  if (big) pad.spot(limb([x - 1, y - 1, 0.17], [x + 1, y - 1, 0.17]), P.skinSh, skin);
 }
 
 /** Gövdeden sonra: öne inen tutamlar, yüz, ortadan ayrık saç, kulaklık. */
@@ -319,9 +503,16 @@ export function headFront(pad: ParkPad, x: number, y: number, o: FaceOpt) {
       [5.4, 4],
       [6, -5],
     ];
-  pad.shape(poly(...A(...l)), P.hair, [[P.hairMid, poly(...A([-8, -4], [-7, -4], [-7, 10], [-8, 6]))]]);
-  const rl = poly(...A(...r));
-  pad.shape(rl, P.hair, [[P.rim, both(lee(rl, 1), (_, v) => v > y + 1)]]);
+  if (o.flow) {
+    // koşuda sol tutam yanağın yanından geriye kıvrılır; sağdaki arkaya savrulmuştur
+    const d = Math.sin((o.phase ?? 0) * 1.7) * 1.4,
+      m = poly(...A([-9, -6], [-9.3, 2], [-8.2, 8], [-4.6 + d, 13.4], [-6, 6], [-5.8, 0], [-6, -5]));
+    pad.shape(m, P.hair, [[P.hairMid, poly(...A([-8.2, -4], [-7.5, -4], [-7.2, 4], [-6.2, 8], [-7.6, 5]))]]);
+  } else {
+    pad.shape(poly(...A(...l)), P.hair, [[P.hairMid, poly(...A([-8, -4], [-7, -4], [-7, 10], [-8, 6]))]]);
+    const rl = poly(...A(...r));
+    pad.shape(rl, P.hair, [[P.rim, both(lee(rl, 1), (_, v) => v > y + 1)]]);
+  }
   // yüz: oval, çeneye incelir
   const half: Pt[] = [
       [3, -18],
@@ -337,14 +528,17 @@ export function headFront(pad: ParkPad, x: number, y: number, o: FaceOpt) {
     [P.skinSh, both(lee(face, 1.2, -0.4), (u) => u > x)],
     [P.skinHi, poly(...A([-4.2, -15], [-0.6, -16.4], [-1, -14], [-3.8, -13.4]))],
   ]);
-  const [X, Y] = pad.to(x, y).map((q, i) => (i ? Math.round(q) : Math.floor(q))),
-    e = EYES[o.eyes],
-    [b, up] = BROW[o.brows];
-  pad.stamp(X - 7, Y - 11, gaze(e, o.look), KEY).stamp(X + 2, Y - 11, gaze(flip(e), o.look), KEY);
-  pad.stamp(X - 7, Y - 14 + up, b, KEY).stamp(X + 2, Y - 14 + up - (o.brows === 3 ? 2 : 0), flip(b), KEY);
-  pad.stamp(X - 6, Y - 6, ['ppp', '.pp'], KEY).stamp(X + 4, Y - 6, ['ppp', 'pp.'], KEY);
-  pad.stamp(X, Y - 8, ['.s', '.s', 'nn'], KEY);
-  pad.stamp(X - 2, Y - 4, MOUTH[o.mouth], KEY);
+  if (pad.k > 1.15) bigFace(pad, x, y, o);
+  else {
+    const [X, Y] = pad.to(x, y).map((q, i) => (i ? Math.round(q) : Math.floor(q))),
+      e = EYES[o.eyes],
+      [b, up] = BROW[o.brows];
+    pad.stamp(X - 7, Y - 11, gaze(e, o.look), KEY).stamp(X + 2, Y - 11, gaze(flip(e), o.look), KEY);
+    pad.stamp(X - 7, Y - 14 + up, b, KEY).stamp(X + 2, Y - 14 + up - (o.brows === 3 ? 2 : 0), flip(b), KEY);
+    pad.stamp(X - 6, Y - 6, ['ppp', '.pp'], KEY).stamp(X + 4, Y - 6, ['ppp', 'pp.'], KEY);
+    pad.stamp(X, Y - 8, ['.s', '.s', 'nn'], KEY);
+    pad.stamp(X - 2, Y - 4, MOUTH[o.mouth], KEY);
+  }
   // ortadan ayrık saç
   const out: Pt[] = [
       [2.6, -21.6],
@@ -383,6 +577,12 @@ export function headFront(pad: ParkPad, x: number, y: number, o: FaceOpt) {
     [P.pinkSh, (u) => u > x + 0.4],
     [P.pinkHi, ring(-1.05, -0.35, 0.45)],
   ]);
+  if (pad.k > 1.5)
+    for (const q of [-1, 1])
+      pad.shape(
+        limb([x + q * 10.5, y - 14.6, 0.62], [x + q * 11, y - 10.8, 0.62]),
+        q < 0 ? P.metal : P.metalSh,
+      );
   const shell = poly(
       ...A([-9.4, -11.6], [-11.6, -11], [-12.6, -8.6], [-12.4, -5.6], [-11, -3.8], [-9.4, -3.8]),
     ),
