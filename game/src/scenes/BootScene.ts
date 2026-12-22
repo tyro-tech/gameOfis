@@ -22,7 +22,7 @@ export class BootScene extends Phaser.Scene {
   preload() {
     this.load.atlas('sp', 'assets/sprites.png', 'assets/sprites.json');
     this.load.atlas(EN_TEX, 'assets/enemies.png', 'assets/enemies.json'); // düşman v2 (npm run game:enemies)
-    this.load.atlas(HERO_TEX, 'assets/heroes.png', 'assets/heroes.json'); // mürekkep kahramanlar (npm run game:heroes)
+    this.load.multiatlas(HERO_TEX, 'assets/heroes.json', 'assets'); // mürekkep kahramanlar (npm run game:heroes)
     loadPxfx(this); // PixelLab efekt şeritleri (art/pxfx.ts), create'te tek `pxfx` dokusu
     // ses dosyaları burada değil: decode açılışı yavaşlatmasın, Personel Dosyası'nda yüklenir (Audio.loadMusic)
     this.load.on('progress', (p: number) => bootProgress(0.35 + 0.4 * p));

@@ -39,46 +39,6 @@ const look = (
   figure: { w: 120, h: 92, frames: Object.values(fig), idle: 0, face: face[0], ...seq },
 });
 
-type Anims = HeroLook['field']['anims'];
-/**
- * Mürekkep seti (atlas `heroes`): saha 64×60, figür 240×184, avatar 64×72. `attack` = saldırı kare sayısı, `hit` = elden
- * çıkış karesi, `extra` = sıra dışı figür kareleri (`<id>f_<ad>`; indisleri sıradaki karelerden sonra), `anims` = ortak
- * hızdan ayrılan ya da fazladan animasyon.
- */
-const ink = (
-  id: PersonaId,
-  { attack, hit, extra = [], anims = {} }: { attack: number; hit: number; extra?: string[]; anims?: Anims },
-  fig: Seq & { face: Pt },
-): HeroLook => {
-  const last = Math.max(...fig.listen, ...fig.move.map((m) => m[0]), ...fig.talk),
-    drawn = last + 1 - extra.length;
-  return {
-    field: {
-      w: 64,
-      h: 60,
-      anchor: { x: 0.5, y: 44 / 60 },
-      anims: {
-        [`${id}_idle`]: { n: 4, fps: 6, repeat: -1 },
-        [`${id}_walk`]: { n: 6, fps: 10, repeat: -1 },
-        [`${id}_attack`]: { n: attack, fps: 16, repeat: 0 },
-        [`${id}_hit`]: { n: 3, fps: 12, repeat: 0 },
-        [`${id}_death`]: { n: 7, fps: 12, repeat: 0 },
-        ...anims,
-      },
-      frames: null,
-      hit,
-    },
-    figure: {
-      w: 240,
-      h: 184,
-      frames: [...Array.from({ length: drawn }, (_, i) => `${id}f_${i}`), ...extra.map((x) => `${id}f_${x}`)],
-      idle: 0,
-      ...fig,
-    },
-    avatar: `${id}_avatar`,
-  };
-};
-
 /** Kodla çizilen kayıtlar. Mürekkep setine geçen personanınki de kalır: ara sahneler iki kat ayrıntıyı bu çizimden üretir. */
 export const DRAWN_LOOKS: Partial<Record<PersonaId, DrawnLook>> = {
   pinar: look(PINAR_ANIMS, PINAR_FRAMES, 2, PINAR_FIGURE_FRAMES, PINAR_FIGURE_FACE, {
@@ -251,27 +211,53 @@ export const DRAWN_LOOKS: Partial<Record<PersonaId, DrawnLook>> = {
   }),
 };
 
+/** Mürekkep figürünün çizimden ölçülen yerleri; `listen`, `loop`, `move`, `talk` yazılmazsa kodla çizilen kayıttan. */
+type InkFig = Pick<Seq, 'body' | 'wide' | 'top' | 'burst'> & Partial<Seq>;
+/**
+ * Mürekkep seti (atlas `heroes`): saha 64×60, figür 240×184, avatar 64×72. Kare adları, sayıları ve sahadaki elden çıkış
+ * karesi kodla çizilen kaydınki; `extra` = sıra dışı figür kareleri (`<id>f_<ad>`; indisleri sıradaki karelerden sonra).
+ */
+const ink = (id: PersonaId, fig: InkFig, extra: readonly string[] = []): HeroLook => {
+  const { field, figure } = DRAWN_LOOKS[id]!,
+    { listen, loop, move, hit, talk } = figure;
+  return {
+    field: { ...field, frames: null },
+    figure: {
+      w: 240,
+      h: 184,
+      frames: [...figure.frames.map((_, i) => `${id}f_${i}`), ...extra.map((x) => `${id}f_${x}`)],
+      idle: 0,
+      face: [104, 78],
+      ...{ listen, loop, move, hit, talk },
+      ...fig,
+    },
+    avatar: `${id}_avatar`,
+  };
+};
+
 /** Mürekkep setine geçenler (atlas); buradaki kayıt oyunda çizilenin yerine geçer. */
 const INK_LOOKS: Partial<Record<PersonaId, HeroLook>> = {
   // yudum, sonra bakış; gerilme → fırlatma; story çekerken ağzı oynar
   pinar: ink(
     'pinar',
-    { attack: 7, hit: 2, extra: ['listen', 'talk'] },
-    {
-      listen: [1, 5],
-      move: [
-        [2, 190],
-        [3, 480],
-      ],
-      hit: 1,
-      talk: [6, 4],
-      face: [104, 78],
-      body: [17, 180],
-      wide: [0, 240],
-      top: 3,
-      burst: [196, 90],
-    },
+    { listen: [1, 5], talk: [6, 4], body: [17, 180], wide: [0, 240], top: 3, burst: [196, 90] },
+    ['listen', 'talk'],
   ),
+  ibo: ink('ibo', { body: [29, 182], wide: [6, 238], top: 24, burst: [196, 118] }),
+  // ek kare `said`: lafı bitince ağzı kapanır
+  mahmut: ink('mahmut', { talk: [5, 6], body: [14, 224], wide: [0, 240], top: 24, burst: [180, 40] }, [
+    'said',
+  ]),
+  murat: ink('murat', { body: [29, 224], wide: [24, 226], top: 23, burst: [168, 44] }),
+  hale: ink('hale', { talk: [6, 7], body: [1, 182], wide: [0, 216], top: 12, burst: [193, 61] }, ['said']),
+  serkan: ink('serkan', { body: [25, 225], wide: [0, 240], top: 4, burst: [178, 44] }),
+  huseyin: ink('huseyin', { body: [29, 204], wide: [18, 206], top: 20, burst: [160, 146] }),
+  mehmet: ink('mehmet', { body: [28, 182], wide: [0, 240], top: 21, burst: [87, 71] }),
+  erhan: ink('erhan', { talk: [8, 9, 10], body: [28, 218], wide: [1, 218], top: 12, burst: [176, 142] }, [
+    'said',
+  ]),
+  timur: ink('timur', { body: [30, 206], wide: [30, 206], top: 4, burst: [172, 86] }),
+  nuri: ink('nuri', { body: [21, 180], wide: [0, 240], top: 25, burst: [181, 78] }),
 };
 
 export const HERO_LOOKS: Partial<Record<PersonaId, HeroLook>> = { ...DRAWN_LOOKS, ...INK_LOOKS };

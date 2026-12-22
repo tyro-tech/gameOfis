@@ -64,9 +64,13 @@ export async function enemyFrames() {
   return out;
 }
 
-/** Raf raf dizer (1 px boşluk); boyu büyük kare önce, eşitse ada göre. */
-export function pack(frames, W = 1024) {
+/**
+ * Raf raf dizer (1 px boşluk); boyu büyük kare önce, eşitse ada göre. `maxH` aşılınca yeni sayfa: her sayfa ayrı doku
+ * (`pages`, kareleri kendi içinde); tek sayfada sonuç doğrudan o sayfadır.
+ */
+export function pack(frames, W = 1024, maxH = Infinity) {
   const at = new Map(),
+    size = [0],
     names = Object.keys(frames).sort((a, b) => frames[b].h - frames[a].h || (a < b ? -1 : 1));
   let x = 0,
     y = 0,
@@ -77,18 +81,18 @@ export function pack(frames, W = 1024) {
     f.id = id;
     if (at.has(id)) continue;
     if (x + f.w > W) [x, y, row] = [0, y + row + 1, 0];
-    at.set(id, [x, y]);
+    if (y + f.h > maxH) [x, y, row] = [0, 0, size.push(0) * 0];
+    at.set(id, [size.length - 1, x, y]);
     x += f.w + 1;
     row = Math.max(row, f.h);
+    size[size.length - 1] = y + row;
   }
-  const H = y + row,
-    px = Buffer.alloc(W * H * 4),
-    json = {};
-  for (const n of names) {
+  const pages = size.map((h) => ({ w: W, h, px: Buffer.alloc(W * h * 4), frames: {} }));
+  for (const n of [...names].sort()) {
     const { w, h, px: src, anchor, id } = frames[n],
-      [fx, fy] = at.get(id);
-    for (let j = 0; j < h; j++) src.copy(px, ((fy + j) * W + fx) * 4, j * w * 4, (j + 1) * w * 4);
-    json[n] = {
+      [p, fx, fy] = at.get(id);
+    for (let j = 0; j < h; j++) src.copy(pages[p].px, ((fy + j) * W + fx) * 4, j * w * 4, (j + 1) * w * 4);
+    pages[p].frames[n] = {
       frame: { x: fx, y: fy, w, h },
       rotated: false,
       trimmed: false,
@@ -97,12 +101,7 @@ export function pack(frames, W = 1024) {
       anchor,
     };
   }
-  const sorted = Object.fromEntries(
-    Object.keys(json)
-      .sort()
-      .map((n) => [n, json[n]]),
-  );
-  return { w: W, h: H, px, unique: at.size, frames: sorted };
+  return { ...pages[0], unique: at.size, pages };
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

@@ -20,17 +20,24 @@ import {
 const IDS = Object.keys(PERSONA) as PersonaId[],
   DRAWN = IDS.filter((id) => heroLook(id));
 
-// mürekkep seti: kareler üretilmiş atlastan okunur (public/assets/heroes.*, npm run game:heroes)
+// mürekkep seti: kareler üretilmiş atlastan okunur (public/assets/heroes*, npm run game:heroes)
 type Cell = { frame: { x: number; y: number; w: number; h: number }; anchor: { x: number; y: number } };
 type Sheet = { w: number; h: number; px: Uint8Array };
 const ROOT = resolve(__dirname, '../..'),
   asset = (f: string) => resolve(ROOT, 'public/assets', f),
   tool = (f: string) => import(/* @vite-ignore */ resolve(ROOT, 'tools', f)),
-  ATLAS = JSON.parse(readFileSync(asset('heroes.json'), 'utf8')) as { frames: Record<string, Cell> },
-  SHEET = (await tool('png-rgba.mjs')).decode(asset('heroes.png')) as Sheet;
+  JSONS = JSON.parse(readFileSync(asset('heroes.json'), 'utf8')) as {
+    textures: { image: string; frames: (Cell & { filename: string })[] }[];
+  },
+  { decode } = await tool('png-rgba.mjs'),
+  SHEETS = JSONS.textures.map((t) => decode(asset(t.image)) as Sheet),
+  /** ad → [kare, sayfa] */
+  ATLAS = new Map(JSONS.textures.flatMap((t, i) => t.frames.map((f) => [f.filename, [f, i]] as const)));
 function atlasFrame(name: string): ArtFrame | undefined {
-  const f = ATLAS.frames[name]?.frame;
-  if (!f) return undefined;
+  const hit = ATLAS.get(name);
+  if (!hit) return undefined;
+  const f = hit[0].frame,
+    SHEET = SHEETS[hit[1]];
   const px = new Uint8ClampedArray(f.w * f.h * 4);
   for (let y = 0; y < f.h; y++) {
     const at = ((f.y + y) * SHEET.w + f.x) * 4;
@@ -107,18 +114,19 @@ describe('kahraman kaydı (hero-look)', () => {
   });
 
   it('mürekkep atlası çizimle aynı; kırmızıysa: npm run game:heroes', { timeout: 180_000 }, async () => {
-    const { heroFrames, HERO_W } = await tool('hero-atlas.mjs'),
-      { pack } = await tool('enemy-atlas.mjs'),
-      a = pack(await heroFrames(), HERO_W) as Sheet & { frames: unknown };
-    expect(ATLAS.frames, 'npm run game:heroes').toEqual(a.frames);
-    expect([SHEET.w, SHEET.h]).toEqual([a.w, a.h]);
-    expect(Buffer.compare(SHEET.px, a.px), 'npm run game:heroes').toBe(0);
-    expect(Math.max(a.w, a.h)).toBeLessThanOrEqual(4096); // iPhone doku sınırı
+    const { heroPages, HERO_W } = await tool('hero-atlas.mjs'),
+      a = (await heroPages()) as { pages: Sheet[]; json: unknown };
+    expect(JSONS, 'npm run game:heroes').toEqual(a.json);
+    a.pages.forEach((p, i) => {
+      expect([SHEETS[i].w, SHEETS[i].h]).toEqual([p.w, p.h]);
+      expect(Buffer.compare(SHEETS[i].px, p.px), 'npm run game:heroes').toBe(0);
+      expect(Math.max(p.w, p.h)).toBeLessThanOrEqual(HERO_W);
+    });
   });
 
   it('mürekkep seti: figür, avatar ve saha kareleri atlasta, çapa kayıtla aynı', () => {
     const ink = DRAWN.filter((id) => isInk(heroFigure(id)!));
-    expect(ink).toContain('pinar');
+    expect(ink).toEqual(IDS); // on biri de mürekkep
     for (const id of ink) {
       const { field, figure, avatar } = heroLook(id)!;
       expect(field.frames, id).toBeNull();
@@ -126,7 +134,7 @@ describe('kahraman kaydı (hero-look)', () => {
         figure.frames.map(() => [figure.w, figure.h]),
       );
       expect([atlasFrame(avatar!)?.w, atlasFrame(avatar!)?.h]).toEqual([64, 72]);
-      expect(ATLAS.frames[`${id}_idle_0`].anchor).toEqual(field.anchor);
+      expect(ATLAS.get(`${id}_idle_0`)?.[0].anchor).toEqual(field.anchor);
       // bütün kareler `wide` içinde: boss sahnesinde figür sığıyorsa hiçbir kare kenarda kesilmez
       for (const f of figure.frames) {
         const e = extent(draw(f));

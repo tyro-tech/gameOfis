@@ -7,7 +7,7 @@
  *   oynatmadan önce dokuyu `heroTex` ile sor. Atlas DEĞİŞMEZ: kapak
  *   (`ui/keyart-view.ts`) ve uygulama ikonu eski kareleri kullanır, eski animasyon `atlas:<ad>` olarak durur.
  * - **Büyük figür:** giriş sahneleri, karakter seçimi ve yüz ikonları (`ui/hero-figure.ts`).
- * - **Mürekkep seti** (Cenk 2026-12-22): kareler açılışta çizilmez, `public/assets/heroes.*` atlasından gelir
+ * - **Mürekkep seti** (Cenk 2026-12-22): kareler açılışta çizilmez, `public/assets/heroes*` atlasından gelir
  *   (`npm run game:heroes`, doku `HERO_TEX`). Kayıtta kare yerine atlas adı durur (`ink(...)`), avatarı ayrı karedir.
  *
  * Yalnız çizim: çarpışma, hız, atış ve RNG'ye dokunmaz.
@@ -24,7 +24,7 @@ export interface ArtFrame {
   h: number;
   pixels(): Uint8ClampedArray;
 }
-/** Mürekkep setinin atlas dokusu (`public/assets/heroes.*`, BootScene yükler). */
+/** Mürekkep setinin atlas dokusu (`public/assets/heroes*`, BootScene yükler). */
 export const HERO_TEX = 'hero_ink';
 /** Figür karesi: kodla çizim ya da `HERO_TEX` atlasındaki kare adı. */
 export type FigureFrame = string | (() => ArtFrame);

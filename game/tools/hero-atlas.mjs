@@ -1,10 +1,10 @@
 // Mürekkep dilindeki kahraman karelerini oyunun atlasına gömer (açılışta çizilmesin: 240×184'lük tek kare Mac'te ~100 ms):
-// src/art/<kişi>-ink-*.ts → public/assets/heroes.*
-//   npm run game:heroes               → game/public/assets/heroes.png + heroes.json (oyun bunu yükler; commit'lenir)
+// src/art/<kişi>-ink-*.ts → public/assets/heroes*
+//   npm run game:heroes               → game/public/assets/heroes-<sayfa>.png + heroes.json (oyun bunu yükler; commit'lenir)
 //   npm run game:heroes -- <klasör>   → aynı ikili, verilen klasöre
 // Kişi listesi yok: dosyaların dışa verdiği her `*_INK_FIGURE | _EXTRA | _FIELD | _AVATAR` tablosu yazılır; avatarı olmayan (yalnız
 // ara sahnede oynayan) figür atlasa girmez. Aynı adı iki
-// tablo verirse hata. Dizilim ve JSON biçimi düşman atlasıyla aynı (`enemy-atlas.mjs pack`): aynı kaynak her makinede aynı
+// tablo verirse hata. Dizilim düşman atlasıyla aynı (`enemy-atlas.mjs pack`): aynı kaynak her makinede aynı
 // dosyayı verir. Güncelliği `src/art/hero-look.test.ts` korur. Oyundaki kaydı `src/art/hero-looks.ts ink(...)`.
 import { mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -14,8 +14,26 @@ import { pack } from './enemy-atlas.mjs';
 import { encode } from './png-rgba.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-/** on bir personanın hepsi gelince de doku kenarı 4096'yı aşmasın (iPhone sınırı) */
+/** doku kenarı: aşan kareler ikinci sayfaya (tek doku anahtarı, Phaser multiatlas) */
 export const HERO_W = 2048;
+/** atlas sayfaları ve oyunun okuduğu JSON (kareler sayfa sayfa) */
+export const heroPages = async () => {
+  const { pages, unique } = pack(await heroFrames(), HERO_W, HERO_W);
+  return {
+    pages,
+    unique,
+    json: {
+      textures: pages.map((p, i) => ({
+        image: `heroes-${i}.png`,
+        format: 'RGBA8888',
+        size: { w: p.w, h: p.h },
+        scale: 1,
+        frames: Object.entries(p.frames).map(([filename, f]) => ({ filename, ...f })),
+      })),
+      meta: { app: 'game/tools/hero-atlas.mjs' },
+    },
+  };
+};
 
 /** Bütün mürekkep kareleri: { ad: { w, h, px: Buffer, anchor } }. Saha karesi ayaktan (64×60, taban y = 44), öbürleri sol üstten. */
 export async function heroFrames() {
@@ -57,24 +75,16 @@ export async function heroFrames() {
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const out = path.resolve(process.argv[2] ?? path.join(root, 'public/assets')),
-    a = pack(await heroFrames(), HERO_W),
-    png = encode(a);
+    { pages, unique, json } = await heroPages();
   mkdirSync(out, { recursive: true });
-  writeFileSync(path.join(out, 'heroes.png'), png);
-  writeFileSync(
-    path.join(out, 'heroes.json'),
-    JSON.stringify({
-      frames: a.frames,
-      meta: {
-        app: 'game/tools/hero-atlas.mjs',
-        image: 'heroes.png',
-        format: 'RGBA8888',
-        size: { w: a.w, h: a.h },
-        scale: '1',
-      },
-    }),
-  );
+  let kb = 0;
+  pages.forEach((p, i) => {
+    const png = encode(p);
+    kb += png.length / 1024;
+    writeFileSync(path.join(out, `heroes-${i}.png`), png);
+  });
+  writeFileSync(path.join(out, 'heroes.json'), JSON.stringify(json));
   console.log(
-    `${Object.keys(a.frames).length} kare (${a.unique} farklı) · ${a.w}×${a.h} · ${(png.length / 1024).toFixed(0)} KB · ${out}`,
+    `${json.textures.reduce((a, t) => a + t.frames.length, 0)} kare (${unique} farklı) · ${pages.map((p) => `${p.w}×${p.h}`).join(' + ')} · ${kb.toFixed(0)} KB · ${out}`,
   );
 }
