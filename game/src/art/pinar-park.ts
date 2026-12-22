@@ -1,7 +1,7 @@
 /**
  * Açılış parkındaki Pınar (Cenk 2026-12-22): bankta oturan (88×128), ayakta ve kameraya koşan kareler, mürekkep dilinde
  * (kapaktaki kızın piksel çevirisi; `pinar-ink.ts` `inkSit()`'ten başladı). Önce iskelet ölçülür, sonra giydirilir:
- * baş 22 px, omuz 1,7, çene–kasık 2,6, baldır 1,4 baş; iki kol ve iki bacak eşit. Baş ve yüz tek yerde (`park-ink.ts`).
+ * baş 22 px, omuz 1,5, çene–kasık 2,3, baldır 1,4 baş; iki kol ve iki bacak eşit. Baş ve yüz tek yerde (`park-ink.ts`).
  * Koşu dört plan: aynı iskelet her boyda kendi pikselinde yeniden çizilir, büyütme yok. Pozlar `opening-v3.ts`'in
  * `PinarPose`'undan; zamanlama orada. Saf (DOM yok).
  */
@@ -43,20 +43,21 @@ export interface SeatBones {
 const CUP_AT: Record<PinarPose['latte'], [Pt, Pt]> = {
   // [bardak ortası, dirsek]
   rest: [
-    [34, 71],
-    [16.6, 68],
+    [34.6, 73],
+    [18.8, 70.2],
   ],
   mid: [
-    [35, 62],
-    [16.4, 66],
+    [35.4, 65],
+    [18.4, 68.6],
   ],
+  // yudumda kapak çenenin hemen altında: kısa pipet, boyun gölgesi pipete karışmaz
   sip: [
-    [37.6, 45.5],
-    [16.6, 62],
+    [37.4, 47.4],
+    [18.8, 63],
   ],
   chest: [
-    [37.6, 62],
-    [17, 66.6],
+    [37.8, 65],
+    [18.8, 69.2],
   ],
 };
 export function seatBones(p: PinarPose): SeatBones {
@@ -64,41 +65,41 @@ export function seatBones(p: PinarPose): SeatBones {
     lean = scare ? -5 : p.hand === 'visor' ? 1 : 0,
     // gövde kalçadan yaslanır: yukarı çıktıkça kayma büyür
     T = (x: number, y: number, d = p.head): Pt => [
-      x + (lean * Math.max(0, 84 - y)) / 52,
+      x + (lean * Math.max(0, 84 - y)) / 47,
       y + (y < 80 ? d : 0),
     ],
     [cup, el] = CUP_AT[p.latte],
     c = T(...cup),
     open = p.legs === 'open';
   return {
-    chin: T(38.5, 31),
-    neck: T(38.5, 38),
-    shoulder: [T(24, 45.6), T(53, 45.6)],
-    elbow: [T(...el), scare ? T(67, 52) : p.hand === 'visor' ? T(67.4, 41.6) : T(58.4, 67.6)],
-    wrist: [[c[0] - 7.4, c[1] + 2.6], scare ? T(60, 32) : p.hand === 'visor' ? T(54, 20.6) : [65.4, 78]],
+    chin: T(38.5, 37),
+    neck: T(38.5, 43),
+    shoulder: [T(25.4, 52), T(51.6, 52)],
+    elbow: [T(...el), scare ? T(65, 57) : p.hand === 'visor' ? T(65.4, 47) : T(57, 70.4)],
+    wrist: [[c[0] - 7, c[1] + 4.4], scare ? T(58.6, 38) : p.hand === 'visor' ? T(53.6, 27.4) : [64, 79]],
     cup: c,
     hip: [
-      [33.4, 85],
-      [43.6, 84],
+      [34.4, 84.4],
+      [42.8, 84],
     ],
-    // iki ayak yerde, öndeki hafif ileride; `open`: kalkmadan önce ayaklar dizin altına çekilir
+    // dizler bitişik, baldırlar aynı yöne hafif yatık; `open`: kalkmadan önce ayaklar dizin altına çekilir
     knee: open
       ? [
-          [53, 90],
-          [64, 88],
+          [54, 89.6],
+          [62, 87.6],
         ]
       : [
-          [54.4, 88.8],
-          [66.6, 86],
+          [55.4, 88.6],
+          [63, 86.8],
         ],
     ankle: open
       ? [
-          [47.6, 119],
-          [61.6, 117],
+          [47.8, 119.6],
+          [61.6, 117.6],
         ]
       : [
-          [49.6, 119.4],
-          [69.4, 117.4],
+          [51.6, 119.6],
+          [66.6, 117.8],
         ],
   };
 }
@@ -106,29 +107,33 @@ export function seatBones(p: PinarPose): SeatBones {
 /** Kürk yakalı kısa bot, 3/4 sağa; `(x, y)` bilek. İki ayak aynı kalıptan: aynı boy, aynı perspektif. */
 function inkBoot(pad: ParkPad, [x, y]: Pt) {
   const b = curve(
-    [x - 3.8, y - 5],
-    [x + 3.8, y - 5],
-    [x + 4, y - 0.6],
-    [x + 7.6, y + 0.6],
-    [x + 10, y + 3],
-    [x + 10, y + 6.6],
-    [x - 3.8, y + 6.6],
-    [x - 4.2, y + 1],
+    [x - 3.2, y - 5],
+    [x + 3.2, y - 5],
+    [x + 3.4, y - 0.6],
+    [x + 6.6, y + 0.8],
+    [x + 9, y + 3.2],
+    [x + 9, y + 6.4],
+    [x - 3.4, y + 6.4],
+    [x - 3.6, y + 1],
   );
   pad.shape(b, P.boot, [
-    [P.bootSh, any(lee(b, 1.8, 0.6), (u, v) => u < x + 4 && u > x + 1.8 && v < y + 2)],
-    ['#c98a55', poly([x - 2.6, y - 1], [x - 0.8, y - 1], [x - 0.8, y + 4], [x - 2.6, y + 4])],
-    [INK, (_, v) => v > y + 5.6],
+    [P.bootSh, any(lee(b, 1.6, 0.6), (u, v) => u < x + 3.4 && u > x + 1.6 && v < y + 2)],
+    ['#c98a55', poly([x - 2.2, y - 1], [x - 0.8, y - 1], [x - 0.8, y + 4], [x - 2.2, y + 4])],
+    [INK, (_, v) => v > y + 5.4],
   ]);
-  const f = limb([x - 3, y - 6, 2.5], [x + 3, y - 6, 2.5]);
+  const f = limb([x - 2.5, y - 5.8, 2.2], [x + 2.5, y - 5.8, 2.2]);
   pad.shape(f, P.fur, [
-    [P.furSh, any(lee(f, 2, 0.8), (u, v) => v > y - 5.4 && Math.floor((u - x) / 1.5) % 2 === 0)],
+    [P.furSh, any(lee(f, 1.8, 0.8), (u, v) => v > y - 5.2 && Math.floor((u - x) / 1.5) % 2 === 0)],
   ]);
 }
 /** Pantolon bacağı: iki ton, baldırda tek parlama. */
 function inkLeg(pad: ParkPad, h: Pt, k: Pt, a: Pt, far: boolean) {
-  const shin = limb([k[0], k[1], 4.6], [(k[0] + a[0]) / 2, (k[1] + a[1]) / 2, 4], [a[0], a[1] - 5, 3.2]),
-    thigh = limb([h[0], h[1], 6.2], [k[0] - 1, k[1] + 0.2, 4.7]);
+  const shin = limb(
+      [k[0], k[1], 4],
+      [(k[0] + a[0]) / 2 - 0.4, (k[1] + a[1]) / 2 - 2, 3.6],
+      [a[0], a[1] - 5, 2.5],
+    ),
+    thigh = limb([h[0], h[1], 5.8], [k[0] - 1, k[1] + 0.2, 4.1]);
   pad.shape(
     shin,
     far ? P.jeansSh : P.jeans,
@@ -138,22 +143,34 @@ function inkLeg(pad: ParkPad, h: Pt, k: Pt, a: Pt, far: boolean) {
   );
   pad.shape(thigh, P.jeans, [
     [P.jeansSh, lee(thigh, 0.6, far ? 4 : 3)],
-    [P.jeansHi, both(limb([h[0] + 10, h[1] - 2.4, 0.8], [k[0] - 3, k[1] - 2.8, 0.8]), () => !far)],
+    [P.jeansHi, both(limb([h[0] + 10, h[1] - 2.2, 0.7], [k[0] - 3, k[1] - 2.4, 0.7]), () => !far)],
   ]);
   // diz: uyluk baldırın üstüne kapanır, arada mürekkep yok
   pad.spot(
-    both(limb([k[0], k[1] + 2, 3.8], [k[0] + (a[0] - k[0]) * 0.2, k[1] + 8, 3.6]), (_, v) => v > k[1]),
+    both(limb([k[0], k[1] + 2, 3.2], [k[0] + (a[0] - k[0]) * 0.2, k[1] + 7, 3]), (_, v) => v > k[1]),
     far ? P.jeansSh : P.jeans,
     [INK],
   );
 }
 /** Kol: omuz → dirsek → bilek; iki kol aynı kalınlıkta. */
 function inkArm(pad: ParkPad, s: Pt, e: Pt, w: Pt, rim: boolean) {
-  const arm = limb([...s, 3.9], [...e, 3.6], [...w, 2.8]),
+  const arm = limb([...s, 3.3], [...e, 2.8], [...w, 2.1]),
     stripe = (d: number) => limb([s[0] + d, s[1], 0.45], [e[0] + d, e[1], 0.45], [w[0], w[1] + d, 0.45]);
   pad.shape(arm, P.shirt, [
-    [P.stripe, any(stripe(-1.8), stripe(1.2))],
-    [P.shirtSh, lee(arm, 1.5, 1.2)],
+    [P.stripe, any(stripe(-1.5), stripe(1.1))],
+    [P.shirtSh, lee(arm, 1.2, 1)],
+    // büyük planda beyaz manşet
+    ...(pad.k > 1.5
+      ? ([
+          [
+            P.stripe,
+            both(arm, (u, v) => {
+              const d = (u - w[0]) * (e[0] - w[0]) + (v - w[1]) * (e[1] - w[1]);
+              return Math.hypot(u - w[0], v - w[1]) < 4 && d < 1.4 * Math.hypot(e[0] - w[0], e[1] - w[1]);
+            }),
+          ],
+        ] as [string, Mask][])
+      : []),
     ...(rim ? ([[P.rim, both(lee(arm, 0.9), (u, v) => v < e[1] - 3 && u > s[0])]] as [string, Mask][]) : []),
   ]);
 }
@@ -191,44 +208,45 @@ function inkLatte(pad: ParkPad, [x, y]: Pt, mouth?: Pt, z = 1) {
   ]);
   const lid = p([-5.4, -7.6], [5.4, -7.6], [5.4, -5.2], [-5.4, -5.2]);
   pad.shape(lid, P.tee, [[P.teeSh, (u, v) => v > y - 6.2 * z || u > x + 4 * z]]);
-  const palm = curve(
-    ...(
-      [
-        [-7.4, -1.4],
-        [-4.6, -1.8],
-        [-2.4, -1.4],
-        [-1.8, 2],
-        [-2.4, 5.4],
-        [-5, 5.8],
-        [-7.6, 4],
-      ] as Pt[]
-    ).map(([u, v]): Pt => [x + u * z, y + v * z]),
-  );
+  // ince el (kapaktaki): dört parmağın toplamı bardak boyunun %42'sini geçmez, uçlara doğru incelir
   if (pad.k < 1.5) {
-    pad.shape(palm, P.skin, [
-      [
-        P.skinSh,
-        any(
-          (u, v) => u > x - 5.4 && Math.round(v - y + 8) % 2 === 0,
-          (_, v) => v > y + 4.6,
-        ),
-      ],
-      [P.nail, (u, v) => u > x - 3 && Math.round(v - y + 8) % 2 === 1 && v < y + 5],
+    const m = p(
+        [-6.4, -0.4],
+        [-5.4, -1.2],
+        [-1.8, -1.2],
+        [-1.4, 1],
+        [-1.8, 3.4],
+        [-3.4, 4.6],
+        [-6, 4.2],
+        [-6.8, 2],
+      ),
+      row = (v: number) => ((Math.floor(v - y + 1.2 + 1e-6) % 2) + 2) % 2 === 1;
+    pad.shape(m, P.skin, [
+      [P.skinSh, (u, v) => u > x - 5 && row(v)],
+      [P.nail, (u, v) => u > x - 2.6 && !row(v) && v < y + 3],
     ]);
     return;
   }
-  pad.shape(palm, P.skin, [[P.skinSh, (_, v) => v > y + 4 * z]]);
-  for (const [v, t] of [
-    [5, -2.6],
-    [3, -1.4],
-    [0.9, -1],
-    [-1.2, -1.8],
-  ]) {
-    const fin = limb([x - 6.4 * z, y + v * z, 0.95 * z], [x + t * z, y + v * z, 0.85 * z]);
-    pad.shape(fin, P.skin, [
-      [P.skinSh, lee(fin, 0, 0.7 * z)],
-      [P.nail, (u) => u > x + (t - 0.7) * z],
-    ]);
+  // büyük planda onaylı büyük figürün eli (`pinar-ink-figure.ts` ölçüsü): dört parmak bardak boyunun ~%35'i, araları
+  // 1 px, uçta incelir; ince bilek manşetin önünde görünür
+  const fine = Math.min(1, pad.lw),
+    step = Math.max(1.32 * z, 3 / pad.k),
+    r = step / 2 - fine / pad.k / 2 + 0.06,
+    wrist = limb([x - 4.4 * z, y + 1.8 * z, 2.3 * z], [x - 7.4 * z, y + 6.4 * z, 1.55 * z]);
+  pad.shape(wrist, P.skin, [[P.skinSh, lee(wrist, 0.9 * z, 0.7 * z)]]);
+  const fingers = [-1.3, -0.6, -1, -2].map((t, q) => {
+    const v = y - 0.9 * z + q * step,
+      tip = x + t * z;
+    return {
+      tip,
+      v,
+      m: limb([x - 5.6 * z, v - 0.1 * z, r], [x - 3 * z, v - 0.12 * z, r], [tip, v + 0.12 * z, r * 0.76]),
+    };
+  });
+  pad.shape(any(...fingers.map((f) => f.m)), P.skin);
+  for (const { tip, v, m } of fingers) {
+    pad.shape(m, P.skin, [[P.skinSh, (_, q) => q > v + r * 0.34]], fine);
+    pad.spot(both(oval(tip, v, 0.62 * z, r * 0.6), m), P.nail, [P.skin, P.skinSh]);
   }
 }
 
@@ -248,101 +266,110 @@ export function parkSeat(p: PinarPose, wind: number): InkFrame {
     h = (f.sw ?? 0) * 0.8,
     /** gövde noktası: kalçada 0, omuzda 1 oranında yaslanmayı izler */
     dx = cx - 38.5,
-    dy = cy - 31,
-    B = (x: number, y: number): Pt => [x + (dx * (84 - y)) / 53, y + (y < 80 ? dy : 0)];
+    dy = cy - 37,
+    B = (x: number, y: number): Pt => [x + (dx * (84 - y)) / 47, y + (y < 80 ? dy : 0)];
   headBack(pad, cx, cy, f);
   // önce uzaktaki bacak, sonra öndeki
   inkLeg(pad, b.hip[1], b.knee[1], b.ankle[1], true);
   inkBoot(pad, b.ankle[1]);
   inkLeg(pad, b.hip[0], b.knee[0], b.ankle[0], false);
   inkBoot(pad, b.ankle[0]);
-  // boyun, tişört: bel ince
-  pad.shape(poly(B(35.6, 28), B(41.4, 28), B(41.6, 39), B(38.6, 41.6), B(35.4, 39)), P.skinSh, [
-    [P.skin, poly(B(35, 33), B(36.8, 33), B(37.6, 41), B(35, 41))],
+  // ince boyun, tişört: bel içeri girer, kalça belden geniş
+  pad.shape(poly(B(36.2, 34), B(40.8, 34), B(41, 44), B(38.6, 46.6), B(36, 44)), P.skinSh, [
+    [P.skin, poly(B(35.6, 39), B(37.6, 39), B(38, 46), B(35.6, 46))],
   ]);
   pad.shape(
     poly(
-      B(34.4, 35.4),
-      B(36, 37.2),
-      B(38.5, 37.9),
-      B(41, 37.2),
-      B(42.6, 35.4),
-      B(47, 42),
-      B(46.4, 62),
-      B(46.6, 83),
+      B(34.8, 41.8),
+      B(36.4, 43.4),
+      B(38.5, 44),
+      B(40.6, 43.4),
+      B(42.2, 41.8),
+      B(46, 48),
+      B(45.8, 57),
+      B(43.8, 67),
+      B(46.4, 83),
       B(30.6, 83),
-      B(31, 62),
-      B(30.4, 42),
+      B(33.2, 67),
+      B(31.2, 57),
+      B(31, 48),
     ),
     P.tee,
     [
       [
         P.teeSh,
         any(
-          poly(B(43, 36), B(48, 36), B(48, 84), B(43.4, 84)),
-          poly(B(36, 74), B(42, 77), B(42, 78), B(36, 75)),
-          poly(B(34, 35), B(38.5, 38.8), B(43, 35), B(43, 37.4), B(38.5, 40.4), B(34, 37.4)),
+          poly(B(43.4, 42), B(48, 42), B(48, 84), B(43.4, 84), B(41.6, 67)),
+          poly(B(35, 77), B(41, 79.4), B(41, 80.4), B(35, 78)),
+          poly(B(34.4, 41.4), B(38.5, 44.9), B(42.6, 41.4), B(42.6, 43.6), B(38.5, 46.4), B(34.4, 43.6)),
         ),
       ],
     ],
   );
-  // açık gömlek: omuzdan düşer, belde daralır, eteği uyluğa dökülür
+  // açık gömlek: yumuşak, düşük omuz; belde daralır, eteği kalçada biter
   const gl = poly(
-      B(34.6, 37.8),
-      B(28.6, 39.4),
-      B(21.8, 43),
-      B(24.6, 52),
-      B(28.4, 64),
-      B(26.4, 74),
-      [23.6, 85],
-      [32.4 + h, 87],
-      B(33.6, 74),
-      B(33.4, 56),
+      B(35, 43.8),
+      B(30.8, 46.4),
+      B(25.6, 50.4),
+      B(26.2, 56),
+      B(29.8, 67),
+      B(28, 76),
+      [26.4, 83.6],
+      [32.8 + h, 85.4],
+      B(34.6, 76),
+      B(35.4, 67),
+      B(33.8, 57),
     ),
     gr = poly(
-      B(42.4, 37.8),
-      B(48.4, 39.4),
-      B(55.2, 43),
-      B(53.6, 52),
-      B(51.4, 64),
-      B(52, 74),
-      [54 + h, 82.6],
-      [45.6 + h, 84.6],
-      B(44.4, 74),
-      B(44, 56),
+      B(42, 43.8),
+      B(46.2, 46.4),
+      B(51.4, 50.4),
+      B(50.8, 56),
+      B(47.4, 67),
+      B(49.4, 76),
+      [51.4 + h, 82],
+      [45 + h, 83.8],
+      B(43, 76),
+      B(41.8, 67),
+      B(43.2, 57),
     ),
     line: Mask = (x) => (((x - 38.5) % 3) + 3) % 3 < 1;
   pad.shape(gl, P.shirt, [
     [P.stripe, line],
-    [P.shirtSh, poly(B(20, 47), B(26, 50), B(28, 64), B(27, 76), B(20, 76))],
+    [P.shirtSh, poly(B(22, 52), B(26.6, 54), B(31.2, 67), B(28.6, 80), B(22, 80))],
   ]);
   pad.shape(gr, P.shirt, [
     [P.stripe, line],
-    [P.shirtSh, poly(B(51, 44), B(57, 44), B(57, 90), B(49.6, 86), B(49, 64))],
+    [P.shirtSh, poly(B(49.4, 49), B(55, 49), B(55, 88), B(48, 86), B(45.6, 67), B(48.4, 56))],
   ]);
   // yaka
-  pad.shape(poly(B(35, 37), B(31.6, 38.4), B(31.8, 45), B(37, 42)), P.shirt, [
-    [P.stripe, poly(B(32, 38), B(35, 38), B(33, 42))],
+  pad.shape(poly(B(35.4, 43), B(32.4, 44.4), B(32.6, 50), B(37, 47.4)), P.shirt, [
+    [P.stripe, poly(B(32.6, 44), B(35.4, 44), B(33.6, 48))],
   ]);
-  pad.shape(poly(B(42, 37), B(45.4, 38.4), B(45.2, 45), B(40, 42)), P.shirt, [
-    [P.shirtSh, poly(B(44, 38), B(46, 38), B(46, 46), B(43, 44))],
+  pad.shape(poly(B(41.6, 43), B(44.6, 44.4), B(44.4, 50), B(40, 47.4)), P.shirt, [
+    [P.shirtSh, poly(B(43.4, 44), B(45.4, 44), B(45.4, 51), B(42.6, 49.4))],
   ]);
   // çapraz kayış
-  const st = limb([...B(47, 41), 1.2], [...B(38, 58), 1.2], [...B(26.4, 78), 1.2]);
-  pad.shape(st, P.strap, [[P.strapSh, lee(st, 0.9, 0.9)]]);
+  const st = limb([...B(45.6, 47.6), 1], [...B(38.4, 63), 1], [...B(29.4, 79), 1]);
+  pad.shape(st, P.strap, [[P.strapSh, lee(st, 0.8, 0.8)]]);
   // serbest kol
   if (p.hand === 'knee') {
     const [w, e] = [b.wrist[1], b.elbow[1]];
-    const hd = limb([w[0], w[1], 2.2], [w[0] + 4.4, w[1] + 2.4, 2.1], [w[0] + 7, w[1] + 7.4, 1.4]);
+    const hd = limb([w[0], w[1], 1.6], [w[0] + 3.4, w[1] + 1.8, 1.8], [w[0] + 6, w[1] + 5.6, 1]);
     pad.shape(hd, P.skin, [
       [
         P.skinSh,
         any(
-          lee(hd, 1.2, 0.8),
-          poly([w[0] + 4, w[1] + 3], [w[0] + 5, w[1] + 3], [w[0] + 6, w[1] + 8], [w[0] + 5, w[1] + 8]),
+          lee(hd, 0.9, 0.8),
+          poly(
+            [w[0] + 3.4, w[1] + 2.4],
+            [w[0] + 4.4, w[1] + 2.4],
+            [w[0] + 5.6, w[1] + 7],
+            [w[0] + 4.6, w[1] + 7],
+          ),
         ),
       ],
-      [P.nail, (_, v) => v > w[1] + 8],
+      [P.nail, (_, v) => v > w[1] + 5.8],
     ]);
     inkArm(pad, sr, e, w, true);
   }
@@ -350,21 +377,21 @@ export function parkSeat(p: PinarPose, wind: number): InkFrame {
   if (p.hand !== 'knee') {
     const [w, e] = [b.wrist[1], b.elbow[1]];
     if (p.hand === 'visor') {
-      const hd = limb([w[0], w[1], 2.2], [w[0] - 6, w[1] - 3, 2], [w[0] - 14, w[1] - 3.4, 1.2]);
+      const hd = limb([w[0], w[1], 1.6], [w[0] - 5, w[1] - 2.4, 1.6], [w[0] - 12, w[1] - 2.6, 0.9]);
       pad.shape(hd, P.skin, [
-        [P.skinSh, lee(hd, 0, 1.2)],
-        [P.nail, (u) => u < w[0] - 13.6],
+        [P.skinSh, lee(hd, 0, 1)],
+        [P.nail, (u) => u < w[0] - 11.6],
       ]);
     } else {
       const hd = any(
-        oval(w[0] - 0.6, w[1] - 3, 2.6, 3),
-        ...[-0.75, -0.3, 0.12, 0.55].map((a) =>
+        oval(w[0] - 0.6, w[1] - 2.4, 2, 2.4),
+        ...[-0.7, -0.28, 0.12, 0.52].map((a) =>
           limb(
-            [w[0] - 0.6, w[1] - 4, 1],
-            [w[0] - 0.6 + Math.sin(a) * 9.4, w[1] - 3.4 - Math.cos(a) * 9.4, 0.8],
+            [w[0] - 0.6, w[1] - 3.2, 0.8],
+            [w[0] - 0.6 + Math.sin(a) * 8, w[1] - 2.8 - Math.cos(a) * 8, 0.55],
           ),
         ),
-        limb([w[0] - 1, w[1] - 1.6, 1], [w[0] - 6, w[1] - 4, 0.9]),
+        limb([w[0] - 1, w[1] - 1.4, 0.8], [w[0] - 5, w[1] - 3.4, 0.6]),
       );
       pad.shape(hd, P.skin, [[P.skinSh, lee(hd, 1, 0.6)]]);
     }
@@ -396,17 +423,21 @@ export interface ParkFrame {
 
 type LegKind = 'plant' | 'drive' | 'back' | 'reach' | 'bend';
 /** koşarken baş öne eğik: çene biraz alçak */
-const RUN_CHIN = 127.8;
+const RUN_CHIN = 122.4;
+/** koşan figürün topuz tepesi (ayak tabanından yukarı, birim) */
+export const RUN_TOP = RUN_CHIN + 30;
 /** Önden bot: kürk yaka, yuvarlak burun; `(x, y)` bilek. */
 function bootFront(pad: ParkPad, x: number, y: number, z: number, dark: boolean) {
   const q = (...p: Pt[]): Pt[] => p.map(([u, v]) => [x + u * z, y + v * z]),
-    b = curve(...q([-3.8, -5], [3.8, -5], [4, 1], [4.8, 4.6], [4.4, 7.6], [-4.4, 7.6], [-4.8, 4.6], [-4, 1]));
+    b = curve(
+      ...q([-3.3, -5], [3.3, -5], [3.5, 1], [4.3, 4.6], [3.9, 7.6], [-3.9, 7.6], [-4.3, 4.6], [-3.5, 1]),
+    );
   pad.shape(b, dark ? P.bootSh : P.boot, [
     [P.bootSh, lee(b, 2 * z, 0.4)],
     ['#c98a55', dark ? () => false : poly(...q([-2.8, -1], [-1.2, -1], [-1.2, 4], [-2.8, 4]))],
     [INK, (_, v) => v > y + 6.6 * z],
   ]);
-  const f = limb([x - 3 * z, y - 6 * z, 2.5 * z], [x + 3 * z, y - 6 * z, 2.5 * z]);
+  const f = limb([x - 2.6 * z, y - 6 * z, 2.2 * z], [x + 2.6 * z, y - 6 * z, 2.2 * z]);
   pad.shape(f, P.fur, [
     [
       P.furSh,
@@ -416,7 +447,7 @@ function bootFront(pad: ParkPad, x: number, y: number, z: number, dark: boolean)
 }
 /** Önden bacak; kalça ve ayak birimi: taban 0, yukarı eksi. İki bacak aynı boy, yalnız öne/arkaya kısalır. */
 function runLeg(pad: ParkPad, s: -1 | 1, kind: LegKind, hip: Pt, air: number) {
-  const x = s * 5.6,
+  const x = s * 5,
     jeans = (m: Mask, dark = false): [string, Mask][] => [
       [P.jeansSh, lee(m, 2.4, 0.4)],
       [P.jeansHi, dark ? () => false : both(lee(m, -1.6), (_, v) => Math.abs(((v * 0.2) % 2) + 1) < 0.9)],
@@ -426,9 +457,9 @@ function runLeg(pad: ParkPad, s: -1 | 1, kind: LegKind, hip: Pt, air: number) {
     const kn: Pt = [x * 1.02, -43 + air],
       an: Pt = [x * 1.5, -33 + air];
     bootFront(pad, an[0], an[1] + 4, 0.86, true);
-    const sh = limb([...kn, 4.4], [...an, 3.2]);
+    const sh = limb([...kn, 3.8], [...an, 2.7]);
     pad.shape(sh, P.jeansSh);
-    const th = limb([...hip, 6], [...kn, 4.6]);
+    const th = limb([...hip, 5.6], [...kn, 4]);
     pad.shape(th, P.jeansSh, [[P.jeans, both(lee(th, -3), (u) => u < x)]]);
     return;
   }
@@ -437,9 +468,9 @@ function runLeg(pad: ParkPad, s: -1 | 1, kind: LegKind, hip: Pt, air: number) {
     const kn: Pt = [x * 1.2, -57 + air],
       an: Pt = [x * 1.02, -33 + air];
     bootFront(pad, an[0], an[1] + 5, 1.02, false);
-    const sh = limb([...kn, 4.4], [an[0], an[1], 3.4]);
+    const sh = limb([...kn, 3.9], [an[0], an[1], 2.8]);
     pad.shape(sh, P.jeansSh, [[P.jeans, (u, v) => u < kn[0] - 1.4 && v > kn[1] + 8]]);
-    const th = limb([...hip, 6], [...kn, 5.8]);
+    const th = limb([...hip, 5.6], [...kn, 5]);
     pad.shape(th, P.jeans, [
       [P.jeansSh, any(lee(th, 2.2, 0), lee(th, 0, 2.4))],
       [P.jeansHi, oval(kn[0] - 1.6, kn[1] - 1.6, 1.8, 1.1)],
@@ -449,21 +480,21 @@ function runLeg(pad: ParkPad, s: -1 | 1, kind: LegKind, hip: Pt, air: number) {
   const reach = kind === 'reach',
     kn: Pt = kind === 'bend' ? [x + s * 2 + 2, -41] : reach ? [x * 1.4, -44 + air] : [x, -42],
     an: Pt = reach ? [x * 1.3, -13] : [x * 0.96, -7.6],
-    m = limb([...hip, 6], [...kn, 4.5], [an[0], an[1] - 8, 3.2]);
+    m = limb([...hip, 5.6], [...kn, 3.9], [an[0], an[1] - 8, 2.7]);
   bootFront(pad, an[0], an[1], reach ? 1.08 : 1, false);
   pad.shape(m, P.jeans, jeans(m));
   // diz kıvrımı
   pad.spot(limb([kn[0] - 2.4, kn[1] + 2, 0.5], [kn[0] + 2, kn[1] + 3, 0.5]), P.jeansSh, [P.jeans]);
   const [ax, ay] = an,
     z = reach ? 1.08 : 1,
-    f = limb([ax - 3 * z, ay - 6 * z, 2.5 * z], [ax + 3 * z, ay - 6 * z, 2.5 * z]);
+    f = limb([ax - 2.6 * z, ay - 6 * z, 2.2 * z], [ax + 2.6 * z, ay - 6 * z, 2.2 * z]);
   pad.shape(f, P.fur, [
     [P.furSh, any(lee(f, 2, 0.8), (u, v) => v > ay - 5.4 * z && Math.floor((u - ax) / 1.5) % 2 === 0)],
   ]);
 }
 
 /**
- * Ayakta / kameraya koşan Pınar; birim oturuşla aynı (baş 22, omuz 1,7 baş, boy ≈ 6,9 baş). `i` kare; `rise` kalkış.
+ * Ayakta / kameraya koşan Pınar; birim oturuşla aynı (baş 22, omuz 1,4 baş, çene–kasık 2,3). `i` kare; `rise` kalkış.
  * `bust`: yakın plan, yalnız göğüs üstü, latte kameraya daha yakın.
  */
 function body(pad: ParkPad, i: number, rise: boolean, wind: number, bust: boolean) {
@@ -472,11 +503,12 @@ function body(pad: ParkPad, i: number, rise: boolean, wind: number, bust: boolea
     air = run && !bust && odd ? -4 : 0,
     low = rise && i === 0 ? 12 : 0,
     // koşarken öne ve sola yaslanır; kalkarken baş dizlerin önünde
-    U = (x: number, y: number): Pt => [
+    // gövde kalçadan yukarı kısa (çene–kasık 2,3 baş): ölçüler kalça = -74 etrafında daralır
+    U = (x: number, y0: number, y = y0 < -74 ? -74 + (y0 + 74) * 0.9 : y0): Pt => [
       x + (run ? (y + 74) * -0.03 : low ? 5 * Math.min(1, (y + 74) / -40) : 0),
       y + air + low,
     ],
-    [cx, cy] = U(0, run ? -RUN_CHIN : -129.6),
+    [cx, cy] = U(0, run ? -127.8 : -129.6),
     f: FaceOpt = {
       eyes: rise && !i ? 'half' : 'fierce',
       look: 0,
@@ -490,7 +522,7 @@ function body(pad: ParkPad, i: number, rise: boolean, wind: number, bust: boolea
   const fl = run ? 6 + odd * 3 : 1.5;
   // rüzgârda arkaya uçan gömlek eteği
   if (run)
-    pad.shape(poly(U(6, -100), U(14, -100), U(17 + fl, -70), U(12 + fl, -66), U(4, -72)), P.shirtSh, [
+    pad.shape(poly(U(5, -100), U(10.6, -100), U(14 + fl, -72), U(10 + fl, -68), U(4, -74)), P.shirtSh, [
       [P.stripe, (u, v) => (((u - v * 0.18) % 3) + 3) % 3 < 0.8],
     ]);
   if (!bust) {
@@ -508,11 +540,11 @@ function body(pad: ParkPad, i: number, rise: boolean, wind: number, bust: boolea
           )[i],
       front: -1 | 1 = seq[0] === 'drive' || seq[0] === 'reach' ? -1 : 1;
     // önde olan bacak sonra çizilir
-    for (const s of [-front, front] as (-1 | 1)[]) runLeg(pad, s, seq[s < 0 ? 0 : 1], U(s * 5, -75), air);
+    for (const s of [-front, front] as (-1 | 1)[]) runLeg(pad, s, seq[s < 0 ? 0 : 1], U(s * 4.6, -75), air);
   }
   // boyun, tişört, açık gömlek
-  pad.shape(poly(U(-3, -133), U(3, -133), U(3.2, -121), U(0, -119), U(-3.2, -121)), P.skinSh, [
-    [P.skin, poly(U(-4, -127), U(-1.6, -127), U(-1, -118), U(-4, -118))],
+  pad.shape(poly(U(-2.4, -133), U(2.4, -133), U(2.6, -121), U(0, -118.4), U(-2.6, -121)), P.skinSh, [
+    [P.skin, poly(U(-4, -127), U(-1, -127), U(-0.6, -117), U(-4, -117))],
   ]);
   pad.shape(
     poly(
@@ -521,19 +553,21 @@ function body(pad: ParkPad, i: number, rise: boolean, wind: number, bust: boolea
       U(0, -122.6),
       U(2.4, -123.4),
       U(4.2, -125.4),
-      U(8.4, -118),
-      U(7, -99),
-      U(7.6, -74),
-      U(-7.6, -74),
-      U(-7, -99),
-      U(-8.4, -118),
+      U(7.4, -118),
+      U(7, -108),
+      U(5.4, -96),
+      U(7.4, -75),
+      U(-7.4, -75),
+      U(-5.4, -96),
+      U(-7, -108),
+      U(-7.4, -118),
     ),
     P.tee,
     [
       [
         P.teeSh,
         any(
-          poly(U(4.4, -124), U(10, -124), U(10, -70), U(4.6, -70)),
+          poly(U(4.6, -124), U(10, -124), U(10, -70), U(4.6, -70), U(3, -96)),
           poly(U(-4.6, -126), U(0, -121.8), U(4.6, -126), U(4.6, -123), U(0, -120.2), U(-4.6, -123)),
           limb([...U(-3, -86), 0.4], [...U(3, -83.6), 0.4]),
         ),
@@ -543,42 +577,46 @@ function body(pad: ParkPad, i: number, rise: boolean, wind: number, bust: boolea
   const line: Mask = (u, v) => (((u - cx + (v - cy) * 0.03) % 3) + 3) % 3 < 1,
     gl = poly(
       U(-4, -122.8),
-      U(-9.6, -121.4),
-      U(-16.4, -117.6),
-      U(-14, -108),
-      U(-11, -97),
-      U(-13 + fl * 0.3, -70),
-      U(-3.6 + fl * 0.5, -69),
-      U(-5, -88),
-      U(-5, -104),
+      U(-8, -119.8),
+      U(-13.4, -116.4),
+      U(-12.2, -108),
+      U(-8.8, -96),
+      U(-10.8 + fl * 0.2, -84),
+      U(-12 + fl * 0.3, -73),
+      U(-4.4 + fl * 0.5, -72),
+      U(-4, -86),
+      U(-3.4, -96),
+      U(-5, -108),
     ),
     gr = poly(
       U(4, -122.8),
-      U(9.6, -121.4),
-      U(16.4, -117.6),
-      U(14, -108),
-      U(11.4, -97),
-      U(14 + fl, -70),
-      U(6 + fl * 0.9, -69),
-      U(6, -88),
-      U(5.4, -104),
+      U(8, -119.8),
+      U(13.4, -116.4),
+      U(12.2, -108),
+      U(8.8, -96),
+      U(10.8 + fl * 0.4, -84),
+      U(12 + fl, -73),
+      U(5 + fl * 0.9, -72),
+      U(4.6 + fl * 0.3, -86),
+      U(3.6, -96),
+      U(5, -108),
     );
   pad.shape(gl, P.shirt, [
     [P.stripe, line],
-    [P.shirtSh, poly(U(-18, -113), U(-13, -110), U(-9.6, -96), U(-11, -80), U(-18, -80))],
+    [P.shirtSh, poly(U(-16, -112), U(-11.6, -109), U(-7.4, -96), U(-9.6, -80), U(-16, -78))],
   ]);
   pad.shape(gr, P.shirt, [
     [P.stripe, line],
-    [P.shirtSh, poly(U(12, -118), U(18, -118), U(26, -66), U(11 + fl, -66), U(9, -96))],
+    [P.shirtSh, poly(U(10.4, -117), U(16, -117), U(24, -66), U(9 + fl, -66), U(7, -96), U(9.6, -108))],
   ]);
-  pad.shape(poly(U(-3.6, -123.8), U(-7, -122.2), U(-6.8, -115.6), U(-1.6, -118.6)), P.shirt, [
+  pad.shape(poly(U(-3.2, -124), U(-6.2, -122.2), U(-6, -115.8), U(-1.4, -118.8)), P.shirt, [
     [P.stripe, poly(U(-6, -124), U(-3.4, -123), U(-5.6, -118))],
   ]);
-  pad.shape(poly(U(3.6, -123.8), U(7, -122.2), U(6.8, -115.6), U(1.6, -118.6)), P.shirt, [
+  pad.shape(poly(U(3.2, -124), U(6.2, -122.2), U(6, -115.8), U(1.4, -118.8)), P.shirt, [
     [P.shirtSh, poly(U(5.4, -123), U(8, -123), U(8, -114), U(4.4, -117))],
   ]);
   // çapraz kayış + mini çanta (koşarken savrulur)
-  const st = limb([...U(9, -119.6), 1.3], [...U(-1, -102), 1.3], [...U(-13, -81), 1.3]);
+  const st = limb([...U(7.6, -119), 1.1], [...U(-1, -102), 1.1], [...U(-10.6, -82), 1.1]);
   pad.shape(st, P.strap, [
     [P.strapSh, lee(st, 0.9, 0.9)],
     ...(pad.k > 1.5
@@ -586,7 +624,7 @@ function body(pad: ParkPad, i: number, rise: boolean, wind: number, bust: boolea
           [
             P.stitch,
             both(
-              limb([...U(9, -119.6), 0.3], [...U(-1, -102), 0.3], [...U(-13, -81), 0.3]),
+              limb([...U(7.6, -119), 0.28], [...U(-1, -102), 0.28], [...U(-10.6, -82), 0.28]),
               (_, v) => Math.floor(v / 1.7) % 2 === 0,
             ),
           ],
@@ -594,8 +632,8 @@ function body(pad: ParkPad, i: number, rise: boolean, wind: number, bust: boolea
       : []),
   ]);
   if (!bust) {
-    const [bx, by] = U(run ? -16 - odd * 2 : -13, run ? -80 - odd * 3 : -78),
-      bag = poly([bx - 5.4, by], [bx + 5.4, by], [bx + 5.8, by + 9.6], [bx - 5.8, by + 9.6]);
+    const [bx, by] = U(run ? -13.6 - odd * 2 : -11.4, run ? -80 - odd * 3 : -78),
+      bag = poly([bx - 4.4, by], [bx + 4.4, by], [bx + 4.8, by + 8], [bx - 4.8, by + 8]);
     pad.shape(bag, P.strap, [
       [P.boot, (_, v) => v < by + 3.6],
       [P.strapSh, lee(bag, 1.6, 0.8)],
@@ -603,31 +641,51 @@ function body(pad: ParkPad, i: number, rise: boolean, wind: number, bust: boolea
     ]);
   }
   // serbest kol: koşarken pompalar, kalkarken dizden destek alır ya da alna siper
-  const sr = U(14.4, -115),
-    sl = U(-14.4, -115),
+  const sr = U(11.8, -113.8),
+    sl = U(-11.8, -113.8),
     fist = (x: number, y: number) => {
-      const h = oval(x, y, 3, 3.4);
+      // küçük yumruk: kapaktaki elin ölçüsü
+      const h = curve(
+          [x - 2, y - 1.6],
+          [x - 0.4, y - 2.5],
+          [x + 1.7, y - 1.9],
+          [x + 2.2, y + 0.6],
+          [x + 0.8, y + 2.5],
+          [x - 1.5, y + 2.1],
+        ),
+        line = Math.max(0.16, 0.5 / pad.k),
+        big = pad.k > 1.5;
       pad.shape(h, P.skin, [
-        [P.skinSh, any(lee(h, 1.2, 1), (u, v) => u < x + 0.6 && Math.round(v - y + 8) % 2 === 0)],
+        [P.skinSh, any(lee(h, 0.9, 0.8), (u, v) => !big && u < x + 0.4 && Math.round(v - y + 8) % 2 === 0)],
       ]);
+      if (big)
+        for (const [v, u] of [
+          [-1, 0.5],
+          [0.15, 0.7],
+          [1.25, 0.3],
+        ])
+          pad.spot(limb([x - 2.2, y + v, line], [x + u, y + v + 0.1, line]), pad.k > 2.4 ? INK : P.skinSh, [
+            P.skin,
+            P.skinSh,
+          ]);
     };
   const free = () => {
     if (run) {
       const fwd = i === 0 || i === 3,
-        el = fwd ? U(23, -95) : U(21.4, -96),
-        wr = fwd ? U(14.6, -103) : U(23.6, -84);
-      if (!fwd) fist(...U(24, -80.4));
+        el = fwd ? U(19.4, -94) : U(17.8, -94.6),
+        wr = fwd ? U(12.8, -101) : U(20.4, -81.6);
+      if (!fwd) fist(...U(20.9, -78));
       inkArm(pad, sr, el, wr, true);
-      if (fwd) fist(...U(12.2, -105.6));
+      if (fwd) fist(...U(11, -103.8));
     } else if (!i) {
-      const w: Pt = [16, -62];
-      fist(w[0] - 0.4, w[1] + 2.6);
-      inkArm(pad, sr, [22, -80], w, true);
+      const w: Pt = [15, -62];
+      fist(w[0] - 0.4, w[1] + 2.4);
+      inkArm(pad, sr, [20, -79], w, true);
     } else {
-      const w = U(17, -139);
-      const hd = limb([w[0], w[1], 2.2], [w[0] - 6, w[1] - 3, 2], [w[0] - 14, w[1] - 3.4, 1.2]);
-      pad.shape(hd, P.skin, [[P.skinSh, lee(hd, 0, 1.2)]]);
-      inkArm(pad, sr, U(26, -122), w, true);
+      const w = U(15.2, -140);
+      const hd = limb([w[0], w[1], 1.6], [w[0] - 5, w[1] - 2.4, 1.6], [w[0] - 12, w[1] - 2.6, 0.9]);
+      pad.shape(hd, P.skin, [[P.skinSh, lee(hd, 0, 1)]]);
+      inkArm(pad, sr, U(24.6, -119), w, true);
     }
   };
   if (!(rise && i)) free();
@@ -636,12 +694,12 @@ function body(pad: ParkPad, i: number, rise: boolean, wind: number, bust: boolea
   // latte kolu: bardak önde, kapaktan damlalar rüzgâra kaçar
   const bob = run ? [0, -2, 1, -2][i] * (bust ? 0.4 : 1) : 0,
     z = bust ? 1.25 : 1,
-    cup: Pt = bust ? [cx - 14.6, cy + 20.4 + bob] : U(run ? -9 : -4, -98 + bob);
+    cup: Pt = bust ? [cx - 14.6, cy + 20.4 + bob] : U(run ? -8.4 : -4, -98 + bob);
   inkArm(
     pad,
     sl,
-    bust ? [cx - 24, cy + 37] : U(run ? -22 : -20.6, -97),
-    [cup[0] - 7.4 * z, cup[1] + 2.6 * z],
+    bust ? [cx - 22.6, cy + 38] : U(run ? -18.6 : -18, -94.4),
+    [cup[0] - 7.6 * z, cup[1] + 6.4 * z],
     false,
   );
   inkLatte(pad, cup, undefined, z);
@@ -673,7 +731,7 @@ export function parkFrame(plan: ParkPlan, i: number, wind: number, q = 1): ParkF
   const { k } = PARK_PLANS[plan],
     ox = Math.round(42 * k),
     oy = Math.round(166 * k),
-    pad = new ParkPad(Math.ceil(92 * k), Math.ceil(171 * k), k, [ox, oy]);
+    pad = new ParkPad(Math.ceil(92 * k), Math.ceil(171 * k), k, [ox + (k === 1 ? 0.5 : 0), oy]);
   body(pad, i, plan === 'rise', wind, false);
   return { c: pad.frame(1, [1, 1]), ox, oy };
 }
@@ -688,8 +746,8 @@ export function parkClose(i: number, q: number): ParkFrame {
     w = Math.ceil(74 * k),
     ox = Math.round(33 * k),
     oy = Math.round(21 * k),
-    // yüzün ortası: çeneden 9,4 birim yukarı; koşu yaslanması başı 1,7 birim sola alır
-    pad = new ParkPad(w, Math.ceil((21 + low) * k), k, [ox - 1.61 * k, oy + (RUN_CHIN + 9.4) * k], 2);
+    // yüzün ortası: çeneden 9,4 birim yukarı; koşu yaslanması başı 1,45 birim kaydırır
+    pad = new ParkPad(w, Math.ceil((21 + low) * k), k, [ox - 1.45 * k, oy + (RUN_CHIN + 9.4) * k], 2);
   body(pad, i, false, 1, true);
   return { c: pad.frame(1, [2, 2]), ox, oy };
 }

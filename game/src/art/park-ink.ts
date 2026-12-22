@@ -237,7 +237,8 @@ export class ParkPad {
           for (let u = -out; u <= out; u++)
             if (u * u + v * v <= out * out + 0.3) {
               put(x + u, y + v);
-              put(x + u + sx, y + v + sy);
+              for (let q = 1; q <= Math.max(sx, sy); q++)
+                put(x + u + Math.min(q, sx), y + v + Math.min(q, sy));
             }
       }
     const px = new Uint8ClampedArray(o.buffer);
@@ -256,39 +257,110 @@ const KEY: Record<string, string> = {
   I: '#7a3f1e',
   g: '#ffffff',
   b: '#1c1419',
-  n: '#8a4a34',
+  n: '#b06a48',
   s: P.skinSh,
   h: P.skinHi,
-  R: '#b9505f',
-  r: '#d67783',
+  R: '#c25666',
+  r: '#e08a90',
+  S: P.skin,
+  L: INK,
   p: P.blush,
   k: '#3a1218',
-  m: '#6d2733',
+  m: '#8c3444',
 };
 type Eyes = PinarPose['eyes'] | 'fierce';
-/** sol göz 6×5 (dış uç solda); sağ göz aynası. 'E' iris, bakışla kayar */
+/**
+ * Yüzün tamamı 1× boyda elle (Cenk 2026-12-22: "daha feminen"): 17×17, orta sütun 8, son satır çene ucu. Kısa oval,
+ * elmacıkta en geniş, küçük yumuşak çene; saç dibi ortadan ayrık. Göz, kaş, dudak üstüne basılır.
+ */
+const FACE = [
+  '........L........',
+  '......LLhLL......',
+  '.....LhhSSSL.....',
+  '....LhhSSSSSL....',
+  '...LSSSSSSSSsL...',
+  '..LSSSSSSSSSSsL..',
+  '.LSSSSSSSSSSSSsL.',
+  '.LSSSSSSSSSSSSsL.',
+  'LSSSSSSSSSSSSSssL',
+  'LSSSSSSSSSSSSSssL',
+  'LSSSSSSSSSSSSSssL',
+  'LSSSSSSSSSSSSSssL',
+  '.LSSSSSSSSSSSssL.',
+  '.LSSSSSSSSSSSssL.',
+  '..LSSSSSSSSSssL..',
+  '...LLSSSSSssLL...',
+  '.....LLLLLLL.....',
+];
+/** sol göz 6×4 (dış uç solda, 1 px kirpik); sağ göz aynası. 'E' iris, bakışla kayar */
 const EYES: Record<Eyes, string[]> = {
-  open: ['.vvvvv', 'llllll', '.wIEIw', '..wIw.'],
-  half: ['.vvvvv', '.vvvvv', 'llllll', '.wIEw.'],
-  closed: ['.vvvvv', '.vvvvv', '.vvvvv', 'lllll.'],
-  squint: ['......', '.lllll', 'l.IEw.', '..ccc.'],
-  up: ['.lllll', 'l.IEIw', '.wwIww', '..www.'],
-  wide: ['.lllll', 'l.wIww', '.wwEww', '..www.'],
-  fierce: ['l.....', '.lllll', '.wIEIw', '..wIw.'],
+  open: ['l.vvv.', '.lllll', '.wIEIw', '..cIc.'],
+  half: ['..vvv.', 'l.vvvv', '.lllll', '..wEIw'],
+  closed: ['..vvv.', '.vvvvv', '.vvvvv', 'llllll'],
+  squint: ['......', '.vvvv.', 'llllll', '..cEIc'],
+  up: ['l.vvv.', '.lIEIl', '.wwIww', '..cwc.'],
+  wide: ['l.lll.', '.lwwwl', '.wIEIw', '..wIw.'],
+  fierce: ['l.....', '.lllll', '.wIEIw', '..cIc.'],
 };
 const BROW: Record<PinarPose['brows'], [string[], number]> = {
-  [-1]: [['bb....', '.bbbb.', '....b.'], -1],
-  0: [['.bbbbb', 'b.....'], 0],
-  1: [['.bbbbb', 'b.....'], -1],
-  2: [['..bbbb', '.b....'], -2],
-  3: [['.bbbbb', 'b.....'], 0],
+  [-1]: [['.bbb..', '....b.'], 0],
+  0: [['.bbbb.'], 0],
+  1: [['..bbb.', '.b....'], -1],
+  2: [['...bb.', '.bb...'], -2],
+  3: [['.bbbb.'], 0],
 };
+/** 5×2; üst dudak koyu, alt dudak tek parlak piksel */
 const MOUTH: Record<PinarPose['mouth'], string[]> = {
-  flat: ['.RRR.', 'mmmmm', '.rrr.'],
-  tight: ['.....', 'mmmmm', '..r..'],
-  o: ['.RRR.', '.RkR.', '.RRR.'],
-  sigh: ['.RRR.', '.mmm.', 'm...m'],
+  flat: ['.RmR.', '..r..'],
+  tight: ['.RmR.', '.....'],
+  o: ['..R..', '.RkR.', '..R..'],
+  sigh: ['..R..', '.mrm.'],
 };
+/** Koşunun ara boyları: aynı yüz, her boyda elle basılır (gözün sol üstü, yüz ortasına göre). */
+interface RunFace {
+  eye: string[];
+  eyeAt: Pt;
+  brow: string[];
+  browAt: Pt;
+  lips: string[];
+  lipsAt: Pt;
+  nose: string[];
+  noseAt: Pt;
+  cheek: string[];
+  cheekAt: Pt;
+}
+const RUN_FACE: [number, RunFace][] = [
+  [
+    1.5,
+    {
+      eye: ['..vvvvv', 'lvvvvvv', '.llllll', '..wIEIw', '...cIc.'],
+      eyeAt: [-9, -13],
+      brow: ['.bbbb..', '.....b.'],
+      browAt: [-9, -16],
+      lips: ['RmmR', '.rr.'],
+      lipsAt: [-2, -4],
+      nose: ['nn'],
+      noseAt: [-1, -7],
+      cheek: ['.ppp', 'ppp.'],
+      cheekAt: [-9, -7],
+    },
+  ],
+  [
+    2.4,
+    {
+      eye: ['..vvvvvv.', '.vvvvvvvv', 'l.vvvvvvv', '.llllllll', '..wIEEgIw', '..wIEEIw.', '...cIIc..'],
+      eyeAt: [-12, -18],
+      brow: ['.bbbbb...', 'b....bbb.'],
+      browAt: [-12, -22],
+      lips: ['.RRRR.', 'RmmmmR', '.rrrr.'],
+      lipsAt: [-3, -7],
+      nose: ['.s..', '.s..', '.nn.'],
+      noseAt: [-2, -12],
+      cheek: ['.pppp', 'ppppp', '.ppp.'],
+      cheekAt: [-12, -10],
+    },
+  ],
+];
 const flip = (r: string[]) => r.map((q) => [...q].reverse().join(''));
 /** irisi `d` piksel kaydırır */
 const gaze = (rows: string[], d: number) =>
@@ -365,14 +437,7 @@ export function headBack(pad: ParkPad, x: number, y: number, o: FaceOpt) {
     ]);
   } else
     pad.shape(
-      poly(
-        at([-8.6, -10]),
-        at([8.6, -10]),
-        at([8.8, 4]),
-        at([7.6 + s, 14]),
-        at([-7.6 + s, 14]),
-        at([-8.8, 4]),
-      ),
+      poly(at([-8.6, -10]), at([8.6, -10]), at([8, 2]), at([6.4 + s, 11]), at([-6.4 + s, 11]), at([-8, 2])),
       P.hairLo,
     );
   const bun = oval(x, y - 25.7, 3.3, 2.7);
@@ -380,6 +445,21 @@ export function headBack(pad: ParkPad, x: number, y: number, o: FaceOpt) {
     [P.hairMid, limb([x - 2.4, y - 25.2, 0.5], [x + 1.6, y - 27.2, 0.5])],
     [P.rim, both(lee(bun, 1), (_, v) => v > y - 27)],
   ]);
+}
+
+/** Koşunun ara boylarında elle basılmış yüz; `true`: basıldı. */
+function runFace(pad: ParkPad, x: number, y: number, o: FaceOpt) {
+  const f = RUN_FACE.find(([k]) => pad.k < k)?.[1];
+  if (!f) return false;
+  const [X, Y] = pad.to(x, y).map(Math.round),
+    two = (rows: string[], [u, v]: Pt) =>
+      pad.stamp(X + u, Y + v, rows, KEY).stamp(X - u - rows[0].length, Y + v, flip(rows), KEY);
+  two(f.cheek, f.cheekAt);
+  two(f.eye, f.eyeAt);
+  two(f.brow, [f.browAt[0], f.browAt[1] + (o.brows === -1 ? 1 : 0)]);
+  pad.stamp(X + f.noseAt[0], Y + f.noseAt[1], f.nose, KEY);
+  pad.stamp(X + f.lipsAt[0], Y + f.lipsAt[1], f.lips, KEY);
+  return true;
 }
 
 /**
@@ -484,62 +564,62 @@ export function headFront(pad: ParkPad, x: number, y: number, o: FaceOpt) {
   const A = (...p: Pt[]) => p.map(([u, v]): Pt => [x + u, y + v]),
     mir = (...p: Pt[]) => A(...p.map(([u, v]): Pt => [-u, v])),
     s = o.sw ?? 0;
-  // öne inen iki tutam: ince, uçları sivri
+  // öne inen iki ince tutam: şakaktan başlar, çeneyi sarar, ucu sivri göğse iner
   const l: Pt[] = [
-      [-8.8, -5],
-      [-9.2, 6],
-      [-8.4 + s * 0.4, 13],
-      [-6.8 + s, 18],
-      [-5.6 + s * 0.6, 12],
-      [-5.4, 4],
-      [-6, -5],
+      [-9, -6],
+      [-9.2, 1],
+      [-8, 7],
+      [-7.8 + s * 0.5, 12],
+      [-6.6 + s, 17.4],
+      [-5.6 + s * 0.6, 11],
+      [-5.8, 6],
+      [-7.2, 0],
+      [-7.4, -6],
     ],
     r: Pt[] = [
-      [8.8, -5],
-      [9.2, 6],
-      [9 + s * 0.6, 13],
-      [7.8 + s * 1.4, 18.6],
-      [6 + s * 0.8, 12],
-      [5.4, 4],
-      [6, -5],
+      [9, -6],
+      [9.2, 1],
+      [8, 7],
+      [8 + s * 0.6, 12],
+      [7.6 + s * 1.4, 18],
+      [6 + s * 0.8, 11],
+      [5.8, 6],
+      [7.2, 0],
+      [7.4, -6],
     ];
   if (o.flow) {
     // koşuda sol tutam yanağın yanından geriye kıvrılır; sağdaki arkaya savrulmuştur
     const d = Math.sin((o.phase ?? 0) * 1.7) * 1.4,
-      m = poly(...A([-9, -6], [-9.3, 2], [-8.2, 8], [-4.6 + d, 13.4], [-6, 6], [-5.8, 0], [-6, -5]));
-    pad.shape(m, P.hair, [[P.hairMid, poly(...A([-8.2, -4], [-7.5, -4], [-7.2, 4], [-6.2, 8], [-7.6, 5]))]]);
+      m = poly(...A([-9, -6], [-9.3, 2], [-8.2, 8], [-4.6 + d, 13.4], [-6.4, 6], [-7, 0], [-7.3, -5]));
+    pad.shape(m, P.hair, [[P.hairMid, poly(...A([-8.6, -4], [-8, -4], [-7.8, 4], [-6.6, 8], [-8, 5]))]]);
   } else {
-    pad.shape(poly(...A(...l)), P.hair, [[P.hairMid, poly(...A([-8, -4], [-7, -4], [-7, 10], [-8, 6]))]]);
+    pad.shape(poly(...A(...l)), P.hair, [
+      [P.hairMid, poly(...A([-8.6, -2], [-7.8, -2], [-6.8, 9], [-7.6, 7]))],
+    ]);
     const rl = poly(...A(...r));
     pad.shape(rl, P.hair, [[P.rim, both(lee(rl, 1), (_, v) => v > y + 1)]]);
   }
-  // yüz: oval, çeneye incelir
-  const half: Pt[] = [
-      [3, -18],
-      [5.6, -15],
-      [7.1, -11.4],
-      [7.5, -8],
-      [6.9, -5],
-      [4.8, -1.9],
-      [2, -0.1],
-    ],
-    face = curve(...A([0, -18.8], ...half, [0, 0]), ...mir(...[...half].reverse()));
-  pad.shape(face, P.skin, [
-    [P.skinSh, both(lee(face, 1.2, -0.4), (u) => u > x)],
-    [P.skinHi, poly(...A([-4.2, -15], [-0.6, -16.4], [-1, -14], [-3.8, -13.4]))],
-  ]);
-  if (pad.k > 1.15) bigFace(pad, x, y, o);
-  else {
-    const [X, Y] = pad.to(x, y).map((q, i) => (i ? Math.round(q) : Math.floor(q))),
-      e = EYES[o.eyes],
-      [b, up] = BROW[o.brows];
-    pad.stamp(X - 7, Y - 11, gaze(e, o.look), KEY).stamp(X + 2, Y - 11, gaze(flip(e), o.look), KEY);
-    pad.stamp(X - 7, Y - 14 + up, b, KEY).stamp(X + 2, Y - 14 + up - (o.brows === 3 ? 2 : 0), flip(b), KEY);
-    pad.stamp(X - 6, Y - 6, ['ppp', '.pp'], KEY).stamp(X + 4, Y - 6, ['ppp', 'pp.'], KEY);
-    pad.stamp(X, Y - 8, ['.s', '.s', 'nn'], KEY);
-    pad.stamp(X - 2, Y - 4, MOUTH[o.mouth], KEY);
+  // yüz: kısa oval, elmacıkta en geniş, küçük yumuşak çene
+  const small = pad.k <= 1.15;
+  if (!small) {
+    const half: Pt[] = [
+        [3, -18],
+        [5.6, -15],
+        [7.1, -11.4],
+        [7.5, -8],
+        [6.9, -5],
+        [4.8, -1.9],
+        [2, -0.1],
+      ],
+      face = curve(...A([0, -18.8], ...half, [0, 0]), ...mir(...[...half].reverse()));
+    pad.shape(face, P.skin, [
+      [P.skinSh, both(lee(face, 1.2, -0.4), (u) => u > x)],
+      [P.skinHi, poly(...A([-4.2, -15], [-0.6, -16.4], [-1, -14], [-3.8, -13.4]))],
+    ]);
+    if (!runFace(pad, x, y, o)) bigFace(pad, x, y, o);
   }
-  // ortadan ayrık saç
+  // ortadan ayrık saç; ara boylarda alın biraz alçak (kısa oval)
+  const dip = small || pad.k > 2.4 ? 0 : 1.7;
   const out: Pt[] = [
       [2.6, -21.6],
       [5.8, -19.8],
@@ -551,11 +631,14 @@ export function headFront(pad: ParkPad, x: number, y: number, o: FaceOpt) {
       [6.4, -3],
       [7.4, -7.4],
       [6.7, -11],
-      [4.8, -14.6],
-      [2.2, -17.2],
+      [4.8, -14.6 + dip],
+      [2.2, -17.2 + dip],
     ];
   pad.shape(
-    poly(...A([0, -22], ...out, ...inn, [0, -18.8]), ...mir(...[...inn].reverse(), ...[...out].reverse())),
+    poly(
+      ...A([0, -22], ...out, ...inn, [0, -18.8 + dip]),
+      ...mir(...[...inn].reverse(), ...[...out].reverse()),
+    ),
     P.hair,
     [
       [
@@ -569,6 +652,19 @@ export function headFront(pad: ParkPad, x: number, y: number, o: FaceOpt) {
       [P.hairLo, poly(...A([-0.5, -22], [0.5, -22], [0.5, -18.4], [-0.5, -18.4]))],
     ],
   );
+  if (small) {
+    // 1× boy: yüz elle basılı harita, saçın üstüne (saç dibi de haritada)
+    const [X, Y] = pad.to(x, y).map((q, i) => (i ? Math.round(q) : Math.floor(q))),
+      e = EYES[o.eyes],
+      [b, up] = BROW[o.brows],
+      m = MOUTH[o.mouth];
+    pad.stamp(X - 8, Y - 16, FACE, KEY);
+    pad.stamp(X - 7, Y - 5, ['.pp', 'ppp'], KEY).stamp(X + 5, Y - 5, ['pp.', 'ppp'], KEY);
+    pad.stamp(X - 7, Y - 9, gaze(e, o.look), KEY).stamp(X + 2, Y - 9, gaze(flip(e), o.look), KEY);
+    pad.stamp(X - 7, Y - 11 + up, b, KEY).stamp(X + 2, Y - 11 + up - (o.brows === 3 ? 1 : 0), flip(b), KEY);
+    pad.stamp(X, Y - 5, ['n'], KEY);
+    pad.stamp(X - 2, Y - (m.length > 2 ? 4 : 3), m, KEY);
+  }
   // kulaklık: ince bant, küçük yastık
   const arc = (a: number, r2: number): Joint => [x + Math.sin(a) * 10.4, y - 11.6 - Math.cos(a) * 11.6, r2],
     ring = (a0: number, a1: number, w: number) =>
