@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import type { Cel } from '../art/cel';
 import { moveFrame, type EntranceArt } from '../art/entrance-art';
 import { MUTE_ENTRANCE } from '../art/mute-entrance';
+import { playCue } from '../systems/cue';
 import { ENT } from '../systems/entrance-plan';
 import { FONT_PIX } from './theme';
 import { mix, namePlate, stepParts, VP, type Part } from './vs-fx';
@@ -241,6 +242,7 @@ export function entranceStage(
     parts.push({ ...p, vx: 0, vy: 0, g: 0, life, t: 0, s, col: c, rot, vr: calm ? 0 : 2, shape: 3 });
   let cutAt = -1,
     glinted = false,
+    drawn = false,
     hit = false,
     titled = false;
 
@@ -347,11 +349,17 @@ export function entranceStage(
 
     if (!glinted && el >= a.glint.ms) {
       glinted = true;
+      if (!calm) playCue(a.sound?.glint);
       if (!calm) star(P(a.glint.at), 17 * F.sc, 0.24);
+    }
+    if (!drawn && el >= first) {
+      drawn = true;
+      if (!calm && !hit) playCue(a.sound?.draw);
     }
     if (!hit && e >= 0) {
       hit = true;
       o.mark('sign');
+      playCue(a.sound?.hit, calm ? 0.5 : 1);
       if (!calm) {
         o.shake(240, 6);
         star(B, 52 * F.sc, 0.13, white, 0.35);

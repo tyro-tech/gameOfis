@@ -857,8 +857,8 @@ const hit = (f: number): Rig => ({
     [6 + f, 15 - f],
     [21 + (f % 2) * 2, 21 - f * 3],
   ],
-  L: { el: [34, 84], ha: [34, 102], hand: 'none' },
-  R: { el: [101, 58], ha: [99, 36], hand: 'up', back: true },
+  L: { el: [35, 84], ha: [38, 102], hand: 'none' },
+  R: { el: [99, 58], ha: [96.5, 36], hand: 'up', back: true },
   legL: [
     [39, 113],
     [27, 134],
@@ -870,27 +870,28 @@ const hit = (f: number): Rig => ({
   rec: f !== 1,
   lap: {
     scr: [
-      [9, 68],
-      [53, 61.5],
-      [57, 93],
-      [13, 103],
+      [15, 67.5],
+      [57, 61.5],
+      [61, 92],
+      [19, 101.5],
     ],
     lip: [
-      [65, 99],
-      [16, 112],
+      [68, 98],
+      [22, 110.5],
     ],
     speak: [0, 4, 2][f],
     grip: [
-      [27, 106],
-      [32, 105],
+      [32, 104.6],
       [37, 103.6],
-      [42, 102.4],
+      [42, 102.2],
+      [47, 101],
     ],
   },
 });
 
 /**
- * VS duruşu: üst gövde görünür (alt yarıyı şimşek keser). Dizüstü yüzün sağında, ekranı bize dönük; sol yan boş kalır,
+ * VS duruşu: üst gövde görünür (alt yarıyı şimşek keser). Dizüstü yüzün sağında, yan dönük (dar ama aynı boy: telefonda
+ * ekranın kenarına sığar, şimşeğin ve VS damgasının üstünde kalır); sol yan boş,
  * ad plakası ve ipucu sütunu oraya gelir.
  */
 const vs = (mouth: Mouth, eyes: Eyes, f: number): Rig => ({
@@ -907,7 +908,7 @@ const vs = (mouth: Mouth, eyes: Eyes, f: number): Rig => ({
     [-2, 33],
   ],
   L: { el: [35, 86], ha: [40, 101], hand: 'fist' },
-  R: { el: [92, 84], ha: [80, 82], hand: 'none' },
+  R: { el: [92, 84], ha: [82, 70], hand: 'none' },
   legL: [
     [46, 114],
     [42, 134],
@@ -919,21 +920,21 @@ const vs = (mouth: Mouth, eyes: Eyes, f: number): Rig => ({
   rec: f % 2 === 0,
   lap: {
     scr: [
-      [71, 48],
-      [93, 45],
-      [94, 69],
-      [72, 73.5],
+      [72.5, 45.5],
+      [88, 38.5],
+      [88.6, 60.5],
+      [73, 61.5],
     ],
     lip: [
-      [98, 74],
-      [74, 80],
+      [89.6, 65],
+      [71, 66],
     ],
     speak: [0, 3, 1, 2][f],
     cols: 2,
     grip: [
-      [77, 75],
-      [82, 74.4],
-      [87, 73.6],
+      [77.5, 63.4],
+      [81.5, 63.2],
+      [85.5, 62.8],
     ],
   },
 });
@@ -968,9 +969,36 @@ export const MUTE_ENTRANCE: EntranceArt = {
   hold: ['hit0', 'hit1', 'hit2'],
   holdMs: 95,
   glint: { ms: 250, at: [53, 47], f: 'prep1', eye: [24, 39, 48, 19] },
-  burst: [33, 82],
-  vs: { at: [26, 8], talk: ['vs1', 'vs0', 'vs2', 'vs0'], rest: 'vs2', blink: 'vs3' },
+  burst: [38, 81],
+  // dizüstü telefonda ekranın sağ kenarı (kare sütunu 91) ile yüz arasına sığar; VS damgası ondan kaçar (`keep`)
+  vs: {
+    at: [26, 8],
+    talk: ['vs1', 'vs0', 'vs2', 'vs0'],
+    rest: 'vs2',
+    blink: 'vs3',
+    keep: [71, 37, 20, 30],
+  },
   quick: 'draw1',
+  // metal parıltı → sıyrılan metalin yükselen hışırtısı → kapak "tak", gövde ve sönen metal çınlama
+  sound: {
+    glint: [
+      { f: 3140, d: 0.16, v: 0.022 },
+      { f: 4710, d: 0.1, v: 0.012, at: 0.02 },
+    ],
+    draw: [
+      { type: 'noise', f: 1700, f2: 6800, q: 3.5, d: 0.17, v: 0.16, in: 0.08 },
+      { type: 'triangle', f: 930, f2: 2350, d: 0.15, v: 0.018, in: 0.06 },
+      { type: 'triangle', f: 1390, f2: 3510, d: 0.15, v: 0.012, in: 0.06 },
+    ],
+    hit: [
+      { type: 'noise', f: 2400, q: 0.8, d: 0.035, v: 0.16 },
+      { type: 'triangle', f: 150, f2: 52, d: 0.2, v: 0.1 },
+      { type: 'triangle', f: 310, f2: 540, d: 0.1, v: 0.045, at: 0.03 },
+      { f: 1245, d: 0.42, v: 0.03, at: 0.01 },
+      { f: 1968, d: 0.3, v: 0.02, at: 0.01 },
+      { f: 3015, d: 0.2, v: 0.014, at: 0.01 },
+    ],
+  },
   // saçılan davetler: sahadaki maiyetin kartı (aynı kareler)
   prop: { frames: Array.from({ length: 6 }, (_, i) => MUTE_FRAMES[`invite_${i}`]), n: 11 },
 };

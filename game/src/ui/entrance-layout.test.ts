@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { MUTE_ENTRANCE as A } from '../art/mute-entrance';
-import { entranceSeat, stageFit } from './entrance-layout';
+import { clearStamp, entranceSeat, stageFit } from './entrance-layout';
 import { VS_FACE, vsLayout, type VsIn } from './vs-layout';
 
 const inp = (W: number, H: number, dpr = 1): VsIn => ({
@@ -36,5 +36,42 @@ describe('boss giriş sahnesi yerleşimi', () => {
       hy = c.y + (38 - A.h / 2) * L.sc;
     expect(hx).toBeCloseTo(L.boss.x + (VS_FACE.x + VS_FACE.w / 2) * L.sc, 0);
     expect(hy).toBeCloseTo(L.boss.y + (VS_FACE.y + VS_FACE.h / 2) * L.sc, 0);
+  });
+
+  it.each([
+    [390, 844, 3],
+    [402, 874, 3],
+    [375, 667, 2],
+    [320, 568, 2],
+    [1280, 720, 1],
+    [1920, 1080, 1],
+  ])('%i×%i: aksesuar sağdan taşmaz, VS damgası onu örtmez', (W, H, dpr) => {
+    const L = vsLayout(inp(W, H, dpr), 60, 60),
+      [x, y, w, h] = A.vs.keep!,
+      px = (u: number) => L.boss.x + (u - A.vs.at[0]) * L.sc,
+      py = (v: number) => L.boss.y + (v - A.vs.at[1]) * L.sc,
+      s = clearStamp(A, L);
+    expect(px(x + w)).toBeLessThanOrEqual(W);
+    const hit =
+      s.x - s.size * 0.75 < px(x + w) &&
+      s.x + s.size * 0.75 > px(x) &&
+      s.y - s.size * 0.55 < py(y + h) &&
+      s.y + s.size * 0.55 > py(y);
+    expect(hit).toBe(false);
+    // damga yerinden en çok yarım boy oynar
+    expect(Math.hypot(s.x - L.vs.x, s.y - L.vs.y)).toBeLessThanOrEqual(s.size / 2);
+    // aksesuarı bildirmeyen boss'ta damga aynı yerde
+    expect(clearStamp({ ...A, vs: { ...A.vs, keep: undefined } }, L)).toBe(L.vs);
+  });
+
+  it('dizüstü bildirilen kutunun içinde, donan pozda telefonun kenarına dayanmaz', () => {
+    // donan poz: ışıklı ekranın en sol pikseli; motor pozu en az 2 px sağa kaydırır
+    const c = A.frames.hit0(),
+      d = c.pixels();
+    let left = c.w;
+    for (let py = 60; py < 112; py++)
+      for (let px = 0; px < left; px++) if (d[(py * c.w + px) * 4 + 3]) left = px;
+    const f = stageFit(A, inp(390, 844, 3));
+    expect(f.x + (left + 2 - A.w / 2) * f.sc).toBeGreaterThanOrEqual(8);
   });
 });

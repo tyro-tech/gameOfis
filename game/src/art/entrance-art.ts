@@ -1,3 +1,4 @@
+import type { Note } from '../systems/cue';
 import type { Cel, Pt } from './cel';
 
 /**
@@ -24,9 +25,21 @@ export interface EntranceArt {
   /** patlama ışığının çıktığı nokta */
   burst: Pt;
   /** VS duruşu: 64×72 büst kutusunun kare içindeki sol üst köşesi; konuşma, dinleme, göz kırpma kareleri */
-  vs: { at: Pt; talk: readonly string[]; rest: string; blink: string };
+  vs: {
+    at: Pt;
+    talk: readonly string[];
+    rest: string;
+    blink: string;
+    /** VS damgasının örtmemesi gereken aksesuar (x, y, w, h; kare pikseli, rim dahil); yoksa damga yerinde kalır */
+    keep?: readonly [number, number, number, number];
+  };
   /** kısa sürüm (aynı boss'la 3. karşılaşmadan sonra): VS yerine otururken görünen kare */
   quick: string;
+  /**
+   * İmza hareketinin sentez sesi (isteğe bağlı; systems/cue.ts): `glint` parıltıda, `draw` savuruş başında (kısa sürümde
+   * girişte), `hit` donan pozda. Hareketi azaltta yalnız `hit`, kısık.
+   */
+  sound?: { glint?: readonly Note[]; draw?: readonly Note[]; hit?: readonly Note[] };
   /** patlamada saçılan nesne (dönen kareler) ve sayısı */
   prop?: { frames: readonly (() => Cel)[]; n: number };
 }

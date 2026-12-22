@@ -110,6 +110,9 @@ Motor ortak (`game/src/ui/boss-entrance.ts`), boss başına yalnız çizim ve po
 1. `game/src/art/<boss>-entrance.ts`: 120×140 kare (ayak tabanı y=134, ortadaki 96 sütun telefonda görünür), çizim `art/cel.ts`. Saha sprite'ı büyütülmez; aynı palet ve kimlikle yeniden çizilir, figür sola (kahramana) bakar.
 2. Kareler: 2 hazırlık, 2 savuruş, 3 donan poz (kumaş ve ışık oynar), 4 VS duruşu (iki konuşma, dinleme, göz kırpma). VS'te üst gövde kalır, sol yan ad plakasınındır: orada uzuv olmasın.
 3. `move` (kare + ms), `hitAt` (~575), `glint` (parıltı ve göz kesiti kutusu), `burst` (ışığın çıktığı nokta), `vs.at` (64×72 büst kutusunun kare içindeki yeri: yüz kutunun ortasında), isterse `prop` (saçılan nesne).
+   - VS'te elde nesne varsa `vs.keep` (x, y, w, h): VS damgası ondan kaçar. Nesne kare sütunu 91'i geçmesin (telefonda ekranın sağ kenarı), alt ucu y≈66'nın üstünde kalsın (altı şimşek ve damga).
+   - Donan pozda nesne ve el kare sütunu 12–103 arasında kalsın (motor pozu 3–5 px sağa kaydırır).
+   - İsterse `sound`: `glint` (parıltı), `draw` (savuruş, `hitAt`'e kadar biter), `hit` (donan poz). Notalar veri olarak yazılır, dosya yok (`game/src/systems/cue.ts`: osilatör ya da süzülmüş gürültü); toplam ≤ 0,6 sn, tepe ≤ 0,16. Ses kapalıyken ve testte kurulmaz; hareketi azaltta yalnız `hit`, yarı düzeyde. Bilinen bir efekt ya da şarkı taklit edilmez.
 4. `ENTRANCES` tablosuna tek satır. İmza hareketi 1,05 sn'de biter (`systems/entrance-plan.ts`); hareketi azalt modunda yalnız ilk ve donan poz görünür, ikisi tek başına da okunmalı.
 
 Kareler: `node game/tools/playtests/2026-12-22-boss-entrance-shots.mjs <klasör> phone,small,pc,phone-short,phone-calm`.

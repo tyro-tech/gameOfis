@@ -4,6 +4,7 @@ import { DPR, shakeCss, uiInsets, view } from '../platform/screen';
 import { layout as screenLayout } from '../platform/layout-host';
 import { Audio } from '../systems/audio';
 import { vsFrameOf } from '../art/entrance-art';
+import { playCue } from '../systems/cue';
 import { withEntrance } from '../systems/entrance-plan';
 import { VS, vsPlan, vsTypePer, type VsPlan } from '../systems/encounter';
 import { hasMarkup, plain } from '../systems/markup';
@@ -15,7 +16,7 @@ import { entranceOf, entranceStage, entranceTexture } from './boss-entrance';
 import { bustKey } from './bust-face';
 import { CHAT_STRIP, chatRuns, chatTagInk, chatTailAt, type ChatPaint, type ChatRun } from './chat-bubble';
 import { clipShape } from './clip';
-import { entranceSeat } from './entrance-layout';
+import { clearStamp, entranceSeat } from './entrance-layout';
 import { HERO_COL } from './heroArt';
 import { portraitFrame } from './portrait';
 import { RichText } from './rich-text';
@@ -307,7 +308,7 @@ export function buildVsIntro(scene: Phaser.Scene, m: VsIntroMsg, o: VsIntroOpts)
         }
       : null,
   });
-  const L: VsLayout = fit.L,
+  const L: VsLayout = ent && !short ? { ...fit.L, vs: clearStamp(ent, fit.L) } : fit.L,
     plate = made.plate;
   blocks(L);
   // kahraman ad bloğu balonun (sıkışıkta yukarı çıkmış) üstünde kalır. Sığmazsa önce en küçük punto, sonra alt yazısız;
@@ -820,6 +821,11 @@ export function buildVsIntro(scene: Phaser.Scene, m: VsIntroMsg, o: VsIntroOpts)
     toBoss = { x: 0.8, y: -0.6 };
   at(plan.bossAt, () => {
     mark('boss');
+    if (short && !reduce) {
+      // kısa giriş: çekiş sesi kayarken, vuruş yerine otururken (kısık)
+      playCue(ent?.sound?.draw, 0.7);
+      if (ent?.sound?.hit) at(plan.bossAt + VS.s.bossInMs, () => playCue(ent.sound?.hit, 0.7));
+    }
     if (!stage) return enter(B, L.bossFrom, short ? VS.s.bossInMs : VS.bossInMs);
     if (done) return;
     // şimşek sahneyi böler: figür yerinden VS köşesine sıçrar (kendi yarısına kırpılı, alt gövde kesitin altında kalır)
