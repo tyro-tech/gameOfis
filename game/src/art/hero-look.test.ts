@@ -1,13 +1,48 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { PERSONA, type PersonaId } from '../data';
 import { figureFrame, listenFrame, moveHit, moveMs, restFrame } from '../ui/hero-figure';
 import { FIG_SPILL, overlap, vsLayout, type VsIn } from '../ui/vs-layout';
 import { VS, vsPlan } from '../systems/encounter';
 import { heroBox, heroPlateY, introFit } from '../systems/intro-tips';
-import { ATLAS_ANCHOR, heroBody, heroFigure, heroLook, playThrow } from './hero-look';
+import {
+  ATLAS_ANCHOR,
+  heroBody,
+  heroFigure,
+  heroLook,
+  isInk,
+  playThrow,
+  type ArtFrame,
+  type FigureFrame,
+} from './hero-look';
 
 const IDS = Object.keys(PERSONA) as PersonaId[],
   DRAWN = IDS.filter((id) => heroLook(id));
+
+// mürekkep seti: kareler üretilmiş atlastan okunur (public/assets/heroes.*, npm run game:heroes)
+type Cell = { frame: { x: number; y: number; w: number; h: number }; anchor: { x: number; y: number } };
+type Sheet = { w: number; h: number; px: Uint8Array };
+const ROOT = resolve(__dirname, '../..'),
+  asset = (f: string) => resolve(ROOT, 'public/assets', f),
+  tool = (f: string) => import(/* @vite-ignore */ resolve(ROOT, 'tools', f)),
+  ATLAS = JSON.parse(readFileSync(asset('heroes.json'), 'utf8')) as { frames: Record<string, Cell> },
+  SHEET = (await tool('png-rgba.mjs')).decode(asset('heroes.png')) as Sheet;
+function atlasFrame(name: string): ArtFrame | undefined {
+  const f = ATLAS.frames[name]?.frame;
+  if (!f) return undefined;
+  const px = new Uint8ClampedArray(f.w * f.h * 4);
+  for (let y = 0; y < f.h; y++) {
+    const at = ((f.y + y) * SHEET.w + f.x) * 4;
+    px.set(SHEET.px.subarray(at, at + f.w * 4), y * f.w * 4);
+  }
+  return { w: f.w, h: f.h, pixels: () => px };
+}
+const draw = (f: FigureFrame): ArtFrame => (typeof f === 'string' ? atlasFrame(f)! : f()),
+  fieldFrame = (id: PersonaId, name: string) => {
+    const { frames } = heroLook(id)!.field;
+    return frames ? frames[name]?.() : atlasFrame(name);
+  };
 
 /** dolu piksellerin kutusu */
 function extent(f: { w: number; h: number; pixels(): Uint8ClampedArray }) {
@@ -39,13 +74,13 @@ describe('kahraman kaydı (hero-look)', () => {
       expect(field.anims).toHaveProperty(`${spr}_${a}`);
     for (const [a, d] of Object.entries(field.anims))
       for (let i = 0; i < d.n; i++) {
-        const f = field.frames[`${a}_${i}`]?.();
+        const f = fieldFrame(id, `${a}_${i}`)!;
         expect(f, `${a}_${i}`).toBeTruthy();
         expect([f.w, f.h]).toEqual([field.w, field.h]);
       }
     expect(field.hit).toBeLessThan(field.anims[`${spr}_attack`].n);
     // atlas karesinde taban çapanın 2 px altı (y 33 / çapa 31): yeni kare en çok 1 px oynar
-    const e = extent(field.frames[`${spr}_idle_0`]());
+    const e = extent(fieldFrame(id, `${spr}_idle_0`)!);
     expect(
       Math.abs(e.y1 - Math.round(field.anchor.y * field.h) - (33 - ATLAS_ANCHOR[1])),
     ).toBeLessThanOrEqual(1);
@@ -59,15 +94,45 @@ describe('kahraman kaydı (hero-look)', () => {
     expect(g.hit).toBeLessThan(g.move.length);
     expect(g.loop ?? 1).toBeLessThanOrEqual(g.listen.length);
     expect(moveHit(g)).toBeGreaterThanOrEqual(190); // atılmanın gerilme payı (vs-intro POSE_HIT)
-    const e = extent(g.frames[g.idle]());
+    const e = extent(draw(g.frames[g.idle]));
     expect(e.x0).toBeGreaterThanOrEqual(g.body[0]);
     expect(e.x1).toBeLessThan(g.body[1]);
     expect(e.y0).toBe(g.top);
     // söz kareleri `wide` içinde (kenarda en çok birkaç sütun omuz)
     for (const k of g.talk) {
-      const t = extent(g.frames[k]());
+      const t = extent(draw(g.frames[k]));
       expect(t.x0).toBeGreaterThanOrEqual(g.wide[0] - FIG_SPILL);
       expect(t.x1).toBeLessThanOrEqual(g.wide[1]);
+    }
+  });
+
+  it('mürekkep atlası çizimle aynı; kırmızıysa: npm run game:heroes', { timeout: 180_000 }, async () => {
+    const { heroFrames, HERO_W } = await tool('hero-atlas.mjs'),
+      { pack } = await tool('enemy-atlas.mjs'),
+      a = pack(await heroFrames(), HERO_W) as Sheet & { frames: unknown };
+    expect(ATLAS.frames, 'npm run game:heroes').toEqual(a.frames);
+    expect([SHEET.w, SHEET.h]).toEqual([a.w, a.h]);
+    expect(Buffer.compare(SHEET.px, a.px), 'npm run game:heroes').toBe(0);
+    expect(Math.max(a.w, a.h)).toBeLessThanOrEqual(4096); // iPhone doku sınırı
+  });
+
+  it('mürekkep seti: figür, avatar ve saha kareleri atlasta, çapa kayıtla aynı', () => {
+    const ink = DRAWN.filter((id) => isInk(heroFigure(id)!));
+    expect(ink).toContain('pinar');
+    for (const id of ink) {
+      const { field, figure, avatar } = heroLook(id)!;
+      expect(field.frames, id).toBeNull();
+      expect(figure.frames.map((f) => draw(f) && [draw(f).w, draw(f).h])).toEqual(
+        figure.frames.map(() => [figure.w, figure.h]),
+      );
+      expect([atlasFrame(avatar!)?.w, atlasFrame(avatar!)?.h]).toEqual([64, 72]);
+      expect(ATLAS.frames[`${id}_idle_0`].anchor).toEqual(field.anchor);
+      // bütün kareler `wide` içinde: boss sahnesinde figür sığıyorsa hiçbir kare kenarda kesilmez
+      for (const f of figure.frames) {
+        const e = extent(draw(f));
+        expect(e.x0, `${id} ${String(f)}`).toBeGreaterThanOrEqual(figure.wide[0]);
+        expect(e.x1, `${id} ${String(f)}`).toBeLessThan(figure.wide[1]);
+      }
     }
   });
 
@@ -179,8 +244,9 @@ describe('boss sahnesinde büyük figürün yeri', () => {
         expect(Math.abs(F.sc * inp.dpr - Math.round(F.sc * inp.dpr))).toBeLessThan(1e-6);
         expect(L.heroFace.x).toBeGreaterThanOrEqual(0);
         // kenardan taşma yalnız omuz ve parmak ucu payı kadar
-        expect(F.x + (fig.wide[0] + FIG_SPILL) * F.sc).toBeGreaterThanOrEqual(0);
-        expect(F.x + (fig.wide[1] - FIG_SPILL) * F.sc).toBeLessThanOrEqual(inp.W);
+        const spill = isInk(fig) ? 0 : FIG_SPILL; // mürekkep figürü hiçbir karede taşmaz
+        expect(F.x + (fig.wide[0] + spill) * F.sc).toBeGreaterThanOrEqual(0);
+        expect(F.x + (fig.wide[1] - spill) * F.sc).toBeLessThanOrEqual(inp.W);
         expect(L.heroFace.x + L.heroFace.w).toBeLessThanOrEqual(inp.W);
         const v = L.vs.size;
         expect(

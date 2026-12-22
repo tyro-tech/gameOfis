@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { uiCamera, view, shakeCss } from '../platform/screen';
+import { uiCamera, uiK, view, shakeCss } from '../platform/screen';
 import { uiInsets as insets } from '../platform/screen';
 import { Haptic } from '../platform/haptics';
 import { PERSONA, WD, type PersonaId } from '../data';
@@ -11,7 +11,7 @@ import { setLineRule } from '../systems/lines/book';
 import { readTime } from '../systems/speech';
 import { Save } from '../systems/save';
 import { COL, FONT_BODY, FONT_PIX } from '../ui/theme';
-import { heroFigure } from '../art/hero-look';
+import { heroFigure, isInk } from '../art/hero-look';
 import { bustKey } from '../ui/bust-face';
 import { figureFrame, figureTexture } from '../ui/hero-figure';
 import { HERO_COL } from '../ui/heroArt';
@@ -139,7 +139,9 @@ export class HeroIntroScene extends Phaser.Scene {
       bh = fig ? fig.h - fig.top : img.height,
       // büst yazıların altında kalsın (baş rol satırına binmesin)
       room = bandBottom(W / 2) - (role.y + role.height + 6),
-      sc = Math.max(3, Math.floor(Math.min((W * (fig ? 0.96 : 0.92)) / bw, (H * 0.5) / bh, room / bh))),
+      fitK = Math.min((W * (fig ? 0.96 : 0.92)) / bw, (H * 0.5) / bh, room / bh),
+      // mürekkep figürü iki kat ayrıntılı: ölçeği cihaz pikselinde tam sayı
+      sc = fig && isInk(fig) ? Math.max(1, Math.floor(fitK * uiK())) / uiK() : Math.max(3, Math.floor(fitK)),
       bx = Math.round(W / 2 + (fig ? (fig.w - fig.body[0] - fig.body[1]) / 2 : 0) * sc),
       by = Math.round(bandBottom(W / 2) - (img.height * sc) / 2);
     img
@@ -250,7 +252,7 @@ export class HeroIntroScene extends Phaser.Scene {
       onComplete: () => {
         shakeCss(this.cameras.main, 120, 3);
         Haptic.medium();
-        if (fig) this.act(img, id);
+        if (fig) this.act(img, id, bx, isInk(fig) ? W - (fig.wide[1] - fig.w / 2) * sc : bx);
       },
     });
     Audio.sfx('lvl');
@@ -263,8 +265,9 @@ export class HeroIntroScene extends Phaser.Scene {
     this.input.once('pointerup', () => this.done());
     onConfirm(this, () => this.done()); // PC: Enter / Space
   }
-  /** v2 figür: yudumlayarak girdi; yerine oturunca imza hareketi (gerilme → fırlatma), sonra bekleyiş ve yudum */
-  private act(img: Phaser.GameObjects.Image, id: PersonaId) {
+  /** v2 figür: yudumlayarak girdi; yerine oturunca imza hareketi (gerilme → fırlatma), sonra bekleyiş ve yudum.
+   * `x`: figürün yeri, `throwX`: vuruş karesinde sağ ucun ekranda kaldığı yer (fırlatılan eşya kenarda kesilmesin) */
+  private act(img: Phaser.GameObjects.Image, id: PersonaId, x: number, throwX: number) {
     const fig = heroFigure(id)!;
     const clock = {
       from: 0,
@@ -275,9 +278,17 @@ export class HeroIntroScene extends Phaser.Scene {
       calm: vsReduced(Access.shake && !Access.noFlash),
     };
     let el = 0;
-    const step = (_t: number, d: number) => {
-      if (img.active) img.setTexture(figureTexture(this, id, figureFrame(fig, clock, (el += d))));
-    };
+    const hits = fig.move.slice(fig.hit).map((m) => m[0]),
+      step = (_t: number, d: number) => {
+        if (!img.active) return;
+        const f = figureFrame(fig, clock, (el += d));
+        img.setTexture(figureTexture(this, id, f));
+        const to = hits.includes(f) ? Math.min(x, throwX) : x,
+          k = uiK();
+        // vuruşla birlikte geri teper, sonra yerine oturur (~60 ms)
+        img.x =
+          Math.abs(to - img.x) < 1 ? to : Math.round((img.x + (to - img.x) * Math.min(1, d / 60)) * k) / k;
+      };
     this.events.on('update', step);
     this.events.once('shutdown', () => this.events.off('update', step));
   }
