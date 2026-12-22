@@ -986,13 +986,13 @@ export const MUTE_ENTRANCE: EntranceArt = {
       { f: 4710, d: 0.1, v: 0.012, at: 0.02 },
     ],
     draw: [
-      { type: 'noise', f: 1700, f2: 6800, q: 3.5, d: 0.17, v: 0.16, in: 0.08 },
+      { type: 'noise', f: 1700, f2: 6800, q: 3.5, d: 0.17, v: 0.1, in: 0.08 },
       { type: 'triangle', f: 930, f2: 2350, d: 0.15, v: 0.018, in: 0.06 },
       { type: 'triangle', f: 1390, f2: 3510, d: 0.15, v: 0.012, in: 0.06 },
     ],
     hit: [
-      { type: 'noise', f: 2400, q: 0.8, d: 0.035, v: 0.16 },
-      { type: 'triangle', f: 150, f2: 52, d: 0.2, v: 0.1 },
+      { type: 'noise', f: 2400, q: 0.8, d: 0.035, v: 0.08 },
+      { type: 'triangle', f: 150, f2: 52, d: 0.2, v: 0.06 },
       { type: 'triangle', f: 310, f2: 540, d: 0.1, v: 0.045, at: 0.03 },
       { f: 1245, d: 0.42, v: 0.03, at: 0.01 },
       { f: 1968, d: 0.3, v: 0.02, at: 0.01 },
