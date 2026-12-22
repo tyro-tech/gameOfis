@@ -53,11 +53,12 @@ const LEVEL_W = 30 + 6 + (5 * 11 + 4 * 3) + 6 + 30;
  */
 export function openSettings(scene: Phaser.Scene, W: number, H: number, rows: SettingRow[], tabs: string[]) {
   const maxRows = Math.max(...tabs.map((t) => rows.filter((r) => r.tab === t).length)),
-    ROW = 54,
     TAB = 36,
     HEAD = 52,
     cols = settingsCols(W, H, maxRows),
     per = Math.ceil(maxRows / cols),
+    // T34B: kısa ekranda (PC 683×384, 2 sütun × 4 satır) satır 54'ten en çok 44'e (dokunma hedefi) kısalır
+    ROW = Math.max(44, Math.min(54, Math.floor((H - 16 - (HEAD + TAB + 14 + 70)) / per))),
     PW = cols === 2 ? Math.min(COLS2_W, W - 32) : Math.min(340, W - 32),
     colW = (PW - 24 - 8 * (cols - 1)) / cols,
     PH = HEAD + TAB + 14 + per * ROW + 70,
@@ -111,6 +112,7 @@ export function openSettings(scene: Phaser.Scene, W: number, H: number, rows: Se
     const t = scene.add
       .text(x, ty, name, { fontFamily: FONT_BODY, fontSize: '14px', fontStyle: '800', color: '#6b6480' })
       .setOrigin(0.5);
+    if (t.width > tw - 6) t.setFontSize(12); // T34B: 6 sekmede ("Kontrol") 12 px tabanına iner, kesilmez
     const go = () => {
       if (cur === name) return;
       cur = name;
@@ -257,6 +259,10 @@ export function openSettings(scene: Phaser.Scene, W: number, H: number, rows: Se
     });
   };
   drawRows();
+  // T34B: satırı dışarıdan yeniden kur (tuş atama: "Tuşa bas…", çakışma uyarısı açıklamada)
+  root.setData('redraw', () => {
+    if (body.active) drawRows();
+  });
 
   const close = () => root.destroy();
   markModal(scene, root, tabItems[0].bg); // açıkken arkadaki öğeler klavyeyle gezilmez / tetiklenmez

@@ -44,7 +44,7 @@ describe('F6B joystick tarafı (Ayarlar "Joystick: Sağ / Sol", yalnız dokunmat
   it('Ayarlar satırı: dokunmatikte Joystick (ulti tersi), fareyle Ulti düğmesi', () => {
     const t = sideSetting(true),
       m = sideSetting(false);
-    expect([t.label, t.show('L'), t.show('R')]).toEqual(['Joystick', 'Sağ', 'Sol']);
+    expect([t.label, t.show('L'), t.show('R')]).toEqual(['Joystick yeri', 'Sağ', 'Sol']);
     expect(t.hint).toBeTruthy();
     expect([m.label, m.show('L'), m.show('R')]).toEqual(['Ulti düğmesi', 'Sol', 'Sağ']);
   });

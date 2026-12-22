@@ -320,7 +320,8 @@ import { heroOutline } from '../ui/hero-outline';
 import { heroTex, playThrow } from '../art/hero-look';
 import { HERO_COL } from '../ui/heroArt';
 import { PICK_GRACE, PICK_SLOW, pickSlowMul } from '../systems/pick-grace';
-import { JOY, joyDrag, joySmooth, joyVec, padJoy, type Joy, type Vec } from '../systems/joystick';
+import { JOY, joyDrag, joySmooth, joyVec, type Joy, type Vec } from '../systems/joystick';
+import { Controls, actOf, joyRadii, joyStart, keyCodeOf } from '../systems/controls';
 import { inPad, PAD, type PadPlace } from '../ui/play-zones';
 import { devicePixelCamera, snapDev, upScale } from '../systems/pixel-cam';
 import { OT_CAP, clockText, otDtk, type OtEntry } from '../systems/overtime';
@@ -1651,10 +1652,16 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
       if (z && e.x / k >= z.x && e.x / k <= z.x + z.w && e.y / k >= z.y && e.y / k <= z.y + z.h) return;
       const pz = this.padZone,
         l2c = k / DPR; // mantıksal → CSS px
-      this.joy =
-        pz && inPad(pz, e.x / k, e.y / k)
-          ? padJoy(e.id, x, y, { cx: pz.cx * l2c, cy: pz.cy * l2c, travel: PAD.travel * l2c })
-          : { id: e.id, ox: x, oy: y, x, y };
+      // T34B: Sabit kipte yalnız tabanda başlayan parmak; hassasiyet tam hız yarıçapını ölçekler (systems/controls.ts)
+      this.joy = joyStart({
+        mode: Controls.joyMode,
+        id: e.id,
+        x,
+        y,
+        pad: pz ? { cx: pz.cx * l2c, cy: pz.cy * l2c, travel: PAD.travel * l2c } : null,
+        inPad: !!pz && inPad(pz, e.x / k, e.y / k),
+        full: joyRadii(Controls.sens).full,
+      });
     });
     const mine = (e: Phaser.Input.Pointer) =>
       !!this.joy && (this.joy.id === undefined || this.joy.id === e.id);
@@ -1666,10 +1673,28 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     };
     this.input.on('pointerup', up);
     this.input.on('pointerupoutside', up);
-    this.keys = this.input.keyboard!.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT') as Record<
+    // oklar sabit; atanan hareket tuşları (T34B Ayarlar > Kontrol, varsayılan WASD) bU/bD/bL/bR, değişince yeniden
+    this.keys = this.input.keyboard!.addKeys('UP,DOWN,LEFT,RIGHT') as Record<
       string,
       Phaser.Input.Keyboard.Key
     >;
+    const bindMove = () => {
+      const kb = this.input.keyboard;
+      if (!kb) return;
+      const b = Controls.binds;
+      for (const [n, a] of [
+        ['bU', 'up'],
+        ['bD', 'down'],
+        ['bL', 'left'],
+        ['bR', 'right'],
+      ] as const) {
+        const old = this.keys[n];
+        if (old) kb.removeKey(old, true, true);
+        this.keys[n] = kb.addKey(keyCodeOf(b[a]) ?? 0);
+      }
+    };
+    bindMove();
+    const offBinds = Controls.onBinds(bindMove);
     if (this.tutorial) {
       // eğitim: saat donuk, normal doğma yok, otobüs ve yolcular
       this.scale_ = 0;
@@ -1680,10 +1705,11 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     // ESC / P: mola aç-kapa · uygulama arka plana geçince (telefon kilidi, gelen arama) otomatik mola
     const onKey = (e: KeyboardEvent) => {
       if (e.defaultPrevented) return; // T30: tuşu başka katman tüketti (boss VS kartını Esc ile geçmek molayı açmaz)
-      if (e.code === 'Escape' || e.code === 'KeyP') {
+      const act = actOf(Controls.binds, e.code); // Esc hep mola (sabit); P/E varsayılan, Ayarlar > Kontrol
+      if (act === 'pause') {
         if (this.paused) this.resume();
         else this.pause();
-      } else if (e.code === 'KeyE' && !e.repeat) this.pressUlti(); // ulti (PC); ui/keys.ts'te E bağı yok
+      } else if (act === 'ulti' && !e.repeat) this.pressUlti(); // ulti (PC); ui/keys.ts'te E bağı yok
     };
     const onVis = () => {
       if (!document.hidden) return;
@@ -1699,6 +1725,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
       this.bell = null;
       window.removeEventListener('keydown', onKey);
       document.removeEventListener('visibilitychange', onVis);
+      offBinds();
     });
     resumeApply(this); // devam et: kayıttaki görüntü (HUD kurulmadan önce)
     Flow.overlay(this, 'UI', { game: this });
@@ -2994,12 +3021,13 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
       if (this.over) return;
     }
     // input
-    this.joyV = joySmooth(this.joyV, joyVec(this.joy), dt, JOY.tau);
+    const jr = joyRadii(Controls.sens); // T34B hassasiyet (Normal = JOY)
+    this.joyV = joySmooth(this.joyV, joyVec(this.joy, jr.dead, jr.full), dt, JOY.tau);
     let ix = this.joyV.x,
       iy = this.joyV.y;
     const K = this.keys,
-      kx = (K.D.isDown || K.RIGHT.isDown ? 1 : 0) - (K.A.isDown || K.LEFT.isDown ? 1 : 0),
-      ky = (K.S.isDown || K.DOWN.isDown ? 1 : 0) - (K.W.isDown || K.UP.isDown ? 1 : 0);
+      kx = (K.bR?.isDown || K.RIGHT.isDown ? 1 : 0) - (K.bL?.isDown || K.LEFT.isDown ? 1 : 0),
+      ky = (K.bD?.isDown || K.DOWN.isDown ? 1 : 0) - (K.bU?.isDown || K.UP.isDown ? 1 : 0);
     if (kx || ky) {
       const L = Math.hypot(kx, ky);
       ix = kx / L;
@@ -4655,7 +4683,9 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
   handJoy(id: number, x: number, y: number) {
     if (this.choosing || this.joy || this.over || this.dying || !Number.isFinite(x) || !Number.isFinite(y))
       return false;
-    this.joy = { id, ox: x, oy: y, x, y };
+    if (Controls.joyMode === 'fixed' && this.padZone) return false; // T34B Sabit: joystick yalnız tabanda
+    const full = joyRadii(Controls.sens).full;
+    this.joy = { id, ox: x, oy: y, x, y, ...(full !== JOY.full ? { R: full } : {}) };
     return true;
   }
 
