@@ -210,9 +210,10 @@ async function scenario(pg, name, w, opts) {
     !!m.tip && dot(m.tip) / Math.hypot(m.tip[0], m.tip[1]) > 0.98 && Math.hypot(m.tip[0], m.tip[1]) > 60,
     `${name}: çizilen şeridin ucu rüzgâr yönünde (uç ${JSON.stringify(m.tip?.map((v) => +v.toFixed(1)))})`,
   );
+  // çapa kahramanın önünde (weapons.ts GUST_HAND), hasar hattının üstünde: yüzü örtmez, hattan kaymaz
   ok(
-    !!m.anchor && Math.hypot(m.anchor[0], m.anchor[1]) <= 1.5,
-    `${name}: şeridin çapası kahramanda (çapa ${JSON.stringify(m.anchor?.map((v) => +v.toFixed(2)))})`,
+    !!m.anchor && Math.hypot(m.anchor[0] - ux * 18, m.anchor[1] - uy * 18) <= 1.5,
+    `${name}: şeridin çapası kahramanın 18 px önünde (çapa ${JSON.stringify(m.anchor?.map((v) => +v.toFixed(2)))})`,
   );
   ok(m.feetBehind === uy < -0.38, `${name}: derinlik (yukarı esen kahramanın arkasında) ${m.feetBehind}`);
   if (opts.face)

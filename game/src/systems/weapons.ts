@@ -77,6 +77,8 @@ const TAU = Math.PI * 2;
 const AIM_FAN = 0.16;
 /** Çay Tadil B: alan tiki (0,5 sn) arasında yavaşlatma sürsün diye biraz uzun (sn) */
 const CAY_SLOW_T = 0.6;
+/** Lodos şeridinin kahramana uzaklığı (px, yalnız çizim) */
+const GUST_HAND = 18;
 /** Mehmet'in kopyası: takım ahşap zeminde de siyah okunsun (0,65'te kahverengiye kayıyordu) */
 const CLONE_ALPHA = 0.8;
 
@@ -812,7 +814,10 @@ export const WEAPONS: Record<string, WeaponFn> = {
       pose = cone ? gustPoseCone(ux, uy) : gustPose(ux, uy);
     // yukarı esen rüzgâr kahramanın arkasında (başının üstünden geçer, yüzünü örtmez); diğer yönler üstte
     const feet = (cone ? uy < GUST_BEHIND_UY : pose.rot < 0) ? p.y - 1 : 1e5;
-    s.addFx({ k: 'px', px: gust, x: p.x, y: p.y - 8, T: pxDur(gust), layer: 'top', feet, ...pose });
+    // kahramanın `GUST_HAND` px önünden başlar: yüzü açık kalır, şerit hasar hattından kaymaz (yalnız çizim; alan `inWind`)
+    const gx = p.x + ux * GUST_HAND,
+      gy = p.y - 8 + uy * GUST_HAND;
+    s.addFx({ k: 'px', px: gust, x: gx, y: gy, T: pxDur(gust), layer: 'top', feet, ...pose });
     for (let k = 0; k < hitList.length && k < GUST_HITS; k++) {
       const e = hitList[k];
       s.pxSpark?.(hitPx, e.x, e.y - 10, e.y, 1, ux < 0);
@@ -964,10 +969,12 @@ export const WEAPONS: Record<string, WeaponFn> = {
           vx: Math.cos(a) * 160,
           vy: Math.sin(a) * 160,
           life: 1,
+          L: 1,
           dmg: num(W.dmg, i) * (M?.dmgMul ?? 1),
           pierce: num(W.pierce, i),
           hit: new Set(),
-          rot: a,
+          rot: 0, // dik doğar (karede gonca yukarıda), döner; yönü hız taşır
+          hand: [p.face < 0 ? -16 : 16, -4], // yalnız çizim: öndeki elinden (ayaktan 16 px yukarı)
           spin: true,
           conv: C ? C.sec : M?.conv,
           pull: M?.pull,

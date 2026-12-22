@@ -61,6 +61,8 @@ export interface Shot {
   bo?: Boom;
   /** Nişan `lob`: kavis yüksekliği (px); yoksa eski 18 */
   ah?: number;
+  /** Elden çıkış payı (px, yalnız çizim): ilk `HAND_T` sn'de sıfıra iner; isabet, menzil ve yol aynı. `L` ister. */
+  hand?: readonly [number, number];
 }
 /** Kavisli atış mı: `t`/`T` ile uçan bardak. Faz D Latte m3 (Sıra Beklemem, `line`) düz mermidir, kavis yok. */
 export const isArc = (sh: Pick<Shot, 'k' | 'line'>) => sh.k === 'latte' && !sh.line;
@@ -238,6 +240,8 @@ export const popPx = (w: string | undefined): PxfxName => (WD[w ?? '']?.sure ? '
 /** T9b Legacy/Monolit kod çukuru (PixelLab şeridi) mi: buzlu zemin (Latte A) ve kâğıt yığını (Faks m3) eski çizimde. */
 export const codePool = (c: Pick<Puddle, 'w' | 'ice' | 'paper'>) =>
   !c.ice && !c.paper && (!c.w || (WD[c.w]?.base ?? c.w) === 'legacy');
+/** Elden çıkan merminin gerçek yoluna oturma süresi (sn) */
+export const HAND_T = 0.2;
 /** Merminin uçuş yaşı (sn): kare döngüsü için (kavisli `t`, düz `L − life`). */
 const shotAge = (sh: Shot) => (isArc(sh) ? (sh.t ?? 0) : (sh.L ?? 0) - (sh.life ?? 0));
 /** T9b: Altın Kartvizit uçarken (dönüşte de) 2 karede bir parıltı bırakır; ömrü 0,2 sn → kart başına en çok 2 canlı. */
@@ -557,7 +561,9 @@ export function shotPose(sh: Shot, px: number): ShotPose {
     return { x: Math.round(x), y: Math.round(y), rot: 0, flip: Math.floor(u * 8) % 2 === 0 };
   }
   const rot = sh.k === 'hbub' ? 0 : Math.round((sh.rot ?? 0) / (Math.PI / 4)) * (Math.PI / 4);
-  return { x: Math.round(sh.x), y: Math.round(sh.y), rot, flip: false };
+  const q = sh.hand ? Math.max(0, 1 - shotAge(sh) / HAND_T) : 0,
+    [hx, hy] = sh.hand ?? [0, 0];
+  return { x: Math.round(sh.x + hx * q), y: Math.round(sh.y + hy * q), rot, flip: false };
 }
 
 /** Çizim: sprite konumları (simülasyondan sonra, her karede bir kez). */

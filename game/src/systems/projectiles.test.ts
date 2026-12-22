@@ -11,6 +11,7 @@ import {
   addPost,
   isArc,
   postPx,
+  HAND_T,
   shotPose,
   shotPx,
   popPx,
@@ -258,5 +259,16 @@ describe('mermi çizimi (H1: terfiden sonra görünmez latte)', () => {
     expect(shotPose(sh, 0)).toMatchObject({ x: 50, y: -18 });
     expect(shotPose(sh, 20)).toMatchObject({ x: 60, y: -18 });
     expect(shotPose({ ...sh, sx: 40 } as Shot, 0)).toMatchObject({ x: 70 }); // sıçrayan bardak: inişten çıkar
+  });
+});
+
+describe('gül elden çıkar (yalnız çizim)', () => {
+  const at = (life: number, hand?: [number, number]) =>
+    shotPose({ k: 'gul', x: 10, y: 20, life, L: 1, rot: 0, hand } as unknown as Shot, 0);
+  it('doğarken bakılan yöndeki elde ve dik; HAND_T sonra gerçek yolunda', () => {
+    expect(at(1, [-16, -4])).toEqual({ x: -6, y: 16, rot: 0, flip: false });
+    expect(at(1 - HAND_T / 2, [16, -4])).toMatchObject({ x: 18, y: 18 });
+    expect(at(1 - HAND_T, [16, -4])).toMatchObject({ x: 10, y: 20 });
+    expect(at(1)).toMatchObject({ x: 10, y: 20 });
   });
 });
