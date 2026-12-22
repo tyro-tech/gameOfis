@@ -24,7 +24,7 @@ describe('boss giriş sahnesi zaman çizelgesi', () => {
       expect(lead).toBeLessThanOrEqual(400);
       expect(b.holdMs - a.holdMs).toBe(lead);
       // boss lafı → kahraman → cevap → damga aralıkları değişmez
-      for (const k of ['sayEnd', 'heroAt', 'replyAt', 'replyRead', 'stampAt'] as const)
+      for (const k of ['sayEnd', 'heroAt', 'moveAt', 'replyAt', 'replyRead', 'stampAt'] as const)
         expect(b[k]! - b.sayAt, k).toBe(a[k]! - a.sayAt);
       expect(b.sayAt).toBeGreaterThan(b.bossAt);
     },

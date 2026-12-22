@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { PERSONA, type PersonaId } from '../data';
-import { FIG_ACT, FIG_WIND, figureFrame, restFrame } from '../ui/hero-figure';
-import { overlap, vsLayout, type VsIn } from '../ui/vs-layout';
-import { heroBox } from '../systems/intro-tips';
-import { ATLAS_ANCHOR, FIG, heroBody, heroFigure, heroLook, playThrow } from './hero-look';
+import { figureFrame, listenFrame, moveHit, moveMs, restFrame } from '../ui/hero-figure';
+import { FIG_SPILL, overlap, vsLayout, type VsIn } from '../ui/vs-layout';
+import { VS, vsPlan } from '../systems/encounter';
+import { heroBox, heroPlateY, introFit } from '../systems/intro-tips';
+import { ATLAS_ANCHOR, heroBody, heroFigure, heroLook, playThrow } from './hero-look';
 
 const IDS = Object.keys(PERSONA) as PersonaId[],
   DRAWN = IDS.filter((id) => heroLook(id));
@@ -27,9 +28,8 @@ function extent(f: { w: number; h: number; pixels(): Uint8ClampedArray }) {
 }
 
 describe('kahraman kaydı (hero-look)', () => {
-  it('Pınar kayıtlı; kaydı olmayan persona eski çizimle çalışır', () => {
-    expect(DRAWN).toContain('pinar');
-    for (const id of IDS) if (!heroLook(id)) expect(heroFigure(id)).toBeNull();
+  it('on bir personanın hepsi kayıtlı', () => {
+    expect(DRAWN).toEqual(IDS);
   });
 
   it.each(DRAWN)('%s: animasyon kareleri eksiksiz, boyut tuvalle aynı, ayak atlasla aynı yerde', (id) => {
@@ -52,18 +52,22 @@ describe('kahraman kaydı (hero-look)', () => {
   });
 
   it.each(DRAWN)('%s: büyük figürün ölçüleri çizimle aynı', (id) => {
-    const g = heroFigure(id)!;
-    expect(g.frames).toHaveLength(Object.keys(FIG).length);
-    for (const [i, cols] of [
-      [FIG.idle, g.body],
-      [FIG.listen, g.body],
-      [FIG.wind, [0, g.body[1]]],
-      [FIG.after, g.wide],
-    ] as const) {
-      const e = extent(g.frames[i]());
-      expect(e.x0).toBeGreaterThanOrEqual(cols[0]);
-      expect(e.x1).toBeLessThan(cols[1]);
-      expect(e.y0).toBeGreaterThanOrEqual(g.top);
+    const g = heroFigure(id)!,
+      used = [g.idle, ...g.listen, ...g.move.map((m) => m[0]), ...g.talk];
+    // çizilen her kare bir rolde: hiçbiri düşmez, hiçbiri iki kez geçmez
+    expect([...used].sort((a, b) => a - b)).toEqual(g.frames.map((_, i) => i));
+    expect(g.hit).toBeLessThan(g.move.length);
+    expect(g.loop ?? 1).toBeLessThanOrEqual(g.listen.length);
+    expect(moveHit(g)).toBeGreaterThanOrEqual(190); // atılmanın gerilme payı (vs-intro POSE_HIT)
+    const e = extent(g.frames[g.idle]());
+    expect(e.x0).toBeGreaterThanOrEqual(g.body[0]);
+    expect(e.x1).toBeLessThan(g.body[1]);
+    expect(e.y0).toBe(g.top);
+    // söz kareleri `wide` içinde (kenarda en çok birkaç sütun omuz)
+    for (const k of g.talk) {
+      const t = extent(g.frames[k]());
+      expect(t.x0).toBeGreaterThanOrEqual(g.wide[0] - FIG_SPILL);
+      expect(t.x1).toBeLessThanOrEqual(g.wide[1]);
     }
   });
 
@@ -85,25 +89,65 @@ describe('kahraman kaydı (hero-look)', () => {
     ps.anims.currentFrame = { index: 6 };
     playThrow(ps as never, 'pinar');
     expect(calls).toHaveLength(2);
-    playThrow(ps as never, 'mahmut');
-    expect(calls[2]).toEqual([`${PERSONA.mahmut.spr}_attack`, true]);
   });
 });
 
 describe('figürün boss sahnesindeki sırası', () => {
-  const c = { at: 1000, end: 4000, wind: FIG_WIND, act: FIG_ACT, after: true, calm: false };
-  it('yudumla girer → gerilir → fırlatır → story → yine dinler', () => {
-    expect(figureFrame(c, 900)).toBe(FIG.listen);
-    expect(figureFrame(c, 1000)).toBe(FIG.wind);
-    expect(figureFrame(c, 1000 + FIG_WIND)).toBe(FIG.act);
-    expect(figureFrame(c, 1000 + FIG_WIND + FIG_ACT)).toBe(FIG.after);
-    expect(figureFrame({ ...c, after: false }, 3000)).toBe(FIG.idle);
-    expect(figureFrame(c, 4100)).toBe(FIG.idle);
-    expect(figureFrame(c, 4000 + 2500)).toBe(FIG.listen);
+  const clock = (id: PersonaId) => {
+    const p = vsPlan('Menüyü ben yazarım. Sırayı da.', 'Ben kuyrukta beklemem.');
+    return {
+      g: heroFigure(id)!,
+      p,
+      c: {
+        from: p.heroAt!,
+        at: p.moveAt,
+        typed: p.replyAt + 400,
+        end: p.replyRead,
+        talk: true,
+        calm: false,
+      },
+    };
+  };
+  it.each(DRAWN)(
+    '%s: boss konuşurken bütün dinleme kareleri, sonra bütün imza kareleri, sonra kendi lafı',
+    (id) => {
+      const { g, p, c } = clock(id),
+        seen: number[] = [];
+      for (let t = c.from; t < c.end; t += 10) {
+        const f = figureFrame(g, c, t);
+        if (seen[seen.length - 1] !== f) seen.push(f);
+      }
+      const want = [...g.listen, ...g.move.map((m) => m[0]), g.talk[0]],
+        tail = seen.indexOf(g.move[0][0]);
+      expect(seen.slice(0, g.listen.length)).toEqual(g.listen);
+      expect(seen.slice(tail, tail + g.move.length + 1)).toEqual(want.slice(g.listen.length));
+      expect(seen[seen.length - 1]).toBe(g.talk[g.talk.length - 1]);
+      // boss sözünü bitirene dek yalnız dinler; hareket kart kapanmadan biter, lafına da süre kalır
+      for (let t = c.from; t <= p.sayEnd; t += 10) expect(g.listen).toContain(figureFrame(g, c, t));
+      expect(c.at + moveMs(g) + 700).toBeLessThan(p.holdMs);
+    },
+  );
+  it('kahraman boss lafının %35–40’ında girer; söz ve süre değişmez', () => {
+    const { p } = clock('pinar'),
+      share = (p.heroAt! - p.sayAt) / (p.sayEnd - p.sayAt);
+    expect(share).toBeGreaterThanOrEqual(0.35);
+    expect(share).toBeLessThanOrEqual(0.4);
+    expect(p.replyAt).toBe(p.sayEnd + VS.heroGap + VS.replyAfter);
   });
-  it('hareketi azaltta tek poz; bozuk saatte geçerli kare', () => {
-    for (const t of [0, 1100, 9000]) expect(figureFrame({ ...c, calm: true }, t)).toBe(FIG.idle);
-    for (const t of [-1, NaN, 1e9]) expect([FIG.idle, FIG.listen]).toContain(restFrame(t));
+  it('söz karesi sığmıyorsa bekleyiş; hareketi azaltta tek poz; bozuk saatte geçerli kare', () => {
+    const { g, c } = clock('erhan'),
+      ok = g.frames.map((_, i) => i);
+    expect(figureFrame(g, { ...c, talk: false }, c.at + moveMs(g) + 10)).toBe(g.idle);
+    for (const t of [0, 1100, 9000]) expect(figureFrame(g, { ...c, calm: true }, t)).toBe(g.idle);
+    for (const t of [-1, NaN, 1e9]) {
+      expect([g.idle, g.listen[0]]).toContain(restFrame(g, t));
+      expect(ok).toContain(figureFrame(g, c, t));
+      expect(g.listen).toContain(listenFrame(g, t));
+    }
+    // baş sallama (3, 4) dönüşümlü sürer
+    expect([5, 6, 7, 8].map((i) => listenFrame(g, i * 420 + 1))).toEqual(
+      [4, 3, 4, 3].map((_, i) => g.listen[2 + ((i + 1) % 2)]),
+    );
   });
 });
 
@@ -134,16 +178,28 @@ describe('boss sahnesinde büyük figürün yeri', () => {
           box = heroBox(L);
         expect(Math.abs(F.sc * inp.dpr - Math.round(F.sc * inp.dpr))).toBeLessThan(1e-6);
         expect(L.heroFace.x).toBeGreaterThanOrEqual(0);
-        expect(box.x + box.w).toBeLessThanOrEqual(inp.W);
-        if (F.after) expect(F.x + fig.wide[0] * F.sc).toBeGreaterThanOrEqual(0);
+        // kenardan taşma yalnız omuz ve parmak ucu payı kadar
+        expect(F.x + (fig.wide[0] + FIG_SPILL) * F.sc).toBeGreaterThanOrEqual(0);
+        expect(F.x + (fig.wide[1] - FIG_SPILL) * F.sc).toBeLessThanOrEqual(inp.W);
+        expect(L.heroFace.x + L.heroFace.w).toBeLessThanOrEqual(inp.W);
         const v = L.vs.size;
         expect(
           overlap({ x: L.vs.x - v * 0.75, y: L.vs.y - v * 0.55, w: v * 1.5, h: v * 1.1 }, L.heroFace),
         ).toBe(false);
         expect(overlap(L.heroBub, L.heroFace)).toBe(false);
-        expect(L.heroCol.y >= L.heroFace.y + L.heroFace.h || L.heroCol.x >= L.heroFace.x + L.heroFace.w).toBe(
-          true,
-        );
+        if (L.mode === 'phone') {
+          // ad plakası balonun altında: figürün gövdesine ve elindeki eşyaya değmez
+          const fit = introFit(
+              { ...inp, fig },
+              { sayH: b, repH: h, plate: null, colTop: () => 0, tipsH: null },
+            ),
+            y = heroPlateY(inp, fit, 26);
+          if (y != null) {
+            expect(y).toBeGreaterThanOrEqual(fit.heroBub.y + h);
+            expect(y).toBeGreaterThanOrEqual(heroBox(fit.L).y + heroBox(fit.L).h - fit.L.heroFig!.sc);
+            expect(y + 26).toBeLessThanOrEqual(inp.H - inp.safe.bottom);
+          } else expect(inp.H < 700 || h > 60).toBe(true); // uzun telefonda kısa lafta her zaman yer var
+        }
         if (L.mode === 'pc') expect(L.heroCol.x).toBeGreaterThanOrEqual(box.x + box.w - F.sc);
       }
     });

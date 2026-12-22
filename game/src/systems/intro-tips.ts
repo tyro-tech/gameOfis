@@ -89,6 +89,16 @@ export const heroBox = (L: VsLayout): Rect => {
   return { x: b.x - p, y: b.y - p, w: b.w + 2 * p, h: b.h + 2 * p };
 };
 
+/**
+ * Telefonda büyük figürün ad plakası (`h` boyunda): kahraman yığınının (balon, gündem, ipucu) altında, solda; figürün
+ * elindeki eşyayı örtmez (Cenk 2026-12-22). Ekranın içinde yer yoksa null: ad zaten balonun etiketinde.
+ */
+export function heroPlateY(inp: VsIn, fit: IntroFit, h: number): number | null {
+  const hb = heroBox(fit.L),
+    y = Math.round(Math.max(fit.low, fit.heroBub.h > 0 ? 0 : hb.y + hb.h) + 4);
+  return y + h <= fin(inp.H, 1) - fin(inp.safe.bottom, 0) - 4 ? y : null;
+}
+
 /** yerleşimdeki iki metin bloğu: oyuncu ipucu (gri) ve boss ipuçları (sarı) */
 type Part = 'lead' | 'tips';
 

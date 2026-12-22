@@ -4,7 +4,7 @@
  * (`ui/heroArt.ts heroBust`) çalışır. Kare seçimi saf (Vitest: art/hero-look.test.ts).
  */
 import type Phaser from 'phaser';
-import { FIG, heroFigure, type HeroFigure } from '../art/hero-look';
+import { heroFigure, type HeroFigure } from '../art/hero-look';
 import type { PersonaId } from '../data';
 import { HERO_COL } from './heroArt';
 import { rimTexture } from './vs-fx';
@@ -39,7 +39,7 @@ export function warmFigure(scene: Phaser.Scene, id: PersonaId, everyMs = 180) {
 
 /** Yüz ikonunun kaynağı: figürün bekleyiş karesi, yüz ortada (HUD, kadro şeridi, Sicil, terfi kartı). */
 export function faceCanvas(fig: HeroFigure): HTMLCanvasElement {
-  const f = fig.frames[FIG.idle](),
+  const f = fig.frames[fig.idle](),
     half = Math.min(fig.face[0], fig.w - fig.face[0]),
     cv = document.createElement('canvas');
   cv.width = half * 2;
@@ -53,33 +53,54 @@ export function faceCanvas(fig: HeroFigure): HTMLCanvasElement {
 
 /** Karşılaşmada figürün saati (kartın kendi saati, ms). */
 export interface FigClock {
-  /** imza hareketinin başı: yerine oturduğu an */
+  /** sahneye girdiği an: dinleme kareleri buradan `at`'e dek sırayla oynar */
+  from: number;
+  /** imza hareketinin başı */
   at: number;
-  /** karşı lafın bittiği an (okuma dahil) */
+  /** karşı lafın tam yazıldığı an (ağız kareleri) ve bittiği an (okuma dahil) */
+  typed: number;
   end: number;
-  /** gerilme ve fırlatma karelerinin süresi */
-  wind: number;
-  act: number;
-  /** imza sonrası kare (story) ekrana sığıyor mu */
-  after: boolean;
+  /** söz kareleri oynasın mı (karşılaşma; kahraman girişinde söz yok) */
+  talk: boolean;
   /** hareketi azalt: tek durağan poz */
   calm: boolean;
 }
-export const FIG_WIND = 190,
-  FIG_ACT = 480;
-/** dinleme: bekleyişte arada bir yudum (döngü, yudum payı; ms) */
+/** imza hareketi başlamadan önceki en uzun dinleme adımı, ağız adımı, söz bitince ağzın kapanma payı (ms) */
+export const FIG_LISTEN = 420,
+  FIG_MOUTH = 130,
+  FIG_MOUTH_TAIL = 500;
+/** dinleme: bekleyişte arada bir (döngü, pay; ms) */
 const SIP = 2600,
   SIP_MS = 900;
-/** Bekleyiş karesi: arada bir yudumlar. */
-export const restFrame = (ms: number): number =>
-  ((ms % SIP) + SIP) % SIP >= SIP - SIP_MS ? FIG.listen : FIG.idle;
-/** Yudumlayarak girer, kendi lafında gerilir → fırlatır (→ sığıyorsa story), lafı bitince yine dinler. */
-export function figureFrame(c: FigClock, el: number): number {
-  if (c.calm) return FIG.idle;
-  const t = el - c.at;
-  if (t < 0) return FIG.listen;
-  if (t < c.wind) return FIG.wind;
-  if (t < c.wind + c.act) return FIG.act;
-  if (el < c.end) return c.after ? FIG.after : FIG.idle;
-  return restFrame(el - Math.max(c.end, c.at + c.wind + c.act));
+type Roles = Pick<HeroFigure, 'idle' | 'listen' | 'loop' | 'move' | 'hit' | 'talk'>;
+/** imza hareketinin vuruş karesine kadar geçen süre ve toplamı (ms) */
+export const moveHit = (g: Roles) => g.move.slice(0, g.hit).reduce((a, m) => a + m[1], 0);
+export const moveMs = (g: Roles) => g.move.reduce((a, m) => a + m[1], 0);
+/** Bekleyiş karesi: arada bir dinleme karesi (yudum, not, bakış). */
+export const restFrame = (g: Roles, ms: number): number =>
+  ((ms % SIP) + SIP) % SIP >= SIP - SIP_MS ? g.listen[0] : g.idle;
+/** Dinleme: kareler sırayla, `room` ms'ye sığacak adımla; bitince son `loop` kare dönüşümlü (yoksa son kare durur). */
+export function listenFrame(g: Roles, ms: number, room = Infinity): number {
+  const n = g.listen.length,
+    i = Math.max(0, Math.floor(ms / Math.min(FIG_LISTEN, room / n)) || 0);
+  if (i < n) return g.listen[i];
+  const k = g.loop ?? 1;
+  return g.listen[n - k + ((i - n) % k)];
+}
+/** Dinleyerek girer; sırası gelince imza hareketi → kendi lafı (ağız kareleri) → lafı bitince yine dinler. */
+export function figureFrame(g: Roles, c: FigClock, el: number): number {
+  if (c.calm) return g.idle;
+  let t = el - c.at;
+  if (t < 0) return listenFrame(g, el - c.from, c.at - c.from);
+  for (const [f, ms] of g.move) {
+    if (t < ms) return f;
+    t -= ms;
+  }
+  if (el >= c.end) return restFrame(g, el - Math.max(c.end, c.at + moveMs(g)));
+  if (!c.talk) return g.idle;
+  const m = g.talk.length;
+  // laf hareket sırasında yazılmış olsa da ağız kareleri bir süre görünür
+  return g.talk[
+    el < c.typed + FIG_MOUTH_TAIL || t < 2 * FIG_MOUTH_TAIL ? Math.floor(t / FIG_MOUTH) % m : m - 1
+  ];
 }

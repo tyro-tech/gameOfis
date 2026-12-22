@@ -107,7 +107,7 @@ const CLONES = new WeakMap<
     T: number;
     lure: number;
     hit: number;
-    img: Phaser.GameObjects.Image;
+    img: Phaser.GameObjects.Sprite;
   }[]
 >();
 /** Faz D Kopyalar m3 Paravan: boss için en yakın yem kopya (doğuştan `lure` sn), yoksa null */
@@ -124,6 +124,12 @@ export function kopyaLure(s: GameScene, e: Enemy): { x: number; y: number } | nu
     }
   }
   return best;
+}
+/** Kopya karesi (art/mehmet-art.ts `kopya_*`, fotokopi gibi gri); v2 çizimi yoksa Mehmet'in atlas karesi. */
+export const kopyaFrame = (s: GameScene) =>
+  heroTex(s, 'mehmet') === 'sp' ? 'mehmet_idle_0' : 'kopya_idle_0';
+function playKopya(s: GameScene, img: Phaser.GameObjects.Sprite, a: 'idle' | 'walk' | 'attack') {
+  if (s.anims?.exists(`kopya_${a}`)) img.play(`kopya_${a}`, true);
 }
 export const WEAPONS: Record<string, WeaponFn> = {
   // Ice Latte: en yakın n düşmana kavisli bardak; inişte sıçrama hasarı
@@ -829,10 +835,15 @@ export const WEAPONS: Record<string, WeaponFn> = {
       }
       if (c.hit <= 0) {
         c.hit = 0.45;
-        s.query(c.x, c.y - 8, num(W.r, i) * p.areaMul, (e) =>
-          s.hit(e, num(W.dmg, i), e.x - c.x, e.y - c.y, id, true),
-        );
+        let any = false;
+        s.query(c.x, c.y - 8, num(W.r, i) * p.areaMul, (e) => {
+          any = true;
+          s.hit(e, num(W.dmg, i), e.x - c.x, e.y - c.y, id, true);
+        });
+        if (any) playKopya(s, c.img, 'attack');
       }
+      if (!(c.img.anims?.isPlaying && c.img.anims.currentAnim?.key === 'kopya_attack'))
+        playKopya(s, c.img, M?.follow && p.moving ? 'walk' : 'idle');
       c.img.setPosition(Math.round(c.x), Math.round(c.y)).setAlpha(Math.min(0.65, c.t * 2));
     }
     for (const c of st.filter((c) => c.t <= 0)) {
@@ -859,7 +870,7 @@ export const WEAPONS: Record<string, WeaponFn> = {
         x = p.x + ox,
         y = p.y + oy,
         img = s.add
-          .image(x, y, heroTex(s, 'mehmet'), 'mehmet_idle_0')
+          .sprite(x, y, heroTex(s, 'mehmet'), kopyaFrame(s))
           .setAlpha(0.6)
           .setTint(0x9fb8ff)
           .setDepth(y);

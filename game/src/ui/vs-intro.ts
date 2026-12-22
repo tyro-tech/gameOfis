@@ -4,12 +4,12 @@ import { DPR, shakeCss, uiInsets, view } from '../platform/screen';
 import { layout as screenLayout } from '../platform/layout-host';
 import { Audio } from '../systems/audio';
 import { vsFrameOf } from '../art/entrance-art';
-import { FIG, heroFigure } from '../art/hero-look';
+import { heroFigure } from '../art/hero-look';
 import { playCue } from '../systems/cue';
 import { withEntrance } from '../systems/entrance-plan';
-import { VS, vsPlan, vsTypePer, type VsPlan } from '../systems/encounter';
+import { VS, vsPlan, vsTypeMs, vsTypePer, type VsPlan } from '../systems/encounter';
 import { hasMarkup, plain } from '../systems/markup';
-import { introFit, skipHintBox } from '../systems/intro-tips';
+import { heroPlateY, introFit, skipHintBox } from '../systems/intro-tips';
 import { vsSay } from '../systems/vs-lines';
 import { Access } from './access';
 import { bossBust } from './bossArt';
@@ -19,7 +19,7 @@ import { CHAT_STRIP, chatRuns, chatTagInk, chatTailAt, type ChatPaint, type Chat
 import { clipShape } from './clip';
 import { clearStamp, entranceSeat } from './entrance-layout';
 import { HERO_COL } from './heroArt';
-import { FIG_ACT, FIG_WIND, figureFrame, figureRim, figureTexture } from './hero-figure';
+import { figureFrame, figureRim, figureTexture, moveHit, type FigClock } from './hero-figure';
 import { portraitFrame } from './portrait';
 import { RichText } from './rich-text';
 import { COL, FONT_BODY, FONT_PIX } from './theme';
@@ -127,6 +127,9 @@ function fitWrap(t: Phaser.GameObjects.Text, maxW: number) {
   const lines = (w: number) => (t.setWordWrapWidth(w, false), t.getWrappedText(txt).length);
   t.setWordWrapWidth(balancedWidth(lines, maxW, maxW * 0.45), false);
 }
+
+/** `pose` atılmasında geri çekilme → çarpma arası (ms) */
+const POSE_HIT = 190;
 
 export function buildVsIntro(scene: Phaser.Scene, m: VsIntroMsg, o: VsIntroOpts) {
   const { width: W, height: H } = view(scene),
@@ -238,7 +241,7 @@ export function buildVsIntro(scene: Phaser.Scene, m: VsIntroMsg, o: VsIntroOpts)
       .setOrigin(left ? 0 : 1, 0);
     plate.add([t, st]);
     plate.setPosition(left ? colR.x : colR.x + colR.w, colR.y).setAlpha(0);
-    return { k: plate, h: hPl + 5 + st.height, x0: plate.x, y0: plate.y };
+    return { k: plate, h: hPl + (sub ? 5 + st.height : 0), x0: plate.x, y0: plate.y };
   };
   const bossName = m.name.toLocaleUpperCase('tr-TR'),
     heroLabel = (PERSONA[o.persona]?.lakap ?? o.persona).toLocaleUpperCase('tr-TR'),
@@ -316,13 +319,29 @@ export function buildVsIntro(scene: Phaser.Scene, m: VsIntroMsg, o: VsIntroOpts)
   blocks(L);
   // kahraman ad bloğu balonun (sıkışıkta yukarı çıkmış) üstünde kalır. Sığmazsa önce en küçük punto, sonra alt yazısız;
   // VS damgasıyla balon arasına yine sığmazsa çizilmez (balonun ad etiketi kahramanı zaten söyler). T23: ×2 büstte de.
+  // telefonda figür: plaka yığının altında (elindeki eşyayı örtmesin); önce alt yazı düşer, sonra punto küçülür
+  const figPhone = phone && !!L.heroFig;
+  if (figPhone) {
+    let y: number | null = null;
+    for (const [sub, px] of [
+      [heroSub, 24],
+      ['', 24],
+      ['', 16],
+    ] as const) {
+      hP.k.destroy();
+      hP = plateBlock(heroLabel, sub, hcN, L.heroCol, [px]);
+      if ((y = heroPlateY(inp, fit, hP.h)) != null) break;
+    }
+    if (y == null) hP.k.setVisible(false);
+    else hP = { ...hP, y0: y };
+    hP.k.setY(hP.y0);
+  }
   const heroLim = Math.min(
     L.heroCol.bottom,
     fit.heroColBottom ?? (repH > 0 ? fit.heroBub.y - VS_SPIKE - 6 : Infinity),
   );
-  if (hP.y0 + hP.h > heroLim) {
-    // figürde plaka gövdenin üstünde: yüze de binmez
-    const vsLow = Math.max(L.vs.y + L.vs.size / 2 + 4, L.heroFig ? L.heroFace.y + L.heroFace.h : 0);
+  if (!figPhone && hP.y0 + hP.h > heroLim) {
+    const vsLow = L.vs.y + L.vs.size / 2 + 4;
     for (const sub of fit.heroColBottom != null ? [''] : [heroSub, '']) {
       hP.k.destroy();
       hP = plateBlock(heroLabel, sub, hcN, L.heroCol, [16]);
@@ -436,7 +455,7 @@ export function buildVsIntro(scene: Phaser.Scene, m: VsIntroMsg, o: VsIntroOpts)
   const B = side(bossFrame ? null : bossKey0, bcN, L.boss, L.bossPoly, bossFrame ?? undefined),
     hFig = fig && L.heroFig,
     Hh = side(
-      hFig ? figureTexture(scene, o.persona, FIG.listen) : bustKey(scene, o.persona),
+      hFig ? figureTexture(scene, o.persona, fig.listen[0]) : bustKey(scene, o.persona),
       hcN,
       L.hero,
       L.heroPoly,
@@ -635,18 +654,20 @@ export function buildVsIntro(scene: Phaser.Scene, m: VsIntroMsg, o: VsIntroOpts)
     .setData('evAt', evAt); // test
   c.setData('bubs', { boss: bossBub, hero: heroBub, bc: bcN, hc: hcN }); // test: balon önizlemesi (F6P)
 
-  // figür: yudumlayarak girer, yerine oturunca hareketle aynı anda gerilir → fırlatır, lafı bitince yine dinler
-  const figClock =
+  // figür: boss konuşurken dinleyerek girer; boss sözünü bitirince imza hareketi, sonra kendi lafı
+  const figClock: FigClock | null =
     hFig && plan.heroAt != null
       ? {
-          at: plan.heroAt + (short ? VS.s.heroInMs : VS.heroInMs),
+          from: plan.heroAt,
+          at: plan.moveAt,
+          typed: plan.replyAt + (reply && !short ? vsTypeMs(reply, VS.replyTypeMs) : 0),
           end: plan.replyRead,
-          wind: short ? 0 : FIG_WIND,
-          act: FIG_ACT,
-          after: hFig.after,
+          talk: true,
           calm: reduce,
         }
       : null;
+  // vuruş karesine kadar geçen süre (kısa sürümde de aynı kareler)
+  const figHit = hFig ? moveHit(fig) : 0;
   // rim payı dahil çizilen satır sayısı: figürün altı balonun arkasında biter
   const figRows = hFig ? Math.ceil((hFig.box.y + hFig.box.h - hFig.y) / hFig.sc) + 4 : 0;
   // --- zaman çizelgesi ---
@@ -895,7 +916,9 @@ export function buildVsIntro(scene: Phaser.Scene, m: VsIntroMsg, o: VsIntroOpts)
       if (!short) restrike(hAt + inMs);
     });
     // kısa sürümde kahraman sessiz: hareket yok, yalnız plaka (alt yarı boş kalmasın; F5O)
-    if (!short) at(hAt + inMs, () => pose(Hh, toBoss, 0.06, o.persona, toBoss));
+    // figürde atılmanın çarpması (`POSE_HIT`) vuruş karesine denk gelir
+    if (!short)
+      at(plan.moveAt + Math.max(0, figHit - POSE_HIT), () => pose(Hh, toBoss, 0.06, o.persona, toBoss));
     at(hAt + inMs + 60, () => slamPlate(hP, phone ? 40 : -40));
   }
   if (heroBub)
@@ -904,9 +927,9 @@ export function buildVsIntro(scene: Phaser.Scene, m: VsIntroMsg, o: VsIntroOpts)
       slamBub(heroBub);
     });
   if (plan.stampAt != null) {
-    // figürün fırlatması görülsün: damga imza karesinin sonunda çarpar
+    // figürün vuruşu görülsün: damga ondan sonra çarpar, kart kapanmadan okunur
     const sAt = figClock
-      ? Math.max(plan.stampAt, figClock.at + figClock.wind + figClock.act - 80)
+      ? Math.max(plan.stampAt, Math.min(plan.holdMs - 500, plan.moveAt + figHit + 400))
       : plan.stampAt;
     at(sAt, () => {
       mark('vs');
@@ -949,7 +972,7 @@ export function buildVsIntro(scene: Phaser.Scene, m: VsIntroMsg, o: VsIntroOpts)
   }
 
   // daktilo: harf sayısı geçen süreden (yavaş karede de balon dolu; UX 2026-12-02 P2-9). Kısa sürümde daktilo yok.
-  // Hız `vsPlan` ile aynı kaynaktan (`vsTypePer`): kahraman boss lafının daktilosu bitince girer (F6P).
+  // Hız `vsPlan` ile aynı kaynaktan (`vsTypePer`): sıra boss lafının daktilosu bitince kahramanda (F6P).
   const chars = [...(rich ? rich.text : line)],
     per = vsTypePer(chars.length, VS.sayTypeMs),
     typeAt = plan.sayAt + VS.typeLead,
@@ -1045,7 +1068,7 @@ export function buildVsIntro(scene: Phaser.Scene, m: VsIntroMsg, o: VsIntroOpts)
     stage?.tick(el, dt);
     if (figClock && Hh.img.visible)
       Hh.img
-        .setTexture(figureRim(scene, o.persona, figureFrame(figClock, el)))
+        .setTexture(figureRim(scene, o.persona, figureFrame(fig!, figClock, el)))
         .setCrop(0, 0, Hh.img.width, figRows);
     if (ent && B.img.visible)
       B.img.setTexture(

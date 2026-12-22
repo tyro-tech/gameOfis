@@ -254,7 +254,9 @@ export async function buildCodex(game: Phaser.Game): Promise<string> {
       const R = ROSTER[id as keyof typeof ROSTER];
       if (!R) return '';
       const bust = scaled(
-        T.get(rosterBust(scene, id as keyof typeof ROSTER)).getSourceImage() as HTMLCanvasElement,
+        T.get(
+          rosterBust(scene, id as Parameters<typeof rosterBust>[1]),
+        ).getSourceImage() as HTMLCanvasElement,
         4,
       );
       return `<div class="mini">${img(bust, R.lakap)}<div><h3>${esc(R.lakap)}</h3><p class="sub">${esc(R.name)}</p><p class="motto">${esc(R.q)}</p><p>${esc(R.txt)}</p><p class="mut">🔒 ${esc(UNLOCK[id]?.hint ?? '')}</p></div></div>`;

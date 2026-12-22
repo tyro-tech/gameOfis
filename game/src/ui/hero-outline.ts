@@ -9,7 +9,8 @@ import type Phaser from 'phaser';
 /**
  * `<spr>_(idle|walk|attack)_<i>` karelerinin dış çizgi dokusu; anahtar döner (zaten varsa yeniden üretmez).
  * `re` verilirse o kareler (ör. GM boss uyarısı `^gm_\\d+$`, T3); kare adları atlastakiyle aynı kalır.
- * `from`: karelerin dokusu (kodla çizilen boss `boss_<spr>`).
+ * `from`: karelerin dokusu (kodla çizilen boss `boss_<spr>`, kahraman `hero_<spr>`). v2 kahramanda gövde koyu konturla
+ * kapalıdır, efekt pikselleri (toz, hız çizgisi, rüzgâr, kod) kontursuzdur: çizgi yalnız koyu konturun dışına çizilir.
  */
 export function heroOutline(
   scene: Phaser.Scene,
@@ -68,12 +69,16 @@ export function heroOutline(
     r = parseInt(color.slice(1, 3), 16),
     gr = parseInt(color.slice(3, 5), 16),
     b = parseInt(color.slice(5, 7), 16),
+    inkOnly = from.startsWith('hero_'),
+    INK_MAX = 44, // en parlak kanal; kontur #15171c
+    ink = (i: number) => d[i] <= INK_MAX && d[i + 1] <= INK_MAX && d[i + 2] <= INK_MAX,
     solid = (x: number, y: number) => x >= 0 && y >= 0 && x < W && y < H && d[(y * W + x) * 4 + 3] >= 128;
+  const edge = (x: number, y: number) => solid(x, y) && (!inkOnly || ink((y * W + x) * 4));
   // hücreler arası sızma yok: her hücrenin 1 px kenarı boş, komşu hücreye yalnız boş kenar değer
   for (let y = 0; y < H; y++)
     for (let x = 0; x < W; x++) {
       if (solid(x, y)) continue;
-      if (solid(x - 1, y) || solid(x + 1, y) || solid(x, y - 1) || solid(x, y + 1)) {
+      if (edge(x - 1, y) || edge(x + 1, y) || edge(x, y - 1) || edge(x, y + 1)) {
         const i = (y * W + x) * 4;
         o[i] = r;
         o[i + 1] = gr;

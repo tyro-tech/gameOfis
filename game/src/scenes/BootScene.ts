@@ -3,7 +3,7 @@ import { buildIcons } from '../ui/icons';
 import { buildFrames } from '../ui/frames';
 import { addFrameAliases } from '../ui/frame-alias';
 import { Audio } from '../systems/audio';
-import { buildHeroes } from '../art/hero-look';
+import { keepAtlasAnims } from '../art/hero-look';
 import { buildRoster } from '../art/roster';
 import { buildBugs } from '../art/bugs';
 import { buildLoot } from '../art/loot-art';
@@ -47,7 +47,7 @@ export class BootScene extends Phaser.Scene {
         repeat: anim === 'death' || anim === 'attack' || anim === 'hit' ? 0 : -1,
       });
     }
-    buildHeroes(this); // kahramanların v2 kareleri (art/hero-look.ts); atlas animasyonlarından sonra
+    keepAtlasAnims(this); // kapak eski kahraman karelerini kullanır (art/hero-look.ts)
     buildRoster(this); // IT kadrosu: zombinin rol renkleri (art/roster.ts)
     buildBugs(this); // ofis böcekleri (art/bugs.ts)
     buildBosses(this); // saha boss'larının kodla çizilen kareleri (art/boss-look.ts); atlas animasyonlarından sonra

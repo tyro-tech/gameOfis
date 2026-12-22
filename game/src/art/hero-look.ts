@@ -1,10 +1,10 @@
 /**
- * Kahramanların kodla çizilmiş v2 görünümleri: tek kayıt (Cenk 2026-12-22, önce Pınar; kalan personalar aynı biçimde
- * gelir). Yeni persona = çizim dosyasında bir `HeroLook` + aşağıdaki `LOOK`'a BİR satır; sahneler değişmez. Kaydı
- * olmayan persona atlas sprite'ı (40×34) ve 64×72 büstüyle aynen çalışır.
+ * Kahramanların kodla çizilmiş v2 görünümleri: tek kayıt (Cenk 2026-12-22). Kayıtlar `art/hero-looks.ts`'te; yeni
+ * persona = oraya bir kayıt, sahneler değişmez. Kaydı olmayan persona atlas sprite'ı (40×34) ve 64×72 büstüyle çalışır.
  *
- * - **Saha:** BootScene `buildHeroes` → doku `hero_<spr>`, kare adları atlasla aynı (`<spr>_walk_0`…), çapa karelere
- *   yazılır; aynı adlı atlas animasyonlarının yerine geçer. Sahne dokuyu `heroTex` ile sorar. Atlas DEĞİŞMEZ: kapak
+ * - **Saha:** `heroTex` (ilk soruşta üretir) → doku `hero_<spr>`, kare adları atlasla aynı (`<spr>_walk_0`…), çapa karelere
+ *   yazılır; aynı adlı atlas animasyonlarının yerine geçer. Animasyonu
+ *   oynatmadan önce dokuyu `heroTex` ile sor. Atlas DEĞİŞMEZ: kapak
  *   (`ui/keyart-view.ts`) ve uygulama ikonu eski kareleri kullanır, eski animasyon `atlas:<ad>` olarak durur.
  * - **Büyük figür:** giriş sahneleri, karakter seçimi ve yüz ikonları (`ui/hero-figure.ts`).
  *
@@ -14,7 +14,7 @@ import type Phaser from 'phaser';
 import { PERSONA, type PersonaId } from '../data';
 import type { Pt } from './cel';
 import type { Drawable } from './cutscenes';
-import { PINAR_LOOK } from './pinar-art';
+import { HERO_LOOKS } from './hero-looks';
 
 /** Çizilmiş kare (saf; RGBA pikselleri istenince üretilir). */
 export interface ArtFrame {
@@ -22,19 +22,27 @@ export interface ArtFrame {
   h: number;
   pixels(): Uint8ClampedArray;
 }
-/** Büyük figürün kare sırası (`HeroFigure.frames`); her persona aynı sırayı çizer. */
-export const FIG = { idle: 0, listen: 1, wind: 2, act: 3, after: 4 } as const;
+/** Büyük figür: kareler çizerin sırasında, roller indisle (uzunlukları personaya göre değişir). */
 export interface HeroFigure {
   w: number;
   h: number;
-  /** `FIG` sırasıyla: bekleyiş, dinleme (yudum), gerilme, imza hareketi (fırlatma), sonrası (story) */
   frames: readonly (() => ArtFrame)[];
-  /** bekleyişte yüz merkezi (kare pikseli) */
+  /** bekleyiş karesi */
+  idle: number;
+  /** boss konuşurken sırayla: dinleme; bitince son `loop` kare dönüşümlü sürer (yoksa son kare durur) */
+  listen: readonly number[];
+  loop?: number;
+  /** imza hareketi: [kare, süre ms]; `hit` = vuruş karesinin bu dizideki yeri */
+  move: readonly (readonly [number, number])[];
+  hit: number;
+  /** kendi lafında ağız kareleri (sonuncusu susunca kalır) */
+  talk: readonly number[];
+  /** bekleyişte yüz merkezi (kare pikseli); eğilen karede yerinden OYNATILMAZ, figür bu noktaya göre durur */
   face: Pt;
-  /** ekranda kalması gereken sütunlar [sol, sağ]: `body` bekleyiş + gerilme (yüz, bardak), `wide` + sonrası karesi */
+  /** sütunlar [sol, sağ]: `body` bekleyiş (seçim ve giriş ekranında ortalanır), `wide` boss sahnesinde bütün kareler */
   body: Pt;
   wide: Pt;
-  /** ilk dolu satır */
+  /** bekleyişte ilk dolu satır */
   top: number;
   /** imza hareketinde parçacıkların çıktığı nokta */
   burst: Pt;
@@ -53,9 +61,11 @@ export interface HeroLook {
   figure: HeroFigure;
 }
 
-const LOOK: Partial<Record<PersonaId, HeroLook>> = {
-  pinar: PINAR_LOOK,
-};
+const LOOK = HERO_LOOKS;
+/** atlas adı (`spr`) → kayıt */
+const BY_SPR = new Map(
+  (Object.entries(LOOK) as [PersonaId, HeroLook][]).map(([id, look]) => [PERSONA[id].spr, look]),
+);
 
 export const heroLook = (id: PersonaId): HeroLook | null => LOOK[id] ?? null;
 export const heroFigure = (id: PersonaId): HeroFigure | null => LOOK[id]?.figure ?? null;
@@ -66,9 +76,14 @@ export const ATLAS_ANCHOR: Readonly<Pt> = [20, 31];
 const BODY = { x: -20, y: -34, w: 40, h: 37 };
 
 const texKey = (spr: string) => `hero_${spr}`;
-/** Personanın saha karelerinin dokusu: kayıtlıysa `hero_<spr>`, değilse atlas. */
-export const heroTex = (scene: Phaser.Scene, spr: string) =>
-  scene.textures.exists(texKey(spr)) ? texKey(spr) : 'sp';
+/**
+ * Personanın saha karelerinin dokusu: kayıtlıysa `hero_<spr>`, değilse atlas. Doku ve animasyonlar ilk soruşta bir kez
+ * üretilir (persona başına ~0,5 MB): açılış on bir personayı birden çizmez.
+ */
+export const heroTex = (scene: Phaser.Scene, spr: string) => {
+  buildHero(scene, spr);
+  return scene.textures.exists(texKey(spr)) ? texKey(spr) : 'sp';
+};
 /** Eski atlas animasyonu (kapak): yerine geçilmişse `atlas:<ad>`. */
 export const atlasAnim = (scene: Phaser.Scene, key: string) =>
   scene.anims.exists(`atlas:${key}`) ? `atlas:${key}` : key;
@@ -92,52 +107,56 @@ export function playThrow(ps: Phaser.GameObjects.Sprite, id: PersonaId) {
   ps.play({ key, startFrame: hit });
 }
 
-/** Boot: kayıtlı personaların saha dokusu ve animasyonları. Atlas animasyonlarından SONRA çağrılır. */
-export function buildHeroes(scene: Phaser.Scene) {
-  const T = scene.textures,
-    COLS = 7;
-  for (const [id, look] of Object.entries(LOOK) as [PersonaId, HeroLook][]) {
-    const key = texKey(PERSONA[id].spr),
-      { w, h, anchor, anims, frames } = look.field,
-      names = Object.keys(frames);
-    if (T.exists(key)) continue;
-    const cv = document.createElement('canvas');
-    cv.width = w * COLS;
-    cv.height = h * Math.ceil(names.length / COLS);
-    const g = cv.getContext('2d');
-    if (!g) continue; // tuval yoksa atlas çizimi kalır
-    names.forEach((n, i) => {
-      const im = g.createImageData(w, h);
-      im.data.set(frames[n]().pixels());
-      g.putImageData(im, (i % COLS) * w, Math.floor(i / COLS) * h);
-    });
-    const tex = T.addCanvas(key, cv);
-    if (!tex) continue;
-    names.forEach((n, i) => {
-      const f = tex.add(n, 0, (i % COLS) * w, Math.floor(i / COLS) * h, w, h);
-      if (!f) return;
-      f.customPivot = true;
-      f.pivotX = anchor.x;
-      f.pivotY = anchor.y;
-    });
-    for (const [a, d] of Object.entries(anims)) {
+/** Boot, atlas animasyonlarından sonra: v2 çizimi yerine geçecek animasyonların atlas hâli `atlas:<ad>` olarak kalır. */
+export function keepAtlasAnims(scene: Phaser.Scene) {
+  for (const look of BY_SPR.values())
+    for (const a of Object.keys(look.field.anims)) {
       const old = scene.anims.exists(a) ? scene.anims.get(a) : null;
-      if (old) {
-        scene.anims.create({
-          key: `atlas:${a}`,
-          frames: old.frames.map((f) => ({ key: f.textureKey, frame: f.textureFrame })),
-          frameRate: old.frameRate,
-          repeat: old.repeat,
-        });
-        scene.anims.remove(a);
-      }
+      if (!old || scene.anims.exists(`atlas:${a}`)) continue;
       scene.anims.create({
-        key: a,
-        frames: Array.from({ length: d.n }, (_, i) => ({ key, frame: `${a}_${i}` })),
-        frameRate: d.fps,
-        repeat: d.repeat,
+        key: `atlas:${a}`,
+        frames: old.frames.map((f) => ({ key: f.textureKey, frame: f.textureFrame })),
+        frameRate: old.frameRate,
+        repeat: old.repeat,
       });
     }
+}
+/** Personanın saha dokusu ve animasyonları (bir kez). Aynı adlı atlas animasyonunun yerine geçer. */
+function buildHero(scene: Phaser.Scene, spr: string) {
+  const look = BY_SPR.get(spr),
+    key = texKey(spr),
+    T = scene.textures,
+    COLS = 7;
+  if (!look || T.exists(key)) return;
+  const { w, h, anchor, anims, frames } = look.field,
+    names = Object.keys(frames),
+    cv = document.createElement('canvas');
+  cv.width = w * COLS;
+  cv.height = h * Math.ceil(names.length / COLS);
+  const g = cv.getContext('2d');
+  if (!g) return; // tuval yoksa atlas çizimi kalır
+  names.forEach((n, i) => {
+    const im = g.createImageData(w, h);
+    im.data.set(frames[n]().pixels());
+    g.putImageData(im, (i % COLS) * w, Math.floor(i / COLS) * h);
+  });
+  const tex = T.addCanvas(key, cv);
+  if (!tex) return;
+  names.forEach((n, i) => {
+    const f = tex.add(n, 0, (i % COLS) * w, Math.floor(i / COLS) * h, w, h);
+    if (!f) return;
+    f.customPivot = true;
+    f.pivotX = anchor.x;
+    f.pivotY = anchor.y;
+  });
+  for (const [a, d] of Object.entries(anims)) {
+    if (scene.anims.exists(a)) scene.anims.remove(a); // eskisi `atlas:<ad>` olarak durur (`keepAtlasAnims`)
+    scene.anims.create({
+      key: a,
+      frames: Array.from({ length: d.n }, (_, i) => ({ key, frame: `${a}_${i}` })),
+      frameRate: d.fps,
+      repeat: d.repeat,
+    });
   }
 }
 

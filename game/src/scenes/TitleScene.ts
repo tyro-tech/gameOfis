@@ -37,7 +37,7 @@ import {
   unlockHint,
 } from '../systems/unlocks';
 import { COL, FONT_BODY, FONT_PIX, button } from '../ui/theme';
-import { FIG, heroFigure } from '../art/hero-look';
+import { heroFigure } from '../art/hero-look';
 import { HERO_COL, HERO_H } from '../ui/heroArt';
 import { figureTexture } from '../ui/hero-figure';
 import { bars, effects, roleLine, toolLine } from '../ui/persona-info';
@@ -430,15 +430,17 @@ export class TitleScene extends Phaser.Scene {
         .setOrigin(0)
         .setScale(pK / uiK());
       // künye: ara sahnenin üst bilgisi (ör. "07:05 · PLAZA OTOBÜSÜ")
-      // iki sütunda panelin altında (kafa paneli taşıyor, üstte künyeyi örtüyordu)
+      // panelin altında: kafa paneli taşıyor, üstte künyeyi örtüyordu. Kısa telefonda altta yer yok: üstte, yalnız saat
+      const capLow = split || gapA >= 12,
+        meta = isHidden(id, Save.data) ? HIDDEN : rideOf(id).meta;
       const cap = this.add
-        .text(0, split ? panelBot + 6 : panelTop - 6, isHidden(id, Save.data) ? HIDDEN : rideOf(id).meta, {
+        .text(0, capLow ? panelBot + 6 : panelTop - 6, capLow ? meta : meta.split('·')[0].trim(), {
           fontFamily: FONT_BODY,
           fontSize: '12px',
           fontStyle: '800',
           color: locked ? COL.muted : DARK.gold,
         })
-        .setOrigin(0, split ? 0 : 1)
+        .setOrigin(0, capLow ? 0 : 1)
         .setLetterSpacing(1);
       const bk = `herobust_${id}`,
         sk = `herosil_${id}`;
@@ -452,7 +454,7 @@ export class TitleScene extends Phaser.Scene {
         by = panelBot;
       // v2 büyük figür (art/hero-look.ts): büstün boyuna sığan tam sayı ölçek, gövde (bardak dahil) panelde ortalı
       const fig = heroFigure(id),
-        fk = fig ? figureTexture(this, id, FIG.idle) : bk,
+        fk = fig ? figureTexture(this, id, fig.idle) : bk,
         fs = `figsil_${id}`;
       if (fig && !this.textures.exists(fs))
         this.textures.addCanvas(

@@ -126,10 +126,10 @@ export function ptext(g, str, x, y, c, s = 1) {
 
 /**
  * env.SP[ad] = [{n, k}] karelerin tuval/siluet çifti; env.FR[karakter][anim] = [{n}];
- * env.personaFr(anim, t, dt) = seçili personanın karesi.
+ * env.personaFr(anim, t, dt) = seçili personanın karesi; env.npcFr(ad, anim, t, dt) = sahnedeki başka kahramanınki.
  */
 export function makeScenes(env) {
-  const { SP, FR, personaFr } = env;
+  const { SP, FR, personaFr, npcFr } = env;
   const px = (g, x, y, w, h, c) => {
     g.fillStyle = c;
     g.fillRect(Math.round(x), Math.round(y), w, h);
@@ -313,7 +313,7 @@ export function makeScenes(env) {
         px(g, 42 + i * 8, 37, 4, 1, '#f0d9c0');
         px(g, 41 + i * 8, 44, 6, 1, '#f7f7f2');
       }
-      g.drawImage(SP.murat[o.ev ? Math.floor(t * 8) % 6 : 0].n, 100, 36);
+      hero(g, npcFr('murat', o.ev ? 'walk' : 'idle', t, o.ev ? 0.125 : 0.25), 92, 36); // tepsi kahramanın yüzüne binmez
       if (!o.ev) hero(g, personaFr('idle', t, 0.25), 126, 40);
       g.fillStyle = 'rgba(255,180,90,.12)';
       g.fillRect(0, 0, 160, 90);

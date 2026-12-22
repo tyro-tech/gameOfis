@@ -572,15 +572,17 @@ export function atlasEnv(scene: Phaser.Scene, persona: PersonaId) {
       new Proxy({} as Record<string, Frame[]>, { get: (__, an: string) => get(`${ch}_${an}`) }),
   });
   const spr = PERSONA[persona].spr;
+  const npcFr = (who: string, an: string, t: number, dt = 0.1) => {
+    const v2 = heroCanvases(scene, who, an);
+    if (v2) return v2[Math.floor(t / dt) % v2.length];
+    const fr = get(`${who}_${an}`);
+    return fr[Math.floor(t / dt) % fr.length].n;
+  };
   return {
     SP,
     FR,
     persona,
-    personaFr: (an: string, t: number, dt = 0.1) => {
-      const v2 = heroCanvases(scene, spr, an);
-      if (v2) return v2[Math.floor(t / dt) % v2.length];
-      const fr = get(`${spr}_${an}`);
-      return fr[Math.floor(t / dt) % fr.length].n;
-    },
+    personaFr: (an: string, t: number, dt = 0.1) => npcFr(spr, an, t, dt),
+    npcFr,
   };
 }

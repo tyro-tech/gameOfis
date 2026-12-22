@@ -157,8 +157,9 @@ export const INTRO_REPLY_MAX =
  * (`stampAt`, halka dalgası) · `holdMs`'de çıkış (`outMs`).
  *
  * Laf sırası (F6P, Cenk 2026-12-10: "boss sözünü söyledikten hemen sonra pınar da çıkmalı"): boss lafı bitince
- * (`sayEnd` = daktilo bitti; çok kısa lafta balon en az `sayMin` açık) kahraman `heroGap` ms içinde girer, balonu
- * `replyAfter` ms sonra çarpar ve yazılmaya başlar. Eskiden cevap boss sözünün okuma süresinin
+ * (`sayEnd` = daktilo bitti; çok kısa lafta balon en az `sayMin` açık) sıra `heroGap` ms içinde kahramana geçer, balonu
+ * `replyAfter` ms sonra çarpar ve yazılmaya başlar. Kahraman o ana dek sahnededir: boss lafının `heroShare` payında
+ * girer, dinler (Cenk 2026-12-22). Eskiden cevap boss sözünün okuma süresinin
  * `READ.answer` payını bekliyordu (Hayro Şef × Pınar: daktilo 1360 ms'de bitiyor, Pınar 2730 ms'de giriyordu).
  * Okuma normu korunur: iki balon kart kapanana dek ekranda; kart boss sözünün `readTime(line, true)` okunmasını,
  * cevap TAM YAZILDIKTAN sonra da `readTime(reply)` kadar (`replyRead`) bekler, her laf tam yazılı en az `lineMin`;
@@ -195,9 +196,14 @@ export const VS = {
   sayMin: 700,
   /** her laf kart kapanmadan en az bu kadar tam yazılı ekranda (ms; READ normu zaten daha uzun, alt sınır) */
   lineMin: 1200,
-  /** boss lafı bitti → kahraman girişi (ms; ≤ 250, F6P) */
+  /**
+   * kahraman boss lafının bu payında girer ve söz bitene dek dinler (Cenk 2026-12-22: "cutscenelerdeki bosslara
+   * davranışı"); lafı ve hareketi eski yerinde: boss lafı bitince (`heroGap` ms sonra) sıra onda, toplam süre aynı
+   */
+  heroShare: 0.37,
+  /** boss lafı bitti → sıra kahramanda (ms; ≤ 250, F6P) */
   heroGap: 100,
-  /** kahraman girişi → karşı laf balonu (ms; büst yerine oturmak üzere) */
+  /** sıra kahramana geçti → karşı laf balonu (ms) */
   replyAfter: 200,
   heroInMs: 300,
   stampAfter: 420,
@@ -227,10 +233,12 @@ export interface VsPlan {
   bossPose: number;
   /** boss lafı balonu (ms); kısa sürümde tam metin, daktilo yok */
   sayAt: number;
-  /** boss lafı bitti (ms): daktilo bitti (balon en az `sayMin` açık); kahraman bundan `heroGap` sonra girer */
+  /** boss lafı bitti (ms): daktilo bitti (balon en az `sayMin` açık); sıra bundan `heroGap` sonra kahramanda */
   sayEnd: number;
-  /** kahraman büstünün girişi (ms); kısa sürümde sessiz giriş (`VS.s.heroAt`, laf ve hareket yok) */
+  /** kahramanın girişi (ms), boss konuşurken (`VS.heroShare`); kısa sürümde sessiz giriş (`VS.s.heroAt`, laf ve hareket yok) */
   heroAt: number | null;
+  /** kahramanın imza hareketinin başı (ms): boss sözünü bitirdikten sonra; kısa sürümde yerine oturunca */
+  moveAt: number;
   /** kahramanın karşı lafı (ms); laf yoksa 0 */
   replyAt: number;
   /**
@@ -310,6 +318,7 @@ export function vsPlan(line: string, reply = '', short = false): VsPlan {
       sayAt: k.sayAt,
       sayEnd: k.sayAt,
       heroAt: k.heroAt,
+      moveAt: k.heroAt + k.heroInMs,
       replyAt,
       replyRead,
       stampAt: null,
@@ -327,9 +336,12 @@ export function vsPlan(line: string, reply = '', short = false): VsPlan {
       : VS.sayAt,
     // boss lafı bitti: daktilo bitti (balon en az `sayMin` açık); F6P: kahraman hemen ardından
     sayEnd = VS.sayAt + (l ? Math.max(vsTypeMs(l), VS.sayMin) : 0),
-    heroAt = sayEnd + VS.heroGap,
-    replyAt = r ? heroAt + VS.replyAfter : 0,
-    stampAt = (r ? replyAt : heroAt + VS.heroInMs) + VS.stampAfter,
+    turn = sayEnd + VS.heroGap,
+    // kahraman boss konuşurken girer, dinler; sıra ona boss sözünü bitirince geçer. Laf yoksa hemen sırası
+    heroAt = l ? Math.round(VS.sayAt + (sayEnd - VS.sayAt) * VS.heroShare) : turn,
+    moveAt = turn + VS.heroInMs,
+    replyAt = r ? turn + VS.replyAfter : 0,
+    stampAt = (r ? replyAt : moveAt) + VS.stampAfter,
     // cevap tam yazıldıktan SONRA kendi okuma normuyla (≥ `lineMin`) ekranda (F6V)
     replyRead = r ? replyAt + vsTypeMs(r, VS.replyTypeMs) + readMs(r) : 0,
     need = Math.max(lineEnd, replyRead, stampAt + 500),
@@ -342,6 +354,7 @@ export function vsPlan(line: string, reply = '', short = false): VsPlan {
     sayAt: VS.sayAt,
     sayEnd,
     heroAt,
+    moveAt,
     replyAt,
     replyRead,
     stampAt,

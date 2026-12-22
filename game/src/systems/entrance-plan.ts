@@ -49,6 +49,7 @@ export function withEntrance(p: VsPlan): VsPlan {
     sayAt: p.sayAt + lead,
     sayEnd: p.sayEnd + lead,
     heroAt: p.heroAt == null ? null : p.heroAt + lead,
+    moveAt: p.moveAt + lead,
     replyAt: on(p.replyAt),
     replyRead: on(p.replyRead),
     stampAt: p.stampAt == null ? null : p.stampAt + lead,
