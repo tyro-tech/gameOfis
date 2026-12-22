@@ -6,7 +6,6 @@ import {
   V3_MIN_H,
   V3_MIN_W,
   V3_RUN,
-  V3_STAND,
   V3_T,
   openingTimeline,
   pinarAct,
@@ -17,8 +16,8 @@ import {
   v3ClockBox,
   v3Layout,
   v3Shake,
-  v3StandPlace,
 } from './opening-v3';
+import { PARK_PLANS } from './pinar-park';
 import { DIGIT_GLYPHS } from '../ui/digit-font';
 
 describe('açılış v3 sahnesi', () => {
@@ -152,66 +151,98 @@ describe('açılış v3 sahnesi', () => {
     expect(pinarAct(undefined, 3700 * 3 + 50).seat?.eyes).toBe('closed');
     expect(pinarAct(undefined, 2000).seat?.head).toBe(1);
   });
-  it('koşu ara kareli (FO5): ölçek 1 → 3 sürekli ve azalmaz; ekranda cihaz pikseli adımı, sıçrama yok', () => {
-    const L = v3Layout(201, 437);
+  it('koşu üç planlı (Cenk 2026-12-22): boylar ayrı çizilir, hep büyür, ayak geri gitmez', () => {
+    const L = v3Layout(195, 422);
     let z0 = 0,
-      dy0 = -Infinity;
+      dy0 = -Infinity,
+      plan = '';
+    const seen: string[] = [];
     for (let ms = V3_T.run; ms <= V3_T.end; ms += 10) {
       const a = pinarAct(ms, 500, L);
+      expect(a.z).toBe(PARK_PLANS[a.plan!].k);
       expect(a.z).toBeGreaterThanOrEqual(z0);
-      expect(a.dy).toBeGreaterThanOrEqual(dy0);
+      expect(a.frame).toBeLessThan(PARK_PLANS[a.plan!].n);
+      expect(Number.isInteger(a.dx) && Number.isInteger(a.dy)).toBe(true);
+      if (a.plan !== 'close') expect(a.dy).toBeGreaterThanOrEqual(dy0);
       expect(a.front).toBe(ms - V3_T.run >= V3_RUN.behindMs);
-      if (!a.front) expect(a.z).toBe(1); // okuyucunun arkasında 1×, sanat tamponunda
+      if (!a.front) expect(a.plan).toBe('far'); // okuyucunun arkasında en küçük plan
+      if (a.plan !== plan) seen.push((plan = a.plan!));
       z0 = a.z;
       dy0 = a.dy;
     }
-    expect(pinarAct(V3_T.run, 500, L).z).toBe(1);
-    expect(pinarAct(V3_T.end, 500, L).z).toBe(V3_RUN.zMax);
-    // cihaz pikseli başına figür pikseli: tam sayı, D..3D; 50 ms'lik karelerde en çok 1 adım; çok sayıda ara boy
-    for (const [D, need] of [
-      [2, 5],
-      [3, 7],
-      [4, 9],
-      [6, 13],
-    ]) {
-      const ms: number[] = [];
-      let prev = 0;
-      for (let m = V3_T.run; m <= V3_T.end; m += 50) {
-        const p = v3StandPlace(pinarAct(m, 500, L), L, D);
-        expect(Number.isInteger(p.m) && Number.isInteger(p.x) && Number.isInteger(p.y)).toBe(true);
-        expect(p.m).toBeGreaterThanOrEqual(D);
-        expect(p.m).toBeLessThanOrEqual(3 * D);
-        if (prev) expect(Math.abs(p.m - prev)).toBeLessThanOrEqual(1);
-        // ayak tabanının ortası sanat ızgarasında: figür büyürken yerinde kalır
-        expect(p.x + V3_STAND.ox * p.m - pinarAct(m, 500, L).sway * p.m).toBe(L.cx * D);
-        prev = p.m;
-        ms.push(p.m);
-      }
-      expect(new Set(ms).size).toBe(need);
-    }
-    expect(v3StandPlace(pinarAct(V3_T.run + 400, 500, L), L, NaN).m).toBeGreaterThanOrEqual(1);
+    expect(seen).toEqual(['far', 'near', 'mid', 'close']);
+    // sıçrama yok: komşu planlar en çok 1,6 kat; son plan ilkinin 2,5 katından büyük ve en az 0,6 sn ekranda
+    const k = seen.map((p) => PARK_PLANS[p as keyof typeof PARK_PLANS].k);
+    for (let i = 1; i < k.length; i++) expect(k[i] / k[i - 1]).toBeLessThanOrEqual(1.6);
+    expect(k[3] / k[0]).toBeGreaterThan(2.5);
+    const [, , mid, close] = V3_RUN.plans;
+    expect(close.ms - mid.ms).toBeGreaterThanOrEqual(600);
+    expect(V3_T.run + close.ms).toBe(V3_T.end);
   });
-  it('ayrı katman: koşu yalnız öndeyken kalkar; birleşik kare tam opak, yağmur Pınarın önünde', () => {
-    const sc = new OpeningV3(201, 437),
-      at = (ms: number) => ({ t: 2000 + ms, ...openingTimeline(ms) });
-    sc.render(at(V3_T.power + 100), true);
-    expect(sc.lifted(4)).toBeNull();
-    sc.render(at(V3_T.run + 50), true);
-    expect(sc.lifted(4)).toBeNull(); // okuyucunun arkasında: sanat tamponunda
-    sc.render(at(V3_T.run + 1200), true);
-    const run = sc.lifted(4)!;
-    expect(run.w).toBe(V3_STAND.w);
-    expect(run.h).toBe(V3_STAND.h);
-    expect(run.m).toBeGreaterThan(4);
-    expect(sc.layer().some((v, i) => i % 4 === 3 && v === 255)).toBe(true);
-    // split olmadan aynı an tek tampona tam sayı ölçekle çizilir (eski yol)
-    sc.render(at(V3_T.run + 1200));
-    expect(sc.lifted(4)).toBeNull();
-    const c = sc.compose(at(V3_T.run + 1200), 2);
-    expect(c.w).toBe(sc.L.W * 2);
-    expect(c.h).toBe(sc.L.H * 2);
-    expect(c.m).toBeGreaterThan(2);
-    for (let i = 3; i < c.d.length; i += 4) if (c.d[i] !== 255) throw new Error('saydam piksel ' + i);
+  it('koşu park tamponunda, piksel büyütme yok: kare tam opak; yakın planda yüz ekranı doldurur', () => {
+    for (const [W, H] of [
+      [195, 422], // 390×844
+      [214, 379], // 320×568
+      [480, 300], // PC 1440×900
+    ]) {
+      const sc = new OpeningV3(W, H),
+        at = (ms: number) => ({ t: 2000 + ms, ...openingTimeline(ms) }),
+        // pembe kulaklığın ekrandaki eni: figürün boyu
+        span = (ms: number) => {
+          const d = sc.render(at(ms), true);
+          let x0 = W,
+            x1 = 0;
+          for (let i = 0; i < d.length; i += 4) {
+            const x = (i / 4) % W;
+            if (d[i + 3] !== 255) throw new Error('saydam piksel ' + i);
+            if (Math.abs(x - W / 2) > 62 || i / 4 / W > H - 70) continue;
+            if (d[i] > 175 && d[i + 2] > 120 && d[i] - d[i + 1] > 62 && d[i + 2] - d[i + 1] > 20) {
+              x0 = Math.min(x0, x);
+              x1 = Math.max(x1, x);
+            }
+          }
+          expect(sc.lifted(4)).toBeNull();
+          return x1 - x0 + 1;
+        },
+        [far, near, mid, close] = V3_RUN.plans.map((p) => span(V3_T.run + p.ms - 20));
+      expect(sc.plan).toBe('close');
+      expect(near).toBeGreaterThan(far);
+      expect(mid).toBeGreaterThan(near);
+      expect(close).toBeGreaterThan(mid);
+      expect(close / far).toBeGreaterThan(2);
+      const c = sc.compose(at(V3_T.run + 1200), 2);
+      expect([c.w, c.h]).toEqual([sc.L.W * 2, sc.L.H * 2]);
+    }
+  });
+  it('yıldırım anı iki ton: soğuk beyaz + mürekkep; sakin modda (parlama 0) normal kare', () => {
+    const sc = new OpeningV3(195, 422),
+      s = { t: 5520, ...openingTimeline(V3_T.strike + 20) },
+      tones = (d: Uint8ClampedArray) => {
+        const m = new Map<number, number>();
+        for (let i = 0; i < d.length; i += 4) {
+          const c = (d[i] << 16) | (d[i + 1] << 8) | d[i + 2];
+          m.set(c, (m.get(c) ?? 0) + 1);
+        }
+        return [...m.values()].sort((a, b) => b - a);
+      },
+      n = 195 * 422,
+      two = tones(sc.render(s));
+    expect((two[0] + two[1]) / n).toBeGreaterThan(0.98); // kalan: şimşek çekirdeği, kıvılcım
+    expect(two[1] / n).toBeGreaterThan(0.2);
+    const calm = tones(sc.render({ ...s, flash: 0 }));
+    expect(calm.length).toBeGreaterThan(100);
+  });
+  it('kurulum hafif: güneşli hâl hemen, fırtına ve koşu kareleri güneşli bölümde parça parça hazır', () => {
+    const sc = new OpeningV3(195, 422),
+      p = sc as unknown as { stormReady: boolean; runs: Map<string, unknown> };
+    expect(p.stormReady).toBe(false);
+    for (let ms = 0; ms < V3_T.cloud; ms += 50) sc.render({ t: ms, ...openingTimeline(ms) }, true);
+    expect(p.stormReady).toBe(true);
+    expect(p.runs.size).toBe(Object.values(PARK_PLANS).reduce((a, q) => a + q.n, 0));
+    // hazırlık yapılamadıysa (takılma, önizleme) aynı kare yine çizilir
+    const cold = new OpeningV3(195, 422),
+      s = { t: 9000, ...openingTimeline(V3_T.run + 700) };
+    expect(Buffer.from(cold.render(s)).equals(Buffer.from(sc.render(s)))).toBe(true);
   });
   it('gökte 09:00: oyun saatinin fontu (OF Rakam); makine çalışınca belirir, titrer, sonra yanar', () => {
     for (const k of Object.keys(V3_CLOCK_GLYPHS)) expect(V3_CLOCK_GLYPHS[k]).toEqual(DIGIT_GLYPHS[k]);
@@ -298,6 +329,8 @@ describe('açılış v3 sahnesi', () => {
       const d = sc.render({ t: 2000 + ms, ...openingTimeline(ms) }, ms % 100 === 0);
       expect(d[3]).toBe(255);
     }
-    expect((sc as unknown as { figs: Map<string, unknown> }).figs.size).toBeLessThanOrEqual(48);
+    const c = sc as unknown as { figs: Map<string, unknown>; runs: Map<string, unknown> };
+    expect(c.figs.size).toBeLessThanOrEqual(40);
+    expect(c.runs.size).toBeLessThanOrEqual(18);
   });
 });
