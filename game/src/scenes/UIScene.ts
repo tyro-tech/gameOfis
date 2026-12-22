@@ -246,6 +246,7 @@ import {
   ultiAutoRow,
   ultiSideRow,
   visualRows,
+  speedRow,
 } from '../ui/title-settings';
 import { keyHintsShown } from '../ui/key-hint-pref';
 import { ultiPlace, type UltiSide } from '../ui/ulti-place';
@@ -5380,6 +5381,7 @@ export class UIScene extends Phaser.Scene {
               bigTextRow('Erişim', () => (this.rebuild = true)),
               bubbleRow('Erişim'),
               shakeRow('Erişim'),
+              speedRow('Erişim'),
               perfRow(this, 'Erişim'),
               ultiAutoRow('Erişim'),
               ...(touch ? [] : [ultiSideRow('Erişim', touch)]),

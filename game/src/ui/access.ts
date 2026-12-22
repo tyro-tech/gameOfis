@@ -1,5 +1,6 @@
 import { ULTI_SIDE_DEFAULT, type UltiSide } from './ulti-place';
 import { parseKeyHintMode, type KeyHintMode } from './key-hint-pref';
+import { parseSpeed, type Look } from './a11y-look';
 
 /**
  * Erişilebilirlik ve rahatlık ayarları (Ayarlar paneli; docs/ux/playtests/2026-11-30-revision-v1.md L1): ekran sarsıntısı açık/kapalı, yazı boyutu
@@ -113,6 +114,9 @@ let dmgNumsC: boolean | undefined;
 let noFlashC: boolean | undefined;
 let vfxAlphaC: number | undefined;
 let heroTopC: boolean | undefined;
+let hcC: boolean | undefined;
+let cbC: boolean | undefined;
+let speedC: number | undefined;
 
 export const Access = {
   /** kamera sarsıntısı şiddeti (platform/screen.ts shakeCss): Kapalı / Hafif / Tam */
@@ -208,6 +212,34 @@ export const Access = {
   set heroTop(v: boolean) {
     heroTopC = v;
     write('of_herotop', v ? '1' : '0');
+  },
+  /** Yüksek kontrast (T34C, varsayılan kapalı): boss halkası, telgraf, kırılabilir kalın + koyu altlık. Önbellekli. */
+  get hiContrast() {
+    return (hcC ??= read('of_hicon') === '1');
+  },
+  set hiContrast(v: boolean) {
+    hcC = v;
+    write('of_hicon', v ? '1' : '0');
+  },
+  /** Renk körü yardımı (T34C, varsayılan kapalı): renkle ayrılan öğelere biçim/desen (ui/a11y-look.ts). Önbellekli. */
+  get cbAid() {
+    return (cbC ??= read('of_cbaid') === '1');
+  },
+  set cbAid(v: boolean) {
+    cbC = v;
+    write('of_cbaid', v ? '1' : '0');
+  },
+  /** iki görme anahtarı birlikte (çizim her karede sorar) */
+  get look(): Look {
+    return { hc: this.hiContrast, cb: this.cbAid };
+  },
+  /** Oyun hızı ayarı 1 / 0,9 / 0,8 (T34C; koşu çarpanı `runSpeed`, Vaka'da 1). Kayıt `of_speed` '100'/'90'/'80'. */
+  get gameSpeed() {
+    return (speedC ??= parseSpeed(read('of_speed')));
+  },
+  set gameSpeed(v: number) {
+    speedC = parseSpeed(String(Math.round(v * 100)));
+    write('of_speed', String(Math.round(speedC * 100)));
   },
   /** Balon süresi (Normal / Uzun / Çok uzun); her balonda sorulur: önbellekli. */
   get bubbleLen(): BubbleLen {

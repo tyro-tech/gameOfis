@@ -1,4 +1,6 @@
 import type Phaser from 'phaser';
+import { Access } from '../ui/access';
+import { INK, breakLook } from '../ui/a11y-look';
 import { Audio } from './audio';
 import { streamRng } from './gen';
 import { luckK } from './tiers';
@@ -262,6 +264,24 @@ export function lootStep(s: GameScene, L: LootRun) {
   }
 }
 
+/** T34C renk körü yardımı: kırılabilir halkasının dört köşesinde parantez (hedef çerçevesi; boss çentiğinden ayrı). */
+function breakBrackets(s: GameScene, x: number, y: number, hx: number, hy: number, w: number) {
+  const G = s.a11yLayer,
+    a = 5;
+  for (const [cw, cc] of [
+    [w + 2, INK],
+    [w, 0x9fd8ff],
+  ] as const) {
+    G.lineStyle(cw, cc, 1);
+    for (const sx of [-1, 1])
+      for (const sy of [-1, 1]) {
+        const cx = Math.round(x + sx * hx),
+          cy = Math.round(y + sy * hy);
+        G.lineBetween(cx, cy, cx - sx * a, cy).lineBetween(cx, cy, cx, cy - sy * a);
+      }
+  }
+}
+
 const texOf = (s: GameScene, frame: string) => (s.textures.get('sp').has(frame) ? 'sp' : LOOT_TEX);
 
 export function lootSync(s: GameScene, L: LootRun) {
@@ -282,10 +302,12 @@ export function lootSync(s: GameScene, L: LootRun) {
       const k = Math.sin(s.rt * 4 + p.x);
       p.glow!.setVisible(true).setFillStyle(0x9fd8ff, 0.14 + 0.1 * k);
       // halka nabız gibi büyür ve söner (tam sayı boy: pixel art); dekorda yok, kırılınca kalkar
-      const g = Math.round(2 + 2 * k);
+      const g = Math.round(2 + 2 * k),
+        BL = breakLook(Access.look); // T34C: kapalıyken w 1, alfa 0,55 + 0,3k (bugünkü)
       p.ring!.setVisible(true)
         .setSize(RING_W + 2 * g, RING_H + g)
-        .setStrokeStyle(1, 0x9fd8ff, 0.55 + 0.3 * k);
+        .setStrokeStyle(BL.w, 0x9fd8ff, BL.alphaMin + 0.3 * k);
+      if (BL.brackets) breakBrackets(s, p.x, p.y, (RING_W + 2 * g) / 2 + 2, (RING_H + g) / 2 + 2, BL.w);
       p.spr.setAlpha(1).setVisible(true);
     }
   }

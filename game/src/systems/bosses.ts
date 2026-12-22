@@ -36,6 +36,8 @@ import {
 import { GmTellArt } from './gm-tell-art';
 import { drawLaser, laserBegin } from './boss-laser-art';
 import { SHOT_GROUND } from './room-solid';
+import { Access } from '../ui/access';
+import { INK, hatchSegs, laneRungs, tellLook } from '../ui/a11y-look';
 import {
   attacksOf,
   beamStep,
@@ -172,6 +174,32 @@ function slotsOf(s: GameScene, e: Enemy, d: AtkDef) {
 }
 
 const colors: Record<string, number> = {};
+/**
+ * T34C tehlike alanı ek izi (ui/a11y-look.ts tellLook): yüksek kontrastta koyu dış çizgi, renk körü yardımında içi
+ * çapraz tarama. İkisi de kapalıyken hiçbir şey çizmez (bugünkü uyarı).
+ */
+function zoneMark(
+  g: Phaser.GameObjects.Graphics,
+  x: number,
+  y: number,
+  rx: number,
+  ry: number,
+  c: number,
+  F: number,
+) {
+  const T = tellLook(Access.look);
+  if (T.under) g.lineStyle(F + 2, INK, 0.9).strokeEllipse(x, y, rx * 2, ry * 2);
+  if (T.hatch) {
+    const segs = hatchSegs(x, y, rx, ry, T.hatchGap);
+    for (const [w, cc] of [
+      [F + 2, INK],
+      [F, c],
+    ] as const) {
+      g.lineStyle(w, cc, 0.9);
+      for (const [x0, y0, x1, y1] of segs) g.lineBetween(x0, y0, x1, y1);
+    }
+  }
+}
 const col = (c = '#ffd84d') => (colors[c] ??= parseInt(c.slice(1), 16));
 
 /**
@@ -205,13 +233,30 @@ export function drawBossTells(s: GameScene, g: Phaser.GameObjects.Graphics) {
             L = lineLen(d, e.spd),
             pts = lineRect(e.x, oy, ux, uy, L, d.w!),
             fr = dirFrame(ux, uy);
-          g.lineStyle(F, c, 1);
+          const TL = tellLook(Access.look);
+          if (TL.under)
+            g.lineStyle(F * TL.wMul + 2, INK, 1)
+              .lineBetween(pts[0].x, pts[0].y, pts[1].x, pts[1].y)
+              .lineBetween(pts[3].x, pts[3].y, pts[2].x, pts[2].y);
+          g.lineStyle(F * TL.wMul, c, 1);
           g.lineBetween(pts[0].x, pts[0].y, pts[1].x, pts[1].y).lineBetween(
             pts[3].x,
             pts[3].y,
             pts[2].x,
             pts[2].y,
           );
+          // T34C renk körü yardımı: şerit boyunca enine basamak (merdiven deseni)
+          if (TL.hatch) {
+            const hw = d.w! / 2,
+              nx = -uy * hw,
+              ny = ux * hw;
+            g.lineStyle(F, c, 0.9);
+            for (const k of laneRungs(L)) {
+              const cx = e.x + ux * k,
+                cy = oy + uy * k;
+              g.lineBetween(cx - nx, cy - ny, cx + nx, cy + ny);
+            }
+          }
           for (const k of laneArrows(L, u)) BossTellArt.add(s, 'gm_dash_tell', fr, e.x + ux * k, oy + uy * k);
         } else {
           // koni (kepçe): şeridi yalnız vuruş anı (`kuyruk_ladle_swing`); uyarı opak dış çizgi + dolan yay (r × u)
@@ -224,6 +269,14 @@ export function drawBossTells(s: GameScene, g: Phaser.GameObjects.Graphics) {
             .beginPath()
             .arc(e.x, oy, d.r! * u, a0, a1)
             .strokePath();
+          // T34C renk körü yardımı: koninin içinde ışınlar (yelpaze deseni)
+          if (tellLook(Access.look).hatch) {
+            g.lineStyle(F, c, 0.9);
+            for (let k = 1; k < 4; k++) {
+              const a = a0 + ((a1 - a0) * k) / 4;
+              g.lineBetween(e.x, oy, e.x + Math.cos(a) * d.r!, oy + Math.sin(a) * d.r!);
+            }
+          }
         }
         continue;
       }
@@ -243,6 +296,7 @@ export function drawBossTells(s: GameScene, g: Phaser.GameObjects.Graphics) {
           BossTellArt.add(s, art.tell, tellIdx(art.tell, u), z.x, z.y, {
             depth: art.ground ? TELL_GROUND_D : z.y - 0.5,
           });
+          zoneMark(g, z.x, z.y, d.r!, d.r! * d.ry!, c, F);
           continue;
         }
         // şeridi olmayan alan: dolan elips (vuruş alanı) + üstüne kapanan halka
@@ -251,6 +305,7 @@ export function drawBossTells(s: GameScene, g: Phaser.GameObjects.Graphics) {
         g.fillStyle(c, 0.1 + 0.25 * u).fillEllipse(z.x, z.y, R * 2, Ry * 2);
         g.lineStyle(F, c, 0.6 + 0.4 * pu).strokeEllipse(z.x, z.y, R * 2 * (2 - u), Ry * 2 * (2 - u));
         g.lineStyle(F, c, 0.5).strokeEllipse(z.x, z.y, R * 2, Ry * 2);
+        zoneMark(g, z.x, z.y, R, Ry, c, F);
         continue;
       }
       if (d.shape === 'band') continue; // bantlar aşağıda (s.bands)

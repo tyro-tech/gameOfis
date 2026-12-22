@@ -72,7 +72,7 @@ import { pickType } from '../systems/spawner';
 import { dossierOf, moodOf, pickMood } from '../systems/dossier';
 import { inkMul, kopyaLure, modFx, weaponFn } from '../systems/weapons';
 import { Rng } from '../systems/rng';
-import { GEM_COLOR, emptyDrop, gemTier, rollGem, type DropState } from '../systems/gem-drop';
+import { GEM_COLOR, emptyDrop, gemTier, rollGem, type DropState, type GemTier } from '../systems/gem-drop';
 import { FixedStep } from '../systems/loop';
 import { EventTimeline } from '../systems/events';
 import {
@@ -316,6 +316,7 @@ import {
   type BossLead,
 } from '../systems/boss-lead-fx';
 import { Access } from '../ui/access';
+import { INK, bossRingLook, gemMark, polyPts, ringTicks, runSpeed } from '../ui/a11y-look';
 import { heroOutline } from '../ui/hero-outline';
 import { heroTex, playThrow } from '../art/hero-look';
 import { HERO_COL } from '../ui/heroArt';
@@ -968,6 +969,8 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     gold?: boolean;
     /** taşma gem'i (`systems/gem-cap.ts`, loot `gemCap`): tavan üstü gem'lerin değeri burada birikir */
     ovf?: boolean;
+    /** değer kademesi (T34C renk körü işareti; yoksa küçük) */
+    tier?: GemTier;
     o: Phaser.GameObjects.Image;
   }[] = [];
   /** 300 gem üstü taşan puan; bir sonraki toplanan gemle birlikte gelir */
@@ -1147,6 +1150,8 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
   private ultiPress = -1e9;
   keys!: Record<string, Phaser.Input.Keyboard.Key>;
   fxLayer!: Phaser.GameObjects.Graphics;
+  /** T34C XP kristali işareti (renk körü / yüksek kontrast): gem'lerin hemen üstünde, kapalıyken boş */
+  a11yLayer!: Phaser.GameObjects.Graphics;
   /** zemin işaretleri (alan silahları, kıdemli halkası): karakterlerin altında */
   groundLayer!: Phaser.GameObjects.Graphics;
   /** oyuncu bir kıdemlinin alanında mı (hareket ×0,7) */
@@ -1607,6 +1612,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     }
     this.fxLayer = this.add.graphics().setDepth(1e6);
     this.groundLayer = this.add.graphics().setDepth(-8e5);
+    this.a11yLayer = this.add.graphics().setDepth(-999); // gem'ler -1000: işaret kristalin üstünde
     this.shadows = new ShadowPool(this, -8e5 - 0.5); // groundLayer'ın hemen altı: eski çizim sırası
     addVfxTexture(this);
     this.sparks.clear();
@@ -2736,7 +2742,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
       if (route === 'spawn') {
         if (!this.textures.exists('gem_ovf')) this.textures.addCanvas('gem_ovf', ovfGemCanvas());
         const o = this.add.image(x, y, 'gem_ovf').setDepth(-1000);
-        this.gems.push({ x, y, v, o, gold: true, ovf: true });
+        this.gems.push({ x, y, v, o, gold: true, ovf: true, tier: 'big' });
         return;
       }
     }
@@ -2747,7 +2753,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     const o = this.add
       .image(x, y, gemTexture(this, GEM_COLOR[tier], halo ? 3 : tier === 'big' ? 2 : tier === 'mid' ? 1 : 0))
       .setDepth(-1000);
-    const gem = { x, y, v, o, gold: tier === 'big' };
+    const gem = { x, y, v, o, gold: tier === 'big', tier };
     this.gems.push(gem);
     if (halo)
       this.gemHalo.set(
@@ -2884,6 +2890,33 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     });
   }
 
+  /**
+   * T34C XP kristali kademe işareti (ui/a11y-look.ts gemMark): renk körü yardımında köşe sayısı (küçük 3, orta 4,
+   * büyük 6), yalnız yüksek kontrastta koyu halka. Kapalıyken çizim yok (bugünkü görünüm).
+   */
+  private drawGemMarks() {
+    const G = this.a11yLayer,
+      L = Access.look;
+    G.clear();
+    if (!L.cb && !L.hc) return;
+    for (const g of this.gems) {
+      if (g.got || !g.o.scene || !this.onScreen(g, 12)) continue;
+      const m = gemMark(g.tier ?? 'small', L);
+      if (!m) continue;
+      const r = Math.max(g.o.width, g.o.height) / 2 + 2;
+      if (!m.corners) {
+        G.lineStyle(m.w, INK, 0.9).strokeCircle(g.x, g.y, r);
+        continue;
+      }
+      const pts = polyPts(g.x, g.y, r + 1, m.corners) as Phaser.Math.Vector2[];
+      G.lineStyle(m.w + 2, INK, 0.9).strokePoints(pts, true, true);
+      G.lineStyle(m.w, 0xffffff, 1).strokePoints(pts, true, true);
+    }
+  }
+  /** T34C koşunun hız çarpanı (Ayarlar → Oyun hızı; Günün Vakası'nda 1). */
+  speedMul() {
+    return runSpeed(Access.gameSpeed, !!this.daily);
+  }
   /** Bir simülasyon adımı. Headless testler bunu doğrudan çağırır. */
   step(dt: number) {
     if (this.dying) return this.dyingTick(dt); // T24 ölüm anı: dünya, saat, hasar donuk; yalnız animasyon sayacı
@@ -2896,6 +2929,8 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     this.ptlog?.tick(this, dt);
     resumeTick(this); // devam et: saat başı checkpoint (güvenli ilk anda; kapalı modda yok)
     choiceTick(this); // Faz E: süreli seçim etkisi bitince yeniden hesap
+    // T34C oyun hızı (%100/%90/%80, Vaka'da hep %100): bütün simülasyon, slow-mo ile aynı yerde ölçeklenir
+    dt *= this.speedMul();
     const p = this.p,
       hp0 = p.hp,
       raw = dt;
@@ -3680,6 +3715,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     }
     this.corpses.draw(this.corpseImg, this.rt);
     for (const g of this.gems) g.o.setPosition(g.x, g.y);
+    this.drawGemMarks();
     for (const [g, h] of this.gemHalo)
       if (g.got || !g.o.scene) {
         h.destroy();
@@ -3795,7 +3831,8 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     gl.clear();
     let g = gl;
     const F = this.fxUp,
-      VA = Access.vfxAlpha; // silah efekti saydamlığı: 1 (bugünkü) / 0,7 / 0,4; yalnız kahramanın silahları
+      VA = Access.vfxAlpha, // silah efekti saydamlığı: 1 (bugünkü) / 0,7 / 0,4; yalnız kahramanın silahları
+      LK = Access.look; // T34C yüksek kontrast / renk körü yardımı (ui/a11y-look.ts)
     // gölgeler (prototip): her karakterin ayağında yarı saydam elips; oyuncunun altında sarı halka
     const S = this.shadows;
     S.begin();
@@ -3821,9 +3858,27 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
           gl.fillStyle(bc, fa).fillEllipse(e.x, e.y, (24 + pu * 4) * 2 * F, (9 + pu * 1.5) * 2 * F);
       }
       // FB7: zemin halkası iri sprite'la birlikte büyür (görsel; çarpışma halkası değil)
-      gl.lineStyle(F, bc, 0.45 + 0.4 * pu);
+      // T34C: yüksek kontrastta kalın + koyu altlık, renk körü yardımında çentik (öfke 8, normal 4); kapalıyken aynı
+      const RL = bossRingLook(LK, !!e.rageOn),
+        rw = F * RL.w;
+      if (RL.under) {
+        gl.lineStyle(rw + 2, INK, 0.9);
+        gl.strokeEllipse(e.x, e.y, (18 + pu * 3) * 2 * F, (7 + pu) * 2 * F);
+        gl.strokeEllipse(e.x, e.y, (24 + pu * 4) * 2 * F, (9 + pu * 1.5) * 2 * F);
+      }
+      gl.lineStyle(rw, bc, RL.alphaMin + (0.85 - RL.alphaMin) * pu);
       gl.strokeEllipse(e.x, e.y, (18 + pu * 3) * 2 * F, (7 + pu) * 2 * F);
       gl.strokeEllipse(e.x, e.y, (24 + pu * 4) * 2 * F, (9 + pu * 1.5) * 2 * F);
+      if (RL.ticks) {
+        const tk = ringTicks(e.x, e.y, (24 + pu * 4) * F, (9 + pu * 1.5) * F, RL.ticks, 6 * F);
+        for (const [w, c] of [
+          [rw + 2, INK],
+          [rw, bc],
+        ] as const) {
+          gl.lineStyle(w, c, 1);
+          for (const [x0, y0, x1, y1] of tk) gl.lineBetween(x0, y0, x1, y1);
+        }
+      }
       if ((e.wind ?? 0) > 0) gl.lineStyle(F, 0xff5d73, 1).strokeEllipse(e.x, e.y, 32 * F, 14 * F);
       // Faz E zaaf penceresi: halka sarı yanıp söner (2 Hz, ≤ 3 Hz kuralı)
       if (e.weakUntil != null && this.rt < e.weakUntil && Math.floor(this.rt * 4) % 2 === 0)
