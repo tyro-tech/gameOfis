@@ -1,7 +1,8 @@
 import { Cel, tones, toneOf, type Pt } from './cel';
 
 /**
- * Murat Bey v2 (Cenk 2026-12-22: "diğer ana karakterleri de böyle detaylandıralım"): ÖNİZLEME, oyuna bağlı değil.
+ * Murat Bey v2 (Cenk 2026-12-22: "diğer ana karakterleri de böyle detaylandıralım"): çay ocağındaki Murat (`muratCounter`) da
+ * buradan; saha seti ve büyük figür kahraman kaydını (`art/hero-look.ts`) bekler.
  * Kimlik (bugünkü `murat_0..5` ve `ui/heroArt.ts` büstü): kısa siyah saç yana taranmış, şakaklarda kır (45), dolgun
  * siyah bıyık, lacivert kazak, beyaz askılı önlük (cepte kırmızı kalem), koyu pantolon, siyah ayakkabı, gümüş tepside
  * iki ince belli çay. Güleryüzlü ve sakin.
@@ -57,6 +58,13 @@ const KEY: Record<string, string> = {
   c: '#ffc9a0',
   R: '#dd4a24',
   o: '#97220f',
+  // demlik
+  p: '#5a1015',
+  k: '#8a1c22',
+  x: '#b32c2c',
+  X: '#d6433a',
+  y: '#f0705c',
+  Y: '#ffc0ae',
 };
 
 type Eyes = 'calm' | 'smile' | 'shut' | 'grit' | 'open' | 'peek' | 'sharp';
@@ -91,6 +99,12 @@ const EYES: Record<Eyes, string[]> = {
 const EYES_AT: Pt = [4, 5];
 /** İnce belli 4×6 */
 const GLASS = ['WWWW', 'cRRo', 'cRRo', '.Ro.', 'cRRo', 'cRoo'];
+/** boş bardak (dolmadan önce) ve yarısı dolu */
+const GLASS_EMPTY = ['WWWW', 'W223', 'W223', '.23.', 'W223', 'W333'];
+const GLASS_HALF = ['WWWW', 'W223', 'W223', '.Ro.', 'cRRo', 'cRoo'];
+/** Demlik 9×7, dik ve eğik (ağzı sağda, kulp solda) */
+const POT = ['....2....', '..t1123..', 'k.kkkkk.X', 'k.YyXXxXx', 'k.yXXXxx.', '.kyXXXx..', '..xxxkk..'];
+const POT_TILT = ['....23...', '..kt112..', '.k.kkk1..', 'k.YyXXkk.', 'k.yXXXXxX', '.kxXXXxxX', '...kxxk.x'];
 /** Tepsi 13×3 (yandan) + iki tabak */
 const TRAY = ['.1222.12223..', '1222222333334', '.34444455555.'];
 
@@ -119,6 +133,8 @@ export interface MuratPose {
   tray?: { level?: number; hop?: number; dx?: number } | null;
   /** boş el: avuç açık (yukarı) ya da ileri uzanan parmaklar */
   palm?: 'up' | 'out' | 'tip';
+  /** başka kare (çay ocağı): boy, gövde ortası, taban çizgisi; verilmezse saha karesi */
+  frame?: { w: number; h: number; cx: number; foot: number };
   under?: (c: Cel) => void;
   after?: (c: Cel) => void;
 }
@@ -133,9 +149,9 @@ const CX = 31,
   NECK = -24.2;
 
 /** İki kemikli bacak: koyu pantolon, siyah ayakkabı. */
-function leg(c: Cel, far: boolean, hip: Pt, foot: Pt) {
-  const fx = CX + foot[0],
-    y = MURAT_FOOT + 1 - foot[1],
+function leg(c: Cel, far: boolean, hip: Pt, foot: Pt, base: Pt) {
+  const fx = base[0] + foot[0],
+    y = base[1] + 1 - foot[1],
     ax = fx - 0.4,
     ay = y - 3,
     dx = ax - hip[0],
@@ -210,9 +226,11 @@ function arm(c: Cel, s: Pt, a: Arm, far: boolean) {
 }
 
 export function muratFigure(o: MuratPose): Cel {
-  const c = new Cel(MURAT_W, MURAT_H),
-    X = CX + (o.x ?? 0),
-    Y = MURAT_FOOT + 1 + (o.y ?? 0),
+  const k = o.frame ?? { w: MURAT_W, h: MURAT_H, cx: CX, foot: MURAT_FOOT },
+    base: Pt = [k.cx, k.foot],
+    c = new Cel(k.w, k.h),
+    X = k.cx + (o.x ?? 0),
+    Y = k.foot + 1 + (o.y ?? 0),
     ln = o.lean ?? 0,
     sw = o.sway ?? 0,
     // gövde yerel → kare: kalçada sıfır, omuzda `lean` kadar öne
@@ -229,8 +247,8 @@ export function muratFigure(o: MuratPose): Cel {
       [el[0], el[1], 2],
       [X - 1, Y + HIP - 1.4 + bob * 0.5, 1.8],
     ]);
-  leg(c, true, T(2.4, HIP), o.feet[1]);
-  leg(c, false, T(-2.2, HIP), o.feet[0]);
+  leg(c, true, T(2.4, HIP), o.feet[1], base);
+  leg(c, false, T(-2.2, HIP), o.feet[0], base);
   // gövde: dik sırt, düz omuz
   c.poly(
     NAVY,
@@ -679,6 +697,60 @@ export const MURAT_FRAMES: Record<string, () => MuratFrame> = Object.fromEntries
     Array.from({ length: d.n }, (_, i) => [`${k}_${i}`, () => d.f(i)] as const),
   ),
 );
+
+// ---------- çay ocağı (`hub_murat_*`, art/hub-room-art.ts) ----------
+/**
+ * Tezgâhın arkasında saha figürünün kendisi (aynı ölçü), 40×34 kare: başı bugünkü yerde, belden aşağısını tezgâh örter
+ * (üst çizgi satır 21, bardak satır 20'de durur). 0 boşta (el tezgâhta), 1 gözü güler, 2..5 çay koyar: demliği alır →
+ * eğer → yükselterek doldurur → dolu bardak; 6 bardağı uzatır.
+ */
+export function muratCounter(i: number): Cel {
+  const POUR = [
+      { el: [2.4, 4], ha: [2.8, 0.2], glass: GLASS_EMPTY, pot: POT, eyes: 'calm' },
+      { el: [4.6, 1.4], ha: [5.4, -4.2], glass: GLASS_HALF, pot: POT_TILT, eyes: 'calm' },
+      { el: [4.6, 0.8], ha: [5.4, -8], glass: GLASS, pot: POT_TILT, eyes: 'calm' },
+      { el: [2.4, 4], ha: [2.8, 0.2], glass: GLASS, pot: POT, eyes: 'smile' },
+    ] as const,
+    p = POUR[i - 2],
+    far: Arm = p
+      ? { el: [...p.el], ha: [...p.ha] }
+      : i === 6
+        ? { el: [4.4, 4], ha: [9.4, -0.4] }
+        : { el: [3.2, 5], ha: [6.6, 2.8] };
+  return muratFigure({
+    frame: { w: 40, h: 34, cx: 19, foot: 36 },
+    feet: STAND,
+    eyes: p ? p.eyes : i ? 'smile' : 'calm',
+    far,
+    tray: null,
+    palm: i === 6 ? 'up' : undefined,
+    after: (c) => {
+      const saucer = (x: number, y: number) => c.box('#bcc6d6', x - 1, y, 6, 1).box('#ffffff', x, y, 2, 1);
+      if (i === 6) {
+        saucer(31, 13);
+        stampAt(c, GLASS, 31, 7);
+      }
+      if (!p) return;
+      const y = Math.round(16.2 + p.ha[1]) - 4;
+      stampAt(c, p.pot, p.pot === POT ? 25 : 28, y);
+      if (p.pot === POT_TILT)
+        c.line('#dd4a24', [
+          [36, y + 7],
+          [36, 14],
+        ]);
+      saucer(34, 20);
+      stampAt(c, p.glass, 34, 14);
+    },
+  });
+}
+/** Saha ve çay ocağı karelerinin bütün renkleri (palet testi). */
+export const MURAT_COLORS: readonly string[] = [
+  ...new Set([
+    ...Object.values(KEY),
+    ...[NAVY, APRON, PANTS, PANTS_FAR, SHOE, SKIN].flat().map((v) => '#' + v.toString(16).padStart(6, '0')),
+    ...['#a9a294', '#dcdcea', '#c8402a', '#ffffff', '#dad4c6', '#bdb6a8', '#465c96'],
+  ]),
+];
 
 // ---------- büyük figür (kahraman girişi, boss girişi) ----------
 const F_SKIN = tones('#85473a', '#b0684e', '#d58f69', '#eeb68c', '#fcd6ac', '#ffebcf');
