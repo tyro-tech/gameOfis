@@ -331,6 +331,7 @@ import { ptAttach, ptEnd } from '../systems/playtest-fx';
 import type { PtRecorder } from '../systems/playtest-log';
 import { addVfxTexture } from '../art/vfx-art';
 import { gemCanvas, ovfGemCanvas } from '../art/pickup-art';
+import { poseMute } from '../art/mute-art';
 import { liveGems, routeGem } from '../systems/gem-cap';
 import {
   PXFX_TEX,
@@ -3576,11 +3577,17 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
           cur = e.spr.anims.currentAnim?.key;
         if (cur !== want && this.anims.exists(want)) e.spr.play(want);
       }
-      // Mute Bey (T31): açık alanı (davet/sessize) ya da paylaşım bandı uyarıdayken konuşma karesi, sonra yürüyüş
+      // Mute Bey (T31, v2): her saldırının kendi pozu, saldırının kendi saatiyle; balonu açıkken konuşarak yürür
       if (e.type === 'mute' && e.atk && this.anims.exists('muteA')) {
-        const on = Object.keys(e.atk.zone).length > 0 || this.bands.some((b) => b.src === 'mute' && !b.hit),
-          want = on ? 'muteA' : 'mute';
-        if (e.spr.anims.currentAnim?.key !== want) e.spr.play(want);
+        const live: Record<string, number> = {};
+        for (const [id, z] of Object.entries(e.atk.zone)) live[id] = z.t;
+        for (const b of this.bands) if (b.src === 'mute' && !b.hit) live[b.atk ?? 'paylas'] = b.t;
+        poseMute(
+          e,
+          live,
+          this.rt,
+          this.bubbles.some((b) => b.e === e),
+        );
       }
       // Deadline Koşucusu: evresine göre kare (art/dasher-art.ts dasher_walk|tele|dash|tired); yalnız çizim, RNG yok
       if (e.dsh) {
