@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { ED, PERSONA, type FiredCard, type PersonaId } from '../data';
 import type { Drawable } from '../art/cutscenes.js';
 import { ELEV_H, ELEV_W, SLAM_H, SLAM_W, firedElevator, firedSlam, type FiredEnv } from '../art/fired-scene';
+import { heroCanvases } from '../art/hero-look';
 import { layout } from '../platform/layout-host';
 import { uiCamera, uiInsets, uiK } from '../platform/screen';
 import { Crash } from '../systems/crash';
@@ -301,7 +302,10 @@ export class FiredScene extends Phaser.Scene {
       killer,
       bust,
       name: card.w,
-      hero: { idle: animFrames(this, `${spr}_idle`), walk: animFrames(this, `${spr}_walk`) },
+      hero: {
+        idle: heroCanvases(this, spr, 'idle') ?? animFrames(this, `${spr}_idle`),
+        walk: heroCanvases(this, spr, 'walk') ?? animFrames(this, `${spr}_walk`),
+      },
       heroId: persona,
       hour,
       reduce: vsReduced(Access.shake && !Access.noFlash),

@@ -11,11 +11,16 @@ import { setLineRule } from '../systems/lines/book';
 import { readTime } from '../systems/speech';
 import { Save } from '../systems/save';
 import { COL, FONT_BODY, FONT_PIX } from '../ui/theme';
-import { HERO_COL, heroBust } from '../ui/heroArt';
+import { FIG, heroFigure } from '../art/hero-look';
+import { bustKey } from '../ui/bust-face';
+import { FIG_ACT, FIG_WIND, figureFrame, figureTexture } from '../ui/hero-figure';
+import { HERO_COL } from '../ui/heroArt';
 import { effects, roleLine } from '../ui/persona-info';
 import { ultiDesc } from '../systems/ulti';
 import { hasIcon } from '../ui/icons';
+import { Access } from '../ui/access';
 import { onConfirm } from '../ui/keys';
+import { vsReduced } from '../ui/vs-fx';
 import { clipShape } from '../ui/clip';
 
 /**
@@ -125,20 +130,18 @@ export class HeroIntroScene extends Phaser.Scene {
       .setOrigin(0.5, 0)
       .setAlpha(0);
     // --- büst: artist portresi > ev yapımı büst ---
+    // v2 büyük figür (art/hero-look.ts): ölçek yüksekliğe ve gövde enine (yüz + bardak) göre, tuvalin boş payına değil
     let img: Phaser.GameObjects.Image;
+    const fig = heroFigure(id);
     if (this.textures.get('sp').has(`hero_${id}`)) img = this.add.image(0, 0, 'sp', `hero_${id}`);
-    else {
-      const key = `herobust_${id}`;
-      if (!this.textures.exists(key)) this.textures.addCanvas(key, heroBust(id).canvas);
-      img = this.add.image(0, 0, key);
-    }
-    const bw = img.width,
-      bh = img.height,
+    else img = this.add.image(0, 0, fig ? figureTexture(this, id, FIG.listen) : bustKey(this, id));
+    const bw = fig ? fig.body[1] - fig.body[0] : img.width,
+      bh = fig ? fig.h - fig.top : img.height,
       // büst yazıların altında kalsın (baş rol satırına binmesin)
       room = bandBottom(W / 2) - (role.y + role.height + 6),
-      sc = Math.max(3, Math.floor(Math.min((W * 0.92) / bw, (H * 0.5) / bh, room / bh))),
-      bx = Math.round(W / 2),
-      by = Math.round(bandBottom(W / 2) - (bh * sc) / 2);
+      sc = Math.max(3, Math.floor(Math.min((W * (fig ? 0.96 : 0.92)) / bw, (H * 0.5) / bh, room / bh))),
+      bx = Math.round(W / 2 + (fig ? (fig.w - fig.body[0] - fig.body[1]) / 2 : 0) * sc),
+      by = Math.round(bandBottom(W / 2) - (img.height * sc) / 2);
     img
       .setScale(sc)
       .setOrigin(0.5)
@@ -247,6 +250,7 @@ export class HeroIntroScene extends Phaser.Scene {
       onComplete: () => {
         shakeCss(this.cameras.main, 120, 3);
         Haptic.medium();
+        if (fig) this.act(img, id);
       },
     });
     Audio.sfx('lvl');
@@ -258,6 +262,23 @@ export class HeroIntroScene extends Phaser.Scene {
     this.time.delayedCall(Math.max(full ? 2600 : 1300, 600 + readTime(line) * 1000), () => this.done());
     this.input.once('pointerup', () => this.done());
     onConfirm(this, () => this.done()); // PC: Enter / Space
+  }
+  /** v2 figür: yudumlayarak girdi; yerine oturunca imza hareketi (gerilme → fırlatma), sonra bekleyiş ve yudum */
+  private act(img: Phaser.GameObjects.Image, id: PersonaId) {
+    const clock = {
+      at: 0,
+      end: 0,
+      wind: FIG_WIND,
+      act: FIG_ACT,
+      after: false,
+      calm: vsReduced(Access.shake && !Access.noFlash),
+    };
+    let el = 0;
+    const step = (_t: number, d: number) => {
+      if (img.active) img.setTexture(figureTexture(this, id, figureFrame(clock, (el += d))));
+    };
+    this.events.on('update', step);
+    this.events.once('shutdown', () => this.events.off('update', step));
   }
   private done() {
     if (this.finished) return;

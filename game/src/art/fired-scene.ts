@@ -1,5 +1,6 @@
 import type { Drawable } from './cutscenes.js';
 import { PFONT, ptext, seeded } from './cutscenes.js';
+import type { HeroDrawable } from './hero-look';
 
 /**
  * Kovulma (T25b, Cenk 2026-12-12: "kovulma ilk anını anime gibi çizebiliriz boss giriş sahnesinden ilham alarak.
@@ -37,8 +38,8 @@ export interface FiredEnv {
   bust?: Drawable | null;
   /** kovanın adı (kart `w`, onaylı); slam'de ad plakası. Boşsa plaka yok */
   name?: string;
-  /** kahraman kareleri (40×34, sağa bakar) */
-  hero: { idle: Drawable[]; walk: Drawable[] };
+  /** kahraman kareleri (40×34 ya da v2 + taşma payı, sağa bakar) */
+  hero: { idle: HeroDrawable[]; walk: HeroDrawable[] };
   /** 'pinar' → elle çizilmiş D2 şok yüzü; başka persona → idle karesinin başı büyütülür */
   heroId?: string;
   /** oyun içi saat (9..18): sabah < 11, öğle < 15, sonra akşam */
@@ -721,8 +722,9 @@ const KOLI_PAL: Record<string, string> = {
 };
 
 /** Kahraman + koli: koli ellerin önünde (D2 karesinde eller ~x 20..34, y 16..24). `flip`: sola bakar. */
-function heroWithBox(g: G, im: Drawable | undefined, x: number, y: number, flip: boolean) {
-  if (im) blit(g, im, x, y, 1, flip);
+function heroWithBox(g: G, im: HeroDrawable | undefined, x: number, y: number, flip: boolean) {
+  // v2 karesi (art/hero-look.ts) 40×34'ten büyük: taşma payıyla aynı ayak noktasına oturur
+  if (im) blit(g, im, x - (im.ox ?? 0), y - (im.oy ?? 0), 1, flip);
   // koli, elindeki latte'nin yerini örter (D2 karesinde bardak ~x 28..33, y 13..22): koli 21×14, y 12..25
   const bx = flip ? x + 40 - 21 - 13 : x + 13;
   drawMap(g, flip ? KOLI_FLIP : KOLI, KOLI_PAL, bx, y + 12);
@@ -876,7 +878,7 @@ export function firedElevator(g: G, t: number, env: FiredEnv): { x: number; y: n
   // ---- kahraman: koliyle yürür, kabine girer, döner
   const walk = env.hero.walk,
     idle = env.hero.idle;
-  let hx: number, him: Drawable | undefined, flip: boolean;
+  let hx: number, him: HeroDrawable | undefined, flip: boolean;
   if (t < 0.7) {
     hx = 60 + Math.round((t / 0.7) * 38);
     him = walk[Math.floor(t * 10) % Math.max(1, walk.length)];

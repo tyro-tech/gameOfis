@@ -1,5 +1,6 @@
 import type { SceneEnv, SceneFn } from './cutscenes.js';
 import { digits, ptext, seeded } from './cutscenes.js';
+import { ATLAS_ANCHOR, type HeroDrawable } from './hero-look';
 import { CAT_DEFAULT, CAT_T, catSprite, catZ, type CatPose } from './cat';
 
 /**
@@ -40,6 +41,10 @@ const lying = new WeakMap<CanvasImageSource, HTMLCanvasElement>(),
 const EYE_ROW = 10,
   EYE_PX = new Set(['252,253,255', '112,62,36']),
   SKIN = [0xe0, 0xaa, 0x80];
+/** v2 karesinde (art/hero-look.ts; `ox` dolu) baş: atlas çapasına göre x 11..24, y −3..12; gözler başın 10–11. satırı */
+const V2_HEAD = { x: ATLAS_ANCHOR[0] - 9, y: ATLAS_ANCHOR[1] - 34, w: 14, h: 16 },
+  V2_EYES = new Set(['255,253,246', '36,17,13', '116,64,31']),
+  V2_SKIN = [0xfd, 0xd2, 0xa6];
 function lyingHead(f: HTMLCanvasElement, shut = false) {
   const memo = shut ? lyingShut : lying,
     hit = memo.get(f);
@@ -47,11 +52,14 @@ function lyingHead(f: HTMLCanvasElement, shut = false) {
   const cx = f.getContext('2d')!;
   // baş: eski kural idle karesinde x 9..26, y 0..15 (insan sprite'ı 40×34, baş hx=11, hy=4); D2 seti (T23, Pınar,
   // lacivert kontur #1b1e34) daha dar ve yukarıda: x 14..26, y 0..13. D2 karesi tepe satırındaki konturla tanınır.
-  const d2 = isD2(cx.getImageData(0, 0, f.width, 2).data),
-    SX = d2 ? 14 : 8,
-    SW = d2 ? 13 : 18,
+  const { ox, oy = 0 } = f as HeroDrawable,
+    v2 = ox !== undefined,
+    d2 = !v2 && isD2(cx.getImageData(0, 0, f.width, 2).data),
+    SX = v2 ? ox + V2_HEAD.x : d2 ? 14 : 8,
+    SY = v2 ? oy + V2_HEAD.y : 0,
+    SW = v2 ? V2_HEAD.w : d2 ? 13 : 18,
     SH = d2 ? 14 : 16,
-    src = cx.getImageData(SX, 0, SW, SH).data,
+    src = cx.getImageData(SX, SY, SW, SH).data,
     out = document.createElement('canvas');
   if (shut && d2)
     for (let x = 0; x < SW; x++) {
@@ -59,6 +67,10 @@ function lyingHead(f: HTMLCanvasElement, shut = false) {
       if (EYE_PX.has(`${src[i]},${src[i + 1]},${src[i + 2]}`))
         for (let k = 0; k < 3; k++) src[i + k] = SKIN[k];
     }
+  if (shut && v2)
+    for (let i = 0; i < src.length; i += 4)
+      if (V2_EYES.has(`${src[i]},${src[i + 1]},${src[i + 2]}`))
+        for (let k = 0; k < 3; k++) src[i + k] = V2_SKIN[k];
   out.width = SH;
   out.height = SW;
   const g = out.getContext('2d')!,
@@ -88,13 +100,25 @@ const KEEP = new Set([
   '224,170,128',
   '246,206,168',
   '178,112,84',
+  // v2: kontur, saç, ten
+  '21,23,28',
+  '43,40,59',
+  '66,62,97',
+  '106,104,156',
+  '31,28,43',
+  '23,21,32',
+  '253,210,166',
+  '238,178,135',
+  '208,138,99',
 ]);
 function sittingUp(f: HTMLCanvasElement) {
   const hit = sitting.get(f);
   if (hit) return hit;
   const W = 14,
     H = 22,
-    im = f.getContext('2d')!.getImageData(14, 0, W, H),
+    { ox, oy = 0 } = f as HeroDrawable,
+    [sx, sy] = ox === undefined ? [14, 0] : [ox + V2_HEAD.x, oy + V2_HEAD.y],
+    im = f.getContext('2d')!.getImageData(sx, sy, W, H),
     d = im.data;
   for (let y = 15; y < H; y++)
     for (let x = 0; x < W; x++) {
@@ -224,7 +248,9 @@ export function storyScenes(env: SceneEnv): Record<string, SceneFn> {
         // doğrulmuş: baş + omuzlar, pijama; arada bir göz kırpar, yorgan kucağında
         const sit = sittingUp(idle);
         g.drawImage(sit, 12, a < CAT_T.up + 0.12 ? 34 : 33);
-        if (Math.floor(t * 10) % 18 === 0) px(g, 17, 43, 6, 1, '#e0aa80');
+        if (Math.floor(t * 10) % 18 === 0)
+          if ((idle as HeroDrawable).ox === undefined) px(g, 17, 43, 6, 1, '#e0aa80');
+          else px(g, 17, 43, 7, 2, '#fdd2a6');
         px(g, 10, 53, 20, 5, '#5b4a8a');
         px(g, 10, 53, 20, 1, '#7a68b0');
         px(g, 10, 57, 20, 1, '#463a6e');

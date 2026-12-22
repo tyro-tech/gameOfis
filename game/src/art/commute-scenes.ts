@@ -35,7 +35,8 @@ export function commuteScenes(env: SceneEnv): Record<string, SceneFn> {
   const head = (g: CanvasRenderingContext2D, x: number, y: number, t: number) => {
     // pencereden görünen kahraman: karenin üst yarısı
     const f = personaFr('idle', t, 0.25);
-    g.drawImage(f, 0, 0, f.width, 20, x, y, f.width, 20);
+    // v2 karesi 3 px uzun: baş tepesi aynı satırda kalır
+    g.drawImage(f, 0, f.oy ? f.oy - 3 : 0, f.width, 20, x - (f.ox ?? 0), y, f.width, 20);
   };
   const crowdHeads = (
     g: CanvasRenderingContext2D,

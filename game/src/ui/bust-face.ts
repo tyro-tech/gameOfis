@@ -1,6 +1,8 @@
 import type Phaser from 'phaser';
 import type { PersonaId } from '../data';
+import { heroFigure } from '../art/hero-look';
 import { HERO_H, HERO_W, heroBust } from './heroArt';
+import { faceCanvas } from './hero-figure';
 
 /**
  * Portre yuvaları büstten (Cenk 2026-12-02: "Pınar'ın yeni resmi … her yerde"): HUD sol üst, özel terfi kartının
@@ -32,7 +34,7 @@ export interface PortraitFrame {
 
 /**
  * `w`×`h` mantıksal px yuva, `k0` = uiK (cihaz pikseli / mantıksal px, tam sayı), `headTop` = büstte ilk dolu satır.
- * Tüm konumlar cihaz pikseline oturur (bulanık yarım piksel yok).
+ * Tüm konumlar cihaz pikseline oturur (bulanık yarım piksel yok). `srcW`×`srcH`: kaynak boyu (v2 figürde daha geniş).
  */
 export function portraitFrame(
   w: number,
@@ -40,25 +42,27 @@ export function portraitFrame(
   k0: number,
   headTop: number,
   full = false,
+  srcW = HERO_W,
+  srcH = HERO_H,
 ): PortraitFrame {
   const K0 = Number.isFinite(k0) && k0 > 0 ? k0 : 1,
     pw = Math.max(1, Math.floor((Number.isFinite(w) ? w : 1) * K0)),
     ph = Math.max(1, Math.floor((Number.isFinite(h) ? h : 1) * K0)),
-    ht = Math.max(0, Math.min(HERO_H - 1, Math.round(Number.isFinite(headTop) ? headTop : 0))),
+    ht = Math.max(0, Math.min(srcH - 1, Math.round(Number.isFinite(headTop) ? headTop : 0))),
     y0 = ht - HEAD_PAD, // negatif olabilir: tepe tuvalin üstüne değiyor, boşluk yuvada kalır
     // F5P tam büst kipi (PC kimlik kartı, Cenk 2026-12-09 "avatar tam çıkmalı"): tüm büst (genişlik × tepe payından
     // alta) sığacak en büyük tam sayı ölçek; hiç sığmıyorsa (yuva büstten küçük) yüz kuralına düşer
-    kFull = full ? Math.floor(Math.min(pw / HERO_W, ph / (HERO_H - y0))) : 0,
+    kFull = full ? Math.floor(Math.min(pw / srcW, ph / (srcH - y0))) : 0,
     k = kFull >= 1 ? kFull : Math.max(1, Math.floor(Math.min(pw, ph) / PORTRAIT_NEED)),
-    winW = Math.min(HERO_W, Math.floor(pw / k)),
+    winW = Math.min(srcW, Math.floor(pw / k)),
     winH = Math.floor(ph / k),
-    cx = Math.floor((HERO_W - winW) / 2),
+    cx = Math.floor((srcW - winW) / 2),
     cy = Math.max(0, y0),
-    ch = Math.max(1, Math.min(HERO_H - cy, winH - (cy - y0)));
+    ch = Math.max(1, Math.min(srcH - cy, winH - (cy - y0)));
   // fiziksel px: büstün sol üstü = yuva + yatay ortalama − pencere başlangıcı
   const px = Math.floor((pw - winW * k) / 2) - cx * k,
     // tam büstte artan yükseklik üstte ve altta eşit (büst yuvada dikey ortalı)
-    py = -y0 * k + (kFull >= 1 ? Math.floor((ph - (HERO_H - y0) * k) / 2) : 0);
+    py = -y0 * k + (kFull >= 1 ? Math.floor((ph - (srcH - y0) * k) / 2) : 0);
   return { cx, cy, cw: winW, ch, k, ox: px / K0, oy: py / K0, scale: k / K0 };
 }
 
@@ -68,6 +72,9 @@ export function headTopOf(a: ArrayLike<number>, w: number, h: number): number {
   return 0;
 }
 
+/** yüz ikonu figürden kesilen dokuların pencere başlangıcı: yüz merkezinin bu kadar üstü (kaş, saç çizgisi, taç) */
+const FOCUS = new Map<string, number>(),
+  FOCUS_UP = 24;
 const TOPS = new Map<string, number>();
 /** dokunun kafa tepesi (önbellekli; doku yoksa 0) */
 export function headTop(scene: Phaser.Scene, key: string): number {
@@ -98,7 +105,17 @@ export function framePortrait(
   // arayüz sahnelerinde kamera zoom'u = uiK (platform/screen.ts uiCamera): cihaz pikseli / mantıksal px
   const z = img.scene.cameras?.main?.zoom ?? 1,
     k0 = Math.abs(z - Math.round(z)) < 1e-6 ? Math.round(z) : z,
-    f = portraitFrame(w, h, k0, headTop(img.scene, topKey ?? img.texture.key), full),
+    f = portraitFrame(
+      w,
+      h,
+      k0,
+      // figür ikonunda dar pencere yüze bakar (topuz dışarıda kalır); tam kipte baştan alta
+      (full ? undefined : FOCUS.get(topKey ?? img.texture.key)) ??
+        headTop(img.scene, topKey ?? img.texture.key),
+      full,
+      img.width,
+      img.height,
+    ),
     X = Math.round(x * k0) / k0,
     Y = Math.round(y * k0) / k0;
   return img
@@ -109,10 +126,15 @@ export function framePortrait(
     .setData('pf', f);
 }
 
-/** büst dokusu (başlık ve kahraman girişiyle aynı anahtar: `herobust_<id>`) */
+/** yüz ikonunun dokusu (`herobust_<id>`): v2 figürün yüzü (art/hero-look.ts), kaydı yoksa 64×72 büst */
 export function bustKey(scene: Phaser.Scene, id: PersonaId) {
   const key = `herobust_${id}`;
-  if (!scene.textures.exists(key)) scene.textures.addCanvas(key, heroBust(id).canvas);
+  if (!scene.textures.exists(key)) {
+    const fig = heroFigure(id);
+    if (fig)
+      FOCUS.set(key, Math.max(0, fig.face[1] - fig.top - FOCUS_UP)).set(`herosil_${id}`, FOCUS.get(key)!);
+    scene.textures.addCanvas(key, fig ? faceCanvas(fig) : heroBust(id).canvas);
+  }
   return key;
 }
 

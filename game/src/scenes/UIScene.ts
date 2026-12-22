@@ -155,6 +155,8 @@ import type { Rng } from '../systems/rng';
 import { RARITY_COL, deltaRows, deptProgress, ortakOf, rarityOf, shortText } from '../systems/card-model';
 import { KITS, isImza, statLine } from '../systems/kits';
 import { bustImage } from '../ui/bust-face';
+import { heroBody } from '../art/hero-look';
+import { warmFigure } from '../ui/hero-figure';
 import { BAND_GAP, ID_AVATAR, SKIP_H, bandStack, hpBlock, ultiLabel } from '../ui/hud-v2';
 import { hushed } from '../systems/boss-hush';
 import { buildSurvHud, survSlotW } from '../ui/survival-hud';
@@ -545,6 +547,7 @@ export class UIScene extends Phaser.Scene {
     );
     // boss giriş kareleri: boss yaklaşınca birer birer üretilir (açılışta iş yok, kart açılınca takılma yok; bir kez)
     this.time.addEvent({ delay: 180, loop: true, callback: () => this.warmBoss() });
+    warmFigure(this, this.g.persona);
     // ışık ve atmosfer (G4, Katana Zero yaklaşımı): günün saatine göre renk tonu + kenar kararması.
     // Tek iki görüntü, shader yok (mobilde ucuz); dünyanın üstünde, arayüzün altında.
     this.mood = this.add.rectangle(0, 0, W, view(this).height, 0x4d65b4, 0).setOrigin(0).setDepth(-20);
@@ -2146,7 +2149,7 @@ export class UIScene extends Phaser.Scene {
     // FB4/FB5: balonlar üst üste binmez; önce boss/kahraman/NPC yerini alır, çakışan balon yana ya da üste kayar
     // (kuyruksuz). Kahraman ve boss sprite'ı ile boss plakası da engel. Engelin sahibi (`own`) kendi balonunu itmez.
     type Box = { x: number; y: number; w: number; h: number; own?: object; bubble?: boolean };
-    const wr = (b: Phaser.Geom.Rectangle, own: object): Box => ({
+    const wr = (b: Pick<Phaser.Geom.Rectangle, 'x' | 'y' | 'width' | 'height'>, own: object): Box => ({
       x: (b.x - wv.x) * zd,
       y: (b.y - wv.y) * zd,
       w: b.width * zd,
@@ -2157,7 +2160,7 @@ export class UIScene extends Phaser.Scene {
     for (const [e, r] of this.plates) placed.push({ ...r, own: e });
     // E2: grup uyarı rozetleri de engel (balon rozetin üstüne binmez)
     for (const r of this.warnProbe) placed.push({ x: r.x * k, y: r.y * k, w: r.w * k, h: r.h * k });
-    if (this.g.ps?.active) placed.push(wr(this.g.ps.getBounds(), this.g.p));
+    if (this.g.ps?.active) placed.push(wr(heroBody(this.g.ps), this.g.p));
     // F5S: görünür joystick tabanı da engel
     const pr = this.pad?.rect;
     if (pr) placed.push({ x: pr.x * k, y: pr.y * k, w: pr.w * k, h: pr.h * k });
@@ -2273,7 +2276,7 @@ export class UIScene extends Phaser.Scene {
         yHead = plate ? plate.y - u : Y - Math.round(b.top * zd) - u,
         yFoot = Y + Math.round((b.top * zd) / 2),
         spr = b.e === g.p ? g.ps : (b.e as Enemy).spr,
-        half = Math.round(((spr?.displayWidth ?? 24) * zd) / 2),
+        half = Math.round(((spr === g.ps ? heroBody(spr).width : (spr?.displayWidth ?? 24)) * zd) / 2),
         { w, h, textX, baseY } = bubbleBox(tone, fullW, u, lines);
       // HUD'un altında kalan ya da ekran dışındaki konuşanın düşman lafı gösterilmez (kenardaki konuşanın balonu
       // güvenli alana kenetlenir, kuyruk ona doğru kayar)
@@ -2454,7 +2457,7 @@ export class UIScene extends Phaser.Scene {
         h: r.height * z + 2 * m,
       });
     const avoid: Rect[] = [];
-    if (G.ps?.active) avoid.push(scr(G.ps.getBounds(), 6));
+    if (G.ps?.active) avoid.push(scr(heroBody(G.ps), 6));
     if (this.bossBar?.visible) avoid.push(this.bossBar.rect);
     for (const b of [this.bannerBox, ...this.noticeStack])
       if (b?.active && b.visible) {

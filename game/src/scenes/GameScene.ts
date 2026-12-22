@@ -316,6 +316,7 @@ import {
 } from '../systems/boss-lead-fx';
 import { Access } from '../ui/access';
 import { heroOutline } from '../ui/hero-outline';
+import { heroTex, playThrow } from '../art/hero-look';
 import { HERO_COL } from '../ui/heroArt';
 import { PICK_GRACE, PICK_SLOW, pickSlowMul } from '../systems/pick-grace';
 import { JOY, joyDrag, joySmooth, joyVec, padJoy, type Joy, type Vec } from '../systems/joystick';
@@ -1616,8 +1617,9 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     this.darkRect = undefined;
     this.toneRect = undefined;
     this.debris.clear();
-    this.ps = this.add.sprite(0, 0, 'sp', `${P.spr}_idle_0`).play(`${P.spr}_idle`);
-    const olKey = heroOutline(this, P.spr, HERO_COL[this.persona] ?? '#ffd84d');
+    const heroKey = heroTex(this, P.spr); // v2 çizimi (art/hero-look.ts) ya da atlas
+    this.ps = this.add.sprite(0, 0, heroKey, `${P.spr}_idle_0`).play(`${P.spr}_idle`);
+    const olKey = heroOutline(this, P.spr, HERO_COL[this.persona] ?? '#ffd84d', undefined, heroKey);
     this.psOl = olKey ? this.add.image(0, 0, olKey, `${P.spr}_idle_0`) : null;
     // kaydırma 1 cihaz pikseli adımla, sprite'lar yine cihaz pikseline oturur (systems/pixel-cam.ts)
     devicePixelCamera(this.cameras.main);
@@ -2771,8 +2773,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     return addPick(this, k, x, y, src);
   }
   attackAnim() {
-    const spr = PERSONA[this.persona].spr;
-    this.ps.play(`${spr}_attack`, true);
+    playThrow(this.ps, this.persona);
   }
 
   // ---------- kare ----------

@@ -3,6 +3,7 @@ import { onBack } from '../ui/keys';
 import { uiK, uiCamera, view } from '../platform/screen';
 import { uiInsets as insets } from '../platform/screen';
 import { makeScenes, type Frame, type SceneFn } from '../art/cutscenes.js';
+import { heroCanvases } from '../art/hero-look';
 import { storyScenes } from '../art/story-scenes';
 import { commuteScenes, weather } from '../art/commute-scenes';
 import { PERSONA, type CutPanel, type PersonaId } from '../data';
@@ -576,6 +577,8 @@ export function atlasEnv(scene: Phaser.Scene, persona: PersonaId) {
     FR,
     persona,
     personaFr: (an: string, t: number, dt = 0.1) => {
+      const v2 = heroCanvases(scene, spr, an);
+      if (v2) return v2[Math.floor(t / dt) % v2.length];
       const fr = get(`${spr}_${an}`);
       return fr[Math.floor(t / dt) % fr.length].n;
     },

@@ -3,6 +3,7 @@ import { PERSONA, type PersonaId } from '../data';
 import { SPRITE_FOOT, SPRITE_H, SPRITE_W, lobbyV2Art, lobbyV2Sprite } from '../art/lobby-v2-art';
 import { Haptic } from '../platform/haptics';
 import { quitApp, type QuitResult } from '../platform/quit';
+import { heroTex } from '../art/hero-look';
 import { uiCamera, uiInsets as insets, uiK, view } from '../platform/screen';
 import { Audio } from '../systems/audio';
 import { Flow } from '../systems/flow-director';
@@ -240,9 +241,10 @@ export class ModeScene extends Phaser.Scene {
             let obj: Phaser.GameObjects.Sprite | Phaser.GameObjects.Image | null = null;
             if ('persona' in w) {
               const id = w.persona,
-                f0 = `${id}_idle_0`;
-              if (this.textures.get('sp').has(f0)) {
-                const s = this.add.sprite(f.x, f.y, 'sp', f0);
+                f0 = `${id}_idle_0`,
+                tk = heroTex(this, id);
+              if (this.textures.get(tk).has(f0)) {
+                const s = this.add.sprite(f.x, f.y, tk, f0); // çapa karede (atlas da v2 de ayak hizalı)
                 if (this.anims.exists(`${id}_idle`) && !still)
                   s.play({ key: `${id}_idle`, frameRate: IDLE_FPS, startFrame: i % 2 });
                 obj = s;
@@ -252,10 +254,8 @@ export class ModeScene extends Phaser.Scene {
               // figüran sanatta zaten koyu silüet (kuyruk): ek soluklaştırma yok, göz seçili personaya gider
               if (tk) obj = this.add.image(f.x, f.y, tk);
             }
-            obj
-              ?.setOrigin(SPRITE_FOOT.x / SPRITE_W, SPRITE_FOOT.y / SPRITE_H)
-              .setScale(u)
-              .setVisible(false);
+            if (!('persona' in w)) obj?.setOrigin(SPRITE_FOOT.x / SPRITE_W, SPRITE_FOOT.y / SPRITE_H);
+            obj?.setScale(u).setVisible(false);
             return { who: w, obj };
           });
         });

@@ -11,7 +11,7 @@ import { canFullscreen, isFullscreen, toggleFullscreen } from '../platform/fulls
 import { layout } from '../platform/layout-host';
 import type { Rect } from '../ui/layout';
 import { uiK, uiCamera, view } from '../platform/screen';
-import { framePortrait } from '../ui/bust-face';
+import { bustKey, framePortrait } from '../ui/bust-face';
 import { Haptic } from '../platform/haptics';
 import { uiInsets as insets } from '../platform/screen';
 import { CHOICES, OPENING, PERSONA, SURVIVOR, WD, rideOf, type PersonaId } from '../data';
@@ -37,7 +37,9 @@ import {
   unlockHint,
 } from '../systems/unlocks';
 import { COL, FONT_BODY, FONT_PIX, button } from '../ui/theme';
-import { HERO_COL, HERO_H, heroBust } from '../ui/heroArt';
+import { FIG, heroFigure } from '../art/hero-look';
+import { HERO_COL, HERO_H } from '../ui/heroArt';
+import { figureTexture } from '../ui/hero-figure';
 import { bars, effects, roleLine, toolLine } from '../ui/persona-info';
 import { ultiDesc } from '../systems/ulti';
 import { hasIcon } from '../ui/icons';
@@ -440,7 +442,7 @@ export class TitleScene extends Phaser.Scene {
         .setLetterSpacing(1);
       const bk = `herobust_${id}`,
         sk = `herosil_${id}`;
-      if (!this.textures.exists(bk)) this.textures.addCanvas(bk, heroBust(id).canvas);
+      bustKey(this, id);
       if (!this.textures.exists(sk))
         this.textures.addCanvas(
           sk,
@@ -448,11 +450,22 @@ export class TitleScene extends Phaser.Scene {
         );
       const bx = Math.round(PW / 2),
         by = panelBot;
-      const bust = this.add.image(bx, by, bk).setOrigin(0.5, 1).setScale(BS);
+      // v2 büyük figür (art/hero-look.ts): büstün boyuna sığan tam sayı ölçek, gövde (bardak dahil) panelde ortalı
+      const fig = heroFigure(id),
+        fk = fig ? figureTexture(this, id, FIG.idle) : bk,
+        fs = `figsil_${id}`;
+      if (fig && !this.textures.exists(fs))
+        this.textures.addCanvas(
+          fs,
+          silhouette(this.textures.get(fk).getSourceImage() as HTMLCanvasElement, col),
+        );
+      const FS = fig ? Math.max(1, Math.floor((HERO_H * bK) / (fig.h - fig.top))) / uiK() : BS,
+        ox = fig ? (fig.body[0] + fig.body[1]) / 2 / fig.w : 0.5;
+      const bust = this.add.image(bx, by, fk).setOrigin(ox, 1).setScale(FS);
       const sil = this.add
-        .image(bx, by, sk)
-        .setOrigin(0.5, 1)
-        .setScale(BS)
+        .image(bx, by, fig ? fs : sk)
+        .setOrigin(ox, 1)
+        .setScale(FS)
         .setAlpha(hide ? 1 : 0);
       c.add([frame, img, cap, bust, sil]);
       let stamp: Phaser.GameObjects.Container | null = null;

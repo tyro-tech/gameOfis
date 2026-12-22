@@ -145,6 +145,9 @@ export function makeScenes(env) {
     px(g, x + 12, y + 8, 6, 2, '#e7eaf0');
     px(g, x + 26, y + 2, 2, 2, '#ffd84d');
   };
+  // kahraman: v2 karesi (art/hero-look.ts) 40×34'ten büyük; taşma payıyla aynı ayak noktasına oturur
+  // (sağ kenarda bardak tuvalden taşmasın: en çok x 123)
+  const hero = (g, f, x, y) => g.drawImage(f, (f.ox ? Math.min(x, 123) : x) - (f.ox || 0), y - (f.oy || 0));
   // Karanlık sahnelerde kalabalık simsiyah siluet değil, loş/mavimsi çizilir.
   const dimCache = new Map();
   function dim(img) {
@@ -226,7 +229,7 @@ export function makeScenes(env) {
           y = (i * 23 + t * 140) % 90;
         px(g, x, y, 1, 3, 'rgba(160,180,255,.5)');
       }
-      g.drawImage(personaFr('idle', t, 0.25), 40, 48);
+      hero(g, personaFr('idle', t, 0.25), 40, 48);
     },
     metro(g, t, o) {
       px(g, 0, 0, 160, 90, '#20253a');
@@ -241,7 +244,7 @@ export function makeScenes(env) {
       for (let x = 8; x < 160; x += 22) px(g, x, 4, 2, 12, '#c3c9d2');
       const sh = Math.round(Math.sin(t * 9) * 1);
       crowd(g, t, 40 + sh, 9, o.ev ? 5 : 2, true);
-      g.drawImage(personaFr(o.ev ? 'idle' : 'walk', t, 0.15), 58, 44 + sh);
+      hero(g, personaFr(o.ev ? 'idle' : 'walk', t, 0.15), 58, 44 + sh);
       crowd(g, t, 50 + sh, 6, o.ev ? 7 : 4, true);
       px(g, 0, 84, 160, 6, '#14172a');
     },
@@ -254,7 +257,7 @@ export function makeScenes(env) {
       px(g, 60, 10, 44, 12, '#ffd84d');
       ptext(g, o.ev ? 'ÇALIŞIYOR' : 'ARIZALI', 64, 14, '#1b1724');
       const k = (t * 0.35) % 1;
-      g.drawImage(personaFr('walk', t, 0.12), Math.round(30 + k * 60), Math.round(48 - k * 40));
+      hero(g, personaFr('walk', t, 0.12), Math.round(30 + k * 60), Math.round(48 - k * 40));
       crowd(g, t, 56, 4, 11, true);
     },
     levent(g, t, o) {
@@ -280,7 +283,7 @@ export function makeScenes(env) {
             px(g, xx, y, 2, 2, (xx * y) % 7 < 2 ? '#ffd84d' : '#262238');
       }
       px(g, 0, 80, 160, 10, '#0b0a14');
-      g.drawImage(personaFr('walk', t, 0.1), Math.round(10 + ((t * 14) % 130)), 50);
+      hero(g, personaFr('walk', t, 0.1), Math.round(10 + ((t * 14) % 130)), 50);
     },
     turnike(g, t, o) {
       px(g, 0, 0, 160, 90, '#2a2f44');
@@ -290,7 +293,7 @@ export function makeScenes(env) {
         px(g, x + 1, 48, 6, 3, o.ev || Math.floor(t * 3) % 2 ? (o.ev ? '#5be0a3' : '#ff5d73') : '#3a2a2a');
         px(g, x + 8, 56, 22, 2, '#c3c9d2');
       }
-      g.drawImage(personaFr('idle', t, 0.25), 58, 40);
+      hero(g, personaFr('idle', t, 0.25), 58, 40);
       g.drawImage(SP.guard[Math.floor(t * 2) % 2].n, 104, 40);
       px(g, 10, 10, 50, 14, '#e9e4d6');
       g.fillStyle = '#1b1724';
@@ -311,7 +314,7 @@ export function makeScenes(env) {
         px(g, 41 + i * 8, 44, 6, 1, '#f7f7f2');
       }
       g.drawImage(SP.murat[o.ev ? Math.floor(t * 8) % 6 : 0].n, 100, 36);
-      if (!o.ev) g.drawImage(personaFr('idle', t, 0.25), 126, 40);
+      if (!o.ev) hero(g, personaFr('idle', t, 0.25), 126, 40);
       g.fillStyle = 'rgba(255,180,90,.12)';
       g.fillRect(0, 0, 160, 90);
     },
@@ -344,7 +347,7 @@ export function makeScenes(env) {
         [130, 60],
       ];
       zs.forEach(([x, y], i) => g.drawImage(FR.zombie.idle[Math.floor(t * 4 + i) % 4].n, x - 20, y - 28));
-      if (!o.ev) g.drawImage(personaFr('idle', t, 0.25), 62, 52);
+      if (!o.ev) hero(g, personaFr('idle', t, 0.25), 62, 52);
       g.fillStyle = o.ev ? 'rgba(10,10,40,.35)' : 'rgba(0,0,0,0)';
       g.fillRect(0, 0, 160, 90);
     },
@@ -399,7 +402,7 @@ export function makeScenes(env) {
       px(g, 94, 58 - up * 22, 10, 4, '#c3c9d2');
       const k = SP.kuyruk[Math.floor(t * 6) % 6].n;
       g.drawImage(k, 1, -2);
-      g.drawImage(personaFr('idle', t, 0.25), 124, 14);
+      hero(g, personaFr('idle', t, 0.25), 124, 14);
     },
     bedoMail(g, t, o) {
       px(g, 0, 0, 160, 90, '#1a1d2c');

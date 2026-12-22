@@ -1,7 +1,5 @@
 import Phaser from 'phaser';
 import {
-  HUB_CHAR_FOOT,
-  HUB_CHAR_H,
   HUB_MURAT_COUNTER_ROW,
   HUB_OUT,
   type HubAnim,
@@ -10,6 +8,7 @@ import {
   type Pt,
   hubRoomPixels,
 } from '../art/hub-room-art';
+import { heroTex } from '../art/hero-look';
 import type { PersonaId } from '../data';
 import { uiCamera, uiInsets as insets, view } from '../platform/screen';
 import { Flow } from '../systems/flow-director';
@@ -465,7 +464,7 @@ export class HubScene extends Phaser.Scene {
     this.probe.states = Object.fromEntries([...this.views].map(([id, v]) => [id, v.state]));
   }
 
-  /** Atlas karakteri ayak noktasında (40×34, ayak (20,31)), altında yumuşak zemin gölgesi; `flip` sola dönük. */
+  /** Karakter ayak noktasında (köken karenin çapası; atlas ya da art/hero-look.ts), altında yumuşak zemin gölgesi; `flip` sola dönük. */
   private person(who: string, foot: Pt, flip: boolean) {
     const anim = `${who}_idle`;
     if (!this.anims.exists(anim)) return;
@@ -483,12 +482,11 @@ export class HubScene extends Phaser.Scene {
     ])
       g.fillRect(p.x - hw * k, p.y + dy * k, hw * 2 * k, k);
     this.add
-      .sprite(p.x, p.y, 'sp', `${anim}_0`)
+      .sprite(p.x, p.y, heroTex(this, who), `${anim}_0`)
       .setScale(k)
       .setFlipX(flip)
       .setDepth(d)
-      .play(anim)
-      .setOrigin(HUB_CHAR_FOOT[0] / 40, HUB_CHAR_FOOT[1] / HUB_CHAR_H); // `at` = ayak (oynatınca köken sabit)
+      .play(anim);
   }
 
   /**

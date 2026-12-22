@@ -7,6 +7,7 @@ import type Phaser from 'phaser';
 import type { GameScene, Enemy } from '../scenes/GameScene';
 import { addPost, addPuddle, addShot } from './projectiles';
 import { slowBy } from './faz2';
+import { heroTex } from '../art/hero-look';
 import { S2_TEX } from '../art/s2-weapon-art';
 import { aimFire, coneOn } from './aim-fire';
 import { bounceFire, charmFire, counterFire } from './sig-fire';
@@ -857,7 +858,11 @@ export const WEAPONS: Record<string, WeaponFn> = {
         oy = Math.sin(a) * 26,
         x = p.x + ox,
         y = p.y + oy,
-        img = s.add.image(x, y, 'sp', 'mehmet_idle_0').setAlpha(0.6).setTint(0x9fb8ff).setDepth(y);
+        img = s.add
+          .image(x, y, heroTex(s, 'mehmet'), 'mehmet_idle_0')
+          .setAlpha(0.6)
+          .setTint(0x9fb8ff)
+          .setDepth(y);
       CLONES.get(s)!.push({ x, y, ox, oy, t: life, T: life, lure: M?.lure ?? 0, hit: 0, img });
     }
     Audio.sfx('swing');

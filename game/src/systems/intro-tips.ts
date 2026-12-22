@@ -82,13 +82,12 @@ export interface IntroFit {
   low: number;
 }
 
-/** Kahraman büstünün kutusu (rim konturu bir büst pikseli dışarı taşar) */
-export const heroBox = (L: VsLayout): Rect => ({
-  x: L.hero.x - L.sc,
-  y: L.hero.y - L.sc,
-  w: L.bw + 2 * L.sc,
-  h: L.bh + 2 * L.sc,
-});
+/** Kahraman büstünün ya da büyük figürün kutusu (rim konturu bir büst pikseli dışarı taşar) */
+export const heroBox = (L: VsLayout): Rect => {
+  const b = L.heroFig?.box ?? { ...L.hero, w: L.bw, h: L.bh },
+    p = L.heroFig?.sc ?? L.sc;
+  return { x: b.x - p, y: b.y - p, w: b.w + 2 * p, h: b.h + 2 * p };
+};
 
 /** yerleşimdeki iki metin bloğu: oyuncu ipucu (gri) ve boss ipuçları (sarı) */
 type Part = 'lead' | 'tips';

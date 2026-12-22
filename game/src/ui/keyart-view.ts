@@ -9,6 +9,7 @@ import {
   keyArtLayout,
   type KeyArtLayout,
 } from '../art/keyart';
+import { atlasAnim } from '../art/hero-look';
 import { PERSONA, type PersonaId } from '../data';
 
 /** Kapaktaki kahraman sırası (soldan sağa). */
@@ -84,7 +85,7 @@ export class KeyArtView {
         .setOrigin(0.5, 1)
         .setScale(this.s)
         .setFlipX(h.flip)
-        .play({ key: `${PERSONA[KA_HEROES[i]].spr}_idle`, startFrame: i % 4 }),
+        .play({ key: atlasAnim(scene, `${PERSONA[KA_HEROES[i]].spr}_idle`), startFrame: i % 4 }),
     );
     this.beacon = scene.add
       .rectangle(this.X(this.L.beacon.x), this.Y(this.L.beacon.y), this.s, this.s, 0xff5d73)

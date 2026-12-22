@@ -1,3 +1,5 @@
+import type { HeroFigure } from '../art/hero-look';
+
 /**
  * Boss VS girişi yerleşimi (vizyon §7 [ONAYLI], ADR 0018 §6; kart F2A, dövüş oyunu sahnesi F5M). Saf: Phaser yok
  * (Vitest `vs-layout.test.ts`). Tüm konumlar arayüz (mantıksal) pikseli; büst ölçeği cihaz pikselinde TAM SAYI.
@@ -53,6 +55,8 @@ export interface VsIn {
   /** cihaz piksel oranı */
   dpr: number;
   safe: { top: number; bottom: number; left: number; right: number };
+  /** kahramanın büyük figürü (art/hero-look.ts); yoksa 64×72 büst ve bugünkü yerleşim */
+  fig?: Pick<HeroFigure, 'w' | 'h' | 'face' | 'body' | 'wide' | 'top'> | null;
 }
 export interface VsFrame {
   mode: 'phone' | 'pc';
@@ -103,6 +107,8 @@ export interface VsLayout extends VsFrame {
   /** büstlerin sol üst köşesi (64×72 büst; rim konturu 1 büst pikseli dışarı taşar) */
   hero: Pt;
   boss: Pt;
+  /** büyük figür: karenin sol üst köşesi, ölçeği, imza sonrası karesi (story) ekrana sığıyor mu ve gövde kutusu */
+  heroFig?: Pt & { sc: number; after: boolean; box: Rect };
   /** yüz kutuları (ekran) */
   heroFace: Rect;
   bossFace: Rect;
@@ -250,6 +256,48 @@ const face = (p: Pt, sc: number): Rect => ({
   h: VS_FACE.h * sc,
 });
 
+/** figürün yüz kutusu: büst yüzüyle aynı boy, yüz merkezinde */
+const FACE_C = { x: 32, y: 30 };
+/** telefonda figürün üstündeki ad plakası + alt yazı payı */
+const FIG_PLATE = 66;
+/** figürün tepesiyle yüz kutusunun üstü arası (büst pikseli) */
+const FIG_CROWN = 15;
+const figFace = (x: number, y: number, sc: number, g: NonNullable<VsIn['fig']>) =>
+  face({ x: x + (g.face[0] - FACE_C.x) * sc, y: y + (g.face[1] - FACE_C.y) * sc }, sc);
+/**
+ * Figürün yatay yeri: story karesi de sığıyorsa ona göre, değilse bekleyiş gövdesine göre sol kenara oturur; hiçbiri
+ * sığmıyorsa bardak ekranda kalır, sol kol taşar.
+ */
+function figX(g: NonNullable<VsIn['fig']>, sc: number, L: number, R: number, m: number) {
+  const room = R - L - 2 * m,
+    after = (g.wide[1] - g.wide[0]) * sc <= room,
+    x = after ? L + m - g.wide[0] * sc : Math.min(L + m - g.body[0] * sc, R - m - g.body[1] * sc);
+  return { x: r(x), after };
+}
+/** gövde kutusu; `cut`: figürün altı en çok buraya iner (balonun arkasında biter, alttaki ipucuna binmez) */
+const figBox = (g: NonNullable<VsIn['fig']>, x: number, y: number, sc: number, cut = Infinity): Rect => ({
+  x: x + g.body[0] * sc,
+  y: y + g.top * sc,
+  w: (g.body[1] - g.body[0]) * sc,
+  h: Math.min((g.h - g.top) * sc, cut - y - g.top * sc),
+});
+
+/** PC: figür büstün boy kuralıyla (yüksekliğin %62'si, tam sayı ölçek); balon ve gündem plakası sağında kalmıyorsa bir basamak küçülür */
+function pcFig(g: NonNullable<VsIn['fig']>, f: VsFrame, inp: VsIn, L: number, R: number) {
+  const s = fin(inp.s, 0) > 0 ? inp.s : 1,
+    dpr = fin(inp.dpr, 0) > 0 ? inp.dpr : 1;
+  for (
+    let k = Math.max(VS_K_MIN, Math.min(f.kCss, Math.floor((fin(inp.H, 1) * s * 0.62) / (g.h - g.top))));
+    ;
+    k--
+  ) {
+    const sc = Math.max(2, Math.floor(k * dpr)) / (dpr * s),
+      p = figX(g, sc, L, R, 8),
+      right = r(p.x + g.body[1] * sc + 18);
+    if (k <= VS_K_MIN || right + f.heroBubW + 24 + 200 <= R - 16) return { ...p, sc, right };
+  }
+}
+
 function polys(bolt: Pt[], W: number, H: number) {
   const P = 40;
   return {
@@ -334,27 +382,49 @@ function place(
       // taban: boss büstünün sağ alt köşesinin biraz üstünden sağa doğru iner (büstün alt kenarı kesitle kesilir)
       base: Line = { c: { x: mid, y: bossTop + bh - 6 - VS_TILT * (bossX + bw - mid) }, m: VS_TILT },
       { pts, branches } = vsBolt(base, L - 30, R + 30),
-      hfx = heroX + VS_FACE.x * sc,
+      fig = inp.fig ?? null,
+      fx = fig && figX(fig, sc, L, R, 4),
+      hfx = fig ? figFace(fx!.x, 0, sc, fig).x : heroX + VS_FACE.x * sc,
       // kahraman yüzü kesitin altında kalır (yüz kutusunun üstü ≥ kesitin o aralıktaki en alçak noktası + pay)
       heroTop = r(boltSpan(pts, hfx - 4, hfx + VS_FACE.w * sc + 4).hi + clear - VS_FACE.y * sc + ex.b),
       faceBot = heroTop + (VS_FACE.y + VS_FACE.h) * sc;
     let heroBubY = r(heroTop + bh + VS_SPIKE + 16);
+    // figür büstten uzun: yer varsa balon onun da altına iner, yoksa bacaklarının üstüne biner
+    const figY = fig ? r(heroTop + (FACE_C.y - fig.face[1]) * sc) : 0;
+    const bub0 = heroBubY;
+    if (fig)
+      heroBubY += r(
+        Math.max(
+          0,
+          Math.min(
+            figY + fig.h * sc - heroTop - bh,
+            hintTop - 4 - VS_PLATE_RESERVE - (heroBubY + hB + VS_SPIKE),
+          ),
+        ),
+      );
     // balon "Dokun" satırına taşıyorsa çeneye kadar çıkar (göğsün üstüne biner, yüze değmez)
     if (hB > 0 && heroBubY + hB + VS_SPIKE > hintTop - 4)
       heroBubY = r(Math.max(faceBot + VS_SPIKE + 18, hintTop - 4 - hB - VS_SPIKE));
     const over = hB > 0 ? heroBubY + hB + VS_SPIKE - (hintTop - 4) : 0;
     // uzun ekranda boşluk altta yığılmasın: artan yüksekliğin bir kısmı boss büstünün üstüne ve kesitle kahraman
     // arasına dağılır (altta gündem plakası için pay kalır)
-    const slack = hintTop - 4 - VS_PLATE_RESERVE - (hB > 0 ? heroBubY + hB + VS_SPIKE : heroTop + bh);
+    const slack = hintTop - 4 - VS_PLATE_RESERVE - (hB > 0 ? bub0 + hB + VS_SPIKE : heroTop + bh);
     if (ex.a === 0 && ex.b === 0 && slack > 12)
-      return place(inp, f, bossBubH, heroBubH, {
-        a: r(Math.min(48, slack * 0.3)),
-        b: r(Math.min(64, slack * 0.4)),
-      });
+      return place(
+        inp,
+        f,
+        bossBubH,
+        heroBubH,
+        // figürün topuzu yüz payının üstünde kalır: artan yer önce onu şimşeğin altından çıkarır
+        fig
+          ? { a: r(Math.min(48, slack * 0.1)), b: r(Math.min(FIG_CROWN * sc, slack * 0.85)) }
+          : { a: r(Math.min(48, slack * 0.3)), b: r(Math.min(64, slack * 0.4)) },
+      );
     const colX = r(L + 10),
       hcolX = r(heroX + bw + 6),
       bossFace = face({ x: bossX, y: bossTop }, sc),
-      heroFace = face({ x: heroX, y: heroTop }, sc),
+      heroFace = fig ? figFace(fx!.x, figY, sc, fig) : face({ x: heroX, y: heroTop }, sc),
+      heroLow = r(Math.min(heroTop + (fig ? fig.h * sc : bh), heroBubY - VS_SPIKE - 6)),
       // VS damgası: kesitin üstünde, kahraman yüzünün sağında (iki yüzün arasındaki boşluk)
       // T23: büst ×3'ün altındaysa damga da orantılı küçülür; boss yüzüne binerse yüzün soluna kayar (iki yüzün arası)
       vsSize = sc < VS_K_RULE ? r((72 * sc) / VS_K_RULE) : 72,
@@ -372,6 +442,15 @@ function place(
     const Lo: VsLayout = {
       ...f,
       hero: { x: heroX, y: heroTop },
+      ...(fig && {
+        heroFig: {
+          x: fx!.x,
+          y: figY,
+          sc,
+          after: fx!.after,
+          box: figBox(fig, fx!.x, figY, sc, hB > 0 ? heroBubY + hB / 2 : Infinity),
+        },
+      }),
       boss: { x: bossX, y: bossTop },
       heroFace,
       bossFace,
@@ -398,7 +477,7 @@ function place(
         w: f.heroBubW,
         h: hB,
         tail: 'up',
-        tip: { x: r(heroX + bw * 0.58), y: r(heroBubY - VS_SPIKE - 14) },
+        tip: { x: r(fig ? heroFace.x + heroFace.w : heroX + bw * 0.58), y: r(heroBubY - VS_SPIKE - 14) },
         rot: 0.02,
       },
       bossCol: {
@@ -409,13 +488,22 @@ function place(
         bottom: r(boltSpan(pts, colX, bossX).lo - clear),
         align: 'left',
       },
-      heroCol: {
-        x: Math.min(hcolX, r(heroFace.x + heroFace.w + 6)),
-        y: r(boltSpan(pts, hcolX, R).hi + clear + 4),
-        w: Math.max(60, r(R - 8) - Math.min(hcolX, r(heroFace.x + heroFace.w + 6))),
-        bottom: r(Math.min(heroTop + bh, heroBubY - VS_SPIKE - 6)),
-        align: 'right',
-      },
+      // figürde sağ yan bardağın: plaka solda, gövdenin alt ucunda (yüzün altında)
+      heroCol: fig
+        ? {
+            x: r(L + 8),
+            y: r(Math.max(heroFace.y + heroFace.h + 4, heroLow - FIG_PLATE)),
+            w: Math.max(60, r(heroFace.x + heroFace.w - L - 8)),
+            bottom: heroLow,
+            align: 'left',
+          }
+        : {
+            x: Math.min(hcolX, r(heroFace.x + heroFace.w + 6)),
+            y: r(boltSpan(pts, hcolX, R).hi + clear + 4),
+            w: Math.max(60, r(R - 8) - Math.min(hcolX, r(heroFace.x + heroFace.w + 6))),
+            bottom: heroLow,
+            align: 'right',
+          },
       vs: { x: vsX, y: r(boltY(pts, vsX)), rot: -0.16, size: vsSize },
       hint: { x: r(mid), y: hintY },
       hintTop,
@@ -429,10 +517,13 @@ function place(
     m = Math.max(0.22, Math.min(0.42, (0.62 * (bot - top)) / (R - L))),
     bossX = r(R - 10 - bw),
     bossY = r(top + 10),
+    fig = inp.fig ?? null,
+    hg = fig && pcFig(fig, f, inp, L, R),
     heroX = r(L + 22),
     heroY = r(bot - bh),
+    figY = fig ? r(bot - fig.h * hg!.sc) : 0,
     bossFace = face({ x: bossX, y: bossY }, sc),
-    heroFace = face({ x: heroX, y: heroY }, sc),
+    heroFace = fig ? figFace(hg!.x, figY, hg!.sc, fig) : face({ x: heroX, y: heroY }, sc),
     yAt = (x: number) => cy + m * (x - cx),
     // taban kayması: boss yüzünün sol altı kesitin üstünde, kahraman yüzünün sağ üstü altında kalsın
     offMin = bossFace.y + bossFace.h + VS_AMP + clear - yAt(bossFace.x),
@@ -448,9 +539,9 @@ function place(
     bubBY = r(bossY + 8 + f.plateH + VS_SUB + 12 + VS_SPIKE),
     bossLim = boltSpan(pts, bubBX, bRight).lo - clear,
     // kahraman: plaka + alt yazı kesitin altında, sonra balon; büstün sağında
-    hLeft = r(heroX + bw + gap),
+    hLeft = hg ? hg.right : r(heroX + bw + gap),
     heroPlateY = r(Math.max(boltSpan(pts, hLeft, hLeft + f.heroBubW).hi + clear, top)),
-    mouthH = heroY + VS_MOUTH * sc;
+    mouthH = fig ? heroFace.y + heroFace.h : heroY + VS_MOUTH * sc;
   let bubHY = r(heroPlateY + f.plateH + VS_SUB + 12 + VS_SPIKE);
   if (hB > 0) bubHY = r(Math.max(bubHY, Math.min(mouthH - hB / 2, hintTop - 4 - hB - VS_SPIKE)));
   const over = Math.max(
@@ -464,6 +555,9 @@ function place(
   const Lo: VsLayout = {
     ...f,
     hero: { x: heroX, y: heroY },
+    ...(fig && {
+      heroFig: { x: hg!.x, y: figY, sc: hg!.sc, after: hg!.after, box: figBox(fig, hg!.x, figY, hg!.sc) },
+    }),
     boss: { x: bossX, y: bossY },
     heroFace,
     bossFace,
@@ -490,7 +584,7 @@ function place(
       w: f.heroBubW,
       h: hB,
       tail: 'left',
-      tip: { x: r(heroX + bw - 10 * sc), y: r(Math.max(bubHY - 20, Math.min(bubHY + hB - 6, mouthH))) },
+      tip: { x: r(hLeft - gap - 10 * sc), y: r(Math.max(bubHY - 20, Math.min(bubHY + hB - 6, mouthH))) },
       rot: 0.02,
     },
     bossCol: { x: bubBX, y: r(bossY + 8), w: bw2, bottom: r(bossLim), align: 'right' },

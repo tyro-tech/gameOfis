@@ -9,7 +9,8 @@ export interface Frame {
 export interface SceneEnv {
   SP: Record<string, Frame[]>;
   FR: Record<string, Record<string, Frame[]>>;
-  personaFr(anim: string, t: number, dt?: number): Drawable;
+  /** v2 karesinde `ox`, `oy`: 40×34 atlas karesine göre taşma payı (art/hero-look.ts `HeroDrawable`) */
+  personaFr(anim: string, t: number, dt?: number): Drawable & { ox?: number; oy?: number };
   /** oynanan persona (ör. 'pinar'); kişiye özel ayrıntılar için (Pınar'ın kedisi, T26) */
   persona?: string;
   /** kedi tüyü (yalnız önizleme/katalog; yoksa CAT_DEFAULT) */

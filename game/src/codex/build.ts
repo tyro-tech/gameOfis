@@ -24,6 +24,7 @@ import {
   type CutPanel,
   type PersonaId,
 } from '../data';
+import { heroTex } from '../art/hero-look';
 import { GENERIC, LOOKS, ROSTER as ROLES } from '../art/roster';
 import { bossBust } from '../ui/bossArt';
 import { spriteFrame } from '../ui/portrait';
@@ -159,11 +160,11 @@ export async function buildCodex(game: Phaser.Game): Promise<string> {
       spr = P.spr;
     const anims = ['idle', 'walk', 'attack', 'hit', 'death']
       .map((a) => {
-        const s = frames('sp', seq('sp', `${spr}_${a}`), 3);
+        const s = frames(heroTex(scene, spr), seq(heroTex(scene, spr), `${spr}_${a}`), 3);
         return s ? `<figure>${img(s, a)}<figcaption>${a}</figcaption></figure>` : '';
       })
       .join('');
-    const big = frames('sp', [`${spr}_idle_0`], 8);
+    const big = frames(heroTex(scene, spr), [`${spr}_idle_0`], 8);
     const weapons = [P.start, P.start2]
       .filter(Boolean)
       .map((w) => `${WD[w!].icon} <b>${esc(WD[w!].name)}</b>: ${esc(WD[w!].desc[0])}`)

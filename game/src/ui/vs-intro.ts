@@ -4,6 +4,7 @@ import { DPR, shakeCss, uiInsets, view } from '../platform/screen';
 import { layout as screenLayout } from '../platform/layout-host';
 import { Audio } from '../systems/audio';
 import { vsFrameOf } from '../art/entrance-art';
+import { FIG, heroFigure } from '../art/hero-look';
 import { playCue } from '../systems/cue';
 import { withEntrance } from '../systems/entrance-plan';
 import { VS, vsPlan, vsTypePer, type VsPlan } from '../systems/encounter';
@@ -18,6 +19,7 @@ import { CHAT_STRIP, chatRuns, chatTagInk, chatTailAt, type ChatPaint, type Chat
 import { clipShape } from './clip';
 import { clearStamp, entranceSeat } from './entrance-layout';
 import { HERO_COL } from './heroArt';
+import { FIG_ACT, FIG_WIND, figureFrame, figureRim, figureTexture } from './hero-figure';
 import { portraitFrame } from './portrait';
 import { RichText } from './rich-text';
 import { COL, FONT_BODY, FONT_PIX } from './theme';
@@ -153,7 +155,8 @@ export function buildVsIntro(scene: Phaser.Scene, m: VsIntroMsg, o: VsIntroOpts)
   const mark = (k: string) => c.active && ((evAt[k] = el), evts.push(k));
 
   // --- balon metinleri: önce ölç (yerleşim balon boyuna göre) ---
-  const inp = { W, H, s: screenLayout.current.s || 1, dpr: DPR, safe: sa },
+  const fig = heroFigure(o.persona), // v2 büyük figür (art/hero-look.ts); yoksa büst
+    inp = { W, H, s: screenLayout.current.s || 1, dpr: DPR, safe: sa, fig },
     pre = vsFrame(inp),
     big = pre.mode === 'pc',
     // balon piksel ızgarası (F6P B): 1 mantıksal piksel = PX; metin payı şerit + kontur + yuvarlama kadar
@@ -318,7 +321,8 @@ export function buildVsIntro(scene: Phaser.Scene, m: VsIntroMsg, o: VsIntroOpts)
     fit.heroColBottom ?? (repH > 0 ? fit.heroBub.y - VS_SPIKE - 6 : Infinity),
   );
   if (hP.y0 + hP.h > heroLim) {
-    const vsLow = L.vs.y + L.vs.size / 2 + 4;
+    // figürde plaka gövdenin üstünde: yüze de binmez
+    const vsLow = Math.max(L.vs.y + L.vs.size / 2 + 4, L.heroFig ? L.heroFace.y + L.heroFace.h : 0);
     for (const sub of fit.heroColBottom != null ? [''] : [heroSub, '']) {
       hP.k.destroy();
       hP = plateBlock(heroLabel, sub, hcN, L.heroCol, [16]);
@@ -430,7 +434,19 @@ export function buildVsIntro(scene: Phaser.Scene, m: VsIntroMsg, o: VsIntroOpts)
           return { key: P.key, frame: P.frame };
         })();
   const B = side(bossFrame ? null : bossKey0, bcN, L.boss, L.bossPoly, bossFrame ?? undefined),
-    Hh = side(bustKey(scene, o.persona), hcN, L.hero, L.heroPoly);
+    hFig = fig && L.heroFig,
+    Hh = side(
+      hFig ? figureTexture(scene, o.persona, FIG.listen) : bustKey(scene, o.persona),
+      hcN,
+      L.hero,
+      L.heroPoly,
+    );
+  if (hFig) {
+    Hh.cx = hFig.x + (fig.w / 2) * hFig.sc;
+    Hh.cy = hFig.y + (fig.h / 2) * hFig.sc;
+    Hh.sc = hFig.sc;
+    for (const x of [Hh.img, ...Hh.trails]) x.setPosition(Hh.cx, Hh.cy).setScale(hFig.sc);
+  }
   if (ent) {
     // figürün başı büstün yüz kutusuna oturur; ölçek kahraman büstüyle aynı piksel yoğunluğu
     const p = entranceSeat(ent, L.boss, L.sc);
@@ -619,6 +635,20 @@ export function buildVsIntro(scene: Phaser.Scene, m: VsIntroMsg, o: VsIntroOpts)
     .setData('evAt', evAt); // test
   c.setData('bubs', { boss: bossBub, hero: heroBub, bc: bcN, hc: hcN }); // test: balon önizlemesi (F6P)
 
+  // figür: yudumlayarak girer, yerine oturunca hareketle aynı anda gerilir → fırlatır, lafı bitince yine dinler
+  const figClock =
+    hFig && plan.heroAt != null
+      ? {
+          at: plan.heroAt + (short ? VS.s.heroInMs : VS.heroInMs),
+          end: plan.replyRead,
+          wind: short ? 0 : FIG_WIND,
+          act: FIG_ACT,
+          after: hFig.after,
+          calm: reduce,
+        }
+      : null;
+  // rim payı dahil çizilen satır sayısı: figürün altı balonun arkasında biter
+  const figRows = hFig ? Math.ceil((hFig.box.y + hFig.box.h - hFig.y) / hFig.sc) + 4 : 0;
   // --- zaman çizelgesi ---
   const tw = (cfg: Phaser.Types.Tweens.TweenBuilderConfig) => scene.tweens.add(cfg),
     cues: { ms: number; fn: () => void }[] = [],
@@ -671,8 +701,13 @@ export function buildVsIntro(scene: Phaser.Scene, m: VsIntroMsg, o: VsIntroOpts)
       pf = poseOf(fxId),
       fxCol = pf.col ? hexN(pf.col, '#ffffff') : fxId === o.persona ? hcN : bcN,
       fire = (dx = 0, dy = 0) => {
-        const fx0 = S.cx + (pf.at[0] - 32) * k + toward.x * L.bw * 0.15 * dx,
-          fy0 = S.cy + (pf.at[1] - 36) * k + toward.y * L.bw * 0.15 * dy;
+        // figürde imza noktası figürün kendi kaydından (bardak yer değiştirdi)
+        const [ax, ay] =
+            S === Hh && hFig
+              ? [fig.burst[0] - fig.w / 2, fig.burst[1] - fig.h / 2]
+              : [pf.at[0] - 32, pf.at[1] - 36],
+          fx0 = S.cx + ax * k + toward.x * L.bw * 0.15 * dx,
+          fy0 = S.cy + ay * k + toward.y * L.bw * 0.15 * dy;
         parts.push(...burstFx(pf.fx, fx0, fy0, fxCol, fxDir, rnd));
         // çarpma parlaması: imza noktasında kısa, büyük yıldız (lokal; ekran beyazlamaz)
         parts.push({
@@ -869,10 +904,13 @@ export function buildVsIntro(scene: Phaser.Scene, m: VsIntroMsg, o: VsIntroOpts)
       slamBub(heroBub);
     });
   if (plan.stampAt != null) {
-    const sAt = plan.stampAt;
+    // figürün fırlatması görülsün: damga imza karesinin sonunda çarpar
+    const sAt = figClock
+      ? Math.max(plan.stampAt, figClock.at + figClock.wind + figClock.act - 80)
+      : plan.stampAt;
     at(sAt, () => {
       mark('vs');
-      vsK.setAlpha(1).setScale(reduce ? 1 : 2.4);
+      vsK.setAlpha(1).setScale(reduce ? 1 : hFig ? 1.5 : 2.4);
       tw({ targets: vsK, scale: 1, duration: 170, ease: 'Back.Out' });
       shake(220, 4);
       restrike(sAt + 60);
@@ -1005,6 +1043,10 @@ export function buildVsIntro(scene: Phaser.Scene, m: VsIntroMsg, o: VsIntroOpts)
     trailStep(B);
     trailStep(Hh);
     stage?.tick(el, dt);
+    if (figClock && Hh.img.visible)
+      Hh.img
+        .setTexture(figureRim(scene, o.persona, figureFrame(figClock, el)))
+        .setCrop(0, 0, Hh.img.width, figRows);
     if (ent && B.img.visible)
       B.img.setTexture(
         entranceTexture(
