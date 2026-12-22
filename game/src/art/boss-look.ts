@@ -1,5 +1,5 @@
 /**
- * Saha boss'larının kodla çizilmiş görünümleri: tek kayıt (Cenk 2026-12-22, "Dördü de girsin"). Boss başına iki şey:
+ * Saha boss'larının kodla çizilmiş görünümleri: tek kayıt (Cenk 2026-12-22, "Dördü de girsin"; BEDO AI aynı gün). Boss başına iki şey:
  * açılışta kare üretimi (`build`, doku `boss_<spr>`) ve sahadaki kare seçimi (`pose`). Yeni boss = `BUILD`'e ve
  * `POSE`'a birer satır; BootScene ve GameScene değişmez.
  *
@@ -8,6 +8,7 @@
  */
 import type Phaser from 'phaser';
 import type { Enemy } from '../scenes/GameScene';
+import { bedoLive, buildBedo, poseBedo } from './bedo-art';
 import { buildCeo, ceoLive, CEO_SKINS, poseCeo } from './ceo-art';
 import { buildHayro, hayroLive, poseHayro } from './hayro-art';
 import { buildIk, ikLive, poseIk } from './ik-art';
@@ -26,13 +27,14 @@ export interface LookCtx {
 }
 type Armed = Enemy & { atk: NonNullable<Enemy['atk']> };
 
-/** Boot sırası; atlas animasyonlarından SONRA (`kuyruk`, `gm`, `gmk1..3` aynı adlı eskilerin yerine geçer). */
+/** Boot sırası; atlas animasyonlarından SONRA (`kuyruk`, `gm`, `gmk1..3`, `bedo`, `bedoA` aynı adlı eskilerin yerine geçer). */
 const BUILD: ((scene: Phaser.Scene) => void)[] = [
   buildMute,
   buildHayro,
   buildIk,
   buildKilit,
   (s) => buildCeo(s, ['gm']),
+  buildBedo,
 ];
 export const buildBosses = (scene: Phaser.Scene) => BUILD.forEach((f) => f(scene));
 /** Yönetim Kurulu kıyafetleri (`gmk1..3`): açılışı uzatmasın diye Fazla Mesai başlarken üretilir (bir kez). */
@@ -46,6 +48,13 @@ const POSE: Record<string, (e: Armed, c: LookCtx) => void> = {
     poseIk(e, live, c.now, c.talking);
   },
   gm: (e, c) => poseCeo(e, ceoLive(e, c.on), c.now, c.talking),
+  bedo: (e, c) => {
+    const rage = !!e.angry,
+      live = bedoLive(e.atk, { rage, lead: c.on('lead') });
+    // lazerin saati hattın kendisi; öteki sayaç donduysa (saldırı kapalı) poz da düşer
+    for (const id in live) if (id !== 'laser' && !c.on(id)) delete live[id];
+    poseBedo(e, live, c.now, rage, c.talking);
+  },
   m55: (e, c) => poseKilit(e, kilitLive(e.atk, c.on), c.now, c.talking),
   mute: (e, c) => {
     const live: Record<string, number> = {};

@@ -3583,7 +3583,6 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
         .setFlipX(e.face < 0)
         .setDepth(e.y);
       if (e.bm && e.spr.alpha !== (e.hidden ? 0.35 : 1)) e.spr.setAlpha(e.hidden ? 0.35 : 1); // Kamera Kapalı
-      if (e.type === 'bedo' && e.angry && e.spr.anims.currentAnim?.key !== 'bedoA') e.spr.play('bedoA');
       // Kodla çizilen boss'lar: her saldırının kendi pozu, saldırının kendi saatiyle (art/boss-look.ts)
       if (hasLook(e.type))
         poseBoss(e, {

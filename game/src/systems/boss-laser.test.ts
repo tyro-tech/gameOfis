@@ -17,6 +17,7 @@ import {
   type BeamState,
   type BossAtkData,
 } from './boss-attacks';
+import { BEDO_EYES, BEDO_PIVOT } from '../art/bedo-art';
 import { BEDO_EYE, beamTicks, eyeRow, eyeSlits, scanAt } from './boss-laser-art';
 import { spritePoint } from './boss-tell-art';
 
@@ -166,23 +167,30 @@ describe('T27 göz noktası (sprite ölçülü)', () => {
   });
   it('aynalı karede göz ortası çapa etrafında aynalanır (T25 dersi)', () => {
     const sc = 2,
-      R = eyeSlits(100, 200, 28, 53, sc, false, 'bedo_0'),
-      Lf = eyeSlits(100, 200, 28, 53, sc, true, 'bedo_0');
+      E = BEDO_EYES.bedo_0,
+      R = eyeSlits(100, 200, 36, BEDO_PIVOT, sc, false, 'bedo_0'),
+      Lf = eyeSlits(100, 200, 36, BEDO_PIVOT, sc, true, 'bedo_0');
     // sağa bakan: göz ortası çapanın sağında, sola bakan: aynı uzaklıkta solunda
     expect(R.cx - 100).toBeCloseTo(100 - Lf.cx);
     expect(R.cx).toBeGreaterThan(100);
     expect(R.cy).toBe(Lf.cy);
-    // dikeyde: satır 14, çapa 53 → 39 sanat pikseli yukarı (+ yarım piksel merkez)
-    expect(R.cy).toBeCloseTo(spritePoint(100, 200, 28, 53, sc, false, 31.5, 14)[1]);
+    // dikeyde: v2 karesinin kendi göz satırı (2 px yüksek yarığın ortası)
+    expect(R.cy).toBeCloseTo(spritePoint(100, 200, 36, BEDO_PIVOT, sc, false, 0, E.row + 0.5)[1]);
     expect(R.cy).toBeLessThan(200 - 38 * sc);
+    expect(R.rects.map((r) => r[3])).toEqual([2 * sc, 2 * sc]);
     // iki yarık, aynalıda da aynı genişlikte
     expect(R.rects.map((r) => r[2])).toEqual(Lf.rects.map((r) => r[2]));
   });
-  it('yürüyüş karesinde göz 1 sanat pikseli yukarı, yatayda kaymaz', () => {
-    const a = eyeSlits(0, 0, 28, 53, 3, false, 'bedo_0'),
-      b = eyeSlits(0, 0, 28, 53, 3, false, 'bedo_1');
-    expect(a.cx).toBe(b.cx);
-    expect(a.cy - b.cy).toBeCloseTo(3);
+  it('göz karenin kendi satırını izler (v2 yürüyüşü); bilinmeyen kare eski atlas ölçüsüyle', () => {
+    const y = (f: string) => eyeSlits(0, 0, 36, BEDO_PIVOT, 3, false, f).cy;
+    for (const f of ['bedo_1', 'bedo_3', 'bedoLA_6'])
+      expect(y(f) - y('bedo_0')).toBeCloseTo((BEDO_EYES[f].row - BEDO_EYES.bedo_0.row) * 3);
+    expect(eyeSlits(0, 0, 28, 53, 1, false, 'yok_0').rects.map((r) => r[3])).toEqual([1, 1]);
+  });
+  it('göz parlaması karenin renginde: sakin camgöbeği, öfkeli kırmızı', () => {
+    const red = (c: number) => c >> 16 > (c & 255);
+    expect(red(BEDO_EYES.bedoL_6.col.main)).toBe(false);
+    expect(red(BEDO_EYES.bedoLA_6.col.main)).toBe(true);
   });
 });
 

@@ -1,4 +1,5 @@
 import type Phaser from 'phaser';
+import { pickPose, type BossPose } from './boss-pose';
 import { Cel, tones, toneOf, type Pt, type Tones } from './cel';
 
 /**
@@ -1409,36 +1410,14 @@ export const BEDO_ATK: Record<string, Atk> = {
   },
 };
 
-/** Süren saldırı pozu: saldırı kimliği + başladığı an (oyun saati, sn). */
-export interface BedoPose {
-  id: string;
-  at: number;
-}
 /**
- * Bedo'nun o anki pozu (saf). `live`: uyarısı (lazerde ışını da) süren saldırılar → geçen sn, `now`: oyun saati.
- * Lazer boss'u durdurur ve öteki sayaçları dondurur, bu yüzden hep önce gelir. Süren poz uyarı + toparlanma boyunca
- * kalır; aynı anda birden çok uyarı varsa önce vuracak olan oynar. Vurmadan kesilen uyarı (öfkeye geçiş) düşer.
- * null → yürüyüş.
+ * Bedo'nun o anki pozu (saf): ortak seçim (`boss-pose.ts pickPose`), tek fark lazer. `live.laser` ışın boyunca sürer;
+ * lazer boss'u durdurur ve öteki sayaçları dondurur, bu yüzden hep önce gelir. null → yürüyüş.
  */
-export function bedoPose(cur: BedoPose | null, live: Record<string, number>, now: number): BedoPose | null {
-  const ids = Object.keys(live).filter((id) => BEDO_ATK[id]);
-  if (!ids.length) {
-    if (!cur) return null;
-    const ms = (now - cur.at) * 1000,
-      a = BEDO_ATK[cur.id];
-    return ms >= a.tele - 34 && ms < a.end ? cur : null;
-  }
-  const left = (id: string) => BEDO_ATK[id].tele / 1000 - live[id],
-    id =
-      live.laser !== undefined
-        ? 'laser'
-        : cur && live[cur.id] !== undefined
-          ? cur.id
-          : ids.reduce((a, b) => (left(b) < left(a) ? b : a));
-  return { id, at: now - live[id] };
-}
+export const bedoPose = (cur: BossPose | null, live: Record<string, number>, now: number): BossPose | null =>
+  pickPose(BEDO_ATK, cur, live.laser === undefined ? live : { laser: live.laser }, now);
 /** Pozun karesi (saf); öfkede varsa kırmızı kopyası (`bedoL_3` → `bedoLA_3`). */
-export function bedoFrame(p: BedoPose, now: number, rage = false): string {
+export function bedoFrame(p: BossPose, now: number, rage = false): string {
   const ms = (now - p.at) * 1000 + 1e-6,
     K = BEDO_ATK[p.id].keys;
   let f = K[0][1];
@@ -1578,7 +1557,7 @@ export function buildBedo(scene: Phaser.Scene) {
 }
 
 /** Boss başına süren poz (Herkes Davetli kopyası olabilir). */
-const POSES = new WeakMap<object, BedoPose>();
+const POSES = new WeakMap<object, BossPose>();
 /**
  * Sahadaki Bedo'nun karesi: saldırırken saldırının kendi saatinden, yoksa öfkeli / konuşan / sakin yürüyüş.
  * Yalnız çizim: simülasyona, zamanlamaya ve RNG'ye dokunmaz.

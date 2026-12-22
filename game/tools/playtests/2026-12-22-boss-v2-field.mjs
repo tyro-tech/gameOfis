@@ -1,4 +1,4 @@
-// Boss v2 (Cenk 2026-12-22) saha denetimi: İK, CEO, Kilitçioğlu, Hayro, Mute ve Yönetim Kurulu gerçek oyunda koşar.
+// Boss v2 (Cenk 2026-12-22) saha denetimi: İK, CEO, Kilitçioğlu, Hayro, BEDO AI, Mute ve Yönetim Kurulu gerçek oyunda koşar.
 // Her adımdan sonra çizim yapılır; saldırı ateşlendiği anda sprite'ın karesi vuruş karesiyle karşılaştırılır, uyarı
 // yokken 1,5 sn'den uzun süren poz "takılı" sayılır. Ayrıca istenen anların ekran görüntüsü (390 genişlik, DPR 3).
 //   node game/tools/playtests/2026-12-22-boss-v2-field.mjs [klasör]   (DIST=<dist>, ONLY=can,gm, SHOTS=0, SEC=60)
@@ -22,6 +22,7 @@ const HIT = {
   gm: { lead: 'gmL_4', mail: 'gmM_4', ring: 'gmR_3', dash: 'gmD_4', minions: 'gmY_5' },
   m55: { lead: 'kilitL_5', minions: 'kilitC_6', rush: 'kilitR_8' },
   kuyruk: { lead: 'kuyrukC_3', tray: 'kuyrukT_5', portion: 'kuyrukP_5', ladle: 'kuyrukA_5' },
+  bedo: { lead: 'bedoK_3', laser: 'bedoL_6', prompts: 'bedoP_5', ring: 'bedoR_4', minions: 'bedoC_5' },
   mute: { davet: 'muteD_5', paylas: 'muteP_6', sessize: 'muteS_5' },
 };
 /** ekran görüntüsü: [ad, boss, saldırı, uyarı başından ms (yoksa yürüyüş), yan (1 sağda)] */
@@ -48,6 +49,10 @@ const SHOTS = [
   ['kuyruk-lead', 'kuyruk', 'lead', 640, 1],
   ['kuyruk-ladle', 'kuyruk', 'ladle', 640, 1],
   ['mute-walk', 'mute', null, 400, 1],
+  ['bedo-laser', 'bedo', 'laser', 1050, 1],
+  ['bedo-walk', 'bedo', null, 400, 1],
+  ['bedo-laser-angry', 'bedo', 'laser', 1050, 1],
+  ['bedo-learn', 'bedo', 'minions', 840, 1],
   ['board', 'board', null, 400, 1],
   // ayak kayması: boss kendi hızıyla yürür (sabitlenmez)
   ...[50, 400, 900, 1350].map((t) => [`slide-m55-${t}`, 'm55', 'rush', t, 1, true]),
@@ -133,7 +138,7 @@ async function open(type) {
 const only = (t) => !process.env.ONLY || process.env.ONLY.split(',').includes(t);
 let bad = 0;
 if (SEC > 0)
-  for (const type of ['can', 'gm', 'm55', 'kuyruk', 'mute', 'board'].filter(only)) {
+  for (const type of ['can', 'gm', 'm55', 'kuyruk', 'bedo', 'mute', 'board'].filter(only)) {
     const { ctx, pg } = await open(type);
     const r = await pg.evaluate(
       ({ HIT, SEC }) => {
@@ -158,10 +163,12 @@ if (SEC > 0)
             if (e.dead || !e.atk) continue;
             const s = st.get(e),
               H = HIT[e.type],
-              fr = e.spr.frame.name.replace(/^gmk\d/, 'gm'),
+              fr = e.spr.frame.name.replace(/^gmk\d/, 'gm').replace(/^(bedo[A-Z])A_/, '$1_'),
               fired = [];
             for (const id in e.atk.t)
               if (s.t[id] > 0 && s.t[id] < 0.1 && e.atk.t[id] > s.t[id] + 0.2) fired.push(id);
+            for (const id in s.beam)
+              if (s.beam[id] < 0.9 && !(e.atk.beam?.[id]?.t < 0.9)) fired.push(`z:${id}`);
             for (const id in s.zone) if (!e.atk.zone[id]) fired.push(`z:${id}`);
             if (s.wind > 0 && !(e.wind > 0)) fired.push(`z:${s.busy}`);
             const band = G.bands.some((x) => x.src === e.type && !x.hit);
@@ -172,7 +179,9 @@ if (SEC > 0)
               // alan, bant, kepçe, atılma: sayaç bitince uyarı BAŞLAR; vuruş `z:` olayında
               if (
                 !z &&
-                ['band', 'paylas', 'davet', 'sessize', 'rush', 'portion', 'ladle', 'dash'].includes(id)
+                ['band', 'paylas', 'davet', 'sessize', 'rush', 'portion', 'ladle', 'dash', 'laser'].includes(
+                  id,
+                )
               )
                 continue;
               if (!H[id]) continue;
@@ -184,6 +193,7 @@ if (SEC > 0)
             }
             const tell =
               Object.keys(e.atk.zone).length ||
+              Object.keys(e.atk.beam ?? {}).length ||
               band ||
               (e.wind ?? 0) > 0 ||
               (e.dash ?? 0) > 0 ||
@@ -192,6 +202,7 @@ if (SEC > 0)
             if (s.pose > 1.5) out.stuck++;
             s.t = { ...e.atk.t };
             s.zone = { ...e.atk.zone };
+            s.beam = Object.fromEntries(Object.entries(e.atk.beam ?? {}).map(([k, b]) => [k, b.t]));
             s.wind = e.wind ?? 0;
             s.busy = e.atk.busy;
             s.band = band;
@@ -217,7 +228,7 @@ if (process.env.SHOTS !== '0')
   )) {
     const { ctx, pg } = await open(type);
     const r = await pg.evaluate(
-      async ({ type, atk, at, side, free }) => {
+      async ({ name, type, atk, at, side, free }) => {
         const G = window.__ofis.scene.getScene('Game'),
           p = G.p,
           B = window.__B;
@@ -249,6 +260,8 @@ if (process.env.SHOTS !== '0')
               'davet',
               'paylas',
               'sessize',
+              'laser',
+              'prompts',
             ])
               if (id !== keep) bo.atk.t[id] = 99;
         };
@@ -267,7 +280,10 @@ if (process.env.SHOTS !== '0')
         await tick(50);
         if (atk && atk !== 'far') {
           const T = { lead: 0.6, minions: 0.8, grades: 0.6, mail: 0.6, ring: 0.6, tray: 0.6 }[atk];
+          if (name.endsWith('-angry'))
+            for (const bo of B) Object.assign(bo, { angry: true, hp: bo.maxhp * 0.45 });
           if (atk === 'ring' || atk === 'portion') for (const bo of B) bo.hp = bo.maxhp * 0.45;
+          if (name.endsWith('-learn')) for (const bo of B) bo.immHit = G.rt + 5;
           for (const bo of B) bo.atk.t[atk] = T ?? 0;
           // sayaç uyarı başında; ateşlenince yeniden kurulmasın diye ilk adım serbest
           const n = Math.round((at / 1000) * 60);
@@ -280,7 +296,7 @@ if (process.env.SHOTS !== '0')
         } else await tick(Math.round((at / 1000) * 60));
         return B.map((e) => `${e.spr.frame.name} dx ${Math.round(e.x - p.x)}`);
       },
-      { type, atk, at, side, free },
+      { name, type, atk, at, side, free },
     );
     await pg.waitForTimeout(500);
     await pg.screenshot({ path: path.join(OUT, `${name}.png`) });

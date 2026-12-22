@@ -11,6 +11,7 @@
  * Saf kısım (`eyeRow`, `eyeSlits`, `scanAt`, `beamTicks`) Vitest `boss-laser-art.test.ts`.
  */
 import type Phaser from 'phaser';
+import { BEDO_EYES } from '../art/bedo-art';
 import { laserRect, type AtkDef, type BeamState } from './boss-attacks';
 import { aimDashes, spritePoint } from './boss-tell-art';
 
@@ -42,14 +43,25 @@ export function eyeSlits(
   flip: boolean,
   frame: string | undefined,
 ): { rects: [number, number, number, number][]; cx: number; cy: number } {
-  const row = eyeRow(frame),
-    rects = BEDO_EYE.slits.map(([a, b]) => {
+  // v2 kareleri göz yerini kendileri verir (art/bedo-art.ts); eski atlas karesi 1 px'lik satırla
+  const E = BEDO_EYES[frame ?? ''] ?? { slits: BEDO_EYE.slits, row: eyeRow(frame), h: 1 },
+    row = E.row,
+    rects = E.slits.map(([a, b]) => {
       const [x0] = spritePoint(x, y, dox, doy, sc, flip, a, row),
         [x1, yc] = spritePoint(x, y, dox, doy, sc, flip, b, row),
         l = Math.min(x0, x1) - sc / 2;
-      return [l, yc - sc / 2, Math.abs(x1 - x0) + sc, sc] as [number, number, number, number];
+      return [l, yc - sc / 2, Math.abs(x1 - x0) + sc, sc * E.h] as [number, number, number, number];
     }),
-    [cx, cy] = spritePoint(x, y, dox, doy, sc, flip, (BEDO_EYE.slits[0][1] + BEDO_EYE.slits[1][0]) / 2, row);
+    [cx, cy] = spritePoint(
+      x,
+      y,
+      dox,
+      doy,
+      sc,
+      flip,
+      (E.slits[0][1] + E.slits[1][0]) / 2,
+      row + (E.h - 1) / 2,
+    );
   return { rects, cx, cy };
 }
 
@@ -165,13 +177,15 @@ export function drawLaser(
   sp.setFlipX(ux < 0);
   const sc = Math.abs(sp.scaleX) || 1,
     eye = eyeSlits(sp.x, sp.y, sp.displayOriginX, sp.displayOriginY, sc, sp.flipX, sp.frame?.name),
+    // göz parlaması karenin rengi (öfkede kırmızı); hat ve ışın camgöbeği kalır
+    lit = BEDO_EYES[sp.frame?.name ?? '']?.col ?? { core: CORE, main: CYAN, pale: PALE },
     g = eyeLayer(scene).setDepth(sp.depth + 0.03);
-  g.fillStyle(tell && u < 0.5 ? CYAN : CORE, 1);
+  g.fillStyle(tell && u < 0.5 ? lit.main : lit.core, 1);
   for (const [x, y, rw, rh] of eye.rects) g.fillRect(x, y, rw, rh);
   // parlama: göz ortasında artı (kol 1 → 3 sanat pikseli)
   const arm = Math.round(1 + 2 * u) * sc,
     px = sc;
-  g.fillStyle(tell ? CYAN : PALE, 1)
+  g.fillStyle(tell ? lit.main : lit.pale, 1)
     .fillRect(eye.cx - arm - px / 2, eye.cy - px / 2, 2 * arm + px, px)
     .fillRect(eye.cx - px / 2, eye.cy - arm - px / 2, px, 2 * arm + px);
   if (!tell) {

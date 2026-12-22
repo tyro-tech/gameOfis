@@ -26,8 +26,8 @@ const ctx = (now: number, on = true): LookCtx => ({ now, bands: [], on: () => on
 
 describe('Saha bosslarının görünüm kaydı (art/boss-look.ts)', () => {
   const LOOKS = Object.keys(ED).filter((k) => ED[k].boss && hasLook(k));
-  it('İK, CEO, Kilitçioğlu, Hayro ve Mute kayıtlı; sıradan düşman değil', () => {
-    expect(LOOKS.sort()).toEqual(['can', 'gm', 'kuyruk', 'm55', 'mute']);
+  it('altı boss kayıtlı; sıradan düşman değil', () => {
+    expect(LOOKS.sort()).toEqual(['bedo', 'can', 'gm', 'kuyruk', 'm55', 'mute']);
     expect(hasLook('zombie')).toBe(false);
   });
 
@@ -36,7 +36,7 @@ describe('Saha bosslarının görünüm kaydı (art/boss-look.ts)', () => {
       for (const d of attacksOf(BOSS_ATK, type, false, true)) {
         if (!['retinue', 'fan', 'ring', 'spray', 'summon'].includes(d.shape)) continue;
         if (type === 'mute' || (type === 'kuyruk' && d.id === 'minions')) continue; // çizimi yok: yürüyüşle çağırır
-        const e = boss(type),
+        const e = boss(type, { angry: type === 'bedo' && d.id === 'ring' }), // halka yalnız öfkede
           T = d.tele! / 1000;
         e.atk!.t[d.id] = 0.01;
         poseBoss(e, ctx(10));
@@ -46,12 +46,22 @@ describe('Saha bosslarının görünüm kaydı (art/boss-look.ts)', () => {
         expect(e.spr.frame.name, `${type}.${d.id} vuruş`).not.toBe(tell);
         expect(e.spr.anims.isPlaying).toBe(false);
         poseBoss(e, ctx(10 + T + 3));
-        expect(e.spr.anims.currentAnim.key, `${type}.${d.id} yürüyüş`).toBe(ED[type].spr);
+        expect(e.spr.anims.currentAnim.key, `${type}.${d.id} yürüyüş`).toBe(e.angry ? 'bedoA' : ED[type].spr);
       }
   });
 
+  it('Bedo: öfkede kırmızı lazer karesi ve öfkeli yürüyüş; lazerin saati hattın kendisi', () => {
+    const e = boss('bedo', { angry: true });
+    (e.atk as unknown as { beam: object }).beam = { laser: { t: 0.95, a: 0 } };
+    poseBoss(e, ctx(10));
+    expect(e.spr.frame.name).toBe('bedoLA_6');
+    e.atk!.beam = {};
+    poseBoss(e, ctx(13));
+    expect(e.spr.anims.currentAnim.key).toBe('bedoA');
+  });
+
   it('yarıda kesilen lider uyarısı pozu takılı bırakmaz', () => {
-    for (const type of ['can', 'gm', 'm55', 'kuyruk']) {
+    for (const type of ['can', 'gm', 'm55', 'kuyruk', 'bedo']) {
       const e = boss(type);
       e.atk!.t.lead = 0.3;
       poseBoss(e, ctx(5));

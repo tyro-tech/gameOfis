@@ -40,9 +40,11 @@ const INK = '#15171c',
   WAVE = '#ffd45e',
   WAVE_HI = '#fff3c0';
 
-/** Kare boyu ve ayak tabanı (sprite ortası sabit kalsın diye ikisi birlikte değişir: ayak = ORTA + 22). */
+/** Kare boyu ve ayak tabanı. */
 export const MUTE_SIZE = 72,
-  MUTE_FOOT = 58;
+  MUTE_FOOT = 58,
+  /** Sprite kökeni (öteki boss'lardaki gibi ayağın 3 px altı): taban halkanın içinde durur. */
+  MUTE_PIVOT: Pt = [0.5, (MUTE_FOOT + 3) / MUTE_SIZE];
 
 /** gövdenin iskelet üstündeki yükselmesi (bacak boyu) */
 const RISE = -2;
@@ -1293,7 +1295,12 @@ export function buildMute(scene: Phaser.Scene) {
     });
     cx.putImageData(img, 0, 0);
     const t = tex.addCanvas(key, cv)!;
-    names.forEach((n, i) => t.add(n, 0, (i % cols) * fw, Math.floor(i / cols) * fh, fw, fh));
+    names.forEach((n, i) => {
+      const f = t.add(n, 0, (i % cols) * fw, Math.floor(i / cols) * fh, fw, fh);
+      if (!f || key !== 'boss_mute') return; // takvim kartı ortadan
+      f.customPivot = true;
+      [f.pivotX, f.pivotY] = MUTE_PIVOT;
+    });
     for (const a of anims) {
       const d = MUTE_ANIMS[a];
       scene.anims.create({
