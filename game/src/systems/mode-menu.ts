@@ -77,8 +77,8 @@ export const MENU_LABEL: Readonly<Record<MenuMode, MenuLabel>> = {
   },
   survivor: {
     name: MODE_NAME.survivor,
-    blurb: 'Personanı seç. Takvim seni çoktan seçti.',
-    chips: ['3 hafta', 'Boss + lanet'],
+    blurb: 'Aday aranıyor. Bulununca kovalanıyor.',
+    chips: ['Mülakat Günü', '~7,5 dakika'],
     sub: null,
   },
   overtime: {

@@ -164,8 +164,8 @@ describe('F5H kartlar: metin, iç yerleşim, ölü alan', () => {
     });
     expect(MENU_LABEL.survivor).toEqual({
       name: MODE_NAME.survivor,
-      blurb: 'Personanı seç. Takvim seni çoktan seçti.',
-      chips: ['3 hafta', 'Boss + lanet'],
+      blurb: 'Aday aranıyor. Bulununca kovalanıyor.',
+      chips: ['Mülakat Günü', '~7,5 dakika'],
       sub: null,
     });
     expect(MENU_LABEL.overtime).toEqual({
@@ -203,4 +203,12 @@ describe('F5H kartlar: metin, iç yerleşim, ölü alan', () => {
     expect(dayLabel(4.7)).toBe('Hafta 1 · Cuma');
     expect(dayLabel(5)).toBe('Hafta 2 · Pazartesi');
   });
+});
+
+it('Survivor çipindeki süre survivor.json ile aynı (900 oyun sn / scale)', () => {
+  const { scale } = JSON.parse(readFileSync(new URL('../data/survivor.json', import.meta.url), 'utf8')) as {
+    scale: number;
+  };
+  const min = (900 / scale / 60).toLocaleString('tr-TR', { maximumFractionDigits: 1 });
+  expect(MENU_LABEL.survivor.chips[1]).toBe(`~${min} dakika`);
 });
