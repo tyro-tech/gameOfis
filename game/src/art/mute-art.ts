@@ -1150,6 +1150,18 @@ function pressed(c: Cel, at: { near: Pt }, r: number, burst: boolean) {
 }
 
 /**
+ * Boss girişinde savrulan toplantı daveti (art/mute-entrance.ts), 20×20, 6 karelik dönüş: ön, 3/4, kenar, arka 3/4,
+ * kenar, 3/4. Sahadaki maiyet daveti ayrı çizimdir (düşman atlası, art/enemy-paper-art.ts).
+ */
+export function inviteCard(f: number): Cel {
+  const c = new Cel(20, 20),
+    w = [13, 9, 3, 9, 3, 9][f],
+    y = 10.5 + [0, 0, -1, -1, 0, 1][f];
+  card(c, 10.5, y, w, 13, f === 3);
+  return c;
+}
+
+/**
  * Saldırı zaman çizelgesi: `[başlangıç ms, kare]`. Uyarı süresi (`tele`) `data/boss-attacks.json` ile aynıdır (test);
  * `hit` karesi tam o anda gelir, sonrası toparlanma. Uyarı süresi değişirse çizelge de elle güncellenir (test kırmızı olur).
  */

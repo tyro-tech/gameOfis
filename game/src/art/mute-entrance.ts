@@ -1,6 +1,6 @@
 import { Cel, tones, toneOf, type Node, type Pt, type Tones } from './cel';
 import type { EntranceArt } from './entrance-art';
-import { MUTE_FRAMES } from './mute-art';
+import { inviteCard } from './mute-art';
 
 /**
  * Mute Bey'in boss giriş sahnesi (Cenk 2026-12-22: "anime gibi imza hareketiyle giriş yapsın"): kapalı dizüstünü
@@ -1001,5 +1001,5 @@ export const MUTE_ENTRANCE: EntranceArt = {
     ],
   },
   // saçılan davetler: sahadaki maiyetin kartı (aynı kareler)
-  prop: { frames: Array.from({ length: 6 }, (_, i) => MUTE_FRAMES[`invite_${i}`]), n: 11 },
+  prop: { frames: Array.from({ length: 6 }, (_, i) => () => inviteCard(i)), n: 11 },
 };
