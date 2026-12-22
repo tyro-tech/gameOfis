@@ -1,23 +1,12 @@
 import type { Pt } from './cel';
-import {
-  FKEY,
-  INK,
-  INK_PAL as P,
-  InkPad,
-  inLimb,
-  inOval,
-  inPoly,
-  lee,
-  type InkFrame,
-  type Mask,
-} from './pinar-ink';
+import { FKEY, INK, INK_PAL as P, InkPad, inLimb, inOval, lee, type InkFrame, type Mask } from './pinar-ink';
 
 /**
  * Saha seti, mürekkep dili (64×60, çapa (0.5, 44/60), taban y = 45, kontur y = 46; kare adları bugünküyle aynı). Parçalar
  * elle piksel haritası (baş, gövde, bardak, bot), kollar ve bacaklar iskeletten: iki kol 3 px, iki bacak 3 px, aynı boy.
  * Baş okunurluk için iri kalır; bacak (kalça y 35 → taban y 45) gövdeden (y 27 → 35) uzundur. Sahada kulaklık yok.
  */
-const K: Record<string, string> = { ...FKEY, D: '#5a1a22', n: '#ffffff' };
+const K: Record<string, string> = { ...FKEY, D: '#5a1a22', n: '#ffffff', b: '#3a2531' };
 
 const HEAD = [
     '......hhh......',
@@ -28,14 +17,14 @@ const HEAD = [
     '.hmMMhhshhmmhp.',
     '.hmMhhsssshhhp.',
     '.hmhsHHsssshhp.',
-    '.hmskkkssskkSp.',
+    '.hmsbbbsssbbSp.',
     '.hmsssssssssSp.',
     '.hmkkkksskkkkh.',
     '.hmswEisswEiSh.',
     '.hmsqqssSsqSSh.',
-    '.hmhssssssSShh.',
-    '.hmhssrrrsShhh.',
-    '.hmhhsssSShhhh.',
+    '.hmhssssssShhh.',
+    '.hmhhsRRrShhhh.',
+    '.hmhhhsssShhhh.',
   ],
   /** yüz değişiklikleri: satır → o satırın yeni hali */
   FACES: Record<string, Record<number, string>> = {
@@ -47,26 +36,26 @@ const HEAD = [
       8: '.hmkkssssskkSp.',
       9: '.hmskkssskkSSp.',
       11: '.hmswwEsswwESh.',
-      13: '.hmhssrrrsSShh.',
-      14: '.hmhskwnwkShhh.',
+      13: '.hmhssrrrsShhh.',
+      14: '.hmhhkwnwkhhhh.',
     },
     shout: {
       8: '.hmkkssssskkSp.',
       9: '.hmskkssskkSSp.',
       11: '.hmswwEsswwESh.',
-      13: '.hmhssrrrsSShh.',
-      14: '.hmhskDDDkShhh.',
-      15: '.hmhhsrrrShhhh.',
+      13: '.hmhssrrrsShhh.',
+      14: '.hmhhkDDDkhhhh.',
+      15: '.hmhhhrrrShhhh.',
     },
     hurt: {
-      8: '.hmssskskssSSp.',
+      8: '.hmsssssssssSp.',
       9: '.hmkkssssskkSp.',
       10: '.hmskkssskkSSh.',
       11: '.hmkkssssskkSh.',
-      13: '.hmhssrrrsSShh.',
-      14: '.hmhskDDDkShhh.',
+      13: '.hmhssrrrsShhh.',
+      14: '.hmhhkDDDkhhhh.',
     },
-    ko: { 8: '.hmsssssssssSp.', 10: '.hmsssssssssSh.', 11: '.hmkkkksskkkkh.', 14: '.hmhsssrssShhh.' },
+    ko: { 8: '.hmsssssssssSp.', 10: '.hmsssssssssSh.', 11: '.hmkkkksskkkkh.', 14: '.hmhhssrsShhhh.' },
   },
   LOCK_L = ['hmh', 'hmh', 'hm.', 'hm.', 'hh.', '.h.'],
   LOCK_R = ['hhh', 'hhh', '.hp', '.hp', '.hp', '.h.'],
@@ -83,28 +72,28 @@ const HEAD = [
   BAG = ['aaaa', 'aggA', 'aaAA'],
   BOOT = ['fFfF.', 'FfFfF', 'oooOO', 'ooooO'],
   CUP = [
-    '.PuP....',
-    '....u...',
-    '....P...',
-    'TTTTTTTT',
-    'GTTTTTGG',
-    '.IxxIxp.',
-    '.IxIxxp.',
-    '.Iyyyyp.',
-    '.Iyyyzp.',
-    '.Izzzzp.',
-    '..zzzz..',
+    '..PuP....',
+    '.....u...',
+    '.....P...',
+    'TTTTTTTTT',
+    'GTTTTTTGG',
+    '.IxIIxxp.',
+    '.IxIIxxp.',
+    '.Iyyyyyp.',
+    '.Iyyyyyp.',
+    '.Izzzzzp.',
+    '..zzzzz..',
   ],
   /** ağzı sağ üste bakan açık bardak */
   CUP_TILT = [
-    '......T..',
-    '.....TxT.',
-    '....IxxxT',
-    '...IyxxT.',
-    '..IyyyT..',
-    '.IzyyT...',
-    '..zzT....',
-    '...z.....',
+    '.....TT...',
+    '....TxxT..',
+    '...IxxxxT.',
+    '..IyyxxxT.',
+    '.IyyyyyT..',
+    '.zzyyyp...',
+    '..zzyp....',
+    '...zz.....',
   ],
   PHONE = ['PPP', 'PQP', 'PPP', 'PPP', 'QQQ'];
 
@@ -276,28 +265,42 @@ const walk = (i: number): Pose => {
     right: [40.5 + (i % 3 === 0 ? 0.6 : 0), 31.5 + BOB[(i + 5) % 6]],
   };
 };
-// ---------- latte yayı: kolun savruluş yolu, ucunda kabaran dalga
+// ---------- latte yayı: kolun savruluş yolunda büyüyen damlalar tek dalgada birleşir (düz kenar kazma gibi okunuyordu)
 const arc = (pad: InkPad) => {
-  const at = (a: number, r: number): Pt => [39 + r * Math.cos(a), 31 + r * Math.sin(a)],
-    N = 9,
-    ring = Array.from({ length: N }, (_, i) => i / (N - 1)),
-    tail = inPoly([
-      ...ring.map((t) => at(-1.75 + t * 1.3, 24.5)),
-      ...ring.reverse().map((t) => at(-1.75 + t * 1.3, 24 - t * 9)),
-    ]),
-    m: Mask = (x, y) =>
-      tail(x, y) ||
-      inOval(58.5, 19, 3.2, 2.6)(x, y) ||
-      inOval(56.5, 23, 3, 2.4)(x, y) ||
-      inOval(53, 26, 2.4, 2)(x, y);
-  pad.shape(m, P.latte, [
-    [P.coffee, lee(m, -1.2, 1.4)],
-    [P.cream, lee(m, 1, -1.4)],
-    [P.cream, inLimb([at(-1.1, 21), at(-0.7, 20), at(-0.42, 18.5)], 0.8)],
+  const at = (a: number, r: number): Pt => [38 + r * Math.cos(a), 31 + r * Math.sin(a)],
+    blob = (list: [number, number, number][]): Mask => {
+      const m = list.map(([a, r, q]) => inOval(...at(a, r), q, q));
+      return (x, y) => m.some((f) => f(x, y));
+    },
+    m = blob([
+      [-1.38, 23, 1.3],
+      [-1.24, 22.6, 1.8],
+      [-1.08, 22.2, 2.3],
+      [-0.92, 21.6, 2.8],
+      [-0.76, 20.6, 3.3],
+      [-0.6, 19.4, 3.5],
+      [-0.44, 17.4, 2.8],
+      [-0.66, 24.4, 1.9],
+      [-0.44, 23.6, 2.3],
+      [-0.24, 21.6, 1.9],
+    ]);
+  pad.shape(m, P.cream, [
+    [P.latte, (x, y) => !m(x - 1.6, y + 1.8)],
+    [
+      P.tee,
+      blob([
+        [-1.02, 22.4, 0.9],
+        [-0.88, 22, 1],
+        [-0.72, 21.8, 1.1],
+        [-0.56, 21.6, 0.9],
+      ]),
+    ],
   ]);
-  cube(pad, 60, 11);
-  drop(pad, 55, 6);
-  drop(pad, 60, 26, P.cream);
+  drop(pad, 37, 6, P.cream);
+  drop(pad, 41, 5, P.latte);
+  cube(pad, 58, 9);
+  drop(pad, 53, 5);
+  drop(pad, 61, 28, P.cream);
 };
 const ATTACK: Pose[] = [
   // tartar → geriye kurulur → fırlatır → damlalar → el havada → bardaksız duruş → yeni bardak
@@ -325,10 +328,10 @@ const ATTACK: Pose[] = [
       [38, 42],
     ],
     knee: [0.4, 1.4],
-    right: [44, 28.5],
+    right: [44.5, 30.5],
     left: [22, 31],
     cup: 'tilt',
-    over: arc,
+    under: arc,
   },
   {
     body: [3, 2],

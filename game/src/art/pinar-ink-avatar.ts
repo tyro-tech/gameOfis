@@ -35,11 +35,11 @@ export const INK_AVATAR = {
 } as const;
 
 /** yüz 23 px eninde: göz 9, iris 4 */
-const EYE = ['..ccccc..', '.vvvvvvvv', 'lllllllll', 'l.wEgEEw.', '..wIiiw..'],
-  EYE_B = ['..ccccc..', 'vvvvvvvv.', 'lllllllll', '.wEgEEw.l', '..wIiiw..'],
-  BROW = ['...bbbb', 'bbbbbb.'],
+const EYE = ['..ccccc..', '.vvvvvvvv', 'lllllllll', 'l.wwEEIw.', '...wIiw..'],
+  EYE_B = ['..ccccc..', 'vvvvvvvv.', 'lllllllll', '.wwEEIw.l', '..wIiw...'],
+  BROW = ['.bbbbbb', 'bbbbb..'],
   NOSE = ['h.s', 'h.s', '.nn'],
-  MOUTH = ['.RR.RR.', 'lllllll', '..rrr..', '.......', '..sss..'],
+  MOUTH = ['.RR.RRl', 'lllllll', '..rrr..', '.......', '..sss..'],
   BLUSH = ['.ppp.', 'ppppp'];
 
 export function inkAvatar(): InkFrame {

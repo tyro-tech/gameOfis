@@ -25,7 +25,7 @@ import {
 /**
  * Büyük figür, mürekkep dili, 240×184 (Cenk 2026-12-22: "bunun üzerinden devam edelim" + "vücut ve uzuvları doğru altın
  * oran, simetrik, yeni mezun genç kız fitliği"). Kare anahtarları ve sırası bugünkü figürle aynı (`pinarf_0..4`: bekleyiş,
- * yudum, gerilme, fırlatma, story). Oyun PNG atlasından okur (`npm run game:heroes`); buradaki kod atlasın kaynağı.
+ * yudum, gerilme, fırlatma, story). Kod PNG atlasının kaynağıdır (`game/tools/hero-atlas.mjs`).
  *
  * Ölçü birimi H = baş boyu (saçın tepesi y 252 → çene y 930, kaynak birimi). Gövde koordinatı: u = x − yüz ortası.
  */
