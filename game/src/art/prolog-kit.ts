@@ -6,7 +6,7 @@
  */
 import { Cel, record, type Pt, type Tones } from './cel';
 import { fine, repaint, tapeOf, type Bitmap, type Ink } from './cel-fine';
-import { heroFigure } from './hero-look';
+import { DRAWN_LOOKS } from './hero-looks';
 import { INK_PAL } from './pinar-ink';
 import type { PersonaId } from '../data';
 import type { SceneOpts } from './cutscenes';
@@ -403,7 +403,7 @@ export function heroFine(id: PersonaId, frame: number, k: 1 | 2 = 2, shut = fals
   const key = `${id}:${frame}:${k}:${shut}`,
     hit = FINE.get(key);
   if (hit) return hit;
-  const f = heroFigure(id)!,
+  const f = DRAWN_LOOKS[id]!.figure,
     b = crop(
       fine(f.frames[frame], { k, ink: 2, shut: shut ? '#d9a27c' : undefined }),
       FIG_CROP[0] * k,
@@ -419,13 +419,13 @@ export function heroFine(id: PersonaId, frame: number, k: 1 | 2 = 2, shut = fals
 
 /** Yüzün ortası, iki kat karede. */
 export const faceAt = (id: PersonaId): Pt => {
-  const [x, y] = heroFigure(id)!.face;
+  const [x, y] = DRAWN_LOOKS[id]!.figure.face;
   return [x * 2, y * 2];
 };
 
 /** Figürün ten rampası: yanaktaki en üst parçanın tonları (çizim değişirse kendiliğinden izler). */
 export function skinOf(id: PersonaId): Tones {
-  const f = heroFigure(id)!,
+  const f = DRAWN_LOOKS[id]!.figure,
     x = f.face[0] + FIG_CROP[0] - 5.5,
     y = f.face[1] + FIG_CROP[1] + 5.5;
   let out: Tones | undefined;
@@ -435,7 +435,7 @@ export function skinOf(id: PersonaId): Tones {
 
 /** Omuzdaki en üst kumaş rampası: kol kendi giysisinden. */
 export function sleeveOf(id: PersonaId): Tones {
-  const f = heroFigure(id)!,
+  const f = DRAWN_LOOKS[id]!.figure,
     x = f.face[0] + FIG_CROP[0] - 27.5,
     y = 100.5;
   let out: Tones | undefined;

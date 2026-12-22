@@ -7,10 +7,7 @@
 import { PERSONA, type PersonaId } from '../data';
 import { tones, type Pt, type Tones } from './cel';
 import { fine } from './cel-fine';
-import { heroFigure, heroLook } from './hero-look';
-import { IBO_INK_FIGURE, IBO_INK_POSES, IBO_PAL, iboInk } from './ibo-ink-figure';
-import { MAHMUT_INK_FIGURE, MAHMUT_INK_POSES, MAHMUT_PAL, mahmutInkPose } from './mahmut-ink-figure';
-import { MURAT_INK_FIGURE, MURAT_INK_POSES, MURAT_PAL, muratInk } from './murat-ink-figure';
+import { DRAWN_LOOKS } from './hero-looks';
 import { INK_PAL as P, InkPad, inkPortrait, type Mask } from './pinar-ink';
 import {
   INK,
@@ -554,7 +551,7 @@ export function castOf(id: PersonaId): Cast {
     figure: (p) => taller(heroFine(id, p === 'idle' ? a : p === 'guard' ? b : c), 70),
     bust: (k, shut) => heroFine(id, HEAD[id] ?? 0, k, shut),
     face: faceAt(id),
-    top: heroFigure(id)!.top * 2,
+    top: DRAWN_LOOKS[id]!.figure.top * 2,
     half: 47,
     skin: () => skinOf(id),
     sleeve: () => sleeveOf(id),
@@ -571,9 +568,9 @@ export function castOf(id: PersonaId): Cast {
 /** Sahadaki tam boy figür, iki kat ayrıntılı (128×120; ayak tabanı y 92, gövde ortası x 63). */
 export const FOOT: Pt = [63, 92];
 export function fieldOf(id: PersonaId, anim: 'idle' | 'walk', i: number): Bitmap {
-  const f = heroLook(id)!.field,
+  const f = DRAWN_LOOKS[id]!.field,
     key = `${PERSONA[id].spr}_${anim}`;
   return fine(f.frames[`${key}_${i % f.anims[key].n}`], { k: 2, ink: 2 });
 }
 export const fieldCount = (id: PersonaId, anim: 'idle' | 'walk') =>
-  heroLook(id)!.field.anims[`${PERSONA[id].spr}_${anim}`].n;
+  DRAWN_LOOKS[id]!.field.anims[`${PERSONA[id].spr}_${anim}`].n;

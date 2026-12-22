@@ -1,7 +1,7 @@
 /**
  * On bir oynanabilir kahramanın v2 kaydı (Cenk 2026-12-22): çizim dosyalarını `HeroLook` biçimine getirir. Kare sırası
  * çizerin sırasıdır; sahne kareyi buradaki adla (dinleme, imza hareketi, söz) sorar. Yeni persona = aşağıya bir kayıt.
- * Mürekkep setine geçen persona: `<id>-ink-*.ts` + `npm run game:heroes` + `look(...)` yerine tek `ink(...)`.
+ * Mürekkep setine geçen persona: `<id>-ink-*.ts` + `npm run game:heroes` + `INK_LOOKS`'a tek `ink(...)` satırı.
  * Çizim ve sütun ölçüleri Vitest'te denetlenir (art/hero-look.test.ts).
  */
 import type { PersonaId } from '../data';
@@ -15,10 +15,16 @@ import { MAHMUT_ANIMS, MAHMUT_FIGURE_FACE, MAHMUT_FIGURE_FRAMES, MAHMUT_FRAMES }
 import { MEHMET_ANIMS, MEHMET_FIGURE_FACE, MEHMET_FIGURE_FRAMES, MEHMET_FRAMES } from './mehmet-art';
 import { MURAT_ANIMS, MURAT_FIGURE_FACE, MURAT_FIGURE_FRAMES, MURAT_FRAMES } from './murat-art';
 import { NURI_ANIMS, NURI_FIGURE_FACE, NURI_FIGURE_FRAMES, NURI_FRAMES } from './nuri-art';
+import { PINAR_ANIMS, PINAR_FIGURE_FACE, PINAR_FIGURE_FRAMES, PINAR_FRAMES } from './pinar-art';
 import { SERKAN_ANIMS, SERKAN_FIGURE_FACE, SERKAN_FIGURE_FRAMES, SERKAN_FRAMES } from './serkan-art';
 import { TIMUR_ANIMS, TIMUR_FIGURE_FACE, TIMUR_FIGURE_FRAMES, TIMUR_FRAMES } from './timur-art';
 
 type Frames = Readonly<Record<string, () => ArtFrame>>;
+/** Kareleri kodla çizilen kayıt (atlas değil). */
+export type DrawnLook = HeroLook & {
+  field: { frames: Frames };
+  figure: { frames: readonly (() => ArtFrame)[] };
+};
 type Seq = Omit<HeroFigure, 'w' | 'h' | 'frames' | 'idle' | 'face'>;
 /** Ortak ölçü (bütün çizimler): saha 64×60, çapa (0.5, 44/60); büyük figür 120×92, kare 0 bekleyiş. */
 const look = (
@@ -28,7 +34,7 @@ const look = (
   fig: Frames,
   face: readonly Pt[],
   seq: Seq,
-): HeroLook => ({
+): DrawnLook => ({
   field: { w: 64, h: 60, anchor: { x: 0.5, y: 44 / 60 }, anims, frames, hit },
   figure: { w: 120, h: 92, frames: Object.values(fig), idle: 0, face: face[0], ...seq },
 });
@@ -73,26 +79,21 @@ const ink = (
   };
 };
 
-export const HERO_LOOKS: Partial<Record<PersonaId, HeroLook>> = {
-  // yudum, sonra bakış; gerilme → fırlatma; story çekerken ağzı oynar
-  pinar: ink(
-    'pinar',
-    { attack: 7, hit: 2, extra: ['listen', 'talk'] },
-    {
-      listen: [1, 5],
-      move: [
-        [2, 190],
-        [3, 480],
-      ],
-      hit: 1,
-      talk: [6, 4],
-      face: [104, 78],
-      body: [17, 180],
-      wide: [0, 240],
-      top: 3,
-      burst: [196, 90],
-    },
-  ),
+/** Kodla çizilen kayıtlar. Mürekkep setine geçen personanınki de kalır: ara sahneler iki kat ayrıntıyı bu çizimden üretir. */
+export const DRAWN_LOOKS: Partial<Record<PersonaId, DrawnLook>> = {
+  pinar: look(PINAR_ANIMS, PINAR_FRAMES, 2, PINAR_FIGURE_FRAMES, PINAR_FIGURE_FACE, {
+    listen: [1],
+    move: [
+      [2, 190],
+      [3, 480],
+    ],
+    hit: 1,
+    talk: [4],
+    body: [16, 107],
+    wide: [9, 107],
+    top: 4,
+    burst: [90, 62],
+  }),
   // gazeteyi katlar → parmak havada → basar (kâğıt başının üstüne fırlar)
   mahmut: look(MAHMUT_ANIMS, MAHMUT_FRAMES, 3, MAHMUT_FIGURE_FRAMES, MAHMUT_FIGURE_FACE, {
     listen: [1],
@@ -249,3 +250,28 @@ export const HERO_LOOKS: Partial<Record<PersonaId, HeroLook>> = {
     burst: [92, 30],
   }),
 };
+
+/** Mürekkep setine geçenler (atlas); buradaki kayıt oyunda çizilenin yerine geçer. */
+const INK_LOOKS: Partial<Record<PersonaId, HeroLook>> = {
+  // yudum, sonra bakış; gerilme → fırlatma; story çekerken ağzı oynar
+  pinar: ink(
+    'pinar',
+    { attack: 7, hit: 2, extra: ['listen', 'talk'] },
+    {
+      listen: [1, 5],
+      move: [
+        [2, 190],
+        [3, 480],
+      ],
+      hit: 1,
+      talk: [6, 4],
+      face: [104, 78],
+      body: [17, 180],
+      wide: [0, 240],
+      top: 3,
+      burst: [196, 90],
+    },
+  ),
+};
+
+export const HERO_LOOKS: Partial<Record<PersonaId, HeroLook>> = { ...DRAWN_LOOKS, ...INK_LOOKS };

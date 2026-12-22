@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { PersonaId } from '../data';
 import { record, type Cel } from './cel';
 import { fine } from './cel-fine';
-import { heroFigure } from './hero-look';
+import { DRAWN_LOOKS } from './hero-looks';
 import { INK_PAL, inkPortrait } from './pinar-ink';
 import { castOf, portrait } from './prolog-cast';
 import { hx } from './prolog-kit';
@@ -228,7 +228,7 @@ describe('prolog sahneleri (güvenli kadraj 288×162, uzun 324×312)', () => {
 
 describe('cel-fine', () => {
   it('çizim bandı figürü değiştirmez', () => {
-    const f = heroFigure('ibo')!,
+    const f = DRAWN_LOOKS['ibo']!.figure,
       plain = f.frames[f.idle]();
     let taped: Cel | undefined;
     const tapes = record(() => void (taped = f.frames[f.idle]() as unknown as Cel));
@@ -236,7 +236,7 @@ describe('cel-fine', () => {
     expect(JSON.stringify(taped)).toBe(JSON.stringify(plain));
   });
   it.each(IDS)('%s: iki kat ayrıntı gerçek (2×2 blokların çoğu tek renk değil), gözler kapanır', (id) => {
-    const f = heroFigure(id)!,
+    const f = DRAWN_LOOKS[id]!.figure,
       b = fine(f.frames[f.idle]);
     let mixed = 0;
     for (let y = 0; y < b.h - 1; y += 2)
