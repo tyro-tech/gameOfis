@@ -15,20 +15,20 @@ import type { HeroLook } from './hero-look';
  * (64×72, ×5) yüzü kadar. Yüz kapak görselinden: ağır kapak, iri koyu iris, düz kaş, allık.
  */
 
-const HAIR = tones('#100e17', '#171520', '#1f1c2b', '#2b283b', '#423e61', '#6a689c');
-const SHIRT = tones('#5b80b8', '#83a8d8', '#a3c5ea', '#c6dff7', '#e6f2fe', '#ffffff');
-const TEE = tones('#787c96', '#a9adc4', '#d3d6e4', '#f7f5f1', '#ffffff', '#ffffff');
-const JEANS = tones('#10152a', '#1a2342', '#273660', '#3a4f8a', '#5a74b4', '#8ca6dc');
-const JEANS_FAR = tones('#0e1224', '#151c36', '#1e2a4d', '#2b3c6c', '#3f558f', '#5a74b4');
-const BOOT = tones('#2a130c', '#472414', '#6c3b20', '#955a32', '#bd7d4a', '#e8b27c');
-const FUR = tones('#7a5a40', '#ac8a66', '#d8bc95', '#f4e3c4', '#fff7e4', '#ffffff');
-const SKIN = tones('#8a4a3c', '#b56b50', '#d98f69', '#f0b88e', '#ffd9b2', '#ffeed4');
-const BAG = tones('#2a140c', '#472514', '#6b3b20', '#925730', '#ba7a46', '#e2a86c');
+export const HAIR = tones('#100e17', '#171520', '#1f1c2b', '#2b283b', '#423e61', '#6a689c');
+export const SHIRT = tones('#5b80b8', '#83a8d8', '#a3c5ea', '#c6dff7', '#e6f2fe', '#ffffff');
+export const TEE = tones('#787c96', '#a9adc4', '#d3d6e4', '#f7f5f1', '#ffffff', '#ffffff');
+export const JEANS = tones('#10152a', '#1a2342', '#273660', '#3a4f8a', '#5a74b4', '#8ca6dc');
+export const JEANS_FAR = tones('#0e1224', '#151c36', '#1e2a4d', '#2b3c6c', '#3f558f', '#5a74b4');
+export const BOOT = tones('#2a130c', '#472414', '#6c3b20', '#955a32', '#bd7d4a', '#e8b27c');
+export const FUR = tones('#7a5a40', '#ac8a66', '#d8bc95', '#f4e3c4', '#fff7e4', '#ffffff');
+export const SKIN = tones('#8a4a3c', '#b56b50', '#d98f69', '#f0b88e', '#ffd9b2', '#ffeed4');
+export const BAG = tones('#2a140c', '#472514', '#6b3b20', '#925730', '#ba7a46', '#e2a86c');
 const STRAP = '#6b3b20',
   GOLD = '#f2c14e';
 
 /** harf → renk (baş, topuz, bardak, telefon haritaları) */
-const KEY: Record<string, string> = {
+export const KEY: Record<string, string> = {
   k: '#171520',
   n: '#1f1c2b',
   h: '#2b283b',
@@ -65,9 +65,9 @@ const KEY: Record<string, string> = {
   P: '#c43574',
 };
 
-type Eyes = 'half' | 'blink' | 'open' | 'grit' | 'shout' | 'out';
+export type Eyes = 'half' | 'blink' | 'open' | 'grit' | 'shout' | 'out';
 /** Baş 13×12: v2'nin başı (yüz aynı); bacağa giden pay için tepeden bir satır, sağdan bir sütun dar. */
-const HEAD = [
+export const HEAD = [
   '.hhHHHhhnhhh.',
   'hhHsHhhnLnhhn',
   'hHsHhhnLLSnhn',
@@ -84,10 +84,10 @@ const HEAD = [
 /** köşe, çene altı ortasına göre */
 const HEAD_AT: Pt = [-7, -11];
 /** topuz: v2'nin yuvarlağı, bir satır kısa; altında lastik gölgesi (taca biner) */
-const BUN = ['.hHh.', 'hsHhn', 'hHhnn', '.kkk.'],
-  BUN_AT: Pt = [-5, -14];
+export const BUN = ['.hHh.', 'hsHhn', 'hHhnn', '.kkk.'];
+const BUN_AT: Pt = [-5, -14];
 /** kaş, kapak, göz, ağız; köşe baş haritasında (4, 3) */
-const EYES: Record<Eyes, string[]> = {
+export const EYES: Record<Eyes, string[]> = {
   half: ['BBB..BB', '.......', 'llll.lll', 'wee..we', 'wei..wi', '.......', '.......', '..mm...'],
   blink: ['BBB..BB', '.......', '.......', 'llll.lll', '.dd...d', '.......', '.......', '..mm...'],
   open: ['BBB..BB', '.......', 'llll.lll', 'wee..we', 'wei..wi', 'wee..we', '.......', '..mm...'],
@@ -809,10 +809,10 @@ export const PINAR_FRAMES: Record<string, () => PinarFrame> = Object.fromEntries
 );
 
 // ---------- büyük figür (kahraman girişi, boss girişi) ----------
-const F_SKIN = tones('#8c4a3a', '#b5694c', '#d58d64', '#ecb083', '#fbd0a3', '#ffe8c8');
-const F_PINK = tones('#6e1f42', '#a83a66', '#d95f90', '#ff8db5', '#ffb9d2', '#ffe6ef');
-const F_CUSH = tones('#3a1226', '#541a36', '#7a2850', '#a83a66', '#c9557f', '#ff8db5');
-const F_HAND = tones('#b5694c', '#c97c58', '#dc956c', '#efb488', '#fbd0a3', '#ffe8c8');
+export const F_SKIN = tones('#8c4a3a', '#b5694c', '#d58d64', '#ecb083', '#fbd0a3', '#ffe8c8');
+export const F_PINK = tones('#6e1f42', '#a83a66', '#d95f90', '#ff8db5', '#ffb9d2', '#ffe6ef');
+export const F_CUSH = tones('#3a1226', '#541a36', '#7a2850', '#a83a66', '#c9557f', '#ff8db5');
+export const F_HAND = tones('#b5694c', '#c97c58', '#dc956c', '#efb488', '#fbd0a3', '#ffe8c8');
 const F_LID = tones('#76809c', '#9aa5bf', '#c3ccde', '#e9eef6', '#ffffff', '#ffffff');
 /** bardağın içi: ton = katman (kahve, kahve-süt, karamel, krema, plastik parıltısı) */
 const F_DRINK = tones('#7d8fae', '#43200f', '#6e3b1d', '#b97b46', '#f1dcb8', '#e8f6fd');
@@ -825,7 +825,7 @@ const DRAW_W = 164,
 export const FIGURE_W = 120,
   FIGURE_H = 92;
 
-const EYE_KEY: Record<string, string> = {
+export const EYE_KEY: Record<string, string> = {
   l: '#1a0f1c',
   c: '#c47a58',
   v: '#e09f76',
@@ -979,7 +979,7 @@ const F_MOUTH: Record<FMouth, string[]> = {
   grit: ['ddddddddd', 'dwwwwwwwd', '.ddddddd.', '...uuu...'],
   shout: ['ddddddddd', 'dwwwwwwwd', 'dmmmmmmmd', 'dmmtttmmd', '.dmtttmd.', '..ddddd..'],
 };
-const MOUTH_KEY = {
+export const MOUTH_KEY = {
   d: '#7a2a38',
   r: '#cf6d76',
   p: '#f2a0a4',
@@ -1029,7 +1029,7 @@ const back = (o: Pt, a: number, k = 1) => {
 };
 
 /** Büyük ice latte: kapak, buz, dört katman, yeşil-pembe pipet (açı ve ölçekle). */
-function bigCup(c: Cel, { at, k = 1, a = 0, straw, level = 1, open }: FigPose['cup']) {
+export function bigCup(c: Cel, { at, k = 1, a = 0, straw, level = 1, open }: FigPose['cup']) {
   const T = turn(at, a, k),
     B = back(at, a, k);
   // pipet: kapaktan çıkar, tepede kırılır

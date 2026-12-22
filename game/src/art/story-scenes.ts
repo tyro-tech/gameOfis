@@ -1,7 +1,8 @@
 import type { SceneEnv, SceneFn } from './cutscenes.js';
 import { digits, ptext, seeded } from './cutscenes.js';
-import { ATLAS_ANCHOR, type HeroDrawable } from './hero-look';
+import type { HeroDrawable } from './hero-look';
 import { CAT_DEFAULT, CAT_T, catSprite, catZ, type CatPose } from './cat';
+import { BED_AT, PINAR_BED, PINAR_SIT, SIT_AT, type Art } from './pinar-scenes';
 
 /**
  * Oyuna özel ara sahne çizimleri (160×90): `art/cutscenes.js`'teki aynı adlı sahnelerin üstüne yazar (CutScene,
@@ -34,43 +35,19 @@ export function isD2(rgba: ArrayLike<number>) {
   return false;
 }
 
-/** Kahraman karesinin baş bölgesi, 90° sola yatırılmış (yastıkta yatan baş). Kare başına önbellekli. */
-const lying = new WeakMap<CanvasImageSource, HTMLCanvasElement>(),
-  lyingShut = new WeakMap<CanvasImageSource, HTMLCanvasElement>();
-/** D2 yüzünde gözün alt satırı (beyaz + iris): ten rengine boyanınca üstteki kirpik çizgisi kapalı göz olur. */
-const EYE_ROW = 10,
-  EYE_PX = new Set(['252,253,255', '112,62,36']),
-  SKIN = [0xe0, 0xaa, 0x80];
-/** v2 karesinde (art/hero-look.ts; `ox` dolu) baş: atlas çapasına göre x 11..24, y −3..12; gözler başın 10–11. satırı */
-const V2_HEAD = { x: ATLAS_ANCHOR[0] - 9, y: ATLAS_ANCHOR[1] - 34, w: 14, h: 16 },
-  V2_EYES = new Set(['255,253,246', '36,17,13', '116,64,31']),
-  V2_SKIN = [0xfd, 0xd2, 0xa6];
-function lyingHead(f: HTMLCanvasElement, shut = false) {
-  const memo = shut ? lyingShut : lying,
-    hit = memo.get(f);
+/** Kahraman karesinin baş bölgesi, 90° sola yatırılmış (yastıkta yatan baş; Pınar'ın yatağı `pinar-scenes.ts`). */
+const lying = new WeakMap<CanvasImageSource, HTMLCanvasElement>();
+function lyingHead(f: HTMLCanvasElement) {
+  const hit = lying.get(f);
   if (hit) return hit;
-  const cx = f.getContext('2d')!;
-  // baş: eski kural idle karesinde x 9..26, y 0..15 (insan sprite'ı 40×34, baş hx=11, hy=4); D2 seti (T23, Pınar,
-  // lacivert kontur #1b1e34) daha dar ve yukarıda: x 14..26, y 0..13. D2 karesi tepe satırındaki konturla tanınır.
-  const { ox, oy = 0 } = f as HeroDrawable,
-    v2 = ox !== undefined,
-    d2 = !v2 && isD2(cx.getImageData(0, 0, f.width, 2).data),
-    SX = v2 ? ox + V2_HEAD.x : d2 ? 14 : 8,
-    SY = v2 ? oy + V2_HEAD.y : 0,
-    SW = v2 ? V2_HEAD.w : d2 ? 13 : 18,
-    SH = d2 ? 14 : 16,
-    src = cx.getImageData(SX, SY, SW, SH).data,
+  // baş idle karesinde x 9..26, y 0..15 (insan sprite'ı 40×34, baş hx=11, hy=4); v2 karesi taşma payı kadar içeride, 3 px uzun
+  const { ox = 0, oy } = f as HeroDrawable,
+    SX = 8 + ox,
+    SY = oy ? oy - 3 : 0,
+    SW = 18,
+    SH = 16,
+    src = f.getContext('2d')!.getImageData(SX, SY, SW, SH).data,
     out = document.createElement('canvas');
-  if (shut && d2)
-    for (let x = 0; x < SW; x++) {
-      const i = (EYE_ROW * SW + x) * 4;
-      if (EYE_PX.has(`${src[i]},${src[i + 1]},${src[i + 2]}`))
-        for (let k = 0; k < 3; k++) src[i + k] = SKIN[k];
-    }
-  if (shut && v2)
-    for (let i = 0; i < src.length; i += 4)
-      if (V2_EYES.has(`${src[i]},${src[i + 1]},${src[i + 2]}`))
-        for (let k = 0; k < 3; k++) src[i + k] = V2_SKIN[k];
   out.width = SH;
   out.height = SW;
   const g = out.getContext('2d')!,
@@ -83,57 +60,25 @@ function lyingHead(f: HTMLCanvasElement, shut = false) {
       for (let k = 0; k < 4; k++) im.data[o + k] = src[i + k];
     }
   g.putImageData(im, 0, 0);
-  memo.set(f, out);
+  lying.set(f, out);
   return out;
 }
 
-/**
- * Yatakta doğrulmuş Pınar: D2 idle karesinin baş + omuzları (x 14..27, y 0..21; sağdaki latte eli dışarıda),
- * gövde pembe pijamaya boyanır (saç, ten, kontur yerinde). Kare başına önbellekli.
- */
-const sitting = new WeakMap<CanvasImageSource, HTMLCanvasElement>();
-const KEEP = new Set([
-  '27,30,52',
-  '28,28,34',
-  '18,18,22',
-  '58,61,72',
-  '224,170,128',
-  '246,206,168',
-  '178,112,84',
-  // v2: kontur, saç, ten
-  '21,23,28',
-  '43,40,59',
-  '66,62,97',
-  '106,104,156',
-  '31,28,43',
-  '23,21,32',
-  '253,210,166',
-  '238,178,135',
-  '208,138,99',
-]);
-function sittingUp(f: HTMLCanvasElement) {
-  const hit = sitting.get(f);
-  if (hit) return hit;
-  const W = 14,
-    H = 22,
-    { ox, oy = 0 } = f as HeroDrawable,
-    [sx, sy] = ox === undefined ? [14, 0] : [ox + V2_HEAD.x, oy + V2_HEAD.y],
-    im = f.getContext('2d')!.getImageData(sx, sy, W, H),
-    d = im.data;
-  for (let y = 15; y < H; y++)
-    for (let x = 0; x < W; x++) {
-      const i = (y * W + x) * 4;
-      if (!d[i + 3] || KEEP.has(`${d[i]},${d[i + 1]},${d[i + 2]}`)) continue;
-      const l = d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11,
-        c = l > 200 ? [0xff, 0xd6, 0xe4] : l > 130 ? [0xf4, 0xa6, 0xc0] : [0xc8, 0x6c, 0x92];
-      for (let k = 0; k < 3; k++) d[i + k] = c[k];
-    }
-  const out = document.createElement('canvas');
-  out.width = W;
-  out.height = H;
-  out.getContext('2d')!.putImageData(im, 0, 0);
-  sitting.set(f, out);
-  return out;
+/** Kodla çizilmiş kare → tuval (bir kez). */
+const arts = new WeakMap<Art, HTMLCanvasElement>();
+function artCanvas(a: Art) {
+  let c = arts.get(a);
+  if (!c) {
+    c = document.createElement('canvas');
+    c.width = a.w;
+    c.height = a.h;
+    const g = c.getContext('2d')!,
+      im = g.createImageData(a.w, a.h);
+    im.data.set(a.pixels());
+    g.putImageData(im, 0, 0);
+    arts.set(a, c);
+  }
+  return c;
 }
 
 /**
@@ -243,14 +188,14 @@ export function storyScenes(env: SceneEnv): Record<string, SceneFn> {
       // yastık
       px(g, 10, 48, 20, 9, '#f4f0fa');
       px(g, 10, 55, 20, 2, '#cfc6e2');
-      const idle = personaFr('idle', 0, 1) as unknown as HTMLCanvasElement;
       if (up) {
         // doğrulmuş: baş + omuzlar, pijama; arada bir göz kırpar, yorgan kucağında
-        const sit = sittingUp(idle);
-        g.drawImage(sit, 12, a < CAT_T.up + 0.12 ? 34 : 33);
-        if (Math.floor(t * 10) % 18 === 0)
-          if ((idle as HeroDrawable).ox === undefined) px(g, 17, 43, 6, 1, '#e0aa80');
-          else px(g, 17, 43, 7, 2, '#fdd2a6');
+        const shut = Math.floor(t * 10) % 18 === 0;
+        g.drawImage(
+          artCanvas(shut ? PINAR_SIT.blink : PINAR_SIT.open),
+          SIT_AT[0],
+          SIT_AT[1] + (a < CAT_T.up + 0.12 ? 1 : 0),
+        );
         px(g, 10, 53, 20, 5, '#5b4a8a');
         px(g, 10, 53, 20, 1, '#7a68b0');
         px(g, 10, 57, 20, 1, '#463a6e');
@@ -258,9 +203,13 @@ export function storyScenes(env: SceneEnv): Record<string, SceneFn> {
         // alarmı uyuyarak dinler; gözünü açınca başı bir kez sıçrar
         const shut = a < CAT_T.eyes,
           jolt = a >= CAT_T.eyes && a < CAT_T.eyes + 0.12 ? -1 : 0;
-        g.drawImage(lyingHead(idle, shut), 13, 39 + jolt);
+        g.drawImage(artCanvas(shut ? PINAR_BED.asleep : PINAR_BED.awake), BED_AT[0], BED_AT[1] + jolt);
+      } else if (cat) {
+        // akşam: telefon elinde, ekran ışığı yanağında
+        g.drawImage(artCanvas(PINAR_BED.phone), BED_AT[0], BED_AT[1]);
       } else {
         // baş yastıkta (yatırılmış kare)
+        const idle = personaFr('idle', 0, 1) as unknown as HTMLCanvasElement;
         g.drawImage(lyingHead(idle), 13, 39 + (ring ? (blink ? -1 : 0) : 0));
       }
       // yorgan: nefesle inip kalkar, alarmda kıpırdar (Pınar alarmı uyuyarak dinler)
@@ -295,7 +244,7 @@ export function storyScenes(env: SceneEnv): Record<string, SceneFn> {
           ptext(g, 'Z', 28 + i * 3 + k * 6, 38 - k * 16, '#c9c1f5');
           g.globalAlpha = 1;
         }
-      if (ev) {
+      if (ev && !cat) {
         // akşam: telefon ışığı yüzde
         px(g, 26, 44, 3, 5, '#111');
         px(g, 26, 45, 3, 3, '#6fc2ff');

@@ -1,6 +1,16 @@
 import type { Drawable } from './cutscenes.js';
 import { PFONT, ptext, seeded } from './cutscenes.js';
 import type { HeroDrawable } from './hero-look';
+import {
+  LATTE_AT,
+  LATTE_FALL_AT,
+  PINAR_LATTE_FALL,
+  PINAR_LATTE_HAND,
+  PINAR_LATTE_HELD,
+  PINAR_SHOCK,
+  SHOCK_AT,
+  type Art,
+} from './pinar-scenes';
 
 /**
  * Kovulma (T25b, Cenk 2026-12-12: "kovulma ilk anını anime gibi çizebiliriz boss giriş sahnesinden ilham alarak.
@@ -9,7 +19,7 @@ import type { HeroDrawable } from './hero-look';
  *
  * 1. `firedSlam` (SLAM_W×SLAM_H, ~1,2 sn): boss VS girişinin kovulma hâli. Ekran zigzag şimşekle çapraz bölünür;
  *    üstte kovanın yakın planı sağdan iz bırakarak girer (boss büstü varsa o, yoksa sprite'ın üst yarısı tam sayı
- *    ölçekle), altta kahramanın şok yüzü soldan (Pınar: elle çizilmiş D2 yakın plan, lacivert kontur; diğerleri:
+ *    ölçekle), altta kahramanın şok yüzü soldan (Pınar: v2 yakın plan, `art/pinar-scenes.ts`; diğerleri:
  *    idle karesinin başı büyütülür). Hız çizgileri, kısa flaş; 0,64 sn'de "KOVULDUN" mührü eğik çarpar (sarsıntı,
  *    toz, Pınar'ın ice latte'si düşer). SLAM_DUR'dan sonrası durak: son poz kalır, hız ve şok çizgileri akar.
  * 2. `firedElevator` (ELEV_W×ELEV_H, ~2,5 sn): 24. kat asansör holü. Kahraman koliyle (pembe pipetli latte, bitki,
@@ -198,135 +208,24 @@ export function textW(s: string) {
   return Math.max(0, w - 1);
 }
 
-// ---------------------------------------------------------------- Pınar şok yüzü (D2, 44×48, 2× çizilir)
-const SHOCK_PAL: Record<string, string> = {
-  o: NAVY,
-  h: '#1c1c22',
-  H: '#3a3d48',
-  k: '#121216',
-  s: '#f6cea8',
-  S: '#e0aa80',
-  d: '#b27054',
-  w: '#fcfdff',
-  v: '#c6cde0',
-  e: '#583420',
-  p: '#121216',
-  m: '#6a1e2e',
-  T: '#fcfdff',
-  t: '#f4808c',
-  c: '#f4808c',
-  b: '#aacef0',
-  B: '#628ac8',
-  u: '#40588c',
-  W: '#e0f0fd',
-  V: '#c6cde0',
-  P: '#f67cae',
-  Q: '#c44278',
-};
-/** Pınar, yakın plan şok: siyah saç + topuz, kocaman gözler (minik bebek, kovana, sağ üste bakar), açık ağız,
- * boyunda pembe kulaklık (büst kanonu), açık mavi çizgili gömlek + beyaz tişört. Işık sol üst, 3 ton. */
-export const SHOCK_PINAR: readonly string[] = [
-  '...................oooooo...................',
-  '.................ooHHhhhhoo.................',
-  '................oHHhhhhhhhko................',
-  '................oHhhhhhhhhko................',
-  '................ohhhhhhhhkko................',
-  '...............ooohhhhhkkoooo...............',
-  '.............oohhhooooooohhhhoo.............',
-  '...........oohHHhhhhhhhhhhhhhhhoo...........',
-  '..........ohHHhhhhhhhhhhhhhhhhhhko..........',
-  '.........ohHhhhhhhhhhhhhhhhhhhhhkko.........',
-  '........ohHHhhhhhhhhhhhhhhhhhhhhhkko........',
-  '.......ohHHhhhhhhhhhhhhhhhhhhhhhhhkko.......',
-  '.......ohHhhhhhhhhhhhhhhhhhhhhhhhhkko.......',
-  '......ohhHhhhhhhhhhhhhshhhhhhhhhhhhkko......',
-  '......ohHhhhhhhhhhhhhsssShhhhhhhhhhkko......',
-  '......ohHhhhhhhhhhhhhssssshhhhhhhhhkko......',
-  '.....ohhHhhhhhhhhhhhssssssshhhhhhhhhkko.....',
-  '.....ohhHhhhhhhhhhsssssssssShhhhhhhhkko.....',
-  '.....ohhHhhhsssooosssssssssooossshhhkko.....',
-  '.....ohhhhhhssosssosssssssosssosshhhkko.....',
-  '.....ohhhhhosssssssssssssssssssssohhkko.....',
-  '.....ohhhhhhoooooooosssssooooooooShhkko.....',
-  '.....ohhhhhhsovvvvvosssssovvvvvoSShhkko.....',
-  '.....ohhhhhhsvwwwwwvsssssvwwwwwvSShhkko.....',
-  '.....ohhhhhhsvwwwwwvsssssvwwwwwvSShhkko.....',
-  '.....ohhhhhhsvwwwpwvsssssvwwwpwvSShhkko.....',
-  '.....ohhhhhhsvwwwewvsssssvwwwewvSShhkko.....',
-  '.....ohhhhhhsvwwwwwvsssssvwwwwwvSShhkko.....',
-  '.....ohhhhhhssvwwwvsssssssvwwwvSSShhkko.....',
-  '.....ohhhhhhsssSSSsssssssssSSSsSSShhkko.....',
-  '.....ohhhhhhsssssssssssSsssssssSSShhkko.....',
-  '.....ohhhhhhsccsssssssSdssssccSSSShhkko.....',
-  '.....ohhhhhhhssssssssSdsssssssSSShhhkko.....',
-  '.....ohhhhhhhssssssssssssssssSSShhhkko......',
-  '.....ohhhhhhhhssssssoooooosssSSShhhkko......',
-  '.....ohhhhhhhhsssssoTTTTTTosSSShhhhkko......',
-  '.....ohhhhhhhhhssssommmmmmosSShhhhhkko......',
-  '.....ohhhhhhhhhhsssommmmmmoSSShhhhhkko......',
-  '.....ohhhhhhhhhhhssommttmmoSShhhhhhkko......',
-  '.....ohhhhhhhhhhhhSSottttoSShhhhhhhkko......',
-  '.....ohhhhhhhhhhhhhdSooooSdhhhhhhhhkko......',
-  '....ohhhhhhhhhhkkhhdSSSSSSdhhkkhhhhhkko.....',
-  '....ohhhhhhhhhkkoPQdddSSddQPokkhhhhhhko.....',
-  '...ohhhhhhhhhkkoPPQQPPPPPPQQPPokkhhhhhko....',
-  '..ohhhhhhhhhkobbPPbWWWWWWWbPPbbokhhhhhhko...',
-  '.obbBbbBhhhkobbBbbWWWWWWWWWbbBbbokhhhBbbbo..',
-  'obbBbbBbbBbbbbbBbbWWWWVVWWWbbBbbBbbBbbBbbuo.',
-  'obbBbbBbbBbbBbbBbWWWWWVVWWWWbbBbbBbbBbbBbuo.',
-];
-
+// ---------------------------------------------------------------- Pınar şoku (v2, `art/pinar-scenes.ts`; 2× çizilir)
+/** Hazır kareyi (RGBA) tam sayı ölçekle çizer; tarayıcıda bir kez ayrı tuvale (bkz. `layer`). */
+function drawArt(g: G, key: string, a: Art, x: number, y: number, s: number) {
+  layer(g, key, x, y, a.w * s, a.h * s, (l) => {
+    const d = a.pixels(),
+      at = (i: number) => (d[i * 4 + 3] ? (d[i * 4] << 16) | (d[i * 4 + 1] << 8) | d[i * 4 + 2] : -1);
+    for (let j = 0; j < a.h; j++)
+      for (let i = 0; i < a.w;) {
+        const c = at(j * a.w + i);
+        let k = i + 1;
+        while (k < a.w && at(j * a.w + k) === c) k++;
+        if (c >= 0) px(l, i * s, j * s, (k - i) * s, s, '#' + c.toString(16).padStart(6, '0'));
+        i = k;
+      }
+  });
+}
 const SWEAT = ['..o..', '.obo.', 'obwbo', 'obwbo', 'obbbo', 'oBbBo', '.oBo.', '..o..'];
 const SWEAT_PAL: Record<string, string> = { o: NAVY, b: '#aacef0', w: '#f5f1ff', B: '#628ac8' };
-/** Ice latte (pembe pipet), düşerken iki poz. 7×11 */
-const LATTE: readonly string[][] = [
-  [
-    '....pP.',
-    '....p..',
-    '...p...',
-    'oooooo.',
-    'ollwcco',
-    'olwccco',
-    'olcccco',
-    'ommmmmo',
-    'ommmmmo',
-    'ommmmmo',
-    '.ooooo.',
-  ],
-  [
-    '.......',
-    'pp.....',
-    '.Ppp...',
-    '..oooo.',
-    '.olwcco',
-    'olwccco',
-    'olccmmo',
-    'occmmmo',
-    'ommmmo.',
-    'ommmo..',
-    '.ooo...',
-  ],
-];
-/** el (7 geniş, bardağın altını kavrar) ve gömlek kolu; 2× çizilir */
-const HAND = ['oPoPoPo', 'osssSso', 'osssSdo', '.osSdo.'];
-const HAND_OPEN = ['P.P.P..', 'sos.sP.', 'osssSso', '.osSdo.'];
-const SLEEVE = ['.obBbo.'];
-// (kolun üstünde manşet: HAND'in son satırı bileği kapatır)
-const LATTE_PAL: Record<string, string> = {
-  o: NAVY,
-  l: '#f4f0e6',
-  w: '#e0f0fd',
-  c: '#e8d8a8',
-  m: '#9a6c43',
-  p: '#ff8fb1',
-  P: '#e07aa8',
-  s: '#f6cea8',
-  S: '#e0aa80',
-  d: '#b27054',
-  b: '#aacef0',
-  B: '#628ac8',
-};
-
 // ---------------------------------------------------------------- KOVULDUN mührü
 /** Mühür maskesi: 0 boş, 1 mürekkep, 2 lacivert kontur, 3 kâğıt (tutanak fişi). */
 interface Mask {
@@ -518,21 +417,31 @@ export function firedSlam(g: G, t: number, env: FiredEnv) {
   if ((env.heroId ?? 'pinar') === 'pinar' && t > 0.1) {
     const fall = Math.max(0, hit),
       up = Math.round((1 - outCubic((t - 0.1) / 0.24)) * 60),
-      hx0 = 102,
-      hy0 = 176 + up,
-      lx = hx0 + Math.round(fall * 30),
-      ly = hy0 + Math.round(fall * fall * 260),
-      pose = fall > 0.06 ? 1 : 0;
-    // kol (gömlek kolu, açık mavi çizgili) ve el (pembe oje), 3×
-    for (let y = hy0 + 39; y < SLAM_H + 8; y += 3) drawMap(g, SLEEVE, LATTE_PAL, hx0, y, 3);
-    if (fall > 0) drawMap(g, HAND_OPEN, LATTE_PAL, hx0, hy0 + 27, 3);
-    if (ly < SLAM_H) drawMap(g, LATTE[pose], LATTE_PAL, lx, ly, 3);
-    if (fall <= 0) drawMap(g, HAND, LATTE_PAL, hx0, hy0 + 27, 3);
+      hx0 = 84,
+      hy0 = 144 + up,
+      // düşen bardağın ortası
+      lx = hx0 + LATTE_AT[0] * 2 + Math.round(fall * 30),
+      ly = hy0 + LATTE_AT[1] * 2 + Math.round(fall * fall * 260),
+      pose = fall > 0.2 ? 2 : fall > 0.06 ? 1 : 0;
+    if (fall <= 0) drawArt(g, 'pinar-latte', PINAR_LATTE_HELD, hx0, hy0, 2);
+    else {
+      drawArt(g, 'pinar-hand', PINAR_LATTE_HAND, hx0, hy0, 2);
+      const [ax, ay] = LATTE_FALL_AT[pose];
+      if (ly - ay * 2 < SLAM_H + 8)
+        drawArt(g, 'pinar-fall' + pose, PINAR_LATTE_FALL[pose], lx - ax * 2, ly - ay * 2, 2);
+    }
     if (fall > 0.12 && fall < 0.5) {
-      // dökülen damlalar
+      // dökülen damlalar: krema, karamel, kahve
       const dr = seeded(5);
-      for (let i = 0; i < 6; i++)
-        px(g, lx + 3 + Math.round(dr() * 18), ly - 4 - Math.round(dr() * 18 * (1 + fall)), 2, 2, '#e8d8a8');
+      for (let i = 0; i < 9; i++)
+        px(
+          g,
+          lx - 12 + Math.round(dr() * 26),
+          ly - 24 - Math.round(dr() * 22 * (1 + fall)),
+          i % 3 ? 2 : 4,
+          i % 3 ? 2 : 4,
+          ['#f3ddb8', '#b97b46', '#74401f'][i % 3],
+        );
     }
   }
   // ---- mühür: 0,54'te 3×, 0,6'ta 2×, 0,64'te 1× çarpar (tam sayı ölçek adımları), çarpınca 1 px basılır
@@ -618,7 +527,7 @@ function drawKiller(g: G, env: FiredEnv, dx: number, trail: number) {
   g.restore();
 }
 
-/** Kahramanın şok yüzü (alt bölge). Pınar: SHOCK_PINAR 2×; diğerleri: idle başı büyütülür. */
+/** Kahramanın şok yüzü (alt bölge). Pınar: PINAR_SHOCK 2×; diğerleri: idle başı büyütülür. */
 function drawShock(g: G, env: FiredEnv, x: number, y: number, t: number) {
   g.save();
   g.beginPath();
@@ -629,18 +538,22 @@ function drawShock(g: G, env: FiredEnv, x: number, y: number, t: number) {
   g.clip();
   const pinar = (env.heroId ?? 'pinar') === 'pinar';
   if (pinar) {
-    drawMap(g, SHOCK_PINAR, SHOCK_PAL, x, y, 2);
+    // baş ortası eski yüzün yerinde (x + 44); alt kenar sarsıntı payıyla tuvalin altına taşar
+    const X = x + 44 - SHOCK_AT[0] * 2,
+      Y = y - 4,
+      [cx, cy] = [X + SHOCK_AT[0] * 2, Y + SHOCK_AT[1] * 2];
+    drawArt(g, 'pinar-shock', PINAR_SHOCK, X, Y, 2);
     // alında anime "kararma" çizgileri (mühürden önce iner)
     const gl = clamp01((t - 0.3) / 0.2);
     for (let i = 0; i < 6; i++) {
-      const lx = x + 30 + i * 4,
-        len = Math.round(gl * (6 + (i % 2) * 3));
-      if (len > 0) px(g, lx, y + 30, 2, len * 2, '#628ac8');
+      const lx = cx - 14 + i * 6,
+        len = Math.round(gl * (3 + (i % 2) * 2));
+      if (len > 0) px(g, lx, cy - 28, 2, len * 2, '#628ac8');
     }
     // ter damlası: şakaktan süzülür (anime, büyük)
     if (t > 0.42) {
       const sw = clamp01((t - 0.42) / 0.7);
-      drawMap(g, SWEAT, SWEAT_PAL, x + 70, y + 22 + Math.round(sw * 16), 2);
+      drawMap(g, SWEAT, SWEAT_PAL, cx + 34, cy - 36 + Math.round(sw * 16), 2);
     }
   } else {
     const im = env.hero.idle[0];

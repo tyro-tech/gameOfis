@@ -4,7 +4,6 @@ import {
   ELEV_DUR,
   ELEV_H,
   ELEV_W,
-  SHOCK_PINAR,
   SLAM_DUR,
   SLAM_H,
   SLAM_W,
@@ -92,11 +91,6 @@ describe('fired-scene (T25b kovulma anı + asansör)', () => {
   it('tuval boyutları tam sayı ve telefon dikeyine uygun', () => {
     expect([SLAM_W, SLAM_H, ELEV_W, ELEV_H].every(Number.isInteger)).toBe(true);
     expect(SLAM_H).toBeGreaterThan(SLAM_W);
-  });
-
-  it('Pınar şok yüzü dikdörtgen harita, lacivert kontur karakteri var', () => {
-    expect(SHOCK_PINAR.every((r) => r.length === SHOCK_PINAR[0].length)).toBe(true);
-    expect(SHOCK_PINAR.join('')).toContain('o');
   });
 
   it('saat anahtarı ve pixel başlık metni', () => {
