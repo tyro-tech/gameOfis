@@ -497,13 +497,26 @@ export class TitleScene extends Phaser.Scene {
           fs,
           silhouette(this.textures.get(fk).getSourceImage() as HTMLCanvasElement, col),
         );
-      const FS = fig
-          ? Math.max(1, Math.floor((Math.max(BH, FIG_ROOM) * uiK()) / (fig.h - fig.top))) / uiK()
-          : BS,
+      let figK = fig ? Math.max(1, Math.floor((Math.max(BH, FIG_ROOM) * uiK()) / (fig.h - fig.top))) : 0,
+        cut: string | undefined;
+      if (fig && fig.w > 120) {
+        // iki kat ayrıntılı figürde ölçek basamağı kaba: PC'de ya da fotoğraftan kısa kalınca (320) bir basamak büyür,
+        // eteğinin sığmayanı (en çok beşte biri) fotoğrafın alt kenarında kesilir
+        const rows = Math.floor(((split ? panelBot - fileTop - 14 : budget) * uiK()) / (figK + 1)) + fig.top;
+        if ((split || (fig.h * figK) / uiK() < PH) && rows >= fig.h * 0.8) {
+          figK++;
+          cut = `cut${rows}`;
+          for (const t of [fk, fs]) {
+            const T = this.textures.get(t);
+            if (!T.has(cut)) T.add(cut, 0, 0, 0, fig.w, Math.min(fig.h, rows));
+          }
+        }
+      }
+      const FS = fig ? figK / uiK() : BS,
         ox = fig ? (fig.body[0] + fig.body[1]) / 2 / fig.w : 0.5;
-      const bust = this.add.image(bx, by, fk).setOrigin(ox, 1).setScale(FS);
+      const bust = this.add.image(bx, by, fk, cut).setOrigin(ox, 1).setScale(FS);
       const sil = this.add
-        .image(bx, by, fig ? fs : sk)
+        .image(bx, by, fig ? fs : sk, cut)
         .setOrigin(ox, 1)
         .setScale(FS)
         .setAlpha(hide ? 1 : 0);
