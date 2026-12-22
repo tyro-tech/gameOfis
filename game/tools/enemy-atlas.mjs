@@ -1,4 +1,4 @@
-// Düşman v2 karelerini PNG'ye gömer (açılışta çizilmesin): art/enemy-art.ts + art/enemy-crew-art.ts → tek atlas.
+// Düşman v2 karelerini PNG'ye gömer (açılışta çizilmesin): art/enemy-*art.ts → tek atlas.
 //   npm run game:enemies                         → docs/generated/enemy-atlas/enemies.png + enemies.json
 //   npm run game:enemies -- <klasör>             → aynı ikili, verilen klasöre
 //   npm run game:enemies -- <klasör> --frames    → ayrıca kare başına PNG: <klasör>/frames/<kare>.png
@@ -11,14 +11,18 @@ import { build } from 'esbuild';
 import { encode } from './png-rgba.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'),
+  // Çapa = karenin BUGÜN oyunda durduğu yer. Atlastan gelen insanlar ayaktan, küçükler tabandan asılı; açılışta tuvale
+  // çizilen dokular (kadro `zw_*`, `bug_*`, dasher) ise çapasız, yani kare ortasından. Ortak bir çapaya geçmek sprite'ı
+  // ~14 px yukarı kaydırır (gölge, isabet hissi): ayrı karar, burada yapılmaz.
   FOOT = { x: 0.5, y: 31 / 34 },
-  BASE = { x: 0.5, y: 1 };
+  BASE = { x: 0.5, y: 1 },
+  MID = { x: 0.5, y: 0.5 };
 
 /** Bütün düşman kareleri: { ad: { w, h, px: Buffer, anchor } } */
 export async function enemyFrames() {
   const js = await build({
     stdin: {
-      contents: `export * from './enemy-art'; export * from './enemy-crew-art'; export { LOOKS } from './roster';`,
+      contents: `export * from './enemy-art'; export * from './enemy-crew-art'; export * from './enemy-paper-art'; export * from './enemy-bugs-art'; export { LOOKS } from './roster';`,
       resolveDir: path.join(root, 'src/art'),
     },
     bundle: true,
@@ -29,15 +33,18 @@ export async function enemyFrames() {
       `data:text/javascript;base64,${Buffer.from(js.outputFiles[0].text).toString('base64')}`
     ),
     out = {},
-    add = (set, anchor) => {
+    add = (set, anchor, mid = /^$/) => {
       for (const [n, f] of Object.entries(set)) {
         const c = f();
-        out[n] = { w: c.w, h: c.h, px: Buffer.from(c.pixels()), anchor };
+        out[n] = { w: c.w, h: c.h, px: Buffer.from(c.pixels()), anchor: mid.test(n) ? MID : anchor };
       }
     };
-  for (const L of [art.CLASSIC, ...art.LOOKS]) add(art.zombieFrames(L), FOOT);
-  add(art.CREW_FRAMES, FOOT);
+  add(art.zombieFrames(art.CLASSIC), FOOT);
+  for (const L of art.LOOKS) add(art.zombieFrames(L), MID);
+  add(art.CREW_FRAMES, FOOT, /^dasher_/);
   add(art.SMALL_FRAMES, BASE);
+  add(art.PAPER_FRAMES, BASE, /^invite_/);
+  add(art.BUG_FRAMES, MID);
   return out;
 }
 

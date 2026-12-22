@@ -13,14 +13,20 @@ import {
   zombieFrames,
   type EnemyFrame,
 } from './enemy-art';
+import { BUG_FRAMES } from './enemy-bugs-art';
 import { CREW_FOES, CREW_FRAMES } from './enemy-crew-art';
+import { PAPER_FRAMES } from './enemy-paper-art';
 import { PINAR_FRAMES } from './pinar-art';
 import { LOOKS } from './roster';
 
-const all = Object.assign({}, SMALL_FRAMES, CREW_FRAMES, ...[CLASSIC, ...LOOKS].map(zombieFrames)) as Record<
-  string,
-  () => EnemyFrame
->;
+const all = Object.assign(
+  {},
+  SMALL_FRAMES,
+  CREW_FRAMES,
+  PAPER_FRAMES,
+  BUG_FRAMES,
+  ...[CLASSIC, ...LOOKS].map(zombieFrames),
+) as Record<string, () => EnemyFrame>;
 const lumOf = (d: ArrayLike<number>, i: number) => 0.3 * d[i * 4] + 0.59 * d[i * 4 + 1] + 0.11 * d[i * 4 + 2];
 const shot = (f: () => EnemyFrame) => {
   const { w, h } = f(),
@@ -47,7 +53,33 @@ const shot = (f: () => EnemyFrame) => {
   };
 };
 const count = (re: RegExp) => Object.keys(all).filter((n) => re.test(n)).length;
-const small = (n: string) => /^(mail|bot)_/.test(n);
+/** havada duranlar: taban çizgisi aranmaz */
+const airborne = (n: string) => /^(mail|bot|wa|invite|sinek)_|^hamam_walk_2$/.test(n);
+/** bugünkü kare boyları (atlas, `bugs.ts`, `mute-art.ts`); yazmayan insan boyu 40×34 */
+const SIZE: Record<string, [number, number]> = {
+  mail: [MAIL_W, MAIL_H],
+  bot: [BOT_W, BOT_H],
+  wa: [16, 15],
+  cal: [16, 19],
+  onay: [15, 16],
+  invite: [20, 20],
+  kene: [28, 23],
+  sinek: [28, 23],
+  sahmeran: [32, 28],
+};
+/** küçük evrak ve böcekler: [yürüyüş adı, kare, ölüm karesi] */
+const REST: Record<string, [string, number, number]> = {
+  wa: ['wa', 3, 2],
+  cal: ['cal', 4, 2],
+  onay: ['onay', 4, 2],
+  invite: ['invite', 6, 1],
+  hamam: ['hamam_walk', 4, 4],
+  fitne: ['fitne_walk', 4, 4],
+  salyangoz: ['salyangoz_walk', 4, 4],
+  kene: ['kene_walk', 4, 2],
+  sinek: ['sinek_walk', 4, 2],
+  sahmeran: ['sahmeran_walk', 4, 3],
+};
 /** tip → bugünkü hareket kareleri (atlas ya da `dasher-art.ts`) */
 const MOVES: Record<string, Record<string, number>> = {
   yalaka: { yalaka_walk: 6, yalaka_idle: 4 },
@@ -60,7 +92,7 @@ const MOVES: Record<string, Record<string, number>> = {
   dasher: { dasher_walk: 6, dasher_tele: 2, dasher_dash: 2, dasher_tired: 2 },
 };
 
-describe('düşman v2 (art/enemy-art.ts, art/enemy-crew-art.ts)', () => {
+describe('düşman v2 (art/enemy-*art.ts)', () => {
   it('kare adları oyundaki gibi; hareket kareleri aynı, tip başına 1 vurulma ve 4 ölüm', () => {
     for (const id of ['zombie', ...LOOKS.map((L) => L.id)]) {
       expect(count(new RegExp(`^${id}_walk_\\d$`)), id).toBe(6);
@@ -69,6 +101,14 @@ describe('düşman v2 (art/enemy-art.ts, art/enemy-crew-art.ts)', () => {
     }
     expect(count(/^zombie_idle_\d$/)).toBe(4);
     expect(CREW_FOES.map((f) => f.id).sort()).toEqual(Object.keys(MOVES).sort());
+    // kapı görevlisi düşman değil: yalnız devriye
+    expect(count(/^guard_\d$/)).toBe(6);
+    expect(count(/^guard_/)).toBe(6);
+    for (const [id, [walk, n, dead]] of Object.entries(REST)) {
+      expect(count(new RegExp(`^${walk}_\\d$`)), walk).toBe(n);
+      expect(count(new RegExp(`^${id}_death_\\d$`)), id).toBe(dead);
+      expect(count(new RegExp(`^${id}_`)), id).toBe(n + 1 + dead);
+    }
     for (const [id, m] of Object.entries(MOVES)) {
       for (const [a, n] of Object.entries(m)) expect(count(new RegExp(`^${a}_\\d$`)), a).toBe(n);
       const move = Object.values(m).reduce((a, b) => a + b, 0);
@@ -83,9 +123,7 @@ describe('düşman v2 (art/enemy-art.ts, art/enemy-crew-art.ts)', () => {
   it('kare boyu atlastaki; yarı saydam piksel yok; kenarda yalnız dış çizgi (kırpılma yok)', () => {
     for (const [n, f] of Object.entries(all)) {
       const s = shot(f);
-      expect([s.w, s.h], n).toEqual(
-        n.startsWith('mail') ? [MAIL_W, MAIL_H] : n.startsWith('bot') ? [BOT_W, BOT_H] : [ZOMBIE_W, ZOMBIE_H],
-      );
+      expect([s.w, s.h], n).toEqual(SIZE[n.split('_')[0]] ?? [ZOMBIE_W, ZOMBIE_H]);
       for (let y = 0; y < s.h; y++)
         for (let x = 0; x < s.w; x++) {
           const k = (y * s.w + x) * 4;
@@ -97,9 +135,9 @@ describe('düşman v2 (art/enemy-art.ts, art/enemy-crew-art.ts)', () => {
     }
   });
 
-  it('yürürken taban çizgisi sabit (y 33): ayak yerden kopmaz', () => {
+  it('yürürken taban çizgisi sabit (karenin alt satırı): ayak yerden kopmaz', () => {
     for (const [n, f] of Object.entries(all))
-      if (!small(n) && !/death/.test(n)) expect(shot(f).y1, n).toBe(33);
+      if (!airborne(n) && !/death/.test(n)) expect(shot(f).y1, n).toBe(f().h - 1);
   });
 
   it('kahraman önde: hareket karelerinde parlak piksel Pınar’ınkinden az', () => {
@@ -108,8 +146,8 @@ describe('düşman v2 (art/enemy-art.ts, art/enemy-crew-art.ts)', () => {
       if (/hit|death/.test(n)) continue;
       const s = shot(f);
       expect(s.bright, n).toBeLessThan(hero.bright * 0.8);
-      // mail kâğıdı açık gridir ama beyazı yoktur
-      expect(s.lum, n).toBeLessThan(n.startsWith('mail') ? 125 : hero.lum + 8);
+      // kâğıt açık gridir ama beyazı yoktur
+      expect(s.lum, n).toBeLessThan(/^(mail|invite)_/.test(n) ? 125 : hero.lum + 8);
     }
   });
 

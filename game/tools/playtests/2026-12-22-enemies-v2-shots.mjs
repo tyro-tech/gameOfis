@@ -1,9 +1,8 @@
-// Düşman v2 (zombi ve kadrosu, mail, bot + zombi iskeletini paylaşan sekiz tip; Cenk 2026-12-22) sahada, ÖNİZLEME: oyun
-// kodu değişmez. Atlas isteği yolda yakalanır: iki sette de Pınar v2, yalnız `new` setinde yeni düşman kareleri
+// Düşman v2, bütün sıradan düşmanlar (Cenk 2026-12-22) sahada, ÖNİZLEME: oyun kodu değişmez. Atlas isteği yolda yakalanır: iki sette de Pınar v2, yalnız `new` setinde yeni düşman kareleri
 // (`game/tools/enemy-atlas.mjs`). IT kadrosunun dokuları (`zw_*`) açılıştan sonra yerinde boyanır (aynı ölçü ve kare
-// düzeni; ölüm 7 → 4 kare, artan yerler son karenin kopyası), böylece çizim çağrısı ve doku sayısı iki sette aynıdır.
-//   node game/tools/playtests/2026-12-22-enemies-v2-shots.mjs [klasör]   (BENCH=0 ölçümü atlar, SECS=6)
-//   → crowd-390-2.png (tüm tipler, Mute Bey, XP kâğıdı, latte), crowd-dark.png (koyu halı ve koridor, yakın plan),
+// düzeni; ölüm 7 → 4 kare, artan yerler son karenin kopyası), böcek ve davet dokuları (`bug_*`) da aynı yolla; böylece çizim çağrısı ve doku sayısı iki sette aynıdır.
+//   node game/tools/playtests/2026-12-22-enemies-v2-shots.mjs [klasör]   (BENCH=0 ölçümü, DARK=0 koyu zemini atlar, SECS=6)
+//   → crowd-390-3.png (tüm tipler, Mute Bey, XP kâğıdı, latte), crowd-dark.png (koyu halı ve koridor, yakın plan),
 //     220 düşmanla kare süresi (konsol).
 // Tarayıcı bir kez açılır, sessiz (?test, --mute-audio, of_mute=1). Önce `npm run game:build`.
 import { spawn } from 'node:child_process';
@@ -19,7 +18,8 @@ const here = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const OUT = path.resolve(process.argv[2] || path.join(here, '../docs/generated/enemies-v2-pilot'));
 mkdirSync(OUT, { recursive: true });
 const SECS = +(process.env.SECS ?? 6),
-  BENCH = process.env.BENCH !== '0';
+  BENCH = process.env.BENCH !== '0',
+  DARK = process.env.DARK !== '0';
 const SAVE = { seenTut: true, seenProlog: true, seenOpening: true, day: 2, runs: 4, wins: 2 };
 
 const js = await build({
@@ -42,11 +42,15 @@ const set = (o, anchor) => Object.fromEntries(Object.entries(o).map(([n, f]) => 
 const PINAR = set(art.PINAR_FRAMES, art.PINAR_ANCHOR),
   crew = new RegExp(`^(${art.LOOKS.map((L) => L.id).join('|')})_`),
   FOES = {},
+  BUGS = {},
   CREW = Object.fromEntries(art.LOOKS.map((L) => [L.id, {}]));
 for (const [n, f] of Object.entries(await enemyFrames())) {
   const v = { w: f.w, h: f.h, d: f.px.toString('base64'), anchor: f.anchor },
     id = crew.exec(n)?.[1];
+  // açılışta tuvale çizilen dokular atlasa değil kendi dokusuna: `spawn` atlas karesini ararsa çapa ve fps değişir
+  const bug = /^(hamam|fitne|kene|salyangoz|sinek|sahmeran)_walk_|^invite_\d/.test(n) && n.split('_')[0];
   if (id) CREW[id][n] = v;
+  else if (bug) (BUGS[bug] ??= {})[n] = v;
   else FOES[n] = v;
 }
 const ATLAS = {
@@ -181,6 +185,26 @@ async function open(name) {
         t.refresh();
       }
     }, CREW);
+  if (name === 'new')
+    await pg.evaluate((bugs) => {
+      for (const [id, fr] of Object.entries(bugs)) {
+        const t = window.__ofis.textures.get(`bug_${id}`),
+          g = t.getContext();
+        g.clearRect(0, 0, t.width, t.height);
+        Object.values(fr).forEach(({ w, h, d }, i) =>
+          g.putImageData(
+            new ImageData(
+              Uint8ClampedArray.from(atob(d), (c) => c.charCodeAt(0)),
+              w,
+              h,
+            ),
+            i * w,
+            0,
+          ),
+        );
+        t.refresh();
+      }
+    }, BUGS);
   await pg.evaluate(() =>
     window.__ofis.scene
       .getScene('Title')
@@ -229,7 +253,10 @@ const stage = (pg, n, boss, dx = 0, dy = 0) =>
         G.step(1 / 60);
       }
       for (let i = 0; i < 4; i++) await raf();
-      const SPECIAL = ['yalaka', 'dakika', 'torpilli', 'kidemli', 'fikir', 'hediye', 'kseg', 'dasher'];
+      const SPECIAL =
+        'yalaka dakika torpilli kidemli fikir hediye kseg dasher wa cal onay invite hamam fitne kene salyangoz sinek sahmeran'.split(
+          ' ',
+        );
       let s = 11;
       const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647,
         v = G.cameras.main.worldView,
@@ -245,15 +272,15 @@ const stage = (pg, n, boss, dx = 0, dy = 0) =>
       );
       while (free.length > n) free.splice(Math.floor(rnd() * free.length), 1);
       for (const [x, y, k] of free) {
-        // yarısı zombi ve kadrosu, beşte biri mail/bot, kalanı sekiz özel tip (oyundakinden sık: hepsi görünsün)
+        // üçte biri zombi ve kadrosu, onda biri mail/bot, kalanı özel tipler (oyundakinden sık: hepsi görünsün)
         const e = G.spawn(
-          k < 0.48
+          k < 0.34
             ? 'zombie'
-            : k < 0.6
+            : k < 0.4
               ? 'mail'
-              : k < 0.68
+              : k < 0.45
                 ? 'bot'
-                : SPECIAL[Math.floor(((k - 0.68) / 0.32) * 8)],
+                : SPECIAL[Math.floor(((k - 0.45) / 0.55) * SPECIAL.length)],
           x,
           y,
         );
@@ -303,9 +330,11 @@ const stage = (pg, n, boss, dx = 0, dy = 0) =>
     r = await stage(pg, 200, true);
   await settle();
   await pg.waitForTimeout(500);
-  await pg.screenshot({ path: path.join(OUT, 'crowd-390-2.png') });
+  await pg.screenshot({ path: path.join(OUT, 'crowd-390-3.png') });
   console.log('kalabalık', JSON.stringify(r));
   await ctx.close();
+}
+if (DARK) {
   // koyu halı: Pınar sağdaki lacivert odaya; HUD dışında kalan orta bölge
   const d = await open('new'),
     q = await stage(d.pg, 200, false, +(process.env.DX ?? 320), +(process.env.DY ?? 0));

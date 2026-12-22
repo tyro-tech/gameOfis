@@ -23,6 +23,7 @@ import {
  *  hediye   para taşan zarf          çift tempo koşturur            yerde de zarfı uzatır, bozukluklar saçılır
  *  kseg     tepsi                    ayak sürür, sıranın önüne bakar  yere oturur, tepsisini kucağına alıp yer
  *  dasher   kırmızı dosya, turuncu kravat  telaşlı koşu; uyarı, atılış, yorgun ayrı  yerde kayar, dosyayı teslim eder
+ *  guard    kasket, telsiz, anahtar   ağır devriye, telsizi ağzına götürür  (düşman değil, ölümü yok)
  * Kare 40×34, çapa ve adlar bugünkü gibi; hareket kareleri aynı sayıda + 1 vurulma + 4 ölüm.
  */
 type Key = Record<string, string>;
@@ -224,13 +225,11 @@ const phoneAtEar = (c: Cel, j: Joints) =>
     1,
     4,
   );
-const spark = (c: Cel, x: number, y: number) =>
-  c.box('#ffe28a', x, y - 1, 1, 3).box('#ffe28a', x - 1, y, 3, 1);
 const TORPILLI: Foe = {
   id: 'torpilli',
   top: 'suit',
-  col: ['#5a55c8', '#403c96'],
-  leg: ['#403c96', '#302d72'],
+  col: ['#2b3f74', '#1f2e58'],
+  leg: ['#24355f', '#1a2747'],
   shirt: '#ffffff',
   tie: '#e6b422',
   hair: 'side',
@@ -256,10 +255,7 @@ const torpilliWalk = walk((i) => ({
   head: pick<Pt>(i, [0, 0], [-0.4, 0], [-0.4, 0], [0, 0], [0.4, 0], [0.4, 0]),
   ...EAR,
   far: pick<Pt>(i, [5.4, 5], [6.6, 3], [7.4, 1], [7, 0.6], [6, 2.4], [5.2, 4.4]),
-  after: (c, j) => {
-    phoneAtEar(c, j);
-    if (i === 2 || i === 3) spark(c, 34, 12);
-  },
+  after: phoneAtEar, // altın pırıltıyı oyun çizer (GameScene)
 }));
 
 // ---------- kıdemli ----------
@@ -704,6 +700,49 @@ const dasherTired = [0, 1].map((i): FoePose => ({
   },
 }));
 
+// ---------- kapı görevlisi ----------
+// Düşman değil (kovulma sahnesi, eğitim ve kapı): yalnız devriye yürüyüşü, vurulma ve ölüm karesi yok.
+const RADIO: Key = { k: '#2b2f3c', K: '#4c5266', g: '#5fd39a' };
+const GUARD: Foe = {
+  id: 'guard',
+  top: 'suit',
+  col: ['#2f4c86', '#223a68'],
+  shirt: '#b9d2ee',
+  tie: '#1d2636',
+  leg: ['#2a3f6c', '#1f3054'],
+  hair: 'short',
+  hairC: '#1b1a22',
+  flesh: '#d39a74',
+  // siperliğin altından her şeyi görmüş bakış
+  face: (f) => {
+    f(['ww..www', 'wk..wwk', 'wk..wwk'], 7, 7, { w: WHITE, k: INK });
+    f(['mmm'], 9, 11, { m: LIP });
+  },
+  // kasket: siperlik önde, ortada düz altın kokart
+  deco: (f) =>
+    f(
+      ['...cccccccc', '..cCCCccccccc', '..cCccccggccc', '..cccccccgccc', '..bbbbbbbbbbb', '.........vvvvv'],
+      1,
+      0,
+      { c: '#3a5a9a', C: '#5577ba', g: '#e6b83c', b: '#1a2742', v: '#131a2b' },
+    ),
+  prop: (c, x, y) =>
+    put(c, x, y, ['k....', 'k....', 'kKKk.', 'kkkk.', 'kgKk.', 'kkkk.', 'kkkk.'], RADIO, 1, 5),
+};
+/** ağır devriye: dört karede bir telsizi ağzına götürür */
+const guardWalk = walk((i) => ({
+  feet: step(i, 3.4, 1),
+  y: pick(i, 1, 0, 0, 1, 0, 0),
+  lean: pick(i, 0, 0.3, 0.6, 0.3, 0, -0.3),
+  head: pick<Pt>(i, [0, 0], [0, 0], [0.4, 0], [0.4, 0], [0, 0], [0, 0]),
+  near: pick<Pt>(i, [-1.6, 7.6], [-0.8, 7.8], [0.6, 7.8], [1.4, 7.4], [0.6, 7.8], [-0.8, 7.8]),
+  far: pick<Pt>(i, [5, 5], [5.4, 3], [6, -0.6], [6, -1], [5.4, 2.6], [5, 5]),
+  after: (c, j) => {
+    const [x, y] = j.at(-2, -7.4).map(Math.round); // kemerde anahtarlar
+    c.px('#e6c25a', x, y).px('#e6c25a', x + (i % 2), y + 1);
+  },
+}));
+
 // ---------- kare tablosu ----------
 const yalaka = once(() => ({
     yalaka_walk: yalakaWalk,
@@ -970,4 +1009,5 @@ export const CREW_FRAMES: Record<string, () => EnemyFrame> = {
   ...foeFrames(HEDIYE, hediye()),
   ...foeFrames(KSEG, kseg()),
   ...foeFrames(DASHER, dasher()),
+  ...foeFrames(GUARD, { guard: guardWalk }),
 };

@@ -318,6 +318,10 @@ export interface Foe extends Look {
     o: FoePose,
   ) => void;
   hairMap?: string[];
+  /** saçın üstüne: toka, kasket, gözlük (baş haritası koordinatı) */
+  deco?: NonNullable<Foe['face']>;
+  /** bacak yok (yılan gövde `under` ile çizilir) */
+  legless?: boolean;
   /** uzak eldeki eşya; (x, y) el ya da havadaysa eşyanın alt ortası */
   prop?: (c: Cel, x: number, y: number, o: FoePose) => void;
 }
@@ -326,6 +330,8 @@ export interface Joints {
   far: Pt;
   /** gövde yerel → kare */
   at: (x: number, y: number) => Pt;
+  /** baş haritası (sütun, satır) → kare: anten, kulak, tepe eşyası */
+  hat: (u: number, v: number) => Pt;
 }
 export interface FoePose extends ZombiePose {
   /** dirsek kayması (yakın, uzak) */
@@ -404,7 +410,7 @@ export function foeFigure(L: Foe, o: FoePose): Cel {
       { edge: 'none' },
     );
   };
-  leg(true);
+  if (!L.legless) leg(true);
   // uzak kol: gövdenin önüne sarkık uzanır
   const sh = (far: boolean): Pt => B(far ? w - 1 : 1.2 - w, -15.2),
     arm = (far: boolean, ha: Pt) => {
@@ -429,7 +435,7 @@ export function foeFigure(L: Foe, o: FoePose): Cel {
       return h;
     };
   const fh = arm(true, o.far);
-  leg(false);
+  if (!L.legless) leg(false);
   if (skirt)
     c.poly(ramp(legC), [B(-w + 0.6, -9.6), B(w - 0.4, -9.6), B(w + 0.4, -5), B(-w - 0.2, -5)], (x, y) =>
       back(x, y)[0] > w * 0.35 ? 2 : 3,
@@ -534,6 +540,7 @@ export function foeFigure(L: Foe, o: FoePose): Cel {
       { k: '#30323d' },
     );
 
+  L.deco?.(face, o);
   const nh = arm(false, o.near);
   // eşya: elde ya da havada (devrilirken o ayakta kalır)
   const hold = L.hold ?? 'cup';
@@ -544,7 +551,15 @@ export function foeFigure(L: Foe, o: FoePose): Cel {
     item(c, hold, fh[0] + lap, fh[1] + 2.6);
     c.px(shift(skin, 1.14), Math.round(fh[0]), Math.round(fh[1])); // saran parmak
   }
-  o.after?.(c, { near: nh, far: fh, at: B });
+  o.after?.(c, {
+    near: nh,
+    far: fh,
+    at: B,
+    hat: (u, v) =>
+      straight
+        ? [cx + u, cy + v]
+        : [cx + (u - 8.5) * cos - (v - 14) * sin, cy + (u - 8.5) * sin + (v - 14) * cos],
+  });
   return c;
 }
 
@@ -641,8 +656,8 @@ export const zombieFrames = (L: Look) =>
   });
 
 /** Harita katmanı: satırlar, köşe, `skew` (sağ uç bu kadar aşağı: süzülme ve sekme eğimi). */
-type Layer = [rows: string[], x: number, y: number, skew?: number];
-const layers = (w: number, h: number, key: Record<string, string>, ...L: Layer[]) =>
+export type Layer = [rows: string[], x: number, y: number, skew?: number];
+export const layers = (w: number, h: number, key: Record<string, string>, ...L: Layer[]) =>
   once(() => {
     const c = new Cel(w, h);
     for (const [rows, x, y, skew = 0] of L)
