@@ -124,7 +124,7 @@ const rails = (ev: boolean) => {
   return s.bmp();
 };
 /** Arkadan yolcu: `k` boy; saç, kulaklar, palto, çanta askısı. */
-const back = (k: number, hair: number, coat: keyof typeof COATS, kind: 0 | 1 | 2) => (c: Cel) => {
+export const back = (k: number, hair: number, coat: keyof typeof COATS, kind: 0 | 1 | 2) => (c: Cel) => {
   const q = (n: number) => n * k,
     T = COATS[coat],
     H = HAIR[hair];

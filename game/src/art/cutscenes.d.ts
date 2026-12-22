@@ -27,6 +27,8 @@ export interface SceneOpts {
   wx?: string;
   /** hareketi azalt (Ayarlar): titreme, yanıp sönme, savrulma yok (yeni prolog sahneleri) */
   calm?: boolean;
+  /** twist kimliği (`murat`: çay ocağında otomat) */
+  id?: string;
 }
 export type SceneFn = (g: CanvasRenderingContext2D, t: number, o: SceneOpts) => void;
 export function makeScenes(env: SceneEnv): Record<string, SceneFn>;

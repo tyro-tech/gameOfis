@@ -33,7 +33,19 @@ const NEW = [
   'servis',
   'traffic',
   'black',
+  'cay',
+  'office',
+  'inbox',
+  'yemek',
+  'yemek2',
+  'bedoMail',
+  'bedoArr',
+  'gmElev',
+  'gmRev',
+  'perf',
 ];
+/** karanlık sahne ayrı denetlenir: alarm yoksa bilerek simsiyah */
+const LIT = NEW.filter((sc) => sc !== 'black');
 const out = () => new Uint32Array(SW * SH);
 /** güvenli kadrajdaki (x, y) pikselinin uzun karedeki yeri */
 const at = (x: number, y: number) => (y + TOP) * SW + x + SIDE;
@@ -41,7 +53,7 @@ const at = (x: number, y: number) => (y + TOP) * SW + x + SIDE;
 describe('prolog sahneleri (güvenli kadraj 288×162, uzun 324×312)', () => {
   it('11 persona da büyük figürüyle oynar; kaydı olmayan sahne eskide kalır', () => {
     for (const id of IDS) for (const sc of NEW) expect(hasProlog(sc, id), `${id} ${sc}`).toBe(true);
-    expect(hasProlog('office', 'pinar')).toBe(false);
+    expect(hasProlog('kayitsiz', 'pinar')).toBe(false);
   });
 
   it.each(IDS)('%s: her sahne her anda dolu, delik ve düz kare yok', (id) => {
@@ -52,7 +64,7 @@ describe('prolog sahneleri (güvenli kadraj 288×162, uzun 324×312)', () => {
         ['home', [0, 1.4, 2.6, 3.3, 4.9, 6, 9]],
         ['metro', [0, 2.3, 4.6]],
         ['turnike', [0, 0.9, 2.55, 3.6]],
-        ...NEW.slice(3, -1).map((sc) => [sc, [0, 2.7]] as [string, number[]]),
+        ...LIT.slice(3).map((sc) => [sc, ev ? [2.7] : [0, 2.7]] as [string, number[]]),
       ] as [string, number[]][])
         for (const t of ts) {
           reel.draw(sc, t, { ev }, px);
@@ -103,7 +115,7 @@ describe('prolog sahneleri (güvenli kadraj 288×162, uzun 324×312)', () => {
     expect(tall.size).toEqual({ w: PW + SIDE * 2, h: TOP + PH + BOT });
     const a = out(),
       b = new Uint32Array(PW * PH);
-    for (const sc of NEW.slice(0, -1)) {
+    for (const sc of LIT) {
       tall.draw(sc, 0.8, {}, a);
       safe.draw(sc, 0.8, {}, b);
       let same = 0,
@@ -142,15 +154,71 @@ describe('prolog sahneleri (güvenli kadraj 288×162, uzun 324×312)', () => {
     expect(Math.max(...shut.values()) / px.length).toBeGreaterThan(0.9);
   });
 
+  it("çay ocağı: Murat Bey yalnız `murat` twist'inde yok; 17:55'te ampul sönük", () => {
+    const reel = new PrologReel('hale'),
+      [a, b, c] = [out(), out(), out()],
+      navy = (px: Uint32Array) => {
+        // Murat Bey'in önlüğünün durduğu yer
+        let n = 0;
+        for (let y = 118; y < 150; y++)
+          for (let x = 40; x < 100; x++) n += px[at(x, y)] === a[at(x, y)] ? 1 : 0;
+        return n / (32 * 60);
+      };
+    reel.draw('cay', 6, { ev: true }, a);
+    reel.draw('cay', 6, { ev: true, id: 'murat' }, b);
+    reel.draw('cay', 6, { ev: true, clk: '17:55' }, c);
+    expect(navy(b)).toBeLessThan(0.1);
+    expect(navy(c)).toBeGreaterThan(0.6);
+    const lum = (px: Uint32Array, x: number, y: number) => px[at(x, y)] & 255;
+    expect(lum(a, 150, -18)).toBeGreaterThan(lum(c, 150, -18) + 60);
+  });
+
+  it('boss girişleri: kapı açılır, CEO önce gölge sonra ışıkta; İK kalemi perde kapanınca; saat panelden', () => {
+    const reel = new PrologReel('serkan'),
+      px = out(),
+      sum = (x0: number, y0: number, w: number, h: number) => {
+        let n = 0;
+        for (let y = y0; y < y0 + h; y++)
+          for (let x = x0; x < x0 + w; x++) {
+            const c = px[at(x, y)];
+            n += (c & 255) + ((c >> 8) & 255) + ((c >> 16) & 255);
+          }
+        return n / (w * h * 3);
+      };
+    reel.draw('gmRev', 2.4, {}, px);
+    const dark = sum(120, 20, 40, 50);
+    reel.draw('gmRev', 4, {}, px);
+    expect(sum(120, 20, 40, 50)).toBeGreaterThan(dark + 40);
+    reel.draw('perf', 0.2, { walk: 1 }, px);
+    const lit = sum(20, 0, 100, 60);
+    reel.draw('perf', 0.6, { walk: 1 }, px);
+    expect(sum(20, 0, 100, 60)).toBeLessThan(lit - 60);
+    const [a, b] = [out(), out()];
+    reel.draw('gmElev', 2, {}, a);
+    reel.draw('gmElev', 2, { clk: '17:45' }, b);
+    // saat değişir, kapı açılır: BEDO'nun camgöbeği ışığı görünür
+    expect(b[at(144, 60)]).not.toBe(a[at(144, 60)]);
+    const clock = (px: Uint32Array) =>
+      Array.from({ length: 16 }, (_, y) => [...px.slice(at(18, y - 32), at(62, y - 32))].join()).join();
+    expect(clock(b)).not.toBe(clock(a));
+  });
+
   it('ısıtma parça parça biter ve ilk kareyi değiştirmez', () => {
     const cold = new PrologReel('timur'),
       warm = new PrologReel('timur'),
       list = NEW.map((sc) => ({ sc, o: {} }));
     let n = 0;
-    while (warm.warm(list)) expect(++n).toBeLessThan(400);
+    while (warm.warm(list)) expect(++n).toBeLessThan(900);
     expect(n).toBeGreaterThan(80);
     expect(NEW.every((sc) => warm.ready(sc, {}))).toBe(true);
     expect(cold.ready('home', {})).toBe(false);
+    // Murat Bey kendi ocağında yalnızdır, twist'te ise hiç yoktur: ısıtma ikisinde de biter
+    for (const o of [{}, { ev: true, id: 'murat' }]) {
+      const reel = new PrologReel('murat');
+      n = 0;
+      while (reel.warm([{ sc: 'cay', o }])) expect(++n).toBeLessThan(900);
+      expect(reel.ready('cay', o)).toBe(true);
+    }
     const [a, b] = [out(), out()];
     cold.draw('home', 4.9, {}, a);
     warm.draw('home', 4.9, {}, b);

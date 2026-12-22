@@ -8,10 +8,14 @@ import type { SceneOpts } from './cutscenes';
 import { heroFigure } from './hero-look';
 import { homeScene } from './prolog-home';
 import { Stage, type PrologScene } from './prolog-kit';
+import { bedoArrScene, gmElevScene, gmRevScene, perfScene } from './prolog-boss';
 import { escalScene } from './prolog-escal';
+import { yemek2Scene, yemekScene } from './prolog-lunch';
 import { metroScene } from './prolog-metro';
+import { bedoMailScene, inboxScene, officeScene } from './prolog-office';
 import { busScene, dolmusScene, servisScene, trafficScene } from './prolog-ride';
 import { blackScene, leventScene, streetScene } from './prolog-street';
+import { cayScene } from './prolog-tea';
 import { turnikeScene } from './prolog-turnike';
 
 export { BOT, PH, PW, SH, SIDE, SW, TOP } from './prolog-kit';
@@ -27,6 +31,16 @@ const SCENES: Readonly<Record<string, (id: PersonaId) => PrologScene>> = {
   servis: servisScene,
   traffic: trafficScene,
   black: blackScene,
+  cay: cayScene,
+  office: officeScene,
+  inbox: inboxScene,
+  yemek: yemekScene,
+  yemek2: yemek2Scene,
+  bedoMail: bedoMailScene,
+  bedoArr: bedoArrScene,
+  gmElev: gmElevScene,
+  gmRev: gmRevScene,
+  perf: perfScene,
 };
 /** sahnenin yeni çizimi var mı (büyük figürü olmayan persona eski sahneyle oynar) */
 export const hasProlog = (sc: string, id: PersonaId) => sc in SCENES && !!heroFigure(id);
@@ -50,7 +64,7 @@ export class PrologReel {
     return { w: this.stage.w, h: this.stage.h };
   }
   private at(sc: string, o: SceneOpts) {
-    const key = `${sc}${o.ev ? 1 : 0}${o.wx ?? ''}`;
+    const key = [sc, o.ev ? 1 : 0, o.wx, o.walk ? 1 : 0, o.alarm ? 1 : 0, o.id, o.clk].join();
     return { key, i: this.next.get(key) ?? 0, s: this.scene(sc) };
   }
   /** İlk kare tek seferde çizilebilir mi (`first` işleri bitti mi)? Bitmediyse oynatıcı kapağı kapalı tutar. */
