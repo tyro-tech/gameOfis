@@ -3,7 +3,7 @@ import { buildIcons } from '../ui/icons';
 import { buildFrames } from '../ui/frames';
 import { addFrameAliases } from '../ui/frame-alias';
 import { Audio } from '../systems/audio';
-import { keepAtlasAnims } from '../art/hero-look';
+import { HERO_TEX, keepAtlasAnims } from '../art/hero-look';
 import { buildEnemies, EN_TEX } from '../art/enemy-look';
 import { buildLoot } from '../art/loot-art';
 import { buildS2 } from '../art/s2-weapon-art';
@@ -22,6 +22,7 @@ export class BootScene extends Phaser.Scene {
   preload() {
     this.load.atlas('sp', 'assets/sprites.png', 'assets/sprites.json');
     this.load.atlas(EN_TEX, 'assets/enemies.png', 'assets/enemies.json'); // düşman v2 (npm run game:enemies)
+    this.load.atlas(HERO_TEX, 'assets/heroes.png', 'assets/heroes.json'); // mürekkep kahramanlar (npm run game:heroes)
     loadPxfx(this); // PixelLab efekt şeritleri (art/pxfx.ts), create'te tek `pxfx` dokusu
     // ses dosyaları burada değil: decode açılışı yavaşlatmasın, Personel Dosyası'nda yüklenir (Audio.loadMusic)
     this.load.on('progress', (p: number) => bootProgress(0.35 + 0.4 * p));

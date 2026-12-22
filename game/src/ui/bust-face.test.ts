@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HEAD_PAD, PORTRAIT_NEED, focusTop, headTopOf, portraitFrame } from './bust-face';
+import { avatarTop, HEAD_PAD, PORTRAIT_NEED, focusTop, headTopOf, portraitFrame } from './bust-face';
 import { HERO_H, HERO_W } from './heroArt';
 
 // FB4 portre kuralı (Cenk 2026-12-03 "yüzlere bu kadar zoom yapma"): kafa + omuz, tam sayı fiziksel ölçek
@@ -97,5 +97,18 @@ describe('figür ikonu penceresi', () => {
     expect(focusTop(8, 32, 32, 3)).toBe(7);
     expect(focusTop(8, 36, 36, 1)).toBe(8);
     expect(focusTop(0, 32, 32, 3)).toBe(0);
+  });
+  it('avatar: HUD yuvasında baştan başlar, kadro şeridinde yalnız çene görünecek kadar yukarı kayar', () => {
+    for (const [w, k0] of [
+      [40, 3],
+      [40, 2],
+      [76, 1],
+    ])
+      expect(avatarTop(0, w, w, k0)).toBe(0);
+    const top = avatarTop(0, 32, 32, 3),
+      f = portraitFrame(32, 32, 3, top);
+    expect(f.k).toBe(portraitFrame(32, 32, 3, 0).k);
+    expect(f.cy).toBeLessThanOrEqual(4);
+    expect(f.cy + f.ch).toBeGreaterThanOrEqual(48); // çene satırı 46 + kontur
   });
 });

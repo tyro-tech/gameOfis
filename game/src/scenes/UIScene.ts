@@ -155,7 +155,7 @@ import { layerRng } from '../systems/gen';
 import type { Rng } from '../systems/rng';
 import { deltaRows, deptProgress, ortakOf, rarityOf, shortText } from '../systems/card-model';
 import { KITS, isImza, statLine } from '../systems/kits';
-import { bustImage } from '../ui/bust-face';
+import { avatarBg, bustImage } from '../ui/bust-face';
 import { heroBody } from '../art/hero-look';
 import { warmFigure } from '../ui/hero-figure';
 import { BAND_GAP, ID_AVATAR, SKIP_H, bandStack, hpBlock, ultiLabel } from '../ui/hud-v2';
@@ -826,7 +826,7 @@ export class UIScene extends Phaser.Scene {
       pt = hd.portrait;
     // 1) portre: kahraman büstü, kafa + omuz (ui/bust-face.ts portre kuralı), karakter renginde çerçeve
     this.add
-      .rectangle(pt.x, pt.y - y0, pt.w, pt.h, 0x1e1a2b)
+      .rectangle(pt.x, pt.y - y0, pt.w, pt.h, avatarBg(this.g.persona))
       .setOrigin(0)
       .setStrokeStyle(2, pcN);
     bustImage(this, this.g.persona, pt.x + 2, pt.y - y0 + 2, pt.w - 4, pt.h - 4);

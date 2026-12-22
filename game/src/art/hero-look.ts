@@ -7,6 +7,8 @@
  *   oynatmadan önce dokuyu `heroTex` ile sor. Atlas DEĞİŞMEZ: kapak
  *   (`ui/keyart-view.ts`) ve uygulama ikonu eski kareleri kullanır, eski animasyon `atlas:<ad>` olarak durur.
  * - **Büyük figür:** giriş sahneleri, karakter seçimi ve yüz ikonları (`ui/hero-figure.ts`).
+ * - **Mürekkep seti** (Cenk 2026-12-22): kareler açılışta çizilmez, `public/assets/heroes.*` atlasından gelir
+ *   (`npm run game:heroes`, doku `HERO_TEX`). Kayıtta kare yerine atlas adı durur (`ink(...)`), avatarı ayrı karedir.
  *
  * Yalnız çizim: çarpışma, hız, atış ve RNG'ye dokunmaz.
  */
@@ -22,11 +24,15 @@ export interface ArtFrame {
   h: number;
   pixels(): Uint8ClampedArray;
 }
+/** Mürekkep setinin atlas dokusu (`public/assets/heroes.*`, BootScene yükler). */
+export const HERO_TEX = 'hero_ink';
+/** Figür karesi: kodla çizim ya da `HERO_TEX` atlasındaki kare adı. */
+export type FigureFrame = string | (() => ArtFrame);
 /** Büyük figür: kareler çizerin sırasında, roller indisle (uzunlukları personaya göre değişir). */
 export interface HeroFigure {
   w: number;
   h: number;
-  frames: readonly (() => ArtFrame)[];
+  frames: readonly FigureFrame[];
   /** bekleyiş karesi */
   idle: number;
   /** boss konuşurken sırayla: dinleme; bitince son `loop` kare dönüşümlü sürer (yoksa son kare durur) */
@@ -54,11 +60,14 @@ export interface HeroLook {
     /** çapa (oran); ayak hizası eski kareyle aynı dünya noktası */
     anchor: { x: number; y: number };
     anims: Readonly<Record<string, { n: number; fps: number; repeat: number }>>;
-    frames: Readonly<Record<string, () => ArtFrame>>;
+    /** kodla çizilen kareler; null = `HERO_TEX` atlasında aynı adla hazır */
+    frames: Readonly<Record<string, () => ArtFrame>> | null;
     /** `<spr>_attack` içinde elden çıkış karesi: atış anında animasyon buradan başlar */
     hit: number;
   };
   figure: HeroFigure;
+  /** 64×72 avatar karesi (`HERO_TEX`); yoksa yüz ikonu figürden kesilir */
+  avatar?: string;
 }
 
 const LOOK = HERO_LOOKS;
@@ -69,6 +78,9 @@ const BY_SPR = new Map(
 
 export const heroLook = (id: PersonaId): HeroLook | null => LOOK[id] ?? null;
 export const heroFigure = (id: PersonaId): HeroFigure | null => LOOK[id]?.figure ?? null;
+/** Kareleri atlastan gelen iki kat ayrıntılı figür (240×184). */
+export const isInk = (g: HeroFigure): boolean => typeof g.frames[g.idle] === 'string';
+export const heroAvatar = (id: PersonaId): string | null => LOOK[id]?.avatar ?? null;
 
 /** Atlas karesinde çapa (piksel): sahnelerin 40×34 varsayan yerleri bu noktaya göre hizalanır. */
 export const ATLAS_ANCHOR: Readonly<Pt> = [20, 31];
@@ -77,12 +89,13 @@ const BODY = { x: -20, y: -34, w: 40, h: 37 };
 
 const texKey = (spr: string) => `hero_${spr}`;
 /**
- * Personanın saha karelerinin dokusu: kayıtlıysa `hero_<spr>`, değilse atlas. Doku ve animasyonlar ilk soruşta bir kez
+ * Personanın saha karelerinin dokusu: mürekkep setinde `HERO_TEX`, kodla çizilende `hero_<spr>`, değilse atlas. Doku ve animasyonlar ilk soruşta bir kez
  * üretilir (persona başına ~0,5 MB): açılış on bir personayı birden çizmez.
  */
 export const heroTex = (scene: Phaser.Scene, spr: string) => {
   buildHero(scene, spr);
-  return scene.textures.exists(texKey(spr)) ? texKey(spr) : 'sp';
+  const key = BY_SPR.get(spr)?.field.frames === null ? HERO_TEX : texKey(spr);
+  return scene.textures.exists(key) ? key : 'sp';
 };
 /** Eski atlas animasyonu (kapak): yerine geçilmişse `atlas:<ad>`. */
 export const atlasAnim = (scene: Phaser.Scene, key: string) =>
@@ -125,32 +138,14 @@ export function keepAtlasAnims(scene: Phaser.Scene) {
 /** Personanın saha dokusu ve animasyonları (bir kez). Aynı adlı atlas animasyonunun yerine geçer. */
 function buildHero(scene: Phaser.Scene, spr: string) {
   const look = BY_SPR.get(spr),
-    key = texKey(spr),
-    T = scene.textures,
-    COLS = 7;
-  if (!look || T.exists(key)) return;
-  const { w, h, anchor, anims, frames } = look.field,
-    names = Object.keys(frames),
-    cv = document.createElement('canvas');
-  cv.width = w * COLS;
-  cv.height = h * Math.ceil(names.length / COLS);
-  const g = cv.getContext('2d');
-  if (!g) return; // tuval yoksa atlas çizimi kalır
-  names.forEach((n, i) => {
-    const im = g.createImageData(w, h);
-    im.data.set(frames[n]().pixels());
-    g.putImageData(im, (i % COLS) * w, Math.floor(i / COLS) * h);
-  });
-  const tex = T.addCanvas(key, cv);
-  if (!tex) return;
-  names.forEach((n, i) => {
-    const f = tex.add(n, 0, (i % COLS) * w, Math.floor(i / COLS) * h, w, h);
-    if (!f) return;
-    f.customPivot = true;
-    f.pivotX = anchor.x;
-    f.pivotY = anchor.y;
-  });
+    T = scene.textures;
+  if (!look) return;
+  const { anims, frames } = look.field,
+    key = frames ? texKey(spr) : HERO_TEX;
+  if (frames ? T.exists(key) || !drawField(T, key, look.field, frames) : !T.exists(key)) return;
   for (const [a, d] of Object.entries(anims)) {
+    // atlas dokusu ortaktır: kurulduğu dokudan değil animasyonun kendisinden anlaşılır
+    if (scene.anims.get(a)?.frames[0]?.textureKey === key) continue;
     if (scene.anims.exists(a)) scene.anims.remove(a); // eskisi `atlas:<ad>` olarak durur (`keepAtlasAnims`)
     scene.anims.create({
       key: a,
@@ -159,6 +154,58 @@ function buildHero(scene: Phaser.Scene, spr: string) {
       repeat: d.repeat,
     });
   }
+}
+/** Kodla çizilen saha kareleri tek dokuya; tuval yoksa false (atlas çizimi kalır). */
+function drawField(
+  T: Phaser.Textures.TextureManager,
+  key: string,
+  { w, h, anchor }: HeroLook['field'],
+  frames: Readonly<Record<string, () => ArtFrame>>,
+): boolean {
+  const COLS = 7,
+    names = Object.keys(frames),
+    cv = document.createElement('canvas');
+  cv.width = w * COLS;
+  cv.height = h * Math.ceil(names.length / COLS);
+  const g = cv.getContext('2d');
+  if (!g) return false;
+  names.forEach((n, i) => {
+    const im = g.createImageData(w, h);
+    im.data.set(frames[n]().pixels());
+    g.putImageData(im, (i % COLS) * w, Math.floor(i / COLS) * h);
+  });
+  const tex = T.addCanvas(key, cv);
+  if (!tex) return false;
+  names.forEach((n, i) => {
+    const f = tex.add(n, 0, (i % COLS) * w, Math.floor(i / COLS) * h, w, h);
+    if (!f) return;
+    f.customPivot = true;
+    f.pivotX = anchor.x;
+    f.pivotY = anchor.y;
+  });
+  return true;
+}
+/** Mürekkep atlasındaki kare kendi tuvalinde (siluet, rim ve portre tuval okur); kare yoksa boş tuval. */
+export function atlasCanvas(scene: Phaser.Scene, name: string, w: number, h: number): HTMLCanvasElement {
+  const cv = document.createElement('canvas'),
+    T = scene.textures;
+  cv.width = w;
+  cv.height = h;
+  if (T.exists(HERO_TEX) && T.get(HERO_TEX).has(name)) {
+    const f = T.get(HERO_TEX).get(name);
+    cv.getContext('2d')?.drawImage(
+      f.source.image as CanvasImageSource,
+      f.cutX,
+      f.cutY,
+      f.cutWidth,
+      f.cutHeight,
+      0,
+      0,
+      f.cutWidth,
+      f.cutHeight,
+    );
+  }
+  return cv;
 }
 
 /** 160×90 ara sahne tuvaline çizilen kahraman karesi: `ox`, `oy` atlas karesine göre taşma payı (eski karede yok). */

@@ -1,8 +1,9 @@
 import type Phaser from 'phaser';
 import type { PersonaId } from '../data';
-import { heroFigure } from '../art/hero-look';
-import { HERO_H, HERO_W, heroBust, type BustId } from './heroArt';
+import { atlasCanvas, heroAvatar, heroFigure } from '../art/hero-look';
+import { HERO_COL, HERO_H, HERO_W, heroBust, type BustId } from './heroArt';
 import { faceCanvas } from './hero-figure';
+import { mix } from './vs-fx';
 
 /**
  * Portre yuvaları büstten (Cenk 2026-12-02: "Pınar'ın yeni resmi … her yerde"): HUD sol üst, özel terfi kartının
@@ -89,6 +90,22 @@ export function focusTop(focus: number, w: number, h: number, k0: number): numbe
     rows = Math.floor(ph / k) - HEAD_PAD;
   return Math.max(0, Math.min(focus, focus + FOCUS_UP + FOCUS_DOWN - rows));
 }
+/** avatar karelerinin dokuları (64×72, `HeroLook.avatar`): yakınlaştırma yok */
+const AVATARS = new Set<string>();
+/** avatarda çene ve boynun altı (satır): dar yuvada da görünür */
+const AVATAR_LOW = 50;
+/**
+ * Avatarda pencerenin ilk satırı: baştan başlar; yuva çeneye yetmiyorsa (kadro şeridi) avatar yalnız çene görünecek kadar
+ * yukarı kayar, ölçek değişmez.
+ */
+export function avatarTop(top: number, w: number, h: number, k0: number): number {
+  const ph = Math.floor(h * k0),
+    k = Math.max(1, Math.floor(Math.min(Math.floor(w * k0), ph) / PORTRAIT_NEED));
+  return Math.max(top, AVATAR_LOW + HEAD_PAD - Math.floor(ph / k));
+}
+/** Avatar yuvasının zemini: persona rengi koyuya karışır (siyah saç koyu yuvada kayboluyordu, Cenk 2026-12-22). */
+export const avatarBg = (id: PersonaId) =>
+  mix(parseInt((HERO_COL[id] ?? '#ff8fb1').slice(1), 16), 0x1e1a2b, 0.38);
 const TOPS = new Map<string, number>();
 /** dokunun kafa tepesi (önbellekli; doku yoksa 0) */
 export function headTop(scene: Phaser.Scene, key: string): number {
@@ -119,13 +136,15 @@ export function framePortrait(
   // arayüz sahnelerinde kamera zoom'u = uiK (platform/screen.ts uiCamera): cihaz pikseli / mantıksal px
   const z = img.scene.cameras?.main?.zoom ?? 1,
     k0 = Math.abs(z - Math.round(z)) < 1e-6 ? Math.round(z) : z,
-    focus = full ? undefined : FOCUS.get(topKey ?? img.texture.key),
+    tk = topKey ?? img.texture.key,
+    focus = full ? undefined : FOCUS.get(tk),
+    top = focus === undefined ? headTop(img.scene, tk) : focusTop(focus, w, h, k0),
     f = portraitFrame(
       w,
       h,
       k0,
-      // figür ikonunda dar pencere yüze bakar; tam kipte baştan alta
-      focus !== undefined ? focusTop(focus, w, h, k0) : headTop(img.scene, topKey ?? img.texture.key),
+      // figürden kesilen ikonda dar pencere yüze bakar, avatarda çeneye kadar; tam kipte baştan alta
+      !full && AVATARS.has(tk) ? avatarTop(top, w, h, k0) : top,
       full,
       img.width,
       img.height,
@@ -140,15 +159,24 @@ export function framePortrait(
     .setData('pf', f);
 }
 
-/** yüz ikonunun dokusu (`herobust_<id>`): v2 figürün yüzü (art/hero-look.ts), kaydı yoksa 64×72 büst */
+/** yüz ikonunun dokusu (`herobust_<id>`): personanın avatarı, yoksa v2 figürün yüzü (art/hero-look.ts), o da yoksa 64×72 büst */
 export function bustKey(scene: Phaser.Scene, id: PersonaId) {
   const key = `herobust_${id}`;
-  if (!scene.textures.exists(key)) {
-    const fig = heroFigure(id);
-    if (fig)
-      FOCUS.set(key, Math.max(0, fig.face[1] - fig.top - FOCUS_UP)).set(`herosil_${id}`, FOCUS.get(key)!);
-    scene.textures.addCanvas(key, fig ? faceCanvas(fig) : heroBust(id as BustId).canvas);
+  if (scene.textures.exists(key)) return key;
+  const avatar = heroAvatar(id),
+    fig = heroFigure(id),
+    sil = `herosil_${id}`;
+  if (avatar) {
+    AVATARS.add(key).add(sil);
+    scene.textures.addCanvas(key, atlasCanvas(scene, avatar, HERO_W, HERO_H));
+    return key;
   }
+  const cut = fig && faceCanvas(fig);
+  if (cut) {
+    const focus = Math.max(0, fig.face[1] - fig.top - FOCUS_UP);
+    FOCUS.set(key, focus).set(sil, focus);
+  }
+  scene.textures.addCanvas(key, cut ?? heroBust(id as BustId).canvas);
   return key;
 }
 

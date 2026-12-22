@@ -4,7 +4,7 @@
  * (`ui/heroArt.ts heroBust`) çalışır. Kare seçimi saf (Vitest: art/hero-look.test.ts).
  */
 import type Phaser from 'phaser';
-import { heroFigure, type HeroFigure } from '../art/hero-look';
+import { atlasCanvas, heroFigure, type ArtFrame, type HeroFigure } from '../art/hero-look';
 import type { PersonaId } from '../data';
 import { HERO_COL } from './heroArt';
 import { rimTexture } from './vs-fx';
@@ -13,16 +13,24 @@ import { rimTexture } from './vs-fx';
 export function figureTexture(scene: Phaser.Scene, id: PersonaId, i: number): string {
   const key = `herofig_${id}_${i}`;
   if (scene.textures.exists(key)) return key;
-  const f = heroFigure(id)!.frames[i](),
-    cv = document.createElement('canvas');
-  cv.width = f.w;
-  cv.height = f.h;
+  const g = heroFigure(id)!,
+    src = g.frames[i];
+  scene.textures.addCanvas(
+    key,
+    typeof src === 'string' ? atlasCanvas(scene, src, g.w, g.h) : paint(src(), g.w, g.h),
+  );
+  return key;
+}
+/** Kodla çizilen kare `w`×`h` tuvale, (ox, oy) kaydırmasıyla. */
+function paint(f: ArtFrame, w: number, h: number, ox = 0, oy = 0): HTMLCanvasElement {
+  const cv = document.createElement('canvas');
+  cv.width = w;
+  cv.height = h;
   const g = cv.getContext('2d')!,
     im = g.createImageData(f.w, f.h);
   im.data.set(f.pixels());
-  g.putImageData(im, 0, 0);
-  scene.textures.addCanvas(key, cv);
-  return key;
+  g.putImageData(im, ox, oy);
+  return cv;
 }
 const rimCol = (id: PersonaId) => parseInt((HERO_COL[id] ?? '#ff8fb1').slice(1), 16);
 /** Boss karşılaşmasındaki hali: persona renginde rim (kare her yanda 2 px büyür). */
@@ -37,18 +45,12 @@ export function warmFigure(scene: Phaser.Scene, id: PersonaId, everyMs = 180) {
   scene.time.addEvent({ delay: everyMs, repeat: n - 1, callback: () => void figureRim(scene, id, i++) });
 }
 
-/** Yüz ikonunun kaynağı: figürün bekleyiş karesi, yüz ortada (HUD, kadro şeridi, Sicil, terfi kartı). */
-export function faceCanvas(fig: HeroFigure): HTMLCanvasElement {
-  const f = fig.frames[fig.idle](),
-    half = Math.min(fig.face[0], fig.w - fig.face[0]),
-    cv = document.createElement('canvas');
-  cv.width = half * 2;
-  cv.height = fig.h - fig.top;
-  const g = cv.getContext('2d')!,
-    im = g.createImageData(f.w, f.h);
-  im.data.set(f.pixels());
-  g.putImageData(im, half - fig.face[0], -fig.top);
-  return cv;
+/** Avatarı olmayan personada yüz ikonunun kaynağı: figürün bekleyiş karesi, yüz ortada (HUD, kadro şeridi, Sicil, terfi kartı). */
+export function faceCanvas(fig: HeroFigure): HTMLCanvasElement | null {
+  const src = fig.frames[fig.idle];
+  if (typeof src === 'string') return null;
+  const half = Math.min(fig.face[0], fig.w - fig.face[0]);
+  return paint(src(), half * 2, fig.h - fig.top, half - fig.face[0], -fig.top);
 }
 
 /** Karşılaşmada figürün saati (kartın kendi saati, ms). */
