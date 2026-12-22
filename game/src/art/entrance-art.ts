@@ -24,6 +24,11 @@ export interface EntranceArt {
   glint: { ms: number; at: Pt; f: string; eye: readonly [number, number, number, number] };
   /** patlama ışığının çıktığı nokta */
   burst: Pt;
+  /**
+   * donan pozun okunması gereken kutusu: yüz + ana aksesuar (x, y, w, h; kare pikseli). Vuruş yakınlaşması onu ekrandan
+   * taşırmaz, öndeki saçılan nesne örtmez (ui/entrance-layout.ts `punchFit`, `hidesMain`)
+   */
+  main: readonly [number, number, number, number];
   /** VS duruşu: 64×72 büst kutusunun kare içindeki sol üst köşesi; konuşma, dinleme, göz kırpma kareleri */
   vs: {
     at: Pt;

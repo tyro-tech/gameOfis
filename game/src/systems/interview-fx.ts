@@ -40,6 +40,7 @@ import {
 import { ivOf } from './interview-result';
 import { pickAgenda, resolveDay } from './agenda';
 import { remember } from './gen';
+import { meetBoss, vsShort } from './encounter';
 import { Save } from './save';
 
 const TAU = Math.PI * 2;
@@ -272,7 +273,7 @@ export function ivKilled(g: GameScene, iv: IvRun, e: Enemy) {
 
 /**
  * 18:00 ('end' olayı, "Kal?" kartında Git) ya da fazla mesainin son saati (`time`, Cenk 2026-12-18): ekran temizlenir,
- * kısa giriş kartı, Sizi Ararız sayacı başlar. Saat 18:00'de kalır (fazla mesaide HUD saati son saatte).
+ * giriş kartı, Sizi Ararız sayacı başlar. Saat 18:00'de kalır (fazla mesaide HUD saati son saatte).
  */
 export function ivFinaleStart(g: GameScene, iv: IvRun, time = '18:00') {
   if (iv.finale) return;
@@ -289,6 +290,8 @@ export function ivFinaleStart(g: GameScene, iv: IvRun, time = '18:00') {
   iv.finale = { T: 0, n: 0, clear: SURVIVOR.finale.clear, sayT: 4 };
   g.banner(SURVIVOR.text.sys.done, '', true, true);
   g.slowmo = 1.6;
+  // karşılaşma sayacı yalnız kartın boyunu seçer; kart açıkken dünya (final sayacı, doğuş, prim) adım almaz
+  const n = Save.apply((sv) => meetBoss(sv, g.cfg.mode, 'sizi', !g.manual));
   g.events.emit('bossintro', {
     type: 'sizi',
     name: SURVIVOR.text.sizi.name,
@@ -296,7 +299,7 @@ export function ivFinaleStart(g: GameScene, iv: IvRun, time = '18:00') {
     quote: SURVIVOR.text.sizi.intro,
     mod: null,
     reply: null,
-    short: true,
+    short: vsShort(n), // ilk iki karşılaşmada tam giriş, sonra kısa (öteki boss'lar gibi; Cenk 2026-12-22)
     fixed: true,
   });
   Audio.sfx('boss');

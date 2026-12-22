@@ -15,6 +15,27 @@ export const ENT = {
   titleAfter: 90,
 } as const;
 
+/** kareler boss'tan bu kadar oyun sn'si önce üretilmeye başlar (`t`; normal gün ~18 sn, Mülakat ~45 sn) */
+export const WARM_AHEAD = 90;
+
+/**
+ * Girişi yaklaşan boss'lar (sırayla): çizelgedeki yakın boss olayları, Mülakat Günü'nde 18:00 finali (Sizi Ararız),
+ * fazla mesaide bu saatin boss'u (Yönetim Kurulu `gm` girişiyle gelir). Saf; kuyruğu ve RNG'yi değiştirmez.
+ */
+export function entrancesAhead(o: {
+  near: readonly { do: string; type?: string }[];
+  interview: boolean;
+  finalNear: boolean;
+  otBoss?: string | null;
+}): string[] {
+  const out = o.near.flatMap((e) =>
+    e.do === 'boss' && e.type ? [e.type] : e.do === 'end' && o.interview ? ['sizi'] : [],
+  );
+  if (o.otBoss) out.push(o.otBoss === 'board' ? 'gm' : o.otBoss);
+  if (o.finalNear) out.push('sizi');
+  return out;
+}
+
 /** `vsPlan`'ı giriş sahnesine göre kaydırır. Kısa sürüm değişmez (≤ 1,2 sn kuralı). */
 export function withEntrance(p: VsPlan): VsPlan {
   if (p.short) return p;

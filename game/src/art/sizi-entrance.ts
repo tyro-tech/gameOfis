@@ -1007,8 +1007,21 @@ export const SIZI_ENTRANCE: EntranceArt = {
   holdMs: 110,
   glint: { ms: 250, at: [62, 66], f: 'eye', eye: [34, 26, 48, 19] },
   burst: [27, 80],
+  main: [12, 5, 74, 97],
   // damga ahizeyi ve kablonun kesik ucunu örtmez
   vs: { at: [29, 1], talk: ['vs1', 'vs0', 'vs3', 'vs0'], rest: 'vs2', blink: 'vs3', keep: [68, 12, 24, 40] },
   quick: 'snap1',
+  // hafif çevir sesi (tek ton) → dosya kapanınca kuru "şak" ile kesilir → sessizlik
+  sound: {
+    glint: [
+      { f: 425, d: 0.325, v: 0.011, in: 0.05, flat: true },
+      { type: 'triangle', f: 425, d: 0.325, v: 0.003, in: 0.05, flat: true },
+    ],
+    hit: [
+      { type: 'noise', f: 1800, q: 0.7, d: 0.032, v: 0.08 },
+      { type: 'triangle', f: 220, f2: 95, d: 0.07, v: 0.05 },
+      { type: 'noise', f: 3600, q: 2, d: 0.016, v: 0.04, at: 0.014 },
+    ],
+  },
   prop: { frames: Array.from({ length: 6 }, (_, i) => () => cv(i)), n: 11 },
 };

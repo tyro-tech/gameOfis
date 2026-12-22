@@ -1038,6 +1038,7 @@ export const KILIT_ENTRANCE: EntranceArt = {
   holdMs: 80,
   glint: { ms: 245, at: [40, 54], f: 'prep1', eye: [18, 45, 48, 19] },
   burst: [58, 108],
+  main: [29, 18, 58, 118],
   // saat telefonda ekranın sağ kenarı (kare sütunu 96) ile yüz arasında; VS damgası ondan kaçar (`keep`)
   vs: {
     at: [31, 9],
@@ -1047,5 +1048,19 @@ export const KILIT_ENTRANCE: EntranceArt = {
     keep: [57, 9, 39, 51],
   },
   quick: 'swing2',
+  // kalınlaşan hava hışırtısı → tok metal vuruş + kilit "şak"ı → yarıda kesilen tek tik
+  sound: {
+    draw: [{ type: 'noise', f: 2600, f2: 520, q: 1.6, d: 0.16, v: 0.08, in: 0.07 }],
+    hit: [
+      { type: 'noise', f: 1200, q: 0.8, d: 0.04, v: 0.06 },
+      { type: 'triangle', f: 125, f2: 48, d: 0.24, v: 0.055 },
+      { f: 634, d: 0.22, v: 0.018 },
+      { f: 1013, d: 0.16, v: 0.012 },
+      { f: 1727, d: 0.1, v: 0.008 },
+      { type: 'noise', f: 3800, q: 3, d: 0.022, v: 0.05, at: 0.09 },
+      { type: 'triangle', f: 840, f2: 600, d: 0.04, v: 0.026, at: 0.09 },
+      { type: 'triangle', f: 2150, d: 0.014, v: 0.022, at: 0.43, flat: true },
+    ],
+  },
   prop: { frames: Array.from({ length: 12 }, (_, i) => sheet(i)), n: 12 },
 };

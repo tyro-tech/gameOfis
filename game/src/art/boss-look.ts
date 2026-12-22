@@ -14,6 +14,7 @@ import { buildHayro, hayroLive, poseHayro } from './hayro-art';
 import { buildIk, ikLive, poseIk } from './ik-art';
 import { buildKilit, kilitLive, poseKilit } from './kilitcioglu-art';
 import { buildMute, poseMute } from './mute-art';
+import { buildSizi, poseSizi } from './sizi-art';
 
 /** Sahnenin bir karelik durumu. */
 export interface LookCtx {
@@ -24,6 +25,8 @@ export interface LookCtx {
   on: (id: string) => boolean;
   /** boss'un balonu açık */
   talking: boolean;
+  /** kahramana uzaklık (dünya px) */
+  dist: number;
 }
 type Armed = Enemy & { atk: NonNullable<Enemy['atk']> };
 
@@ -39,6 +42,9 @@ const BUILD: ((scene: Phaser.Scene) => void)[] = [
 export const buildBosses = (scene: Phaser.Scene) => BUILD.forEach((f) => f(scene));
 /** Yönetim Kurulu kıyafetleri (`gmk1..3`): açılışı uzatmasın diye Fazla Mesai başlarken üretilir (bir kez). */
 export const buildBoard = (scene: Phaser.Scene) => buildCeo(scene, Object.keys(CEO_SKINS));
+
+/** Sizi Ararız (18:00 finali): yalnız Mülakat Günü başlarken, sahne geçişinde üretilir (bir kez); atlastaki `sizi`nin yerine. */
+export const buildFinale = (scene: Phaser.Scene) => buildSizi(scene);
 
 const POSE: Record<string, (e: Armed, c: LookCtx) => void> = {
   kuyruk: (e, c) => poseHayro(e, hayroLive(e.atk, e.wind ?? 0, c.on('lead')), c.now),
@@ -64,8 +70,11 @@ const POSE: Record<string, (e: Armed, c: LookCtx) => void> = {
   },
 };
 /** Bu tür saldırı pozlu mu (GameScene.render ucuz kapı). */
-export const hasLook = (type: string) => POSE[type] !== undefined;
+export const hasLook = (type: string) => POSE[type] !== undefined || type === 'sizi';
 /** Sahadaki boss'un karesi. Saldırı durumu olmayan kopya (Herkes Davetli) doğduğu yürüyüşle kalır. */
 export function poseBoss(e: Enemy, c: LookCtx) {
+  // Sizi Ararız'ın saldırısı yok: yürür, yaklaşınca dosyayı uzatır, itilince kayar
+  if (e.type === 'sizi')
+    return void (e.spr.texture.key === 'boss_sizi' && poseSizi(e.spr, c.dist, e.stun > 0));
   if (e.atk && e.spr.texture.key.startsWith('boss_')) POSE[e.type]?.(e as Armed, c);
 }

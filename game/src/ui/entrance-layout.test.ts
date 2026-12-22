@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { MUTE_ENTRANCE as A } from '../art/mute-entrance';
-import { clearStamp, entranceSeat, stageFit } from './entrance-layout';
+import { BEDO_ENTRANCE } from '../art/bedo-entrance';
+import { CEO_ENTRANCE } from '../art/ceo-entrance';
+import { HAYRO_ENTRANCE } from '../art/hayro-entrance';
+import { IK_ENTRANCE } from '../art/ik-entrance';
+import { KILIT_ENTRANCE } from '../art/kilitcioglu-entrance';
+import { SIZI_ENTRANCE } from '../art/sizi-entrance';
+import { clearStamp, entranceSeat, hidesMain, punchFit, stageFit } from './entrance-layout';
 import { VS_FACE, vsLayout, type VsIn } from './vs-layout';
 
 const inp = (W: number, H: number, dpr = 1): VsIn => ({
@@ -73,5 +79,67 @@ describe('boss giriş sahnesi yerleşimi', () => {
       for (let px = 0; px < left; px++) if (d[(py * c.w + px) * 4 + 3]) left = px;
     const f = stageFit(A, inp(390, 844, 3));
     expect(f.x + (left + 2 - A.w / 2) * f.sc).toBeGreaterThanOrEqual(8);
+  });
+});
+
+describe('yedi boss, her ekran', () => {
+  const ALL = Object.entries({
+    A,
+    HAYRO_ENTRANCE,
+    IK_ENTRANCE,
+    BEDO_ENTRANCE,
+    CEO_ENTRANCE,
+    KILIT_ENTRANCE,
+    SIZI_ENTRANCE,
+  });
+  const SCREENS = [
+    [390, 844, 3],
+    [375, 667, 2],
+    [320, 568, 2],
+    [1280, 720, 1],
+  ];
+  it('vuruş yakınlaşması yüzü ve ana aksesuarı ekrandan taşırmaz; ölçek cihaz pikselinde tam sayı', () => {
+    let zoomed = 0;
+    for (const [n, a] of ALL)
+      for (const [W, H, dpr] of SCREENS) {
+        const i = inp(W, H, dpr),
+          F = stageFit(a, i),
+          x = F.x + 5 * F.sc,
+          p = punchFit(a, i, F, x),
+          x0 = p.x + (a.main[0] - a.w / 2) * p.sc,
+          x1 = x0 + a.main[2] * p.sc,
+          at = `${n} ${W}`;
+        expect(p.sc * dpr, at).toBeCloseTo(Math.round(p.sc * dpr), 6);
+        expect(p.sc, at).toBeGreaterThanOrEqual(F.sc);
+        // ayak tabanı yerinde
+        expect(Math.abs(p.y + (a.foot - a.h / 2) * p.sc - F.foot), at).toBeLessThanOrEqual(1);
+        if (p.sc === F.sc) continue;
+        zoomed++;
+        expect(x0, at).toBeGreaterThanOrEqual(0);
+        expect(x1, at).toBeLessThanOrEqual(W);
+        expect(p.y + (a.main[1] - a.h / 2) * p.sc, at).toBeGreaterThanOrEqual(-1);
+      }
+    expect(zoomed).toBeGreaterThan(ALL.length);
+  });
+
+  it('VS damgası aksesuarı örtmez ve kahramanın ad plakasına inmez', () => {
+    for (const [n, a] of ALL)
+      for (const [W, H, dpr] of SCREENS) {
+        const L = vsLayout(inp(W, H, dpr), 60, 60),
+          s = clearStamp(a, L);
+        if (W > H) continue;
+        expect(s.y + s.size * 0.55, `${n} ${W}`).toBeLessThanOrEqual(L.heroCol.y + 2);
+        expect(s.size, `${n} ${W}`).toBeGreaterThanOrEqual(50);
+      }
+  });
+
+  it('hidesMain: aksesuarın üstündeki nesne biner, köşedeki binmez', () => {
+    const F = stageFit(CEO_ENTRANCE, inp(320, 568, 2)),
+      phone = {
+        x: F.x + (CEO_ENTRANCE.burst[0] - CEO_ENTRANCE.w / 2) * F.sc,
+        y: F.y + (CEO_ENTRANCE.burst[1] - CEO_ENTRANCE.h / 2) * F.sc,
+      };
+    expect(hidesMain(CEO_ENTRANCE, F, phone, 40, 40)).toBe(true);
+    expect(hidesMain(CEO_ENTRANCE, F, { x: 300, y: 540 }, 40, 40)).toBe(false);
   });
 });

@@ -91,7 +91,8 @@ import {
 } from '../ui/bubble-art';
 import { hasMarkup } from '../systems/markup';
 import { BUBBLE_MAX_FRAC, KEEP_R, placeBubble, splitTwo } from '../ui/bubble-place';
-import { warmEntrances } from '../ui/boss-entrance';
+import { entrancesAhead, WARM_AHEAD } from '../systems/entrance-plan';
+import { warmEntrance } from '../ui/boss-entrance';
 import { buildVsIntro } from '../ui/vs-intro';
 import { frame, vignetteTexture } from '../ui/frames';
 import { focusScope, focusable, onBack } from '../ui/keys';
@@ -542,8 +543,8 @@ export class UIScene extends Phaser.Scene {
       () => layout.current.input,
       () => view(this),
     );
-    // boss giriş kareleri: gün başında birer birer üretilir, boss gelince takılma olmasın (bir kez; dokular kalır)
-    warmEntrances(this, (type) => parseInt(bossHex(type).slice(1), 16));
+    // boss giriş kareleri: boss yaklaşınca birer birer üretilir (açılışta iş yok, kart açılınca takılma yok; bir kez)
+    this.time.addEvent({ delay: 180, loop: true, callback: () => this.warmBoss() });
     // ışık ve atmosfer (G4, Katana Zero yaklaşımı): günün saatine göre renk tonu + kenar kararması.
     // Tek iki görüntü, shader yok (mobilde ucuz); dünyanın üstünde, arayüzün altında.
     this.mood = this.add.rectangle(0, 0, W, view(this).height, 0x4d65b4, 0).setOrigin(0).setDepth(-20);
@@ -1960,6 +1961,19 @@ export class UIScene extends Phaser.Scene {
       this.time.delayedCall(600, () => dim.once('pointerup', close));
       this.time.delayedCall(2800, close);
     }
+  }
+  /** Yaklaşan boss'un giriş karelerinden birini üret (systems/entrance-plan.ts `entrancesAhead`). */
+  private warmBoss() {
+    const g = this.g;
+    if (g.over || this.intro || !g.timeline) return;
+    const run = g.ot?.run;
+    const types = entrancesAhead({
+      near: g.ot ? [] : g.timeline.peek(g.t, g.t + WARM_AHEAD),
+      interview: !!g.iv,
+      finalNear: !!run?.final && g.ot?.rule?.end === 'sizi' && !!g.iv,
+      otBoss: run?.bossType,
+    });
+    if (types.length) warmEntrance(this, types, (type) => parseInt(bossHex(type).slice(1), 16));
   }
   /**
    * Boss VS girişi (vizyon §7, ADR 0018 §6, kart F2A; ui/vs-intro.ts): çapraz bölme, boss sağ üstte, kahraman sol

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { MUTE_ENTRANCE } from '../art/mute-entrance';
 import VS_LINES from '../data/vs-lines.json';
 import { VS, vsPlan } from './encounter';
-import { ENT, withEntrance } from './entrance-plan';
+import { ENT, withEntrance, entrancesAhead } from './entrance-plan';
 
 describe('boss giriş sahnesi zaman çizelgesi', () => {
   const lines = Object.values(
@@ -37,5 +37,23 @@ describe('boss giriş sahnesi zaman çizelgesi', () => {
     expect(withEntrance(s)).toEqual(s);
     const n = withEntrance(vsPlan('', ''));
     expect([n.replyAt, n.replyRead]).toEqual([0, 0]);
+  });
+});
+
+describe('giriş kareleri: yaklaşan boss (açılışta iş yok)', () => {
+  const o = { near: [], interview: false, finalNear: false };
+  it('yakında boss yoksa boş; boss olayları sırayla', () => {
+    expect(entrancesAhead(o)).toEqual([]);
+    expect(
+      entrancesAhead({
+        ...o,
+        near: [{ do: 'ring' }, { do: 'boss', type: 'can' }, { do: 'boss', type: 'gm' }],
+      }),
+    ).toEqual(['can', 'gm']);
+  });
+  it('18:00 yalnız Mülakat Günü’nde Sizi Ararız; Yönetim Kurulu CEO girişiyle', () => {
+    expect(entrancesAhead({ ...o, near: [{ do: 'end' }] })).toEqual([]);
+    expect(entrancesAhead({ ...o, near: [{ do: 'end' }], interview: true })).toEqual(['sizi']);
+    expect(entrancesAhead({ ...o, otBoss: 'board', finalNear: true })).toEqual(['gm', 'sizi']);
   });
 });

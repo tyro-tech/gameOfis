@@ -1200,6 +1200,7 @@ export const CEO_ENTRANCE: EntranceArt = {
   holdMs: 95,
   glint: { ms: 250, at: [62, 34], f: 'prep1', eye: [34, 26, 48, 19] },
   burst: [27, 24],
+  main: [8, 0, 88, 60],
   // telefon yanakla ekranın sağ kenarı arasına sığar; VS damgası ondan kaçar (`keep`)
   vs: {
     at: [28, 8],
@@ -1209,5 +1210,20 @@ export const CEO_ENTRANCE: EntranceArt = {
     keep: [69, 38, 23, 28],
   },
   quick: 'toss1',
+  // tek "tın" → kumaş hışırtısı → üst üste binen üç bildirim (ezgi değil) + tok vuruş
+  sound: {
+    glint: [
+      { f: 1870, d: 0.16, v: 0.015 },
+      { f: 2990, d: 0.09, v: 0.006 },
+    ],
+    draw: [{ type: 'noise', f: 700, f2: 1900, q: 0.9, d: 0.15, v: 0.075, in: 0.07 }],
+    hit: [
+      { type: 'noise', f: 900, q: 0.8, d: 0.035, v: 0.06 },
+      { type: 'triangle', f: 142, f2: 50, d: 0.2, v: 0.055 },
+      { f: 1560, d: 0.15, v: 0.02, at: 0.02 },
+      { f: 1475, d: 0.15, v: 0.02, at: 0.07 },
+      { f: 1655, d: 0.15, v: 0.02, at: 0.12 },
+    ],
+  },
   prop: { frames: Array.from({ length: 6 }, (_, i) => () => envelope(i)), n: 11 },
 };

@@ -970,6 +970,7 @@ export const MUTE_ENTRANCE: EntranceArt = {
   holdMs: 95,
   glint: { ms: 250, at: [53, 47], f: 'prep1', eye: [24, 39, 48, 19] },
   burst: [38, 81],
+  main: [12, 17, 92, 94],
   // dizüstü telefonda ekranın sağ kenarı (kare sütunu 91) ile yüz arasına sığar; VS damgası ondan kaçar (`keep`)
   vs: {
     at: [26, 8],

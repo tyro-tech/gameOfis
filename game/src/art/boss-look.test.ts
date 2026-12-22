@@ -22,7 +22,13 @@ function boss(type: string, over: object = {}) {
   };
   return { type, spr, atk: { t: {}, zone: {} }, ...over } as unknown as Enemy & { spr: typeof spr };
 }
-const ctx = (now: number, on = true): LookCtx => ({ now, bands: [], on: () => on, talking: false });
+const ctx = (now: number, on = true): LookCtx => ({
+  now,
+  bands: [],
+  on: () => on,
+  talking: false,
+  dist: 200,
+});
 
 describe('Saha bosslarının görünüm kaydı (art/boss-look.ts)', () => {
   const LOOKS = Object.keys(ED).filter((k) => ED[k].boss && hasLook(k));
@@ -69,6 +75,17 @@ describe('Saha bosslarının görünüm kaydı (art/boss-look.ts)', () => {
       for (let t = 5; t < 8; t += 0.1) poseBoss(e, ctx(t, false));
       expect(e.spr.anims.isPlaying, type).toBe(true);
     }
+  });
+
+  it('Sizi Ararız: saldırı durumu olmadan da pozlu; uzakta yürür, yakında uzanır, itilince kayar', () => {
+    const e = boss('sizi', { atk: undefined, stun: 0 });
+    const at = (dist: number, stun = 0) => {
+      e.stun = stun;
+      poseBoss(e, { ...ctx(1), dist });
+      return e.spr.anims.currentAnim.key;
+    };
+    expect(hasLook('sizi')).toBe(true);
+    expect([at(300), at(40), at(40, 0.5), at(300)]).toEqual(['sizi', 'siziA', 'siziS', 'sizi']);
   });
 
   it('saldırı durumu olmayan kopya ve eski atlas karesi: dokunulmaz', () => {

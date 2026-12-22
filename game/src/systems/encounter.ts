@@ -259,6 +259,20 @@ export function bossMetKey(mode: string | null | undefined, type: string) {
   return `${mode || 'survivor'}:${type}`;
 }
 
+/** Karşılaşmayı say (saf; `count` kapalıysa yalnız oku). Döner: bundan ÖNCEKİ karşılaşma sayısı. */
+export function meetBoss(
+  sv: { bossMet?: Record<string, number> },
+  mode: string | null | undefined,
+  type: string,
+  count = true,
+) {
+  const met = (sv.bossMet ??= {}),
+    key = bossMetKey(mode, type),
+    n = met[key] ?? 0;
+  if (count) met[key] = n + 1;
+  return n;
+}
+
 /** Aynı boss'la daha önce `met` kez karşılaşıldıysa kısa sürüm mü (bozuk sayı → tam sürüm). */
 export function vsShort(met: number) {
   return Number.isFinite(met) && met >= VS.shortAfter;

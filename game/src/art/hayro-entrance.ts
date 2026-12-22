@@ -1297,6 +1297,7 @@ export const HAYRO_ENTRANCE: EntranceArt = {
   holdMs: 90,
   glint: { ms: 215, at: [64, 55], f: 'prep1', eye: [42, 45, 50, 19] },
   burst: [48, 68],
+  main: [22, 8, 90, 100],
   // kepçe yüz ile telefonun sağ kenarı (kare sütunu 102) arasına sığar; VS damgası ondan kaçar (`keep`)
   vs: {
     at: [37, 17],
@@ -1306,5 +1307,20 @@ export const HAYRO_ENTRANCE: EntranceArt = {
     keep: [78, 24, 24, 50],
   },
   quick: 'swing0',
+  // kısa hışırtı → ince metal tepsinin tok "donk"u, sönen çınlama → üç bardak şıngırtısı
+  sound: {
+    draw: [{ type: 'noise', f: 900, f2: 3200, q: 1.8, d: 0.2, v: 0.07, in: 0.1 }],
+    hit: [
+      { type: 'noise', f: 1400, q: 1, d: 0.03, v: 0.055 },
+      { type: 'triangle', f: 196, f2: 148, d: 0.22, v: 0.05 },
+      { f: 392, d: 0.55, v: 0.022 },
+      { f: 611, d: 0.44, v: 0.016 },
+      { f: 978, d: 0.32, v: 0.011 },
+      { f: 1490, d: 0.2, v: 0.007 },
+      { f: 3350, d: 0.07, v: 0.014, at: 0.17 },
+      { f: 4120, d: 0.06, v: 0.012, at: 0.24 },
+      { f: 2890, d: 0.08, v: 0.012, at: 0.33 },
+    ],
+  },
   prop: { frames: Array.from({ length: 6 }, (_, i) => () => dish(i)), n: 9 },
 };

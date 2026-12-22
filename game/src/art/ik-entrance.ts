@@ -1080,6 +1080,7 @@ export const IK_ENTRANCE: EntranceArt = {
   holdMs: 95,
   glint: { ms: 250, at: [67, 39], f: 'prep', eye: [41, 31, 48, 18] },
   burst: [27, 66],
+  main: [12, 12, 88, 90],
   // kalem yüzle ekranın sağ kenarı arasında dik durur; VS damgası ondan kaçar (`keep`)
   vs: {
     at: [25, 8],
@@ -1089,5 +1090,18 @@ export const IK_ENTRANCE: EntranceArt = {
     keep: [73, 6, 17, 60],
   },
   quick: 'draw1',
+  // keçeli kalem gıcırtısı → tek kâğıt yırtılması
+  sound: {
+    draw: [
+      { type: 'noise', f: 3000, f2: 3900, q: 9, d: 0.13, v: 0.1, in: 0.02 },
+      { type: 'triangle', f: 1450, f2: 1880, d: 0.12, v: 0.01, in: 0.02 },
+    ],
+    hit: [
+      { type: 'noise', f: 2400, f2: 5200, q: 0.8, d: 0.26, v: 0.12, in: 0.012 },
+      { type: 'noise', f: 4000, q: 2, d: 0.03, v: 0.07, at: 0.05 },
+      { type: 'noise', f: 4400, q: 2, d: 0.03, v: 0.06, at: 0.1 },
+      { type: 'noise', f: 4900, q: 2, d: 0.03, v: 0.05, at: 0.15 },
+    ],
+  },
   prop: { frames: Array.from({ length: 6 }, (_, i) => scrap(i)), n: 11 },
 };

@@ -1,12 +1,18 @@
 import Phaser from 'phaser';
 import type { Cel } from '../art/cel';
+import { BEDO_ENTRANCE } from '../art/bedo-entrance';
+import { CEO_ENTRANCE } from '../art/ceo-entrance';
 import { moveFrame, type EntranceArt } from '../art/entrance-art';
+import { HAYRO_ENTRANCE } from '../art/hayro-entrance';
+import { IK_ENTRANCE } from '../art/ik-entrance';
+import { KILIT_ENTRANCE } from '../art/kilitcioglu-entrance';
 import { MUTE_ENTRANCE } from '../art/mute-entrance';
+import { SIZI_ENTRANCE } from '../art/sizi-entrance';
 import { playCue } from '../systems/cue';
 import { ENT } from '../systems/entrance-plan';
 import { FONT_PIX } from './theme';
 import { mix, namePlate, stepParts, VP, type Part } from './vs-fx';
-import { stageFit } from './entrance-layout';
+import { hidesMain, punchFit, stageFit } from './entrance-layout';
 import { lcg, vsFrame, type Pt, type VsIn } from './vs-layout';
 
 /**
@@ -18,6 +24,12 @@ import { lcg, vsFrame, type Pt, type VsIn } from './vs-layout';
  */
 const ENTRANCES: Readonly<Record<string, EntranceArt>> = {
   mute: MUTE_ENTRANCE,
+  kuyruk: HAYRO_ENTRANCE,
+  can: IK_ENTRANCE,
+  bedo: BEDO_ENTRANCE,
+  gm: CEO_ENTRANCE, // Fazla Mesai finali (Yönetim Kurulu) da bununla girer
+  m55: KILIT_ENTRANCE,
+  sizi: SIZI_ENTRANCE, // Mülakat Günü 18:00 finali (systems/interview-fx.ts)
 };
 export const entranceOf = (type: string): EntranceArt | null => ENTRANCES[type] ?? null;
 
@@ -73,7 +85,7 @@ function paint(scene: Phaser.Scene, key: string, cel: Cel, rim: number | null) {
   return key;
 }
 
-/** Giriş karesinin doku anahtarı; yoksa o anda üretilir (önceden `warmEntrances`). */
+/** Giriş karesinin doku anahtarı; yoksa o anda üretilir (önceden `warmEntrance`). */
 export function entranceTexture(scene: Phaser.Scene, type: string, f: string, col: number) {
   const key = `ent_${type}_${f}`;
   return scene.textures.exists(key) ? key : paint(scene, key, ENTRANCES[type].frames[f](), col);
@@ -84,20 +96,19 @@ const propTexture = (scene: Phaser.Scene, type: string, i: number) => {
 };
 
 /**
- * Kareleri önceden, birer birer üret (boss gelince takılma olmasın): her adım tek kare. Dokular oyun boyu kalır; ikinci
- * çağrı boş döner. `col` boss rengi.
+ * Sırası gelen boss'ların eksik karelerinden TEK birini üret (UIScene kart açılmadan önce aralıklarla çağırır: açılışta
+ * iş yok, boss gelince takılma yok). Dokular oyun boyu kalır. Döner: üretecek kare vardı.
  */
-export function warmEntrances(scene: Phaser.Scene, col: (type: string) => number, everyMs = 180) {
-  const jobs: (() => void)[] = [];
-  for (const [t, a] of Object.entries(ENTRANCES)) {
-    for (const f of Object.keys(a.frames))
-      if (!scene.textures.exists(`ent_${t}_${f}`)) jobs.push(() => void entranceTexture(scene, t, f, col(t)));
-    a.prop?.frames.forEach((_, i) => {
-      if (!scene.textures.exists(`ent_${t}_prop${i}`)) jobs.push(() => void propTexture(scene, t, i));
-    });
+export function warmEntrance(scene: Phaser.Scene, types: readonly string[], col: (type: string) => number) {
+  for (const t of types) {
+    const a = ENTRANCES[t];
+    if (!a) continue;
+    const f = Object.keys(a.frames).find((k) => !scene.textures.exists(`ent_${t}_${k}`));
+    if (f) return !!entranceTexture(scene, t, f, col(t));
+    const i = a.prop?.frames.findIndex((_, k) => !scene.textures.exists(`ent_${t}_prop${k}`)) ?? -1;
+    if (i >= 0) return !!propTexture(scene, t, i);
   }
-  if (jobs.length)
-    scene.time.addEvent({ delay: everyMs, repeat: jobs.length - 1, callback: () => jobs.shift()?.() });
+  return false;
 }
 
 /** saçılan nesnelerin durduğu yerler (ekran oranı): yüz, ad ve geçme etiketi boş kalır; son üçü ön planda */
@@ -191,15 +202,23 @@ export function entranceStage(
   // saçılan nesneler: figürün çevresindeki boşluklara (ekran oranı), son üçü önde ve büyük; ağır çekimde süzülür
   const n = a.prop && !calm ? Math.min(a.prop.n, SPOTS.length) : 0,
     cards = Array.from({ length: n }, (_, i) => {
-      const front = i >= n - 3,
-        [u, v] = SPOTS[SPOTS.length - n + i];
-      return {
-        img: scene.add
+      const [u, v] = SPOTS[SPOTS.length - n + i],
+        to = { x: u * W - B.x, y: v * H - B.y },
+        img = scene.add
           .image(B.x, B.y, propTexture(scene, type, i % a.prop!.frames.length))
-          .setScale(Math.max(1, Math.round(F.sc * (front ? 1.5 : i % 2 ? 1 : 0.75))))
           .setVisible(false),
+        big = Math.max(1, Math.round(F.sc * 1.5)),
+        // öndeki büyük nesne yüzü ve ana aksesuarı örtecekse (dar ekran) figürün arkasında kalır
+        front =
+          i >= n - 3 &&
+          [0.94, 1.05].every(
+            (k) =>
+              !hidesMain(a, F, { x: B.x + to.x * k, y: B.y + to.y * k }, img.width * big, img.height * big),
+          );
+      return {
+        img: img.setScale(front ? big : Math.max(1, Math.round(F.sc * (i % 2 ? 1 : 0.75)))),
         front,
-        to: { x: u * W - B.x, y: v * H - B.y },
+        to,
         spin: 60 + rnd() * 60,
         ph: Math.floor(rnd() * a.prop!.frames.length),
       };
@@ -337,14 +356,13 @@ export function entranceStage(
           : 0
         : e >= 0
           ? 5 - Math.floor(Math.max(0, e - 70) / 190)
-          : -Math.floor(el / 140);
+          : -Math.floor(el / 140),
+      at = { sc: F.sc, x: Math.round(F.x + slide + drift * F.sc), y: F.y },
+      pose = punch ? punchFit(a, o.inp, F, at.x) : at;
     fig
       .setTexture(entranceTexture(scene, type, moveFrame(a, el, calm), col))
-      .setScale(punch ? F.up : F.sc)
-      .setPosition(
-        Math.round(F.x + slide + drift * F.sc),
-        punch ? Math.round(F.foot - (a.foot - a.h / 2) * F.up) : F.y,
-      )
+      .setScale(pose.sc)
+      .setPosition(pose.x, pose.y)
       .setAlpha(calm ? Math.min(1, el / 160) : 1);
 
     if (!glinted && el >= a.glint.ms) {

@@ -20,6 +20,8 @@ export interface Note {
   q?: number;
   /** yumuşak giriş (sn); varsayılan 3 ms (tık olmasın) */
   in?: number;
+  /** sönmez: tepede kalır ve sonda kuru kesilir (8 ms) */
+  flat?: boolean;
 }
 
 const noiseOf = new WeakMap<BaseAudioContext, AudioBuffer>();
@@ -50,6 +52,7 @@ export function renderCue(
       rise = Math.min(n.d * 0.5, n.in ?? 0.003);
     g.gain.setValueAtTime(0.0001, t);
     g.gain.exponentialRampToValueAtTime(peak, t + rise);
+    if (n.flat) g.gain.setValueAtTime(peak, Math.max(t + rise, end - 0.008));
     g.gain.exponentialRampToValueAtTime(0.0001, end);
     g.connect(out);
     if (n.type === 'noise') {

@@ -332,7 +332,7 @@ import { ptAttach, ptEnd } from '../systems/playtest-fx';
 import type { PtRecorder } from '../systems/playtest-log';
 import { addVfxTexture } from '../art/vfx-art';
 import { gemCanvas, ovfGemCanvas } from '../art/pickup-art';
-import { hasLook, poseBoss } from '../art/boss-look';
+import { buildFinale, hasLook, poseBoss } from '../art/boss-look';
 import { CEO_PIVOT } from '../art/ceo-art';
 import { liveGems, routeGem } from '../systems/gem-cap';
 import {
@@ -1248,6 +1248,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     this.dropRng = streamRng(this.rng.seed, 'drop');
     this.drop = emptyDrop();
     this.iv = cfg.iv ? newIvRun(this.rng.seed) : null;
+    if (this.iv) buildFinale(this);
     this.ivCap = this.iv ? ivTouchCap() : Infinity;
     this.formIn = formForce(d, typeof location !== 'undefined' ? location.search : '');
     // yarıda bırak / devam et (modes.json resume; kapalı modda null, kayda dokunmaz): devamda imzalanan kademe aynı
@@ -3590,6 +3591,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
           bands: this.bands,
           on: (id) => atkOn(this, e, id),
           talking: this.bubbles.some((b) => b.e === e),
+          dist: Math.hypot(e.x - p.x, e.y - p.y),
         });
       // Deadline Koşucusu: evresine göre kare (art/dasher-art.ts dasher_walk|tele|dash|tired); yalnız çizim, RNG yok
       if (e.dsh) {

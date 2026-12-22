@@ -989,8 +989,27 @@ export const BEDO_ENTRANCE: EntranceArt = {
   holdMs: 95,
   glint: { ms: 240, at: [57, 37], f: 'prep2', eye: [34, 27, 48, 19] },
   burst: [33, 44],
+  main: [7, 10, 88, 68],
   // "yazıyor…" balonu başın sağ üstünde; VS damgası ondan kaçar
   vs: { at: [26, 8], talk: ['vs1', 'vs0', 'vs2', 'vs0'], rest: 'vs2', blink: 'vs3', keep: [70, 7, 21, 21] },
   quick: 'draw1',
+  // kravat çekilirken mekanik cırcır → baş gelince kısa, alçak hoparlör cızırtısı
+  sound: {
+    draw: Array.from({ length: 6 }, (_, i) => ({
+      type: 'noise' as const,
+      f: 2200 + i * 160,
+      q: 4,
+      d: 0.014,
+      v: 0.19,
+      at: i * 0.023,
+    })),
+    hit: [
+      { type: 'sawtooth', f: 92, f2: 68, d: 0.18, v: 0.036 },
+      { type: 'noise', f: 340, q: 1.4, d: 0.11, v: 0.13 },
+      { type: 'noise', f: 1100, q: 2, d: 0.03, v: 0.12, at: 0.06 },
+      { type: 'noise', f: 900, q: 2, d: 0.022, v: 0.1, at: 0.12 },
+      { type: 'noise', f: 1300, q: 2, d: 0.026, v: 0.08, at: 0.17 },
+    ],
+  },
   prop: { frames: Array.from({ length: 6 }, (_, i) => popFrame(i)), n: 11 },
 };
