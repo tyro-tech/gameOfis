@@ -359,24 +359,11 @@ try {
   expectFired(otF, 'Fazla Mesai', 'otOver');
   ok(otF.otOver === 'dead', `Fazla Mesai: kovulmadan sonra sonuç kartı ölümle (${otF.otOver})`);
 
-  // --- ölüm karesi olmayan persona: animasyon atlanır, kovulma kartı yine oynar ---
+  // --- Murat Bey v2: ölüm karesi artık gerçek (art/hero-looks.ts), herkes gibi sırayla oynar ---
   await start({ persona: 'murat', seed: 9 });
-  const mu = await pg.evaluate(() => {
-    const G = window.__ofis.scene.getScene('Game'),
-      r = { over: 0, otOver: null };
-    G.events.on('over', () => r.over++);
-    window.__dieRun = r;
-    G.p.revive = 0;
-    G.p.hp = -1;
-    G.step(1 / 20);
-    return { animDone: !!G.dying?.done, firing: !!G.firing, over: G.over, frame: G.ps.frame.name };
-  });
-  console.log('murat', JSON.stringify(mu));
-  // Murat Bey'in `murat_death` takma adı yürüyüş kareleri (ui/frame-alias.ts): gerçek kare değil, oynatılmaz
-  ok(
-    mu.animDone && mu.firing && !mu.over && !/_death_/.test(mu.frame),
-    'gerçek ölüm karesi yoksa (Murat Bey) animasyon atlandı, kovulma kartı hemen başladı',
-  );
+  const mu = await dieRun({ warm: 0 });
+  console.log('murat', JSON.stringify({ ...mu, frames: seq(mu) }));
+  expectAnim(mu, 'Murat Bey');
   const muF = await firedRun(true);
   console.log('murat fired', JSON.stringify(muF));
   expectFired(muF, 'Murat Bey');
