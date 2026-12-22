@@ -420,7 +420,7 @@ try {
       r.closed,
     `F5M: kısa VS, laflar vs-lines çiftinden (F6V: kahraman cevaplı); boss sağ üst, kahraman sol alt, tam sayı ölçek; kapandı (${JSON.stringify(r)})`,
   );
-  // F5M: tam sürüm sırası boss → laf → kahraman → karşı laf → VS; laflar vs-lines çiftinden; Enter geçer
+  // F5M: tam sürüm sırası anime girişi (imza → ad, 2026-12-22) → boss → laf → kahraman → karşı laf → VS; laflar vs-lines çiftinden; Enter geçer
   await pg.evaluate(() =>
     window.__ofis.scene.getScene('Game').events.emit('bossintro', {
       type: 'kuyruk',
@@ -452,12 +452,12 @@ try {
     .catch(() => {});
   r.closed = await pg.evaluate(() => !window.__ofis.scene.getScene('UI').intro);
   ok(
-    r.ev.join() === 'boss,bossLine,hero,heroLine,vs' &&
+    r.ev.join() === 'sign,title,boss,bossLine,hero,heroLine,vs' &&
       r.src === 'pair' &&
       r.line === 'Çaylak! Deneme süresi. Yarım porsiyon.' &&
       r.reply === 'Okdir. Yarım porsiyon, yarım mesai.' &&
       r.closed,
-    `F5M: tam VS sırası boss → laf → kahraman → karşı laf → VS, Hayro × Pınar çifti; kapandı (Enter cevap okununca) (${JSON.stringify(r)})`,
+    `F5M: tam VS sırası anime girişi (imza → ad) → boss → laf → kahraman → karşı laf → VS, Hayro × Pınar çifti; kapandı (Enter cevap okununca) (${JSON.stringify(r)})`,
   );
 
   // --- Faz E: Dinle düğme, düğmede etki satırı + ilişki; süre dolunca nötr (otomatik seçim yok, ilişki yok) ---

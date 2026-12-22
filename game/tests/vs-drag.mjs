@@ -47,7 +47,8 @@ const ok = (cond, msg) => {
 const errs = [];
 const T_NAV = 120000,
   T_WAIT = 90000;
-const FULL = 'boss,bossLine,hero,heroLine,vs';
+// anime girişi (imza → ad, 2026-12-22) tam kartın başında
+const FULL = 'sign,title,boss,bossLine,hero,heroLine,vs';
 /** READ.min (systems/speech.ts): en kısa cevabın bile okuma süresi (ms) */
 const READ_MIN = 2500;
 const b = await chromium.launch({ args: ['--mute-audio', '--autoplay-policy=no-user-gesture-required'] });
@@ -107,6 +108,13 @@ try {
     await pg.waitForFunction(() => window.__ofis.scene.isActive('UI'));
     await pg.waitForFunction(() => window.__ofis.scene.getScene('Game').rt > 0.5);
 
+    /** sürükleme döngüsünün üst sınırı: kart ilerlemezse sonsuz beklemek yerine son durumla düşer */
+    let t0 = 0;
+    const alive = async (i) => {
+      if (!i) t0 = Date.now();
+      if (Date.now() - t0 > 2 * T_WAIT)
+        throw new Error(`${tag}: kart ilerlemedi ${JSON.stringify(await pg.evaluate(() => window.__vsw))}`);
+    };
     /** kart açıkken her karede olayları kaydet; kart silinince son durumu yaz */
     const watch = () =>
       pg.evaluate(() => {
@@ -175,6 +183,7 @@ try {
     await boss('kuyruk', 300, '12:00');
     await pg.waitForFunction(() => window.__vsw.seen);
     for (let i = 0; !(await pg.evaluate(() => window.__vsw.closed || window.__vsw.ev.includes('vs'))); i++) {
+      await alive(i);
       await move(150 + (i % 10) * 10, 560 + (i % 7) * 12);
       await frames(1);
     }
@@ -202,6 +211,7 @@ try {
     await boss('bedo', 566.67, '14:40');
     await pg.waitForFunction(() => window.__vsw.seen);
     for (let i = 0; !(await pg.evaluate(() => window.__vsw.closed || !!window.__vsw.by)); i++) {
+      await alive(i);
       await move(150 + (i % 10) * 10, 560 + (i % 7) * 12);
       await frames(1);
     }
