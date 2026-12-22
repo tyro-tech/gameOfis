@@ -20,13 +20,13 @@ Ortak: pixel art, 1 px `#15171c` dış çizgi, ışık sol üst, yüz sağa, aya
 | Tip | Siluet | Yürüyüş huyu | Ölüm |
 |---|---|---|---|
 | `hamam` | kabuk kafa, iki anten, dört kol, altın kart, dosya | çömelir, sıçrar, konar | sırtüstü; bacaklar çalışmaya devam eder (dirilme huyuna gönderme) |
-| `fitne` | yeşil kuyruk yukarı kıvrılır, ucunda pembe telefon | S çizer, eli ağzında | kendi halkasına çöker, telefon açık kalır |
+| `fitne` | üç uçlu altın taç; yeşil kuyruk yukarı kıvrılır, ucunda pembe telefon | S çizer, eli ağzında | kendi halkasına çöker, telefon açık kalır |
 | `kene` | kırmızı top, tek iri göz, sırtında ticket (yazı ya da # yok) | altı bacak takır takır | söner, ticket'a tik atılır |
 | `salyangoz` | klasör yığını kabuk, göz antenlerine takılı gözlük | uzanır, mühürler, kabuğunu çeker | kabuğa girer, mühür üstüne basılır |
 | `sinek` | kırmızı gözlük, açık mavi kanat, elinde zarf | dört karelik çırpma | ters döner, zarf üstüne konar |
 | `sahmeran` | lavanta kuyruk, ucunda kurşun kalem, elinde form | kalemini sallar | kuyruğu kendine düğüm olur |
 
-- **Taç, kaftan, takı ve folklor motifi kalktı** (koordinatör 2026-12-22: Şahmeran ofis yaratığı gibi dursun, dinî ya da bölgesel çağrışım olmasın). Fitne'de de aynısı artist önerisidir (saçında tek altın ataş toka, mor hırka, yaka kartı): Cenk 2026-12-01'de "yılan Şahmeran gibi" demişti, taçsız hâli onay bekler.
+- **Ofis Şahmeranı'nda folklor motifi yok** (koordinatör 2026-12-22): taçsız, gömlek ve kravatlı ofis yaratığı. **Fitne'nin tacı durur** (Cenk 2026-12-01, "Şahmeran gibi"): küçük, altın, üç uçlu, ortada kırmızı taş; ölürken arkaya kayar. İkisini uzaktan da taç ayırır.
 - Çapa bugünkü gibi kare ortası (`bug_*` dokularında çapa yok); ayaktan asmak sprite'ı ~14 px yukarı taşır, ayrı karar.
 
 ## Kadrolu Hamamböceği (`hamam`) — 40×34

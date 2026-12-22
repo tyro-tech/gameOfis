@@ -16,12 +16,12 @@ import {
  * Düşman v2, ofis böcekleri ve Ofis Şahmeranı (huylar docs/design/office-bugs.md, görünüm docs/art/office-bugs.md).
  * İnsansı olanlar zombi iskeletini (`foeFigure`) paylaşır, ötekiler kendi gövdesiyle çizilir. ÖNİZLEME, bağlı değil.
  *  hamam      kabuk kafa, dört kol, altın kart   çömelir, sıçrar, konar      sırtüstü; bacaklar havada mesaiye devam
- *  fitne      yılan gövde, kuyruğunda telefon    S çizer, eli ağzında        çöreklenir; telefon hâlâ açık
+ *  fitne      üç uçlu taç, kuyruğunda telefon    S çizer, eli ağzında        çöreklenir; telefon hâlâ açık
  *  kene       kırmızı top, sırtında ticket       altı bacak takır takır      sönen balon; ticket'a tik atılır
  *  salyangoz  klasörden kabuk, gözlük, mühür     uzanır, kabuğunu çeker      kabuğa girer; mühür üstüne basılır
  *  sinek      gözlük, kanat, elinde zarf         zikzak çırpar               ters döner; zarf üstüne konar
  *  sahmeran   lavanta kuyruk, ucunda kurşun kalem  kalemi sallayarak kayar   kuyruğu kendine düğüm olur
- * Şahmeran ofis yaratığı: folklor motifi yok (koordinatör 2026-12-22); Fitne'nin tacı da kalktı (artist önerisi).
+ * Şahmeran ofis yaratığı: folklor motifi yok (koordinatör 2026-12-22). Taç yalnız Fitne'de (Cenk 2026-12-01).
  * Kare adı, boyu ve kare sayısı (yürüyüş 4) bugünkü gibi + 1 vurulma + en çok 4 ölüm.
  */
 type Set = Record<string, () => EnemyFrame>;
@@ -300,9 +300,13 @@ const serpent = (i: number) => (c: Cel) => {
     [19.6, 24, 3.4],
   ]);
 };
-/** saçında tek altın ataş (toka); taç yok */
-const CLIP: NonNullable<Foe['deco']> = (f) =>
-  f(['.gg.', 'g..g', 'gg.g', 'gg.g', '.g.g', '..g.'], 3, 4, { g: '#e3b341' });
+/** küçük, üç uçlu altın taç (Cenk 2026-12-01: "Şahmeran gibi"); ölürken (`v` 9) arkaya kayar */
+const CROWN: NonNullable<Foe['deco']> = (f, o) => {
+  const K = { g: '#e9b83a', y: '#ffe28c', d: '#94641c', r: '#d23c4c' };
+  if (o.v === 9)
+    f(['....y...', '...gg...', 'y.ggg..y', 'gggrg.gg', '.ggggggg', '..ddgggg', '....dddd'], 1, -2, K);
+  else f(['....y....', 'y..ggg..y', 'gg.ggg.gg', 'ggggrgggg', '.ddddddd.'], 4, -3, K);
+};
 const FITNE: Foe = {
   id: 'fitne',
   top: 'cardigan',
@@ -314,7 +318,7 @@ const FITNE: Foe = {
   hair: 'long',
   hairC: '#231d2e',
   flesh: '#e0aa84',
-  deco: CLIP,
+  deco: CROWN,
   face: (f, o) => {
     const K = { k: INK, w: WHITE, l: '#7a4aa8', m: '#b04668', d: '#4a2328' };
     if (o.eyes === 'wide') f(['ww..www', 'wk..wkw', 'ww..www'], 7, 7, K);
@@ -341,7 +345,7 @@ const FITNE_FRAMES = () =>
       fitne_walk: four((i) => ({
         feet: STIFF.feet,
         x: 1.4,
-        y: 0.6 + wave(i, 0) * 0.5,
+        y: 1.6 + wave(i, 0) * 0.5, // taç üst kenara değmesin
         lean: 1.6 + wave(i, 0) * 1.6,
         head: [wave(i, 1.6) * 0.6, 0],
         ...psst,
@@ -353,7 +357,7 @@ const FITNE_FRAMES = () =>
         {
           feet: STIFF.feet,
           x: 0.4,
-          y: 0.6,
+          y: 1.6,
           lean: -3.4,
           head: [-1.2, 0.4],
           eyes: 'wide',
@@ -374,6 +378,7 @@ const FITNE_FRAMES = () =>
           head: [0.6, 1],
           eyes: 'wide',
           mouth: 'open',
+          v: 9,
           near: [-3, 5],
           far: [5, 1],
           under: serpent(2),
@@ -388,6 +393,7 @@ const FITNE_FRAMES = () =>
           head: [0.4, 1.4],
           eyes: i ? 'shut' : 'wide',
           mouth: i ? undefined : 'open',
+          v: 9,
           near: [2, 5],
           far: [4, 5],
           dust: i ? undefined : 16,

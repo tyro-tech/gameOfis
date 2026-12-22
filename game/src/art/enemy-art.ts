@@ -495,11 +495,11 @@ export function foeFigure(L: Foe, o: FoePose): Cel {
     cx = straight ? Math.round(hx - 8.5) : hx,
     cy = straight ? Math.round(hy - 14) : hy,
     rows = L.hairMap ?? HAIRS[hood ? 'hood' : L.hair],
-    at = (m: string[], x: number, y: number) => {
+    at = (m: string[], x: number, y: number, up = 0) => {
       if (y >= ZOMBIE_FOOT) return '.'; // yatarken saç zeminin altına taşmaz
       const u = straight ? x - cx : (x - cx) * cos + (y - cy) * sin + 8.5,
         v = straight ? y - cy : -(x - cx) * sin + (y - cy) * cos + 14;
-      return m[Math.floor(v)]?.[Math.floor(u)] ?? '.';
+      return m[Math.floor(v) + up]?.[Math.floor(u)] ?? '.';
     },
     box: [number, number, number, number] = straight
       ? [cx, cy, cx + 16, cy + 18]
@@ -510,9 +510,10 @@ export function foeFigure(L: Foe, o: FoePose): Cel {
   const face = (m: string[], u: number, v: number, key: Record<string, string>) => {
       const g = m.map((r) => '.'.repeat(u) + r);
       for (let i = 0; i < v; i++) g.unshift('');
-      for (let y = Math.floor(box[1]); y <= box[3]; y++)
+      const up = Math.max(0, -v); // eksi satır: başın üstüne taşan eşya (taç)
+      for (let y = Math.floor(box[1]) - up; y <= box[3]; y++)
         for (let x = Math.floor(box[0]); x <= box[2]; x++) {
-          const k = key[at(g, x + 0.5, y + 0.5)];
+          const k = key[at(g, x + 0.5, y + 0.5, up)];
           if (k) c.px(k, x, y);
         }
     },
