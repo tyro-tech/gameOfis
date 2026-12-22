@@ -308,3 +308,5 @@ if (fails.length) {
   process.exit(1);
 }
 console.log('\nback.mjs yeşil');
+// npx'in alt süreci (vite) boruyu açık tutabilir: GitHub'da test bitti ama süreç kapanmadı (2026-12-22)
+process.exit(0);
