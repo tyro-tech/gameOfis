@@ -8,6 +8,9 @@ import { PERSONA, type PersonaId } from '../data';
 import { tones, type Pt, type Tones } from './cel';
 import { fine } from './cel-fine';
 import { DRAWN_LOOKS } from './hero-looks';
+import { IBO_INK_FIGURE, IBO_INK_POSES, IBO_PAL, iboInk } from './ibo-ink-figure';
+import { MAHMUT_INK_FIGURE, MAHMUT_INK_POSES, MAHMUT_PAL, mahmutInkPose } from './mahmut-ink-figure';
+import { MURAT_INK_FIGURE, MURAT_INK_POSES, MURAT_PAL, muratInk } from './murat-ink-figure';
 import { INK_PAL as P, InkPad, inkPortrait, type Mask } from './pinar-ink';
 import {
   INK,
@@ -527,7 +530,7 @@ const INKED: Partial<Record<PersonaId, () => Cast>> = {
 };
 
 // ---------------------------------------------------------------- öbürleri
-/** [rahat, sakınan, kart] kareleri (`heroFigure` sırası) */
+/** [rahat, sakınan, kart] kareleri (`DRAWN_LOOKS` sırası) */
 const POSE: Record<
   Exclude<PersonaId, 'pinar' | 'mahmut' | 'ibo' | 'murat'>,
   readonly [number, number, number]

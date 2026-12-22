@@ -2,7 +2,8 @@
 // src/art/<kişi>-ink-*.ts → public/assets/heroes.*
 //   npm run game:heroes               → game/public/assets/heroes.png + heroes.json (oyun bunu yükler; commit'lenir)
 //   npm run game:heroes -- <klasör>   → aynı ikili, verilen klasöre
-// Kişi listesi yok: dosyaların dışa verdiği her `*_INK_FIGURE | _EXTRA | _FIELD | _AVATAR` tablosu yazılır. Aynı adı iki
+// Kişi listesi yok: dosyaların dışa verdiği her `*_INK_FIGURE | _EXTRA | _FIELD | _AVATAR` tablosu yazılır; avatarı olmayan (yalnız
+// ara sahnede oynayan) figür atlasa girmez. Aynı adı iki
 // tablo verirse hata. Dizilim ve JSON biçimi düşman atlasıyla aynı (`enemy-atlas.mjs pack`): aynı kaynak her makinede aynı
 // dosyayı verir. Güncelliği `src/art/hero-look.test.ts` korur. Oyundaki kaydı `src/art/hero-looks.ts ink(...)`.
 import { mkdirSync, readdirSync, writeFileSync } from 'node:fs';
@@ -34,21 +35,23 @@ export async function heroFrames() {
     mods = await import(
       `data:text/javascript;base64,${Buffer.from(js.outputFiles[0].text).toString('base64')}`
     ),
+    sets = Object.values(mods).flatMap((m) => Object.entries(m)),
+    ready = new Set(sets.map(([k]) => /^(.+)_INK_AVATAR$/.exec(k)?.[1])),
     out = {};
-  for (const m of Object.values(mods))
-    for (const [k, table] of Object.entries(m)) {
-      if (!/._INK_(FIGURE|EXTRA|FIELD|AVATAR)$/.test(k)) continue;
-      for (const [name, make] of Object.entries(table)) {
-        if (out[name]) throw new Error(`${name}: iki ayrı çizim`);
-        const f = make();
-        out[name] = {
-          w: f.w,
-          h: f.h,
-          px: Buffer.from(f.pixels()),
-          anchor: k.endsWith('_FIELD') ? { x: 0.5, y: 44 / 60 } : { x: 0, y: 0 },
-        };
-      }
+  for (const [k, table] of sets) {
+    const who = /^(.+)_INK_(FIGURE|EXTRA|FIELD|AVATAR)$/.exec(k)?.[1];
+    if (!who || !ready.has(who)) continue;
+    for (const [name, make] of Object.entries(table)) {
+      if (out[name]) throw new Error(`${name}: iki ayrı çizim`);
+      const f = make();
+      out[name] = {
+        w: f.w,
+        h: f.h,
+        px: Buffer.from(f.pixels()),
+        anchor: k.endsWith('_FIELD') ? { x: 0.5, y: 44 / 60 } : { x: 0, y: 0 },
+      };
     }
+  }
   return out;
 }
 

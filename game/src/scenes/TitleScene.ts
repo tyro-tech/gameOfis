@@ -354,7 +354,7 @@ export class TitleScene extends Phaser.Scene {
       // dosya: sekme (sayaç) + karton + kâğıt; iki sütunda sahne sütununun arkasında
       tabY = top + (menu && !split ? 41 : 31),
       fileY = split ? top + 34 : tabY + 24,
-      midTop = split ? top + 56 : fileY + 10,
+      midTop = split ? top + 48 : fileY + 10,
       // künye satırı (panelin üstü) sayaçla çakışmasın: panel üstü en az midTop + CAP (büst kısa, yer darken;
       // 1280×800'de Vaka satırıyla görüldü). Büst yeterince taşıyorsa (çoğu ekran) etkisiz. İki sütunda künye altta.
       // F6T: menüde sayaç 6 px aşağıda (Modlar düğmesi); künye (12 px + 6) sayacın altına sığsın (375×667'de görüldü)
@@ -362,7 +362,7 @@ export class TitleScene extends Phaser.Scene {
       // masaüstü: kadro şeridi sol sütunun altında, düğme satırıyla aynı hizada biter
       thumbY = split ? rowY + ROWH / 2 - THUMB : btnY - 25 - 14 - THUMB,
       budget = split
-        ? thumbY - 22 - 12 - 20 - midTop // künye (20) panelin altında
+        ? thumbY - 22 - 12 - 28 - midTop // künye panelin altında, kâğıdın içinde: gölge payı 9 + yazı 14 + 5
         : thumbY - 20 - midTop - (PLATE + 6 + BUBBLE + 4 + INFO);
     // panel ölçeği (cihaz pikseli tam sayı): genişlik W-40'a sığar; büst panelden ~%20 uzun, kafa taşar
     let pK = Math.max(1, Math.floor(((split ? TL.stage.w : W - 40) * uiK()) / SCW)),
