@@ -84,7 +84,9 @@ export function spawnMurat(s: GameScene): Npc | null {
     R = s.viewR();
   const x = s.p.x + Math.cos(a) * R,
     y = s.p.y + Math.sin(a) * R;
-  const spr = s.add.sprite(x, y, 'sp', 'murat_0').play('murat');
+  // kahraman animasyonları: kareleri v2 kaydından (art/hero-look.ts), kayıt yoksa takma adla `murat_0..5`ten gelir;
+  // oynanan Murat Bey ile çay getiren hep aynı görünür. Köken karenin çapasıdır (ayak noktası iki sette aynı)
+  const spr = s.add.sprite(x, y, 'sp', 'murat_0').play('murat_walk');
   s.muratVisits++;
   const n: Npc = { x, y, st: 'in', t: 0, face: 1, spr, dry: tea === 'dry', visit: s.muratVisits };
   s.npcs.push(n);
@@ -201,5 +203,6 @@ export function syncNpcs(s: GameScene) {
     n.spr
       .setPosition(snapDev(n.x, z), snapDev(n.y, z))
       .setFlipX(n.face < 0)
-      .setDepth(n.y);
+      .setDepth(n.y)
+      .play(n.st === 'drop' ? 'murat_idle' : 'murat_walk', true); // çayı verirken durur
 }

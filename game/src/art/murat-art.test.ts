@@ -11,6 +11,7 @@ import {
   MURAT_FRAMES,
   MURAT_H,
   MURAT_W,
+  muratCounter,
   type MuratFrame,
 } from './murat-art';
 
@@ -95,6 +96,30 @@ describe('Murat v2 kareleri (art/murat-art.ts)', () => {
     for (const [n, f] of field)
       if (n !== 'murat_attack_5' && n !== 'murat_hit_0') expect(count(shot(f), TEA), n).toBeGreaterThan(20);
     expect(count(shot(MURAT_FRAMES.murat_attack_5), TEA)).toBe(0);
+  });
+});
+
+describe('Murat çay ocağında (tezgâh arkası, hub_murat_*)', () => {
+  // tezgâh üst çizgisi satır 21 (HUB_MURAT_COUNTER_ROW)
+  const cups = range(7).map((i) => shot(() => muratCounter(i)));
+  const tea = (p: Shot, y0: number, y1: number) =>
+    range(p.w).some((x) => range(y1 - y0).some((y) => p.at(x, y0 + y) === '#97220f'));
+
+  it('40×34, saha figürüyle aynı baş; tepede kontur ve vurgu halkası payı', () => {
+    const face = (p: Shot, x0: number, y0: number) =>
+      range(8).flatMap((y) => range(8).map((x) => p.at(x0 + x, y0 + y)));
+    const field = shot(MURAT_FRAMES.murat_idle_0);
+    for (const [i, p] of cups.entries()) {
+      expect([p.w, p.h], `${i}`).toEqual([40, 34]);
+      NO_ALPHA(p, `${i}`);
+      for (const x of range(40)) expect(p.at(x, 0), `${i}`).toBeNull();
+    }
+    expect(face(cups[0], 15, 5)).toEqual(face(field, 27, 14));
+  });
+
+  it('çay yalnız koyuş ve ikramda; dolu bardak tezgâhın üstünde kalır', () => {
+    expect(cups.map((p) => tea(p, 0, 21))).toEqual([false, false, false, true, true, true, true]);
+    for (const p of cups) expect(tea(p, 21, 34)).toBe(false);
   });
 });
 

@@ -16,6 +16,8 @@
  * Yerleşim, dokunma kutusu ve çapalar `HUB_LAYOUT[form]` (Engineer'ın tek API'si; ayrıntı `HubStation`).
  */
 
+import { muratCounter } from './murat-art';
+
 type Px = string | null;
 export interface Grid {
   w: number;
@@ -572,96 +574,26 @@ const finish = (g: G, hover: boolean) => {
 };
 
 /**
- * Murat Bey, tezgâh arkası pozu (koyu saç, şakakta kır, bıyık, lacivert ceket + beyaz önlük). Görünen kısım baş + gövde
- * üstü (satır 0..20). `pose`: 0 boşta, 1 boşta göz kırpar, 'p0'..'p3' demliği kaldırır → eğer (akış) → bardak dolar →
- * dolu bardak buharlı.
+ * Murat Bey, tezgâh arkası pozu: sahadaki v2 figürün kendisi (`art/murat-art.ts` `muratCounter`, aynı ölçü). Görünen
+ * kısım baş + gövde üstü (satır 0..20). `pose`: 0 boşta, 1 gözü güler, 'p0'..'p3' demliği alır → eğer (akış) →
+ * yükselterek doldurur → dolu bardak buharlı, 'a' bardağı uzatır.
  */
-function murat(pose: 0 | 1 | 'p0' | 'p1' | 'p2' | 'p3', hover: boolean): G {
+function murat(pose: 0 | 1 | 'p0' | 'p1' | 'p2' | 'p3' | 'a', hover: boolean): G {
   const g = new G(HUB_CHAR_W, HUB_CHAR_H),
-    S = R.skin,
-    J = R.navy,
-    A = R.white;
-  // bacaklar (tezgâh örter; siluet bütün kalsın)
-  g.rect(15, 26, 4, 4, R.dark[1]).rect(20, 26, 4, 4, R.dark[1]);
-  g.rect(15, 30, 5, 1, R.dark[0]).rect(20, 30, 5, 1, R.dark[0]);
-  // arka kol
-  g.rect(12, 16, 2, 9, J[0]).rect(12, 25, 2, 1, S[0]);
-  // gövde: ceket
-  g.rect(14, 15, 12, 11, J[1]);
-  g.vl(14, 15, 25, J[2]).hl(14, 25, 15, J[2]).vl(25, 16, 25, J[0]);
-  // gömlek yakası + önlük (askılı)
-  g.hl(19, 22, 15, A[2]).dot(20, 16, A[1]).dot(21, 16, A[1]);
-  g.rect(17, 18, 7, 8, A[1]).vl(17, 18, 25, A[2]).vl(23, 18, 25, A[0]).hl(17, 23, 18, A[2]);
-  g.vl(18, 16, 17, A[1]).vl(22, 16, 17, A[1]);
-  g.hl(18, 22, 21, A[0]); // önlük cebi çizgisi
-  // boyun
-  g.hl(19, 22, 14, S[0]);
-  // baş
-  g.rect(18, 6, 7, 8, S[1]);
-  g.hl(19, 23, 13, S[0]).vl(24, 7, 12, S[0]).dot(25, 9, S[1]).dot(25, 10, S[0]); // burun
-  g.hl(18, 20, 7, S[2]).vl(18, 7, 9, S[2]);
-  // saç (D2), arka saç ve şakakta kır
-  g.hl(17, 22, 3, HAIR.main).rect(16, 4, 8, 3, HAIR.main).rect(15, 5, 3, 7, HAIR.main);
-  g.hl(24, 24, 5, HAIR.main).dot(24, 6, HAIR.dark);
-  g.dot(18, 4, HAIR.shine).dot(19, 3, HAIR.shine).dot(20, 4, HAIR.shine);
-  g.vl(15, 8, 11, HAIR.dark).dot(17, 7, '#a79fbd').dot(17, 8, '#a79fbd');
-  // kulak
-  g.dot(18, 9, S[0]).dot(18, 10, S[0]).dot(17, 9, S[1]).dot(17, 10, S[1]);
-  // göz, kaş, bıyık, ağız
-  g.hl(21, 23, 7, HAIR.main);
-  if (pose === 1) g.hl(22, 23, 9, S[0]);
-  else g.dot(22, 8, HAIR.dark).dot(22, 9, HAIR.dark).dot(23, 9, '#ffffff');
-  g.hl(21, 24, 11, HAIR.main).dot(25, 11, HAIR.dark);
-  g.dot(23, 12, S[0]);
-  // ön kol
-  const pour = typeof pose === 'string';
-  if (!pour) {
-    g.rect(25, 16, 2, 4, J[1]).vl(26, 16, 19, J[0]);
-    g.rect(26, 19, 3, 2, S[1]).dot(28, 20, S[0]); // el tezgâhta
-    return finish(g, hover);
-  }
-  const step = Number(pose[1]);
-  // kol öne-yukarı: dirsek (27,18), el (30,15)
-  g.rect(25, 16, 3, 3, J[1]).rect(27, 17, 2, 2, J[0]).rect(28, 16, 2, 2, J[1]);
-  g.rect(29, 14, 2, 2, S[1]).dot(29, 14, S[2]);
-  // demlik (kırmızı, beyaz kapak), eğim adımla
-  const tilt = step === 1 || step === 2;
-  const px = 30,
-    py = tilt ? 11 : 9;
-  if (!tilt) {
-    g.rect(px + 1, py + 1, 5, 4, R.red[1])
-      .hl(px + 1, px + 5, py + 1, R.red[2])
-      .hl(px + 1, px + 5, py + 4, R.red[0]);
-    g.hl(px + 2, px + 4, py, A[2]).dot(px + 3, py - 1, A[1]);
-    g.dot(px + 6, py + 2, R.red[1]).dot(px + 7, py + 1, R.red[1]); // ağız yukarı
-    g.dot(px, py + 2, R.red[0]).dot(px, py + 3, R.red[0]); // kulp
-  } else {
-    // eğik: gövde sağa yatık, ağız aşağı
-    g.rect(px + 1, py, 5, 4, R.red[1])
-      .hl(px + 1, px + 4, py, R.red[2])
-      .hl(px + 2, px + 5, py + 3, R.red[0]);
-    g.dot(px + 1, py - 1, A[2])
-      .dot(px + 2, py - 1, A[2])
-      .dot(px + 3, py - 2, A[1]);
-    g.dot(px + 6, py + 3, R.red[1]).dot(px + 7, py + 4, R.red[0]); // ağız aşağı
-    g.dot(px, py + 1, R.red[0]).dot(px, py + 2, R.red[0]);
-    g.vl(36, py + 5, 16, R.tea[2]); // çay akışı
-  }
-  // bardak tezgâhta (taban satır 20), dolum adımla
-  const fill = [0, 1, 2, 3][step];
-  teaGlassTall(g, 35, 16, fill);
-  if (step === 3) g.dot(36, 14, '#ffffff').dot(37, 12, R.steel[2]);
-  return finish(g, hover);
-}
-/** Murat karesindeki ince belli bardak (3×5, taban satırı y+4); kontur `finish`'te */
-function teaGlassTall(g: G, x: number, y: number, fill: number) {
-  for (let j = 0; j < 4; j++) {
-    const lit = 3 - j < fill + (fill ? 1 : 0) && j > 0;
-    g.dot(x, y + j, lit ? R.tea[2] : R.steel[2]);
-    g.dot(x + 1, y + j, lit ? R.tea[1] : R.steel[1]);
-    g.dot(x + 2, y + j, lit ? R.tea[0] : R.steel[0]);
-  }
-  g.hl(x - 1, x + 3, y + 4, R.steel[1]); // tabak
+    i = typeof pose === 'number' ? pose : pose === 'a' ? 6 : 2 + Number(pose[1]),
+    px = muratCounter(i).pixels();
+  // ayak tabanına kadar (gerisi tezgâhın altında); siyah kontur odanın lacivert konturuna çevrilir
+  for (let y = 0; y < HUB_CHAR_FOOT[1] - 1; y++)
+    for (let x = 0; x < g.w; x++) {
+      const k = (y * g.w + x) * 4;
+      if (!px[k + 3]) continue;
+      const c = '#' + ((px[k] << 16) | (px[k + 1] << 8) | px[k + 2]).toString(16).padStart(6, '0');
+      g.dot(x, y, c === '#15171c' ? null : c);
+    }
+  finish(g, hover);
+  if (pose === 'p3') g.dot(35, 11, '#ffffff').dot(36, 9, R.steel[2]).dot(35, 8, R.steel[2]);
+  if (pose === 'a') g.dot(32, 4, '#ffffff').dot(33, 2, R.steel[2]).dot(32, 1, R.steel[2]);
+  return g;
 }
 
 /**
@@ -1016,7 +948,7 @@ BUILD.hub_sicil_active_0 = () => {
 BUILD.hub_murat_0 = () => murat(0, false);
 BUILD.hub_murat_1 = () => murat(1, false);
 for (let i = 0; i < 4; i++) BUILD[`hub_murat_hover_${i}`] = () => murat(`p${i}` as 'p0', true);
-BUILD.hub_murat_active_0 = () => murat('p3', true);
+BUILD.hub_murat_active_0 = () => murat('a', true);
 BUILD.hub_bedo_0 = () => bedo(0, false);
 BUILD.hub_bedo_1 = () => bedo(1, false);
 BUILD.hub_bedo_hover_0 = () => bedo('w0', true);

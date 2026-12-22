@@ -14,6 +14,7 @@ import {
   type HubForm,
   type Rect,
 } from './hub-room-art';
+import { MURAT_COLORS } from './murat-art';
 import { OFIS } from './palette';
 
 const FORMS: HubForm[] = ['pc', 'phone'];
@@ -31,10 +32,12 @@ describe('hub-room-art (T32b çay ocağı B, panorama camı)', () => {
     expect(hubRoomPixels('yok_0')).toBeNull();
   });
 
-  it('renkler OF!İŞ paletinden + D2 konturu ve saç üçlüsü', () => {
-    const ok = new Set([...OFIS.map((h) => '#' + h.toLowerCase()), ...HUB_EXTRA_COLORS]);
+  it('renkler OF!İŞ paletinden + D2 konturu ve saç üçlüsü (Murat: saha figürünün renkleri)', () => {
+    const ok = new Set([...OFIS.map((h) => '#' + h.toLowerCase()), ...HUB_EXTRA_COLORS]),
+      murat = new Set([...ok, ...MURAT_COLORS]);
     for (const n of HUB_ROOM_FRAMES)
-      for (const c of hubRoomPixels(n)!.px) if (c) expect(ok.has(c.toLowerCase()), `${n} ${c}`).toBe(true);
+      for (const c of hubRoomPixels(n)!.px)
+        if (c) expect((n.startsWith('hub_murat') ? murat : ok).has(c.toLowerCase()), `${n} ${c}`).toBe(true);
   });
 
   it('karakter kareleri 40×34, ayak tabanı (20,31): altında boş', () => {
