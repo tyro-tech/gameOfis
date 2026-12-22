@@ -10,8 +10,8 @@ import {
   hayroFrame,
   hayroLive,
   hayroPose,
-  type HayroPose,
 } from './hayro-art';
+import type { BossPose } from './boss-pose';
 
 const names = Object.keys(HAYRO_FRAMES);
 const shot = (n: string) => {
@@ -107,7 +107,7 @@ describe('Hayro saldırı çizelgesi', () => {
         if (i) expect(t, f).toBeGreaterThan(a.keys[i - 1][0]);
         expect(t, f).toBeLessThan(a.end);
       });
-      const p: HayroPose = { id, at: 10 };
+      const p: BossPose = { id, at: 10 };
       expect(hayroFrame(p, 10 + a.tele / 1000), id).toBe(a.hit);
       expect(hayroFrame(p, 10 + (a.tele - 17) / 1000), id).not.toBe(a.hit);
     }
@@ -122,17 +122,19 @@ describe('Hayro saldırı çizelgesi', () => {
     expect(hayroPose(null, {}, 9)).toBeNull();
   });
 
-  it('kepçe hep öne geçer (öteki sayaçlar bekler); bitince yarım kalan saldırı kaldığı yerden sürer', () => {
-    const p = hayroPose({ id: 'tray', at: 2.7 }, { tray: 0.3, ladle: 0.05 }, 3);
+  it('kepçe sürerken tepsinin sayacı bekler, pozu da; bitince kaldığı yerden sürer', () => {
+    const atk = { t: { tray: 0.3 }, busy: 'ladle', zone: {} },
+      p = hayroPose({ id: 'tray', at: 2.7 }, hayroLive(atk, 0.55, false), 3);
     expect(p?.id).toBe('ladle');
-    const q = hayroPose(p, { tray: 0.3 }, 3.6);
+    expect(hayroPose(p, { tray: 0.3 }, 3.6)?.id).toBe('ladle'); // vuruş karesi
+    const q = hayroPose(p, { tray: 0.3 }, 3.75);
     expect(q?.id).toBe('tray');
-    expect(hayroFrame(q!, 3.6)).toBe('kuyrukT_2'); // 300 ms
+    expect(hayroFrame(q!, 3.75)).toBe('kuyrukT_2'); // 300 ms
   });
 
-  it('iki uyarı birden: süren kalır, ilk seçim önce vuracak olan; bilinmeyen kimlik yürüyüşü bozmaz', () => {
+  it('iki uyarı birden: önce vuracak oynar; bilinmeyen kimlik yürüyüşü bozmaz', () => {
     expect(hayroPose(null, { portion: 0.1, tray: 0.1 }, 3)?.id).toBe('tray');
-    expect(hayroPose({ id: 'portion', at: 2.5 }, { portion: 0.5, tray: 0.5 }, 3)?.id).toBe('portion');
+    expect(hayroPose({ id: 'portion', at: 2.5 }, { portion: 0.5, tray: 0.1 }, 3)?.id).toBe('portion');
     expect(hayroPose(null, { grades: 0.2 }, 1)).toBeNull();
   });
 
@@ -144,7 +146,8 @@ describe('Hayro saldırı çizelgesi', () => {
     );
     expect(L.ladle).toBeCloseTo(0.15);
     expect(L.portion).toBe(0.3);
-    expect(L.tray).toBeCloseTo(0.4);
+    expect(L.tray).toBeUndefined(); // kepçe sürerken bekler
+    expect(hayroLive({ t: { tray: 0.2 }, zone: {} }, 0, false).tray).toBeCloseTo(0.4);
     expect(L.lead).toBeCloseTo(0.1);
     expect(hayroLive({ t: { tray: 3, ladle: 0, lead: 0.5 }, zone: {} }, 0, false)).toEqual({});
   });

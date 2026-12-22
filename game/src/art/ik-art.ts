@@ -1,5 +1,6 @@
 import type Phaser from 'phaser';
 import { Cel, tones, toneOf, type Pt } from './cel';
+import { pickPose, type BossPose } from './boss-pose';
 
 /**
  * İK v2 (iç id `can`; Cenk 2026-12-22: "diğer bosslarıda çiz"): nazik gülümsemeyle not kıran kurum görevlisi. Kimlik
@@ -38,9 +39,10 @@ const INK = '#15171c',
   STAR = '#e6b422',
   SOLE = '#0b0709';
 
-/** Kare boyu ve ayak tabanı (sprite ortası sabit: ayak = ORTA + 22). */
+/** Kare boyu, ayak tabanı, karedeki köken (eski 56×56 atlas karesinde taban 50, köken 53: aynı dünya ayağı). */
 export const IK_SIZE = 72,
-  IK_FOOT = 58;
+  IK_FOOT = 58,
+  IK_PIVOT: Pt = [0.5, (IK_FOOT + 3) / IK_SIZE];
 /** kalemin boyu ve elin sapa uzaklığı (px): her karede aynı kalem */
 const PEN_L = 37,
   PEN_G = 8;
@@ -1183,31 +1185,11 @@ export const IK_ATK: Record<string, { tele: number; end: number; hit: string; ke
     ],
   },
 };
-/** vuruş karesi, sırada başka uyarı olsa da en az bu kadar ekranda kalır (sn) */
-const HOLD = 0.14;
-
-/** Süren saldırı pozu: saldırı kimliği + başladığı an (oyun saati, sn). */
-export interface IkPose {
-  id: string;
-  at: number;
-}
-/**
- * İK'nın o anki pozu (saf). `live`: uyarısı süren saldırılar (kimlik → geçen sn), `now`: oyun saati. Dört saldırının
- * uyarıları üst üste binebilir (not 2,8 sn, çağırma 5 sn, bant 6,5 sn): önce vuracak olan oynar, vuruş karesi `HOLD`
- * kadar kalır, sonra öteki kendi anından sürer. Uyarı yoksa toparlanma, o da bitince null → yürüyüş.
- */
-export function ikPose(cur: IkPose | null, live: Record<string, number>, now: number): IkPose | null {
-  const left = (id: string) => IK_ATK[id].tele / 1000 - live[id],
-    ids = Object.keys(live).filter((id) => IK_ATK[id]),
-    // vurmuş, toparlanan poz
-    past = cur && live[cur.id] === undefined ? now - cur.at : -1;
-  if (!ids.length) return cur && past >= 0 && past * 1000 < IK_ATK[cur.id].end ? cur : null;
-  const id = ids.reduce((a, b) => (left(b) < left(a) ? b : a));
-  if (cur && past >= 0 && past < IK_ATK[cur.id].tele / 1000 + HOLD && left(id) > HOLD) return cur;
-  return { id, at: now - live[id] };
-}
+/** O anki poz (saf; ortak kural `art/boss-pose.ts pickPose`: önce vuracak uyarı, vuruş karesi hep görünür). */
+export const ikPose = (cur: BossPose | null, live: Record<string, number>, now: number) =>
+  pickPose(IK_ATK, cur, live, now);
 /** Pozun karesi (saf). */
-export function ikFrame(p: IkPose, now: number): string {
+export function ikFrame(p: BossPose, now: number): string {
   const ms = (now - p.at) * 1000 + 1e-6,
     K = IK_ATK[p.id].keys;
   let f = K[0][1];
@@ -1253,7 +1235,11 @@ export function buildIk(scene: Phaser.Scene) {
   });
   cx.putImageData(img, 0, 0);
   const t = tex.addCanvas(key, cv)!;
-  names.forEach((n, i) => t.add(n, 0, (i % cols) * S, Math.floor(i / cols) * S, S, S));
+  names.forEach((n, i) => {
+    const fr = t.add(n, 0, (i % cols) * S, Math.floor(i / cols) * S, S, S)!;
+    fr.customPivot = true;
+    [fr.pivotX, fr.pivotY] = IK_PIVOT;
+  });
   for (const [k, d] of Object.entries(IK_ANIMS))
     scene.anims.create({
       key: k,
@@ -1264,7 +1250,7 @@ export function buildIk(scene: Phaser.Scene) {
 }
 
 /** Boss başına süren poz (kopya boss olabilir). */
-const CUR = new WeakMap<object, IkPose>();
+const CUR = new WeakMap<object, BossPose>();
 /**
  * Sahadaki İK'nın karesi: uyarı ve toparlanma boyunca saldırının kendi saatinden (`ikPose`), balonu açıkken konuşarak
  * yürüyüş, yoksa yürüyüş. Yalnız çizim: simülasyona, zamanlamaya ve RNG'ye dokunmaz.

@@ -1,5 +1,6 @@
 import type Phaser from 'phaser';
 import { Cel, tones, toneOf, type Pt, type Tones } from './cel';
+import { pickPose, type BossPose } from './boss-pose';
 
 /**
  * CEO v2 (`gm`; Cenk 2026-12-22: "diğer bossları da çiz"): vitrin yöneticisi. Özgün çizim, gerçek kişi/marka yok.
@@ -1586,12 +1587,8 @@ export const CEO_ATK: Record<
   },
 };
 
-/** Süren saldırı pozu: saldırı kimliği + başladığı an (oyun saati, sn). */
-export interface CeoPose {
-  id: string;
-  at: number;
-}
-/** Boss'un saldırı durumundan (Enemy.atk.t, wind, dash) uyarısı süren saldırılar: kimlik → geçen sn (saf). */
+/** Boss'un saldırı durumundan (Enemy.atk.t, wind, dash) uyarısı süren saldırılar: kimlik → geçen sn
+ * (saf). Atılma sürerken çağrının sayacı bekler (`bosses.ts busyStep`), pozu da bekler. */
 export function ceoLive(
   e: { atk?: { t: Record<string, number>; busy?: string }; wind?: number; dash?: number },
   on: (id: string) => boolean = () => true,
@@ -1600,7 +1597,7 @@ export function ceoLive(
     D = CEO_ATK.dash;
   if (!e.atk) return out;
   for (const [id, a] of Object.entries(CEO_ATK)) {
-    if (id === 'dash') continue;
+    if (id === 'dash' || (id === 'minions' && e.atk.busy)) continue;
     const t = e.atk.t[id];
     if (t !== undefined && t > 0 && t < a.tele / 1000 && on(id)) out[id] = a.tele / 1000 - t;
   }
@@ -1608,24 +1605,11 @@ export function ceoLive(
     out.dash = (e.dash ?? 0) > 0 ? (D.tele + D.dash!) / 1000 - e.dash! : D.tele / 1000 - (e.wind ?? 0);
   return out;
 }
-/**
- * CEO'nun o anki pozu (saf; `mutePose` ile aynı sözleşme). Atılma her pozu keser (gövde gerçekten durur ve fırlar);
- * ötekilerde süren poz kalır, birden çok uyarıda önce vuracak olan oynar. null → yürüyüş.
- */
-export function ceoPose(cur: CeoPose | null, live: Record<string, number>, now: number): CeoPose | null {
-  const ids = Object.keys(live).filter((id) => CEO_ATK[id]),
-    left = (id: string) => CEO_ATK[id].tele / 1000 - live[id];
-  if (!ids.length) return cur && (now - cur.at) * 1000 < CEO_ATK[cur.id].end ? cur : null;
-  const id =
-    live.dash !== undefined
-      ? 'dash'
-      : cur && live[cur.id] !== undefined
-        ? cur.id
-        : ids.reduce((a, b) => (left(b) < left(a) ? b : a));
-  return { id, at: now - live[id] };
-}
+/** O anki poz (saf; ortak kural `art/boss-pose.ts pickPose`: önce vuracak uyarı, vuruş karesi hep görünür). */
+export const ceoPose = (cur: BossPose | null, live: Record<string, number>, now: number) =>
+  pickPose(CEO_ATK, cur, live, now);
 /** Pozun kare son eki (saf): `CEO_ATK` çizelgesinden; tam ad = kıyafet + son ek. */
-export function ceoFrame(p: CeoPose, now: number, skin = 'gm'): string {
+export function ceoFrame(p: BossPose, now: number, skin = 'gm'): string {
   const ms = (now - p.at) * 1000 + 1e-6,
     K = CEO_ATK[p.id].keys;
   let f = K[0][1];
@@ -1717,7 +1701,7 @@ export function buildCeo(scene: Phaser.Scene, skins: string[] = ['gm']) {
 }
 
 /** Boss başına süren poz (Yönetim Kurulu'nda üç üye birden). */
-const POSES = new WeakMap<object, CeoPose>();
+const POSES = new WeakMap<object, BossPose>();
 /**
  * Sahadaki CEO'nun karesi: saldırırken saldırının kendi saatinden, balonu açıkken konuşarak yürüyüş, yoksa yürüyüş.
  * Kıyafet oynayan dokudan okunur (`boss_gmk2` → `gmk2`). Yalnız çizim: simülasyona ve RNG'ye dokunmaz.

@@ -13,6 +13,7 @@ import { Encounter } from './encounter';
 import type { Line } from './lines/types';
 import { line } from './lines/book';
 import { leadBegin, leadReady } from './boss-lead-fx';
+import { ikTip } from '../art/ik-art';
 import { bulletPx, hitPxOf, PXFX_TEX, pxAt, pxDur, pxFrame, pxOrigin, type PxfxName } from '../art/pxfx';
 import {
   aimDashes,
@@ -148,6 +149,12 @@ function active(e: Enemy, d: AtkDef, mark = false) {
   return true;
 }
 
+/** Saldırı şu an işliyor mu (uyarı çizimiyle aynı koşul; boss pozu, art/boss-look.ts). */
+export function atkOn(s: GameScene, e: Enemy, id: string) {
+  const d = defsOf(e.type, !!s.lead).find((x) => x.id === id);
+  return !!d && (d.shape === 'retinue' ? leadReady(s, e) : active(e, d));
+}
+
 /** Çağırma doğuş yerleri (uyarı ve doğuş aynı): boss ekrandaysa görüş kutusunda, oyuncudan ≥ `MINION_MIN_D`. */
 export const MINION_MIN_D = 30;
 const SLOT_INSET = 14;
@@ -278,16 +285,8 @@ export function drawBossTells(s: GameScene, g: Phaser.GameObjects.Graphics) {
         if (e.type === 'can' && d.id === 'grades' && e.spr?.active) {
           const sp = e.spr,
             sc = Math.abs(sp.scaleX),
-            [x, y] = spritePoint(
-              sp.x,
-              sp.y,
-              sp.displayOriginX,
-              sp.displayOriginY,
-              sc,
-              sp.flipX,
-              CAN_PEN.x,
-              CAN_PEN.y,
-            );
+            [tx, ty] = ikTip(sp.frame.name) ?? [CAN_PEN.x, CAN_PEN.y],
+            [x, y] = spritePoint(sp.x, sp.y, sp.displayOriginX, sp.displayOriginY, sc, sp.flipX, tx, ty);
           BossTellArt.add(s, 'can_grades_tell', tellIdx('can_grades_tell', u), x, y, {
             sc,
             depth: sp.depth + 0.02,
@@ -530,9 +529,20 @@ function shoot(s: GameScene, b: Omit<EnemyBullet, 'spr' | 't' | 'px'>) {
  * saatiyle yaşlanır, kartta donar). Yalnız görsel: RNG yok, simülasyona dokunmaz; efekt listesi olmayan test
  * sahnesinde hiçbir şey yapmaz. `feet` derinlik (ayak sırası), `sc` tam sayı ölçek.
  */
-function pxFx(s: GameScene, px: PxfxName, x: number, y: number, feet: number, flip = false, sc = 1) {
+function pxFx(
+  s: GameScene,
+  px: PxfxName,
+  x: number,
+  y: number,
+  feet: number,
+  flip = false,
+  sc = 1,
+  tex?: string,
+) {
   if (typeof s.addFx !== 'function' || !Number.isFinite(x) || !Number.isFinite(y)) return;
-  s.addFx({ k: 'px', px, x, y, T: pxDur(px), sc, flip, layer: 'top', feet });
+  // `tex`: CEO'nun kendi kıyafetindeki artgörüntü (yoksa şeridin kendisi)
+  const ghost = tex?.startsWith('boss_') ? { ghost: tex } : null;
+  s.addFx({ k: 'px', px, x, y, T: pxDur(px), sc, flip, layer: 'top', feet, ...ghost });
 }
 /** Kahraman gövdesine isabet (manifest: gövde ortası p.y − 12; kahramanın hemen önünde). */
 const heroHit = (s: GameScene, px: PxfxName) => pxFx(s, px, s.p.x, s.p.y - 12, s.p.y + 0.5);
@@ -658,7 +668,7 @@ function dashArt(s: GameScene, e: Enemy, dt: number) {
   if (st.ghost <= 0) {
     st.ghost += GHOST_EVERY;
     const sc = Math.max(1, Math.abs(e.spr?.scaleX ?? s.fxUp ?? 1));
-    pxFx(s, 'gm_dash_ghost', e.x, e.y, e.y - 1, !!e.spr?.flipX, sc);
+    pxFx(s, 'gm_dash_ghost', e.x, e.y, e.y - 1, !!e.spr?.flipX, sc, e.spr?.texture?.key);
   }
   const p = s.p;
   if (!st.hit && Math.hypot(p.x - e.x, (p.y - e.y) * 1.4) < e.r + 6) {

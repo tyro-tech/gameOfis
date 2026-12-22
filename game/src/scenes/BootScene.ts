@@ -11,7 +11,7 @@ import { bootDone, bootProgress } from '../platform/boot-progress';
 import { prepareParkFor } from '../ui/park-host';
 import { Flow } from '../systems/flow-director';
 import { buildPxfx, loadPxfx } from '../art/pxfx';
-import { buildMute } from '../art/mute-art';
+import { buildBosses } from '../art/boss-look';
 
 // Atlası yükler ve karakter animasyonlarını üretir.
 // Kare adları: <karakter>_<anim>_<i> (FR) ve <sprite>_<i> (SP). Bkz. tools/export-from-prototype.mjs
@@ -48,7 +48,7 @@ export class BootScene extends Phaser.Scene {
     }
     buildRoster(this); // IT kadrosu: zombinin rol renkleri (art/roster.ts)
     buildBugs(this); // ofis böcekleri (art/bugs.ts)
-    buildMute(this); // T31 Mute Bey (Survivor öğle boss'u) + maiyet takvim kartı (art/mute-art.ts)
+    buildBosses(this); // saha boss'larının kodla çizilen kareleri (art/boss-look.ts); atlas animasyonlarından sonra
     buildLoot(this); // C: kırılabilir dekor + zemin eşyası geçici kareleri (art/loot-art.ts)
     buildS2(this); // S2: Mülakat evrim mermileri + Gül kalbi (art/s2-weapon-art.ts)
     buildIcons(this); // 16×16 pixel ikonlar (ui/icons.ts), emoji yerine

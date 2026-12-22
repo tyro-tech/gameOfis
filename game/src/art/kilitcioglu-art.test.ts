@@ -9,8 +9,8 @@ import {
   KILIT_SIZE,
   kilitFrame,
   kilitPose,
-  type KilitPose,
 } from './kilitcioglu-art';
+import type { BossPose } from './boss-pose';
 import { MUTE_FRAMES } from './mute-art';
 
 const names = Object.keys(KILIT_FRAMES);
@@ -141,7 +141,7 @@ describe('Kilitçioğlu saldırı çizelgesi', () => {
         if (i) expect(t, f).toBeGreaterThan(a.keys[i - 1][0]);
         expect(t, f).toBeLessThan(a.end);
       });
-      const p: KilitPose = { id, at: 10 };
+      const p: BossPose = { id, at: 10 };
       expect(kilitFrame(p, 10 + a.tele / 1000), id).toBe(a.hit);
       expect(kilitFrame(p, 10 + (a.tele - 17) / 1000), id).not.toBe(a.hit);
     }
@@ -157,11 +157,12 @@ describe('Kilitçioğlu saldırı çizelgesi', () => {
     expect(kilitPose(null, {}, 9)).toBeNull();
   });
 
-  it('iki uyarı birden: süren kalır, biter bitmez öteki kendi anından; ilk seçim önce vuracak olan', () => {
+  it('iki uyarı birden: önce vuracak oynar, vuruş karesi bir an kalır, sonra öteki kendi anından', () => {
     expect(kilitPose(null, { rush: 0.2, minions: 0.3 }, 3)?.id).toBe('minions');
     const p = kilitPose({ id: 'rush', at: 2 }, { rush: 0.8, minions: 0.5 }, 2.8);
     expect(p?.id).toBe('rush');
-    const q = kilitPose(p, { minions: 0.7 }, 3);
+    expect(kilitPose(p, { minions: 0.7 }, 3)?.id).toBe('rush');
+    const q = kilitPose(p, { minions: 0.77 }, 3.07); // çağrının vuruşu da kaçmaz
     expect(q?.id).toBe('minions');
     expect(q!.at).toBeCloseTo(2.3);
   });

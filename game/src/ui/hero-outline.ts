@@ -9,17 +9,19 @@ import type Phaser from 'phaser';
 /**
  * `<spr>_(idle|walk|attack)_<i>` karelerinin dış çizgi dokusu; anahtar döner (zaten varsa yeniden üretmez).
  * `re` verilirse o kareler (ör. GM boss uyarısı `^gm_\\d+$`, T3); kare adları atlastakiyle aynı kalır.
+ * `from`: karelerin dokusu (kodla çizilen boss `boss_<spr>`).
  */
 export function heroOutline(
   scene: Phaser.Scene,
   spr: string,
   color: string,
   re = new RegExp(`^${spr}_(idle|walk|attack)_\\d+$`),
+  from = 'sp',
 ): string | null {
   const key = `ol_${spr}_${color.replace('#', '')}`;
   if (scene.textures.exists(key)) return key;
-  if (!scene.textures.exists('sp')) return null;
-  const tex = scene.textures.get('sp'),
+  if (!scene.textures.exists(from)) return null;
+  const tex = scene.textures.get(from),
     names = tex.getFrameNames().filter((n) => re.test(n));
   if (!names.length) return null;
   const src = tex.getSourceImage() as CanvasImageSource,

@@ -78,9 +78,16 @@ export const GmTellArt = {
       .setScale(sx, sy)
       .setFlipX(spr.flipX)
       .setDepth(spr.depth + 0.02)
-      .setVisible(true);
+      // v2 karesinde (`boss_*`) uyarı pozun kendisinde (büyüyen rozet, telefon flaşı); şerit eski telefona göre
+      .setVisible(spr.texture.key === 'sp');
     // kırmızı dış çizgi: boss'un o anki karesiyle, arkasında, nabızlı
-    const key = heroOutline(scene, sprKey, GM_TELL_OUTLINE.color, new RegExp(`^${sprKey}_\\d+$`));
+    const key = heroOutline(
+      scene,
+      sprKey,
+      GM_TELL_OUTLINE.color,
+      new RegExp(`^${sprKey}_\\d+$`),
+      spr.texture.key,
+    );
     if (!key) return;
     if (!sl.ol?.active || sl.ol.texture.key !== key) {
       sl.ol?.destroy();

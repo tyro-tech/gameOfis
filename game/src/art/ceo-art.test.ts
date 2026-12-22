@@ -12,8 +12,8 @@ import {
   ceoFrame,
   ceoLive,
   ceoPose,
-  type CeoPose,
 } from './ceo-art';
+import type { BossPose } from './boss-pose';
 
 const S = CEO_SIZE,
   names = Object.keys(CEO_FRAMES),
@@ -113,7 +113,7 @@ describe('CEO saldırı çizelgesi', () => {
         if (i) expect(t, f).toBeGreaterThan(a.keys[i - 1][0]);
         expect(t, f).toBeLessThan(a.end);
       });
-      const p: CeoPose = { id, at: 10 };
+      const p: BossPose = { id, at: 10 };
       expect(ceoFrame(p, 10 + a.tele / 1000), id).toBe(`gm${a.hit}`);
       expect(ceoFrame(p, 10 + (a.tele - 17) / 1000), id).not.toBe(`gm${a.hit}`);
     }
@@ -122,7 +122,7 @@ describe('CEO saldırı çizelgesi', () => {
   it('atılma: koşu kareleri dash süresince, bitince fren', () => {
     const d = list.find((q) => q.id === 'dash')!,
       a = CEO_ATK.dash,
-      p: CeoPose = { id: 'dash', at: 0 };
+      p: BossPose = { id: 'dash', at: 0 };
     expect(a.dash).toBe(d.dash! * 1000);
     for (let ms = a.tele; ms < a.tele + a.dash!; ms += 10)
       expect(ceoFrame(p, ms / 1000)).toMatch(/^gmD_[4-7]$/);
@@ -139,12 +139,13 @@ describe('CEO saldırı çizelgesi', () => {
     expect(ceoLive({})).toEqual({});
   });
 
-  it('poz: süren kalır, vuruştan sonra toparlanır, atılma her pozu keser, sonra yürüyüş (null)', () => {
+  it('poz: önce vuracak oynar, vuruştan sonra toparlanır, koşu her pozu keser, sonra yürüyüş (null)', () => {
     let p = ceoPose(null, { mail: 0.1 }, 5);
     expect(p?.at).toBeCloseTo(4.9);
-    p = ceoPose(p, { mail: 0.3, minions: 0.7 }, 5.2);
+    p = ceoPose(p, { mail: 0.3, minions: 0.3 }, 5.2);
     expect(p?.id).toBe('mail');
-    expect(ceoPose(p, { mail: 0.3, dash: 0 }, 5.2)).toEqual({ id: 'dash', at: 5.2 });
+    expect(ceoPose(p, { mail: 0.3, dash: 0 }, 5.2)?.id).toBe('mail');
+    expect(ceoPose(p, { mail: 0.3, dash: 0.9 }, 5.2)?.id).toBe('dash'); // koşuyor
     p = ceoPose(p, {}, 5.5);
     expect(ceoFrame(p!, 5.5)).toBe('gmM_4');
     expect(ceoPose(p, {}, 4.9 + CEO_ATK.mail.end / 1000 + 0.01)).toBeNull();

@@ -3,6 +3,7 @@ import { MORNING, rideOf, rideText, type CutPanel } from '../data';
 import type { GameScene } from '../scenes/GameScene';
 import { camZoom, snapDev } from './pixel-cam';
 import { BUBBLE_CAP } from '../ui/bubble-art';
+import { spriteFrame } from '../ui/portrait';
 
 /**
  * Oynanabilir yolculuk — prototipteki startTutorial()/tutStep()/tutDone()/drawBus(), araç türüne göre.
@@ -156,7 +157,7 @@ const SHUT: Record<string, string> = {
   timur: 'Kapı açılacak. Bekle.',
   nuri: 'Kapı bana açılır. Genelde.',
 };
-const SPRS = ['dakika', 'guard', 'kidemli', 'hediye', 'torpilli', 'fikir', 'm55'];
+const SPRS = ['dakika', 'guard', 'kidemli', 'hediye', 'torpilli', 'fikir', 'kilit'];
 /** Kapıya varınca, prologun kalanından önce gelen panel. */
 const REACHED: CutPanel = {
   sc: 'metro',
@@ -218,7 +219,8 @@ export function startTutorial(s: GameScene, kind = 'metro', daily = false, morn?
       const y = -(V.half - 6) + s.rng.next() * (V.half - 6) * 2;
       if (Math.abs(x) < 20 && Math.abs(y) < 14) continue;
       const key = SPRS[s.rng.int(SPRS.length)];
-      const spr = s.add.sprite(x, y, 'sp', `${key}_0`);
+      const f0 = spriteFrame(s, key),
+        spr = s.add.sprite(x, y, f0.key, f0.frame);
       if (s.anims.exists(key)) spr.play({ key, startFrame: s.rng.int(2) });
       crowd.push({ x, y, hx: x, hy: y, face: s.rng.next() < 0.5 ? -1 : 1, spr });
     }

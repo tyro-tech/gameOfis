@@ -1,4 +1,5 @@
 import { BOSSC, ED, PERSONA } from '../data';
+import { buildBoard } from '../art/boss-look';
 import type { Enemy, GameScene } from '../scenes/GameScene';
 import { Audio } from './audio';
 import { curseOf } from './agenda';
@@ -216,6 +217,7 @@ export function startOt(g: GameScene, entry: OtEntry) {
   applyCurses(g);
   if (entry === 'title') g.p.hp = g.p.maxHp;
   g.setOvertimeDark(true, darkLevel(1));
+  buildBoard(g); // kurul kıyafetleri, sahne geçişinde (art/boss-look.ts)
   run.card = !g.manual && !Save.data.ot?.seen; // ilk giriş ipucu kartı (UIScene)
   g.events.emit('otStart');
 }

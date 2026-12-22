@@ -1,5 +1,6 @@
 import type Phaser from 'phaser';
 import { Cel, tones, toneOf, type Node, type Pt, type Tones } from './cel';
+import { pickPose, type BossPose } from './boss-pose';
 
 /**
  * Kilitçioğlu v2 (`m55`, 17:55; Cenk 2026-12-22 "diğer bosslarıda çiz"): işi mesai bitimine sıkıştıran, saati kilitleyen
@@ -1679,31 +1680,28 @@ export const KILIT_ATK: Record<string, { tele: number; end: number; hit: string;
     },
   };
 
-/** Süren saldırı pozu: saldırı kimliği + başladığı an (oyun saati, sn). */
-export interface KilitPose {
-  id: string;
-  at: number;
-}
+/** O anki poz (saf; ortak kural `art/boss-pose.ts pickPose`: önce vuracak uyarı, vuruş karesi hep görünür). */
+export const kilitPose = (cur: BossPose | null, live: Record<string, number>, now: number) =>
+  pickPose(KILIT_ATK, cur, live, now);
 /**
- * O anki poz (saf; `mutePose` ile aynı kural). `live`: uyarısı süren saldırılar (kimlik → geçen sn), `now`: oyun
- * saati. Süren poz uyarı + toparlanma boyunca kalır; yeni uyarı toparlanmayı keser; iki uyarı üst üste binerse
- * önce vuracak olan oynar, öteki kaldığı yerden. null → yürüyüş.
+ * Boss saldırı durumundan uyarısı süren saldırılar (saf): iş saati alanın yaşından, maiyet ve çağrı geri sayan
+ * sayaçtan (`t < tele`). `on`: saldırı hâlâ işliyor mu (yarıda kesilen sayaç pozu takılı bırakmasın).
  */
-export function kilitPose(
-  cur: KilitPose | null,
-  live: Record<string, number>,
-  now: number,
-): KilitPose | null {
-  const left = (id: string) => KILIT_ATK[id].tele / 1000 - live[id],
-    ids = Object.keys(live).filter((id) => KILIT_ATK[id]);
-  if (cur && live[cur.id] === undefined && !ids.length)
-    return (now - cur.at) * 1000 < KILIT_ATK[cur.id].end ? cur : null;
-  if (!ids.length) return null;
-  const id = cur && live[cur.id] !== undefined ? cur.id : ids.reduce((a, b) => (left(b) < left(a) ? b : a));
-  return { id, at: now - live[id] };
+export function kilitLive(
+  atk: { t: Record<string, number>; zone: Record<string, { t: number }> },
+  on: (id: string) => boolean = () => true,
+): Record<string, number> {
+  const live: Record<string, number> = {};
+  if (atk.zone.rush) live.rush = atk.zone.rush.t;
+  for (const id of ['lead', 'minions']) {
+    const T = KILIT_ATK[id].tele / 1000,
+      t = atk.t[id];
+    if (t > 0 && t < T && on(id)) live[id] = T - t;
+  }
+  return live;
 }
 /** Pozun karesi (saf). */
-export function kilitFrame(p: KilitPose, now: number): string {
+export function kilitFrame(p: BossPose, now: number): string {
   const ms = (now - p.at) * 1000 + 1e-6,
     K = KILIT_ATK[p.id].keys;
   let f = K[0][1];
@@ -1767,7 +1765,7 @@ export function buildKilit(scene: Phaser.Scene) {
 }
 
 /** Boss başına süren poz (Herkes Davetli kopyası olabilir). */
-const POSES = new WeakMap<object, KilitPose>();
+const POSES = new WeakMap<object, BossPose>();
 /**
  * Sahadaki kare: saldırırken saldırının kendi saatinden (`kilitPose`), balonu açıkken konuşarak yürüyüş, yoksa
  * yürüyüş. Yalnız çizim: simülasyona, zamanlamaya ve RNG'ye dokunmaz.

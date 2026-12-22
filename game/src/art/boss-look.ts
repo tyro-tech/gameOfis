@@ -1,0 +1,62 @@
+/**
+ * Saha boss'larının kodla çizilmiş görünümleri: tek kayıt (Cenk 2026-12-22, "Dördü de girsin"). Boss başına iki şey:
+ * açılışta kare üretimi (`build`, doku `boss_<spr>`) ve sahadaki kare seçimi (`pose`). Yeni boss = `BUILD`'e ve
+ * `POSE`'a birer satır; BootScene ve GameScene değişmez.
+ *
+ * Yalnız çizim: simülasyona, saldırı zamanlamasına ve RNG'ye dokunmaz. Uyarısı süren saldırılar (`live`: kimlik →
+ * geçen sn) saldırının kendi sayacından okunur; vuruş karesi böylece uyarının bittiği anda gelir.
+ */
+import type Phaser from 'phaser';
+import type { Enemy } from '../scenes/GameScene';
+import { buildCeo, ceoLive, CEO_SKINS, poseCeo } from './ceo-art';
+import { buildHayro, hayroLive, poseHayro } from './hayro-art';
+import { buildIk, ikLive, poseIk } from './ik-art';
+import { buildKilit, kilitLive, poseKilit } from './kilitcioglu-art';
+import { buildMute, poseMute } from './mute-art';
+
+/** Sahnenin bir karelik durumu. */
+export interface LookCtx {
+  /** oyun saati (sn) */
+  now: number;
+  bands: { src: string; t: number; hit?: boolean; atk?: string }[];
+  /** saldırı şu an işliyor mu (`bosses.ts atkOn`): sayacı yarıda kalan uyarı pozu takılı bırakmasın */
+  on: (id: string) => boolean;
+  /** boss'un balonu açık */
+  talking: boolean;
+}
+type Armed = Enemy & { atk: NonNullable<Enemy['atk']> };
+
+/** Boot sırası; atlas animasyonlarından SONRA (`kuyruk`, `gm`, `gmk1..3` aynı adlı eskilerin yerine geçer). */
+const BUILD: ((scene: Phaser.Scene) => void)[] = [
+  buildMute,
+  buildHayro,
+  buildIk,
+  buildKilit,
+  (s) => buildCeo(s, ['gm']),
+];
+export const buildBosses = (scene: Phaser.Scene) => BUILD.forEach((f) => f(scene));
+/** Yönetim Kurulu kıyafetleri (`gmk1..3`): açılışı uzatmasın diye Fazla Mesai başlarken üretilir (bir kez). */
+export const buildBoard = (scene: Phaser.Scene) => buildCeo(scene, Object.keys(CEO_SKINS));
+
+const POSE: Record<string, (e: Armed, c: LookCtx) => void> = {
+  kuyruk: (e, c) => poseHayro(e, hayroLive(e.atk, e.wind ?? 0, c.on('lead')), c.now),
+  can: (e, c) => {
+    const live = ikLive(e.atk.t, c.bands);
+    if (live.lead !== undefined && !c.on('lead')) delete live.lead;
+    poseIk(e, live, c.now, c.talking);
+  },
+  gm: (e, c) => poseCeo(e, ceoLive(e, c.on), c.now, c.talking),
+  m55: (e, c) => poseKilit(e, kilitLive(e.atk, c.on), c.now, c.talking),
+  mute: (e, c) => {
+    const live: Record<string, number> = {};
+    for (const [id, z] of Object.entries(e.atk.zone)) live[id] = z.t;
+    for (const b of c.bands) if (b.src === 'mute' && !b.hit) live[b.atk ?? 'paylas'] = b.t;
+    poseMute(e, live, c.now, c.talking);
+  },
+};
+/** Bu tür saldırı pozlu mu (GameScene.render ucuz kapı). */
+export const hasLook = (type: string) => POSE[type] !== undefined;
+/** Sahadaki boss'un karesi. Saldırı durumu olmayan kopya (Herkes Davetli) doğduğu yürüyüşle kalır. */
+export function poseBoss(e: Enemy, c: LookCtx) {
+  if (e.atk && e.spr.texture.key.startsWith('boss_')) POSE[e.type]?.(e as Armed, c);
+}

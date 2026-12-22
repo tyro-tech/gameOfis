@@ -241,7 +241,7 @@ export class VfxImgPool {
   }
   /**
    * `origin` verilirse görüntünün çapası (yoksa 0,5 / 0,5); `depth` verilirse o derinlik (düşmanlarla y'ye göre
-   * sıralanan ölüm efekti), yoksa havuzun derinliği.
+   * sıralanan ölüm efekti), yoksa havuzun derinliği. `tex`: başka dokudan kare (CEO artgörüntüsü).
    */
   add(
     frame: string,
@@ -253,13 +253,15 @@ export class VfxImgPool {
     origin?: readonly [number, number],
     depth?: number,
     rot = 0,
+    tex = this.tex,
   ) {
     if (this.n >= this.max || alpha <= 0.01 || !Number.isFinite(x) || !Number.isFinite(y)) return;
     let m = this.imgs[this.n];
     if (!m) {
-      m = this.scene.add.image(0, 0, this.tex, frame).setDepth(this.depth);
+      m = this.scene.add.image(0, 0, tex, frame).setDepth(this.depth);
       this.imgs.push(m);
-    } else if (m.frame.name !== frame) m.setFrame(frame);
+    } else if (m.texture.key !== tex) m.setTexture(tex, frame);
+    else if (m.frame.name !== frame) m.setFrame(frame);
     this.n++;
     const ox = flipOx(origin?.[0] ?? 0.5, flip), // T25: aynalı kare çapa etrafında (Phaser kutu içinde aynalar)
       oy = origin?.[1] ?? 0.5,

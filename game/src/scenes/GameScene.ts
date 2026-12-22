@@ -278,6 +278,7 @@ import { dashContact, dashStep, newDash, type DashSt } from '../systems/dasher';
 import { dashGlow, drawDashTells } from '../systems/dasher-fx';
 import {
   bossAI,
+  atkOn,
   bossAtk,
   dashMul,
   bossDeath,
@@ -331,7 +332,8 @@ import { ptAttach, ptEnd } from '../systems/playtest-fx';
 import type { PtRecorder } from '../systems/playtest-log';
 import { addVfxTexture } from '../art/vfx-art';
 import { gemCanvas, ovfGemCanvas } from '../art/pickup-art';
-import { poseMute } from '../art/mute-art';
+import { hasLook, poseBoss } from '../art/boss-look';
+import { CEO_PIVOT } from '../art/ceo-art';
 import { liveGems, routeGem } from '../systems/gem-cap';
 import {
   PXFX_TEX,
@@ -339,6 +341,7 @@ import {
   poolIdx,
   poolPx,
   pxAt,
+  pxIndex,
   pxDur,
   pxFrame,
   pxDef,
@@ -655,6 +658,8 @@ export interface Fx {
   feet?: number;
   /** `px` dönüşü (rad; T9b rüzgâr yalnız ±90°) */
   rot?: number;
+  /** `px` kareleri bu boss dokusunun `G` artgörüntüsünden (`boss_<kıyafet>`; CEO atılması, art/ceo-art.ts) */
+  ghost?: string;
 }
 /** Konuşma balonu taşıyabilen her şey (düşman, Murat Bey). */
 export interface Speaker {
@@ -1901,8 +1906,8 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
           ? `zw_${look}`
           : !this.textures.get('sp').has(`${sk}_walk_0`) && this.textures.exists(`bug_${sk}`)
             ? `bug_${sk}`
-            : !this.textures.get('sp').has(`${sk}_0`) && this.textures.exists(`boss_${sk}`)
-              ? `boss_${sk}` // T31: kodla çizilmiş boss (Mute Bey, art/mute-art.ts)
+            : this.textures.exists(`boss_${sk}`)
+              ? `boss_${sk}` // kodla çizilmiş boss (art/boss-look.ts), atlastaki eski karenin önünde
               : 'sp';
     const spr = this.add.sprite(
       x,
@@ -1910,7 +1915,13 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
       texKey,
       this.textures.get(texKey).has(`${sk}_walk_0`) ? `${sk}_walk_0` : `${sk}_0`,
     );
-    const anim = this.anims.exists(`${sk}_walk`) ? `${sk}_walk` : this.anims.exists(sk) ? sk : null;
+    // boss dokusunda yürüyüş `<spr>`: atlasta aynı adlı kişi olabilir (`ik_walk`, İK çalışanı)
+    const anim =
+      !texKey.startsWith('boss_') && this.anims.exists(`${sk}_walk`)
+        ? `${sk}_walk`
+        : this.anims.exists(sk)
+          ? sk
+          : null;
     // Başlangıç karesi animasyonun kendi kare sayısıyla sınırlı (wa/mail gibi 2 karelik animasyonlar var).
     if (anim)
       spr.play({
@@ -3573,24 +3584,14 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
         .setDepth(e.y);
       if (e.bm && e.spr.alpha !== (e.hidden ? 0.35 : 1)) e.spr.setAlpha(e.hidden ? 0.35 : 1); // Kamera Kapalı
       if (e.type === 'bedo' && e.angry && e.spr.anims.currentAnim?.key !== 'bedoA') e.spr.play('bedoA');
-      // Hayro Şef: kepçe savururken (wind) savurma karesi, sonra yürüyüş
-      if (e.type === 'kuyruk' && this.anims.exists('kuyrukA')) {
-        const want = (e.wind ?? 0) > 0 ? 'kuyrukA' : 'kuyruk',
-          cur = e.spr.anims.currentAnim?.key;
-        if (cur !== want && this.anims.exists(want)) e.spr.play(want);
-      }
-      // Mute Bey (T31, v2): her saldırının kendi pozu, saldırının kendi saatiyle; balonu açıkken konuşarak yürür
-      if (e.type === 'mute' && e.atk && this.anims.exists('muteA')) {
-        const live: Record<string, number> = {};
-        for (const [id, z] of Object.entries(e.atk.zone)) live[id] = z.t;
-        for (const b of this.bands) if (b.src === 'mute' && !b.hit) live[b.atk ?? 'paylas'] = b.t;
-        poseMute(
-          e,
-          live,
-          this.rt,
-          this.bubbles.some((b) => b.e === e),
-        );
-      }
+      // Kodla çizilen boss'lar: her saldırının kendi pozu, saldırının kendi saatiyle (art/boss-look.ts)
+      if (hasLook(e.type))
+        poseBoss(e, {
+          now: this.rt,
+          bands: this.bands,
+          on: (id) => atkOn(this, e, id),
+          talking: this.bubbles.some((b) => b.e === e),
+        });
       // Deadline Koşucusu: evresine göre kare (art/dasher-art.ts dasher_walk|tele|dash|tired); yalnız çizim, RNG yok
       if (e.dsh) {
         const want = `dasher_${e.dsh.st}`;
@@ -4013,7 +4014,20 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
       const fr = pxAt(f.px, f.t),
         o = pxOrigin(f.px),
         sc = f.sc ?? 1;
-      if (f.layer === 'y') D.add(fr, f.x, f.y, sc, 1, !!f.flip, o, f.y);
+      if (f.ghost)
+        T.add(
+          `${f.ghost.slice(5)}G_${pxIndex(f.px, f.t)}`,
+          f.x,
+          f.y,
+          sc,
+          VA,
+          !!f.flip,
+          CEO_PIVOT,
+          (f.feet ?? f.y) + 0.5,
+          0,
+          f.ghost,
+        );
+      else if (f.layer === 'y') D.add(fr, f.x, f.y, sc, 1, !!f.flip, o, f.y);
       // isabet (latte/Venti/post/viral): hedefin ayak sırasında, vurulan düşmanın hemen önünde (kahramanı örtmez)
       else T.add(fr, f.x, f.y, sc, VA, !!f.flip, o, (f.feet ?? f.y) + 0.5, f.rot ?? 0);
     }

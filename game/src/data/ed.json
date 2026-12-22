@@ -19,7 +19,7 @@
     "dmg": 16,
     "r": 14,
     "xp": 90,
-    "spr": "can",
+    "spr": "ik",
     "boss": 1,
     "sc": 1,
     "name": "İK"
@@ -30,7 +30,7 @@
     "dmg": 12,
     "r": 13,
     "xp": 60,
-    "spr": "m55",
+    "spr": "kilit",
     "boss": 1,
     "sc": 1,
     "name": "KİLİTÇİOĞLU"

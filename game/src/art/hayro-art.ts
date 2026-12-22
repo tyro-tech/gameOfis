@@ -1,5 +1,6 @@
 import type Phaser from 'phaser';
 import { Cel, tones, toneOf, type Pt, type Tones } from './cel';
+import { pickPose, type BossPose } from './boss-pose';
 
 /**
  * Hayro Şef v2 (iç id `kuyruk`; Cenk 2026-12-22: "diğer bosslarıda çiz", ölçüt `art/mute-art.ts`). Kimlik eskisiyle
@@ -1317,35 +1318,13 @@ export const HAYRO_ATK: Record<string, { tele: number; end: number; hit: string;
     },
   };
 
-/** Süren saldırı pozu: saldırı kimliği + başladığı an (oyun saati, sn). */
-export interface HayroPose {
-  id: string;
-  at: number;
-}
-/**
- * Hayro'nun o anki pozu (saf). `live`: uyarısı süren saldırılar (kimlik → geçen sn), `now`: oyun saati. Kepçe boss'u
- * durdurduğu ve öteki sayaçları beklettiği için hep öne geçer; bitince yarım kalan saldırı kendi kaldığı yerden sürer.
- * Ötekilerde süren poz uyarı + toparlanma boyunca kalır, yeni uyarı toparlanmayı keser, iki uyarıda önce vuracak olan
- * oynar. null → yürüyüş.
- */
-export function hayroPose(
-  cur: HayroPose | null,
-  live: Record<string, number>,
-  now: number,
-): HayroPose | null {
-  const left = (id: string) => HAYRO_ATK[id].tele / 1000 - live[id],
-    ids = Object.keys(live).filter((id) => HAYRO_ATK[id]);
-  if (!ids.length) return cur && (now - cur.at) * 1000 < HAYRO_ATK[cur.id].end ? cur : null;
-  const id = ids.includes('ladle')
-    ? 'ladle'
-    : cur && live[cur.id] !== undefined
-      ? cur.id
-      : ids.reduce((a, b) => (left(b) < left(a) ? b : a));
-  return { id, at: now - live[id] };
-}
+/** O anki poz (saf; ortak kural `art/boss-pose.ts pickPose`: önce vuracak uyarı, vuruş karesi hep görünür). */
+export const hayroPose = (cur: BossPose | null, live: Record<string, number>, now: number) =>
+  pickPose(HAYRO_ATK, cur, live, now);
 /**
  * Boss'un saldırı durumundan (`Enemy.atk`, `Enemy.wind`) uyarısı süren saldırılar (saf): kepçe hazırlığın kalanından,
- * porsiyon alanın yaşından, tepsi ve çağrı geri sayan sayaçtan (`t < tele`). `lead`: lider çağrısı hâlâ olacak mı.
+ * porsiyon alanın yaşından, tepsi ve çağrı geri sayan sayaçtan (`t < tele`). Kepçe sürerken tepsi
+ * sayacı bekler (`bosses.ts busyStep`), pozu da bekler. `lead`: lider çağrısı hâlâ olacak mı.
  */
 export function hayroLive(
   atk: { t: Record<string, number>; busy?: string; zone: Record<string, { t: number }> },
@@ -1357,13 +1336,14 @@ export function hayroLive(
   if (atk.busy === 'ladle' && wind > 0) live.ladle = T('ladle') - wind;
   if (atk.zone.portion) live.portion = atk.zone.portion.t;
   for (const id of lead ? ['tray', 'lead'] : ['tray']) {
+    if (id === 'tray' && atk.busy) continue;
     const t = atk.t[id];
     if (t > 0 && t < T(id)) live[id] = T(id) - t;
   }
   return live;
 }
 /** Pozun karesi (saf). */
-export function hayroFrame(p: HayroPose, now: number): string {
+export function hayroFrame(p: BossPose, now: number): string {
   const ms = (now - p.at) * 1000 + 1e-6,
     K = HAYRO_ATK[p.id].keys;
   let f = K[0][1];
@@ -1434,7 +1414,7 @@ export function buildHayro(scene: Phaser.Scene) {
 }
 
 /** Boss başına süren poz (Herkes Davetli kopyası olabilir). */
-const POSES = new WeakMap<object, HayroPose>();
+const POSES = new WeakMap<object, BossPose>();
 /**
  * Sahadaki Hayro'nun karesi: saldırırken saldırının kendi saatinden (`hayroPose`), yoksa yürüyüş. Yalnız çizim:
  * simülasyona, zamanlamaya ve RNG'ye dokunmaz.

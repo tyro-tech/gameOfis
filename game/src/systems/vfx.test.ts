@@ -129,6 +129,7 @@ function screenCol(w: number, ox: number, flip: boolean, c: number): number {
   return -(x0 + c + 1); // ×−1: sütunun sol kenarı
 }
 class FakeImg {
+  texture = { key: 'pxfx' };
   originX = 0.5;
   originY = 0.5;
   depth = 0;

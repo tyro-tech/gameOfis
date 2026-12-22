@@ -1,17 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import BOSS_ATK from '../data/boss-attacks.json';
-import {
-  IK_ANIMS,
-  IK_ATK,
-  IK_FOOT,
-  IK_FRAMES,
-  IK_SIZE,
-  ikFrame,
-  ikLive,
-  ikPose,
-  ikTip,
-  type IkPose,
-} from './ik-art';
+import { IK_ANIMS, IK_ATK, IK_FOOT, IK_FRAMES, IK_SIZE, ikFrame, ikLive, ikPose, ikTip } from './ik-art';
+import type { BossPose } from './boss-pose';
 
 const names = Object.keys(IK_FRAMES);
 const cache: Record<string, ReturnType<typeof read>> = {};
@@ -127,7 +117,7 @@ describe('İK saldırı çizelgesi', () => {
         if (i) expect(t, f).toBeGreaterThan(a.keys[i - 1][0]);
         expect(t, f).toBeLessThan(a.end);
       });
-      const p: IkPose = { id, at: 10 };
+      const p: BossPose = { id, at: 10 };
       expect(ikFrame(p, 10 + a.tele / 1000), id).toBe(a.hit);
       expect(ikFrame(p, 10 + (a.tele - 17) / 1000), id).not.toBe(a.hit);
     }

@@ -26,6 +26,7 @@ import {
 } from '../data';
 import { GENERIC, LOOKS, ROSTER as ROLES } from '../art/roster';
 import { bossBust } from '../ui/bossArt';
+import { spriteFrame } from '../ui/portrait';
 import { EVO_LV } from '../systems/progression';
 import { HERO_COL } from '../ui/heroArt';
 import { rosterBust } from '../ui/rosterArt';
@@ -307,7 +308,8 @@ ${MID.murat ? `<h4>Ara sahne</h4><div class="pans">${MID.murat.map((c) => `<figu
         c = x.color,
         b = bossBust(k),
         bust = b ? scaled(b.canvas, 5) : '',
-        spr = frames('sp', seq('sp', x.spr).slice(0, 4), 3),
+        tex = spriteFrame(scene, x.spr).key,
+        spr = frames(tex, seq(tex, x.spr).slice(0, 4), 3),
         react = DIALOG.boss?.[k as keyof typeof DIALOG.boss] as Record<string, string[]> | undefined;
       const mid = (MID[k] ?? [])
         .map(
