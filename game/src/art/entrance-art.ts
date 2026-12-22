@@ -1,0 +1,51 @@
+import type { Cel, Pt } from './cel';
+
+/**
+ * Boss giriş sahnesinin veri sözleşmesi (Cenk 2026-12-22): her boss kendi karelerini ve imza hareketinin zamanlarını
+ * verir, sahneyi motor kurar (ui/boss-entrance.ts). Yeni boss: `art/<boss>-entrance.ts` içinde bir `EntranceArt` + motorun
+ * `ENTRANCES` tablosuna bir satır. Burada yalnız tip ve saf kare seçimi (Vitest: entrance-art.test.ts).
+ */
+export interface EntranceArt {
+  /** kare boyu ve ayak tabanı (kare pikseli); figür kare ortasına göre durur */
+  w: number;
+  h: number;
+  foot: number;
+  /** telefonda ekrana sığması gereken orta sütun sayısı (kollar, savuruş izi bunun dışına taşabilir) */
+  core: number;
+  frames: Record<string, () => Cel>;
+  /** imza hareketi: kare ve sahne başından anı (ms, artan). Hazırlık → çekiş → `hitAt`'te donan poz */
+  move: readonly { ms: number; f: string }[];
+  hitAt: number;
+  /** donan pozun döngüsü (kumaş, ışık) ve kare süresi */
+  hold: readonly string[];
+  holdMs: number;
+  /** hazırlıkta parıltı: anı, noktası; bakış kesitinin karesi ve kutusu (x, y, w, h). Hepsi kare pikseli */
+  glint: { ms: number; at: Pt; f: string; eye: readonly [number, number, number, number] };
+  /** patlama ışığının çıktığı nokta */
+  burst: Pt;
+  /** VS duruşu: 64×72 büst kutusunun kare içindeki sol üst köşesi; konuşma, dinleme, göz kırpma kareleri */
+  vs: { at: Pt; talk: readonly string[]; rest: string; blink: string };
+  /** kısa sürüm (aynı boss'la 3. karşılaşmadan sonra): VS yerine otururken görünen kare */
+  quick: string;
+  /** patlamada saçılan nesne (dönen kareler) ve sayısı */
+  prop?: { frames: readonly (() => Cel)[]; n: number };
+}
+
+/** Sahne saatinde (ms) figürün karesi. `calm` (hareketi azalt): yalnız hazırlık pozu ve donan poz, ara kare yok. */
+export function moveFrame(a: EntranceArt, el: number, calm = false): string {
+  if (el >= a.hitAt) {
+    if (calm) return a.hold[0];
+    return a.hold[Math.floor((el - a.hitAt) / a.holdMs) % a.hold.length];
+  }
+  if (calm) return a.move[0].f;
+  let f = a.move[0].f;
+  for (const m of a.move) if (el >= m.ms) f = m.f;
+  return f;
+}
+
+/** VS yarısında kare: `from`–`to` arası konuşur, sonra dinler; ara sıra göz kırpar. */
+export function vsFrameOf(a: EntranceArt, el: number, from: number, to: number): string {
+  if (el >= from && el < to) return a.vs.talk[Math.floor((el - from) / 105) % a.vs.talk.length];
+  const t = el > to ? (el - to) % 1700 : 0;
+  return t > 700 && t < 830 ? a.vs.blink : a.vs.rest;
+}

@@ -40,6 +40,8 @@ export class Cel {
   private ramps: Tones[] = [];
   /** ışık/iz pikselleri: figürün arkasında, dış çizgi almaz */
   private glow: Int32Array;
+  /** önden geçen ışık (savuruş izi): figürün üstünde, dış çizgi almaz; yalnız `flare` kullanınca ayrılır */
+  private front: Int32Array | null = null;
   constructor(
     readonly w: number,
     readonly h: number,
@@ -231,6 +233,16 @@ export class Cel {
       }
     return this;
   }
+  /** Figürün önünden geçen ışık (`light`'ın ön yüzü): silueti ve dış çizgiyi değiştirmez. */
+  flare(f: (x: number, y: number) => string | null) {
+    const t = (this.front ??= new Int32Array(this.w * this.h).fill(-1));
+    for (let y = 1; y < this.h - 1; y++)
+      for (let x = 1; x < this.w - 1; x++) {
+        const c = f(x + 0.5, y + 0.5);
+        if (c) t[y * this.w + x] = hex(c);
+      }
+    return this;
+  }
   /** harf haritası: her satır bir dize, `key` harf → renk (boşluk atlanır) */
   stamp(x: number, y: number, rows: string[], key: Record<string, string>) {
     rows.forEach((r, b) => {
@@ -241,14 +253,14 @@ export class Cel {
 
   /** RGBA tamponu (saf). */
   pixels(): Uint8ClampedArray {
-    const { w, h, part, tone, over, glow, ramps } = this,
+    const { w, h, part, tone, over, glow, front, ramps } = this,
       d = new Uint8ClampedArray(w * h * 4),
       on = (x: number, y: number) =>
         x >= 0 && y >= 0 && x < w && y < h && (part[y * w + x] >= 0 || over[y * w + x] >= 0);
     for (let y = 0; y < h; y++)
       for (let x = 0; x < w; x++) {
         const i = y * w + x;
-        let c = over[i];
+        let c = front && front[i] >= 0 ? front[i] : over[i];
         if (c < 0) {
           if (part[i] >= 0) c = ramps[part[i]][tone[i]];
           else if (on(x - 1, y) || on(x + 1, y) || on(x, y - 1) || on(x, y + 1)) c = INK;

@@ -91,6 +91,7 @@ import {
 } from '../ui/bubble-art';
 import { hasMarkup } from '../systems/markup';
 import { BUBBLE_MAX_FRAC, KEEP_R, placeBubble, splitTwo } from '../ui/bubble-place';
+import { warmEntrances } from '../ui/boss-entrance';
 import { buildVsIntro } from '../ui/vs-intro';
 import { frame, vignetteTexture } from '../ui/frames';
 import { focusScope, focusable, onBack } from '../ui/keys';
@@ -541,6 +542,8 @@ export class UIScene extends Phaser.Scene {
       () => layout.current.input,
       () => view(this),
     );
+    // boss giriş kareleri: gün başında birer birer üretilir, boss gelince takılma olmasın (bir kez; dokular kalır)
+    warmEntrances(this, (type) => parseInt(bossHex(type).slice(1), 16));
     // ışık ve atmosfer (G4, Katana Zero yaklaşımı): günün saatine göre renk tonu + kenar kararması.
     // Tek iki görüntü, shader yok (mobilde ucuz); dünyanın üstünde, arayüzün altında.
     this.mood = this.add.rectangle(0, 0, W, view(this).height, 0x4d65b4, 0).setOrigin(0).setDepth(-20);

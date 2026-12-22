@@ -3,15 +3,19 @@ import { bossHex, ED, PERSONA, type PersonaId } from '../data';
 import { DPR, shakeCss, uiInsets, view } from '../platform/screen';
 import { layout as screenLayout } from '../platform/layout-host';
 import { Audio } from '../systems/audio';
+import { vsFrameOf } from '../art/entrance-art';
+import { withEntrance } from '../systems/entrance-plan';
 import { VS, vsPlan, vsTypePer, type VsPlan } from '../systems/encounter';
 import { hasMarkup, plain } from '../systems/markup';
 import { introFit, skipHintBox } from '../systems/intro-tips';
 import { vsSay } from '../systems/vs-lines';
 import { Access } from './access';
 import { bossBust } from './bossArt';
+import { entranceOf, entranceStage, entranceTexture } from './boss-entrance';
 import { bustKey } from './bust-face';
 import { CHAT_STRIP, chatRuns, chatTagInk, chatTailAt, type ChatPaint, type ChatRun } from './chat-bubble';
 import { clipShape } from './clip';
+import { entranceSeat } from './entrance-layout';
 import { HERO_COL } from './heroArt';
 import { portraitFrame } from './portrait';
 import { RichText } from './rich-text';
@@ -64,6 +68,8 @@ import {
  * hareketi azalt (sarsıntı kapalı ya da `prefers-reduced-motion`): çakma, titreşim, iz, sarsıntı yok. T30: ilk
  * `VS.skipLock` ms'den sonra kartta başlayan dokunuş ya da Enter/Space/Esc geçer (normal kapanış yolu, `skip` kancası
  * ağır çekimi bitirir); köşede "Geç ▸ Enter" / "Geç ▸ Dokun". Dünya saati kilidi çağıranda (`hold`, clock-lock `intro`).
+ * Giriş çizimi olan boss (ui/boss-entrance.ts `entranceOf`; pilot Mute Bey, Cenk 2026-12-22) önce tam figür imza
+ * hareketini yapar, şimşek sahneyi böler ve aynı figür büstün yerine oturup konuşur; olmayan boss'ta akış aynen.
  */
 export interface VsIntroMsg {
   type: string;
@@ -136,7 +142,9 @@ export function buildVsIntro(scene: Phaser.Scene, m: VsIntroMsg, o: VsIntroOpts)
     line = said.line,
     // F6V: kısa sürümde de kahraman girdiyse sözünü söyler (eskiden sessizdi: söz kesilmiş görünüyordu)
     reply = said.reply,
-    plan: VsPlan = vsPlan(line, reply, short);
+    // yeni giriş sahnesi: imza hareketi + büst yerine konuşan figür (yoksa bugünkü büst ve zamanlar)
+    ent = entranceOf(m.type),
+    plan: VsPlan = ent ? withEntrance(vsPlan(line, reply, short)) : vsPlan(line, reply, short);
   o.hold(true, plan.holdMs + plan.outMs);
   const c = scene.add.container(0, 0).setDepth(100); // banner, kartlar ve HUD'un üstünde
   const evts: string[] = [],
@@ -332,7 +340,13 @@ export function buildVsIntro(scene: Phaser.Scene, m: VsIntroMsg, o: VsIntroOpts)
   }
 
   // --- zemin: dokunuş yakalayan karartma, iki yarının gradyan zemini, radyal hız çizgileri ---
-  const dim = scene.add.rectangle(0, 0, W, H, 0x050308, 1).setOrigin(0).setInteractive().setAlpha(0);
+  // giriş sahnesinin sarsıntısında kenardan dünya görünmesin diye pay
+  const dimM = ent ? 24 : 0,
+    dim = scene.add
+      .rectangle(-dimM, -dimM, W + dimM * 2, H + dimM * 2, 0x050308, 1)
+      .setOrigin(0)
+      .setInteractive()
+      .setAlpha(0);
   const q = 1, // mantıksal çözünürlük: tram noktaları piksel sanat gibi; GPU yüklemesi (texImage2D) 4 kat küçük
     bgKey = bgTexture(scene, W, H, q, [
       { poly: L.bossPoly, at: L.bossRay, col: mix(bcN, 0x3a1206, 0.25) },
@@ -370,7 +384,7 @@ export function buildVsIntro(scene: Phaser.Scene, m: VsIntroMsg, o: VsIntroOpts)
 
   // --- büstler: rim konturlu doku, hareket izi (renkli yarı saydam kopyalar), kendi yarısına kırpılmış kap ---
   const bossKey0 = `bust_vs_${m.type}`;
-  if (!scene.textures.exists(bossKey0)) {
+  if (!ent && !scene.textures.exists(bossKey0)) {
     const b = bossBust(m.type, true); // arka plan figürü yok: büst kahraman gibi serbest, kutu yok (F5O)
     if (b) scene.textures.addCanvas(bossKey0, b.canvas);
   }
@@ -406,14 +420,26 @@ export function buildVsIntro(scene: Phaser.Scene, m: VsIntroMsg, o: VsIntroOpts)
     const box = scene.add.container(0, 0, [...trails, img]);
     return { img, trails, box, cx, cy, sc, hist: [] as { x: number; y: number; s: number }[], on: false };
   };
-  const bossFrame = scene.textures.exists(bossKey0)
-    ? null
-    : (() => {
-        const P = portraitFrame(scene, m.type, ED[m.type]?.spr ?? m.type, bc);
-        return { key: P.key, frame: P.frame };
-      })();
+  const bossFrame = ent
+    ? { key: entranceTexture(scene, m.type, ent.vs.rest, bcN) }
+    : scene.textures.exists(bossKey0)
+      ? null
+      : (() => {
+          const P = portraitFrame(scene, m.type, ED[m.type]?.spr ?? m.type, bc);
+          return { key: P.key, frame: P.frame };
+        })();
   const B = side(bossFrame ? null : bossKey0, bcN, L.boss, L.bossPoly, bossFrame ?? undefined),
     Hh = side(bustKey(scene, o.persona), hcN, L.hero, L.heroPoly);
+  if (ent) {
+    // figürün başı büstün yüz kutusuna oturur; ölçek kahraman büstüyle aynı piksel yoğunluğu
+    const p = entranceSeat(ent, L.boss, L.sc);
+    B.cx = p.x;
+    B.cy = p.y;
+    B.sc = L.sc;
+    B.img.setPosition(p.x, p.y).setScale(L.sc);
+    // iz yok: kopyalar kırpılmadığı için tam figürün bacakları kesitin altında görünürdü
+    for (const tr of B.trails.splice(0)) tr.destroy();
+  }
 
   // --- konuşma balonları, "kurumsal sohbet" (F6P varyant B, Cenk seçti): mesaj kartı, konuşanın renginde sol şerit +
   // ad etiketi, köşeli küçük kuyruk. Piksel ızgara (1 mantıksal piksel = PX birim, tam sayı), 1 px #15171c kontur,
@@ -552,6 +578,11 @@ export function buildVsIntro(scene: Phaser.Scene, m: VsIntroMsg, o: VsIntroOpts)
   if (hintBox) hint.setPosition(hintBox.x, hintBox.y);
   else hint.setVisible(false); // yer yoksa çizilmez (kart yine geçilir)
 
+  const shake = (ms: number, px: number) => !reduce && shakeCss(scene.cameras.main, ms, px),
+    stage =
+      ent && !short
+        ? entranceStage(scene, m.type, { inp, col: bcN, name: bossName, calm: reduce, shake, mark })
+        : null;
   c.add([
     dim,
     ...(bg ? [bg] : []),
@@ -559,6 +590,7 @@ export function buildVsIntro(scene: Phaser.Scene, m: VsIntroMsg, o: VsIntroOpts)
     brG,
     B.box,
     Hh.box,
+    ...(stage?.layers ?? []),
     boltG,
     fxG,
     bP.k,
@@ -591,7 +623,6 @@ export function buildVsIntro(scene: Phaser.Scene, m: VsIntroMsg, o: VsIntroOpts)
     cues: { ms: number; fn: () => void }[] = [],
     // zaman çizelgesi `time.now`'a bağlı (daktilo ve kareler gibi): yavaş karede Clock gecikmesi sırayı kaydırmasın
     at = (ms: number, fn: () => void) => void cues.push({ ms, fn }),
-    shake = (ms: number, px: number) => !reduce && shakeCss(scene.cameras.main, ms, px),
     rnd = lcg(31);
   tw({ targets: [dim, ...(bg ? [bg] : [])], alpha: 1, duration: 110 });
   tw({ targets: rayG, alpha: 1, duration: 220, delay: 60 });
@@ -789,10 +820,18 @@ export function buildVsIntro(scene: Phaser.Scene, m: VsIntroMsg, o: VsIntroOpts)
     toBoss = { x: 0.8, y: -0.6 };
   at(plan.bossAt, () => {
     mark('boss');
-    enter(B, L.bossFrom, short ? VS.s.bossInMs : VS.bossInMs);
+    if (!stage) return enter(B, L.bossFrom, short ? VS.s.bossInMs : VS.bossInMs);
+    if (done) return;
+    // şimşek sahneyi böler: figür yerinden VS köşesine sıçrar (kendi yarısına kırpılı, alt gövde kesitin altında kalır)
+    const p = stage.cut({ x: bP.x0 + 70 * (phone ? 1 : -1), y: bP.y0 + 24 });
+    B.img.setVisible(true);
+    if (reduce) return;
+    B.img.setPosition(p.x, p.y).setScale(p.sc);
+    tw({ targets: B.img, x: B.cx, y: B.cy, scale: B.sc, duration: 170, ease: 'Cubic.Out' });
+    shake(200, 5);
   });
   at(plan.bossPose, () => {
-    if (!short) {
+    if (!short && !ent) {
       pose(B, toHero, -0.07, m.type, toHero);
       restrike(plan.bossPose + 170);
     }
@@ -959,6 +998,18 @@ export function buildVsIntro(scene: Phaser.Scene, m: VsIntroMsg, o: VsIntroOpts)
     stepParts(fxG, parts, dt);
     trailStep(B);
     trailStep(Hh);
+    stage?.tick(el, dt);
+    if (ent && B.img.visible)
+      B.img.setTexture(
+        entranceTexture(
+          scene,
+          m.type,
+          short && el < 130
+            ? ent.quick
+            : vsFrameOf(ent, el, stage ? plan.bossAt : plan.sayAt, short ? plan.sayAt + 420 : plan.sayEnd),
+          bcN,
+        ),
+      );
   };
   // ham kare süresi (loop.time farkı): Phaser `delta`yı yumuşatır (yükte 16,7 ms'de kalır, kart 4 kat yavaşlar);
   // sekme dönüşü sıçramasın diye 250 ms tavan
