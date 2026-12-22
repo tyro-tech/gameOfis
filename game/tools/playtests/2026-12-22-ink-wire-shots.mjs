@@ -225,7 +225,7 @@ if (want('hud'))
       for (let f = 0; f < 120; f++) window.__ofis.scene.getScene('Game').step(1 / 60);
       window.__run(2500, 100);
     });
-    await grab(pg, 'hud', `${w}@${d}`, { x: 0, y: 0, width: Math.min(w, 420), height: 130 });
+    await grab(pg, 'hud', `${w}@${d}`, { x: 0, y: 0, width: Math.min(w, 420), height: w > h ? 230 : 120 });
     await ctx.close();
   }
 await sheet('hud', 1);
