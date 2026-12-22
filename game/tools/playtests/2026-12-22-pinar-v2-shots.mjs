@@ -1,6 +1,6 @@
 // Pınar v2 (Cenk 2026-12-22) sahada, ÖNİZLEME: oyun kodu değişmez; atlas isteği yolda yakalanır, `pinar_*` kareleri
 // `art/pinar-art.ts` çizimiyle değiştirilir. 390 genişlik (DPR 3, dokunmatik), Survivor kamerası, aynı tohum, aynı an.
-//   node game/tools/playtests/2026-12-22-pinar-v2-shots.mjs [klasör]   (ONLY=old,new,big SCENES=crowd,boss,throw)
+//   node game/tools/playtests/2026-12-22-pinar-v2-shots.mjs [klasör]   (ONLY=old,new SCENES=crowd,boss,throw)
 //   → <klasör>/field-<set>-<sahne>.png. Sessiz (?test, --mute-audio, of_mute=1). Önce `npm run game:build`.
 import { spawn } from 'node:child_process';
 import { mkdirSync, readFileSync } from 'node:fs';
@@ -13,7 +13,7 @@ import { chromium } from 'playwright';
 const here = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const OUT = path.resolve(process.argv[2] || path.join(here, '../docs/generated/pinar-v2'));
 mkdirSync(OUT, { recursive: true });
-const SETS = (process.env.ONLY || 'old,new,big').split(','),
+const SETS = (process.env.ONLY || 'old,new').split(','),
   SCENES = (process.env.SCENES || 'crowd,boss,throw').split(',');
 const SAVE = { seenTut: true, seenProlog: true, seenOpening: true, day: 2, runs: 4, wins: 2 };
 
@@ -32,12 +32,6 @@ const raw = (f) => {
   return { w: c.w, h: c.h, d: Buffer.from(c.pixels()).toString('base64') };
 };
 const NEW = Object.fromEntries(Object.entries(art.PINAR_FRAMES).map(([n, f]) => [n, raw(f)]));
-const BIG = {
-  ...NEW,
-  ...Object.fromEntries(
-    Object.entries(art.PINAR_BIG_FRAMES).map(([n, f]) => [n.replace('pinarb_', 'pinar_'), raw(f)]),
-  ),
-};
 const ATLAS = {
   png: readFileSync(path.join(here, 'public/assets/sprites.png')).toString('base64'),
   json: JSON.parse(readFileSync(path.join(here, 'public/assets/sprites.json'), 'utf8')),
@@ -99,9 +93,8 @@ async function patch(frames) {
 }
 const errs = [];
 for (const set of SETS) {
-  const at = set === 'old' ? null : await patch(set === 'big' ? BIG : NEW);
+  const at = set === 'old' ? null : await patch(NEW);
   for (const scene of SCENES) {
-    if (set === 'big' && scene === 'throw') continue;
     const ctx = await b.newContext({
       viewport: { width: 390, height: 844 },
       deviceScaleFactor: 3,

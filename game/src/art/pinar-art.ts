@@ -5,13 +5,13 @@ import { Cel, tones, toneOf, type Pt } from './cel';
  * Kimlik: siyah uzun saç + topuz, önü açık açık mavi çizgili bol gömlek, beyaz tişört, koyu kot, kürklü kahverengi bot,
  * çapraz mini çanta, pembe telefon, elinde ice latte. Sahada kulaklık yok; büyük figürde pembe kulaklık ve oje.
  *
- * Saha seti 64×60, sağa bakan 3/4 önden; adlar atlasla aynı (`pinar_idle_0`…). Gövde, saç, kol ve bacak `art/cel.ts`
- * hacmiyle, yüz ve bardak elle piksel haritasıyla çizilir (bu boyda okunan onlar). Poz = iskelet (`PinarPose`); saç,
- * topuz, etek ve bardak gövdeyi geriden izler. Taban çizgisi y=46, çapa `PINAR_ANCHOR` eski atlasla aynı dünya noktası.
- * `pinarb_*`: ~%18 büyük boy seçeneği (yalnız bekleyiş + yürüyüş).
+ * Saha seti 64×60, sağa bakan 3/4 önden; adlar atlasla aynı (`pinar_idle_0`…). Boy çizgisiyle 37 px; ilk denemeye göre
+ * bacak uzun, gövde ve kol ince (Cenk: "daha fit, bir tık uzun bacak", irileşmeden). Gövde, saç, kol ve bacak
+ * `art/cel.ts` hacmiyle, yüz ve bardak elle piksel haritasıyla çizilir. Poz = iskelet (`PinarPose`); saç, topuz, etek
+ * ve bardak gövdeyi geriden izler. Taban çizgisi y=46, çapa `PINAR_ANCHOR` eski atlasla aynı dünya noktası.
  *
- * Büyük figür 164×116 (`pinarf_0..4`): bekleyiş, yudum, gerilme, latteyi fırlatma, story. Oyundaki ölçek ×3
- * (eski büst 64×72 ×5 ile aynı ekran boyu). Yüz kapak görselinden: ağır kapak, iri koyu iris, düz kaş, allık.
+ * Büyük figür 120×92 (`pinarf_0..4`): bekleyiş, yudum, gerilme, latteyi fırlatma, story. ×4'te yüzü eski büstün
+ * (64×72, ×5) yüzü kadar. Yüz kapak görselinden: ağır kapak, iri koyu iris, düz kaş, allık.
  */
 
 const HAIR = tones('#100e17', '#171520', '#1f1c2b', '#2b283b', '#423e61', '#6a689c');
@@ -24,7 +24,6 @@ const FUR = tones('#7a5a40', '#ac8a66', '#d8bc95', '#f4e3c4', '#fff7e4', '#fffff
 const SKIN = tones('#8a4a3c', '#b56b50', '#d98f69', '#f0b88e', '#ffd9b2', '#ffeed4');
 const BAG = tones('#2a140c', '#472514', '#6b3b20', '#925730', '#ba7a46', '#e2a86c');
 const STRAP = '#6b3b20',
-  STRAP_HI = '#a9693a',
   GOLD = '#f2c14e';
 
 /** harf → renk (baş, topuz, bardak, telefon haritaları) */
@@ -66,184 +65,53 @@ const KEY: Record<string, string> = {
 };
 
 type Eyes = 'half' | 'blink' | 'open' | 'grit' | 'shout' | 'out';
-interface Kit {
-  k: number;
-  head: string[];
-  /** başın harita köşesi: çene altı ortasına göre */
-  at: Pt;
-  bun: string[];
-  bunAt: Pt;
-  eyes: Record<Eyes, string[]>;
-  eyesAt: Pt;
-  cup: string[];
-  /** elin (avuç ortası) bardak haritasındaki yeri */
-  cupAt: Pt;
-}
-
-const SMALL: Kit = {
-  k: 1,
-  head: [
-    '.hhhhhhhhhhhn.',
-    'hhhHHHhhnhhhhn',
-    'hhHsHhhnLnhhhn',
-    'hHsHhhnLLSnhhn',
-    'hHHhhnLLLSSnhn',
-    'hHhhnLLLLSSSnn',
-    'hhhnLLLLLSSSnn',
-    'hhhnLLLLLSSSnn',
-    'hhhnLLLLLSSSnn',
-    'hhnnbbLLdSbbnn',
-    'hnnnLLLSSSSSnn',
-    'hnn.dSSSSSd.nn',
-    '.n...dddd...n.',
-  ],
-  at: [-7, -12],
-  bun: ['.hhhh.', 'hHsHhn', 'hsHhhn', 'hhhhnn', '.nkkn.'],
-  bunAt: [-5, -17],
-  eyes: {
-    half: ['BBB..BB', '.......', 'llll.lll', 'wee..we', 'wei..wi', '.......', '.......', '..mm...'],
-    blink: ['BBB..BB', '.......', '.......', 'llll.lll', '.dd...d', '.......', '.......', '..mm...'],
-    open: ['BBB..BB', '.......', 'llll.lll', 'wee..we', 'wei..wi', 'wee..we', '.......', '..mm...'],
-    grit: ['.......', 'BB....BB', '.BBBBBB.', 'wee..we', 'wei..wi', '.......', '.mmmmm.', '.wwwww.'],
-    shout: ['BB...BB', '.......', 'llll.lll', 'wee..we', 'wee..we', '.......', '..mmm..', '..mrm..'],
-    out: ['BBB..BB', '.......', '.......', 'l.l..l.l', '.l....l.', 'l.l..l.l', '.......', '..mmm..'],
-  },
-  eyesAt: [-3, -8],
-  cup: [
-    '..gp.....',
-    '....g....',
-    '....p....',
-    '.0001112.',
-    '000011122',
-    '.8333343.',
-    '.8088334.',
-    '.8088334.',
-    '.8444454.',
-    '.8555565.',
-    '.8666676.',
-    '..77777..',
-    '..77777..',
-  ],
-  cupAt: [3, 10],
+/** Baş 13×12: v2'nin başı (yüz aynı); bacağa giden pay için tepeden bir satır, sağdan bir sütun dar. */
+const HEAD = [
+  '.hhHHHhhnhhh.',
+  'hhHsHhhnLnhhn',
+  'hHsHhhnLLSnhn',
+  'hHHhhnLLLSSnn',
+  'hHhhnLLLLSSSn',
+  'hhhnLLLLLSSSn',
+  'hhhnLLLLLSSSn',
+  'hhhnLLLLLSSSn',
+  'hhnnbbLLdSbbn',
+  'hnnnLLLSSSSSn',
+  'hnn.dSSSSSd.n',
+  '.n...dddd...n',
+];
+/** köşe, çene altı ortasına göre */
+const HEAD_AT: Pt = [-7, -11];
+/** topuz: v2'nin yuvarlağı, bir satır kısa; altında lastik gölgesi (taca biner) */
+const BUN = ['.hHh.', 'hsHhn', 'hHhnn', '.kkk.'],
+  BUN_AT: Pt = [-5, -14];
+/** kaş, kapak, göz, ağız; köşe baş haritasında (4, 3) */
+const EYES: Record<Eyes, string[]> = {
+  half: ['BBB..BB', '.......', 'llll.lll', 'wee..we', 'wei..wi', '.......', '.......', '..mm...'],
+  blink: ['BBB..BB', '.......', '.......', 'llll.lll', '.dd...d', '.......', '.......', '..mm...'],
+  open: ['BBB..BB', '.......', 'llll.lll', 'wee..we', 'wei..wi', 'wee..we', '.......', '..mm...'],
+  grit: ['.......', 'BB....BB', '.BBBBBB.', 'wee..we', 'wei..wi', '.......', '.mmmmm.', '.wwwww.'],
+  shout: ['BB...BB', '.......', 'llll.lll', 'wee..we', 'wee..we', '.......', '..mmm..', '..mrm..'],
+  out: ['BBB..BB', '.......', '.......', 'l.l..l.l', '.l....l.', 'l.l..l.l', '.......', '..mmm..'],
 };
-
-/** ~%18 büyük seçenek (yalnız bekleyiş + yürüyüş): haritalar yeniden çizildi, büyütülmedi */
-const BIG: Kit = {
-  k: 1.18,
-  head: [
-    '..hhhhhhhhhhhn..',
-    '.hhHHHhhhhhhhhn.',
-    'hhHHsHhhhnhhhhhn',
-    'hhHsHhhhnLnhhhhn',
-    'hhHsHhhnLLSnhhhn',
-    'hHHhhhnLLLSSnhhn',
-    'hHHhhnLLLLSSSnhn',
-    'hHhhnLLLLLLSSSnn',
-    'hhhhnLLLLLLSSSnn',
-    'hhhhnLLLLLLSSSnn',
-    'hhhhnLLLLLLSSSnn',
-    'hhhnnLLLLLdSSSnn',
-    'hhnnnbbLLSSSbbnn',
-    'hhnn.LLSSSSSd.nn',
-    '.hnn..dSSSSd.nn.',
-    '..n....dddd..n..',
-  ],
-  at: [-8, -15],
-  bun: ['..hhhh..', '.hHssHn.', '.HsHhhn.', '.hhHhhn.', '.nhhhnn.', '..nkkn..'],
-  bunAt: [-7, -21],
-  eyes: {
-    half: [
-      '.BBB..BB',
-      'B......',
-      '.........',
-      'lllll.lll',
-      '.wee..we',
-      '.wee..we',
-      '.wii..wi',
-      '........',
-      '........',
-      '...mmm..',
-    ],
-    blink: [
-      '.BBB..BB',
-      'B......',
-      '.........',
-      '........',
-      '........',
-      'lllll.lll',
-      '.ddd..dd',
-      '........',
-      '........',
-      '...mmm..',
-    ],
-    open: [
-      '.BBB..BB',
-      'B......',
-      '.........',
-      'lllll.lll',
-      '.wee..we',
-      '.wee..we',
-      '.wii..wi',
-      '........',
-      '........',
-      '...mmm..',
-    ],
-    grit: [
-      '.BBB..BB',
-      'B......',
-      '.........',
-      'lllll.lll',
-      '.wee..we',
-      '.wee..we',
-      '.wii..wi',
-      '........',
-      '........',
-      '...mmm..',
-    ],
-    shout: [
-      '.BBB..BB',
-      'B......',
-      '.........',
-      'lllll.lll',
-      '.wee..we',
-      '.wee..we',
-      '.wii..wi',
-      '........',
-      '........',
-      '...mmm..',
-    ],
-    out: [
-      '.BBB..BB',
-      'B......',
-      '.........',
-      'lllll.lll',
-      '.wee..we',
-      '.wee..we',
-      '.wii..wi',
-      '........',
-      '........',
-      '...mmm..',
-    ],
-  },
-  eyesAt: [-4, -10],
-  cup: [
-    '...gp......',
-    '.....g.....',
-    '.....p.....',
-    '.000001112.',
-    '00000011122',
-    '.833333343.',
-    '.808833334.',
-    '.808838834.',
-    '.833338834.',
-    '.844444454.',
-    '.855555565.',
-    '.866666676.',
-    '..7777777..',
-    '..7777777..',
-  ],
-  cupAt: [3, 11],
-};
+const EYES_AT: Pt = [4, 3];
+const CUP = [
+  '..gp.....',
+  '....g....',
+  '....p....',
+  '.0001112.',
+  '000011122',
+  '.8333343.',
+  '.8088334.',
+  '.8088334.',
+  '.8444454.',
+  '.8555565.',
+  '.8666676.',
+  '..77777..',
+  '..77777..',
+];
+/** elin (avuç ortası) bardak haritasındaki yeri */
+const CUP_AT: Pt = [3, 10];
 
 interface Arm {
   el: Pt;
@@ -274,37 +142,47 @@ export const PINAR_W = 64,
   PINAR_FOOT = 45;
 /** Atlas çapası: eski karede 31/34 (taban çizgisinin 3 px üstü); yeni karede aynı dünya noktası */
 export const PINAR_ANCHOR = { x: 0.5, y: 44 / PINAR_H };
-const CX = 31.5;
+const CX = 31.5,
+  /** kalça ve çene altı yüksekliği (tabandan): v2'den 3 px uzun bacak, aynı toplam boy */
+  HIP = -12.4,
+  NECK = -21;
 
-function leg(c: Cel, K: number, far: boolean, hip: Pt, foot: Pt) {
-  const fx = CX + foot[0] * K,
-    y = PINAR_FOOT + 1 - foot[1] * K;
+/** İki kemikli bacak: diz öne kırılır; ince uzun kot, kısa bot. */
+function leg(c: Cel, far: boolean, hip: Pt, foot: Pt) {
+  const fx = CX + foot[0],
+    y = PINAR_FOOT + 1 - foot[1],
+    ax = fx - 0.3,
+    ay = y - 3.4,
+    dx = ax - hip[0],
+    dy = ay - hip[1],
+    d = Math.hypot(dx, dy) || 1,
+    B = 0.75 * Math.sqrt(Math.max(0, 4.5 * 4.5 - (d * d) / 4)),
+    kn: Pt = [(hip[0] + ax) / 2 + (dy / d) * B, (hip[1] + ay) / 2 - (dx / d) * B];
   c.limb(far ? JEANS_FAR : JEANS, [
-    [hip[0], hip[1], 2.6 * K],
-    [(hip[0] + fx) / 2 + 0.4 * K, (hip[1] + y - 3 * K) / 2, 2.2 * K],
-    [fx, y - 3 * K, 2 * K],
+    [hip[0], hip[1], 2.35],
+    [kn[0], kn[1], 1.95],
+    [ax, ay, 1.75],
   ]);
-  // bot: yuvarlak burun + koyu taban, üstünde kürk
-  const id = c.fill(BOOT, [fx - 4 * K, y - 4 * K, fx + 5 * K, y - 1], (px, py) => {
-    const nx = (px - fx - 0.6 * K) / (3.4 * K),
-      ny = (py - y + 0.3 * K) / (3.6 * K);
+  const id = c.fill(BOOT, [fx - 4, y - 4, fx + 5, y - 1], (px, py) => {
+    const nx = (px - fx - 0.5) / 3,
+      ny = (py - y + 0.2) / 3.2;
     return nx * nx + ny * ny <= 1 && py < y ? toneOf(nx * 0.8, ny * 0.85) : 0;
   });
   c.line(
     '#2a130c',
     [
-      [fx - 5 * K, Math.round(y) - 1],
-      [fx + 5 * K, Math.round(y) - 1],
+      [fx - 4, Math.round(y) - 1],
+      [fx + 5, Math.round(y) - 1],
     ],
     id,
   );
   c.limb(
     FUR,
     [
-      [fx - 1.8 * K, y - 3.7 * K, 1.05 * K],
-      [fx + 1.6 * K, y - 3.7 * K, 1.05 * K],
+      [fx - 1.4, y - 3.6, 0.9],
+      [fx + 1.1, y - 3.6, 0.9],
     ],
-    { edge: 'shade' },
+    { edge: 'none' },
   );
 }
 
@@ -313,14 +191,13 @@ function stampAt(c: Cel, rows: string[], x: number, y: number) {
 }
 
 /** yürürken buz ve pipet oynar: ikinci bardak haritası */
-const slosh = (m: string[]) =>
-  m.map((q, i) =>
-    i < 1
-      ? `.${q.slice(0, -1)}`
-      : /[8]0|088|883/.test(q)
-        ? q.replace(/^\.(.)(.+)(.)\.$/, (_, a, b, z) => `.${a}${[...b].reverse().join('')}${z}.`)
-        : q,
-  );
+const SLOSH = CUP.map((q, i) =>
+  i < 1
+    ? `.${q.slice(0, -1)}`
+    : /[8]0|088|883/.test(q)
+      ? q.replace(/^\.(.)(.+)(.)\.$/, (_, a, b, z) => `.${a}${[...b].reverse().join('')}${z}.`)
+      : q,
+);
 /** haritayı 90° çevir: `ccw` sırtüstü (yüz yukarı), `cw` öne savrulan bardak */
 const ccw = (m: string[]) => {
   const w = Math.max(...m.map((q) => q.length));
@@ -331,82 +208,81 @@ const cw = (m: string[]) => {
   return Array.from({ length: w }, (_, r) => m.map((_q, i) => m[m.length - 1 - i][r] ?? '.').join(''));
 };
 
-function arm(c: Cel, K: number, s: Pt, a: Arm, far: boolean) {
-  const el: Pt = [s[0] + a.el[0] * K, s[1] + a.el[1] * K],
-    ha: Pt = [s[0] + a.ha[0] * K, s[1] + a.ha[1] * K],
+function arm(c: Cel, s: Pt, a: Arm, far: boolean) {
+  const el: Pt = [s[0] + a.el[0], s[1] + a.el[1]],
+    ha: Pt = [s[0] + a.ha[0], s[1] + a.ha[1]],
     d = Math.hypot(ha[0] - el[0], ha[1] - el[1]) || 1,
-    w: Pt = [ha[0] - ((ha[0] - el[0]) / d) * 1.6 * K, ha[1] - ((ha[1] - el[1]) / d) * 1.6 * K],
-    r = far ? 0.9 : 1;
-  c.ball(SKIN, ha[0], ha[1], 1.6 * K, 1.6 * K);
+    w: Pt = [ha[0] - ((ha[0] - el[0]) / d) * 1.4, ha[1] - ((ha[1] - el[1]) / d) * 1.4],
+    r = far ? 1.7 : 1.85;
+  c.ball(SKIN, ha[0], ha[1], 1.5, 1.5);
   c.limb(
     SHIRT,
     [
-      [s[0], s[1], 2.1 * K * r],
-      [el[0], el[1], 2.1 * K * r],
-      [w[0], w[1], 2.05 * K * r],
+      [s[0], s[1], r],
+      [el[0], el[1], r],
+      [w[0], w[1], r],
     ],
-    { cast: far ? undefined : [1, 1] },
+    { cast: far ? undefined : [1, 0] },
   );
   return ha;
 }
 
-export function pinarFigure(o: PinarPose, kit: Kit = SMALL): Cel {
+export function pinarFigure(o: PinarPose): Cel {
   const c = new Cel(PINAR_W, PINAR_H),
-    K = kit.k,
-    X = CX + (o.x ?? 0) * K,
-    Y = PINAR_FOOT + 1 + (o.y ?? 0) * K,
+    X = CX + (o.x ?? 0),
+    Y = PINAR_FOOT + 1 + (o.y ?? 0),
     ln = o.lean ?? 0,
-    // gövde yerel → kare: omuzda `lean` kadar öne
-    T = (x: number, y: number): Pt => [X + (x + (ln * (-y - 9)) / 9) * K, Y + y * K];
+    // gövde yerel → kare: kalçada sıfır, omuzda `lean` kadar öne
+    T = (x: number, y: number): Pt => [X + x + (ln * (HIP - y)) / 9, Y + y];
   o.under?.(c);
-  const hd = T((o.head?.[0] ?? 0) + 0.6, -18 + (o.head?.[1] ?? 0)),
+  const hd = T((o.head?.[0] ?? 0) + 0.6, NECK + (o.head?.[1] ?? 0)),
     [sx, sy] = o.hair ?? [0, 0];
-  // arka saç: sırtın arkasında, uçları gövdeyi geriden izler
+  // arka saç: sırt boyunca iner, uçları gövdeyi geriden izler
   {
-    const a = (u: number, v: number): Pt => [hd[0] + u * K, hd[1] + v * K],
+    const a = (u: number, v: number): Pt => [hd[0] + u, hd[1] + v],
       id = c.poly(
         HAIR,
         [
           a(-6, -8),
-          a(-7.6, -2),
-          a(-8.6 + sx * 0.3, 3 + sy * 0.2),
-          a(-8.8 + sx * 0.7, 7 + sy * 0.6),
-          a(-7.8 + sx, 11 + sy),
-          a(-6.6 + sx * 0.9, 9.6 + sy),
-          a(-5 + sx * 0.8, 11.4 + sy * 0.8),
-          a(-2.4 + sx * 0.4, 9),
+          a(-7, -2),
+          a(-7.8 + sx * 0.3, 3 + sy * 0.2),
+          a(-8 + sx * 0.7, 7 + sy * 0.6),
+          a(-7 + sx, 10.8 + sy),
+          a(-5.8 + sx * 0.9, 9.4 + sy),
+          a(-4.6 + sx * 0.8, 11 + sy * 0.8),
+          a(-2.2 + sx * 0.4, 8.6),
           a(2, 2),
           a(2, -8),
         ],
-        (x, y) =>
-          toneOf((x - hd[0] + 4.5 * K - sx * (y - hd[1]) * 0.07) / (5.4 * K), (y - hd[1] - 1) / (22 * K)),
+        (x, y) => toneOf((x - hd[0] + 4.2 - sx * (y - hd[1]) * 0.07) / 5.2, (y - hd[1] - 1) / 22),
       );
-    c.crease(id, 1, [a(-6.6, 0), a(-7 + sx * 0.4, 5), a(-7 + sx * 0.8, 8.5 + sy)]);
-    c.crease(id, -1, [a(-5, 2), a(-5 + sx * 0.4, 6), a(-5 + sx * 0.8, 9.5 + sy)]);
+    c.crease(id, 1, [a(-6, 0), a(-6.4 + sx * 0.4, 5), a(-6.4 + sx * 0.8, 8.4 + sy)]);
+    c.crease(id, -1, [a(-4.6, 2), a(-4.6 + sx * 0.4, 6), a(-4.6 + sx * 0.8, 9.4 + sy)]);
   }
-  leg(c, K, true, T(1.8, -9), o.feet[1]);
-  leg(c, K, false, T(-1.4, -9), o.feet[0]);
-  const fs = T(3.8, -15.6),
-    ns = T(-3.9, -15.4);
-  const fh = arm(c, K, fs, o.far, true);
+  leg(c, true, T(1.6, HIP), o.feet[1]);
+  leg(c, false, T(-1.2, HIP), o.feet[0]);
+  const fs = T(3.2, NECK + 2.4),
+    ns = T(-3.4, NECK + 2.6);
+  const fh = arm(c, fs, o.far, true);
   // gövde: beyaz tişört, üstünde önü açık bol gömlek (iki kanat), etek savrulur
-  const [hx, hy] = o.hem ?? [0, 0];
-  c.poly(TEE, [T(-2.4, -18), T(3.4, -18), T(3.6, -10.1), T(-2.2, -10.1)], (x, y) =>
-    toneOf((x - T(0.6, 0)[0]) / (5 * K), (y - Y + 16 * K) / (16 * K)),
+  const [hx, hy] = o.hem ?? [0, 0],
+    HEM = HIP - 0.4;
+  c.poly(TEE, [T(-2, NECK), T(3, NECK), T(3, HEM), T(-1.8, HEM)], (x, y) =>
+    toneOf((x - T(0.6, 0)[0]) / 4.6, (y - Y - HEM + 6) / 16),
   );
-  const light = (x: number, y: number) => toneOf((x - X + 0.4 * K) / (9 * K), (y - Y + 14 * K) / (15 * K));
+  const light = (x: number, y: number) => toneOf((x - X + 0.3) / 8, (y - Y + 17) / 15);
   const L = c.poly(
       SHIRT,
       [
-        T(-1.4, -18),
-        T(-3.8, -17.6),
-        T(-5.2, -15.6),
-        T(-5.2 + hx * 0.5, -12.5),
-        T(-5.9 + hx, -9.7 + hy),
-        T(-3 + hx * 0.7, -9.4 + hy * 0.6),
-        T(-1.4 + hx * 0.3, -9.9),
-        T(-0.8, -12),
-        T(0, -16),
+        T(-1.2, NECK),
+        T(-3.4, NECK + 0.4),
+        T(-4.6, NECK + 2.2),
+        T(-4.5 + hx * 0.5, NECK + 5.2),
+        T(-5 + hx, HEM + 0.3 + hy),
+        T(-2.6 + hx * 0.7, HEM + 0.6 + hy * 0.6),
+        T(-1.2 + hx * 0.3, HEM + 0.1),
+        T(-0.8, NECK + 6),
+        T(-0.1, NECK + 2),
       ],
       light,
       { cast: [1, 0] },
@@ -414,57 +290,56 @@ export function pinarFigure(o: PinarPose, kit: Kit = SMALL): Cel {
     R = c.poly(
       SHIRT,
       [
-        T(2.8, -18),
-        T(4.2, -17.6),
-        T(5, -15.6),
-        T(5, -12.5),
-        T(5.6 + hx * 0.5, -9.9 + hy * 0.6),
-        T(3.6 + hx * 0.3, -9.7),
-        T(3.2, -12),
-        T(2.8, -16),
+        T(2.4, NECK),
+        T(3.8, NECK + 0.4),
+        T(4.5, NECK + 2.2),
+        T(4.4, NECK + 5.2),
+        T(4.8 + hx * 0.5, HEM + 0.1 + hy * 0.6),
+        T(3 + hx * 0.3, HEM + 0.2),
+        T(2.7, NECK + 6),
+        T(2.4, NECK + 2),
       ],
       light,
     );
-  for (const q of [-4.4, -2]) c.crease(L, -1, [T(q + 0.4, -18), T(q, -12), T(q + hx * 0.8 - 0.2, -6)]);
-  c.crease(R, -1, [T(4.2, -18), T(4.2, -12), T(4.7 + hx * 0.3, -6)]);
-  // çapraz kayış + mini çanta (yakın kalçada)
-  c.line(STRAP, [T(-2.4, -18), T(1, -13.6), T(4, -10)]);
-  c.line(STRAP_HI, [T(-1.4, -17.6), T(1, -14.6)]);
-  c.poly(BAG, [T(2.4, -11.4), T(6.6, -11.4), T(6.6, -7.8), T(2.6, -7.8)], (_, y) =>
-    y < T(0, -8.6)[1] ? 4 : 3,
+  c.crease(L, -1, [T(-2.6, NECK), T(-2.8, NECK + 5), T(-3 + hx * 0.8, HEM + 3)]);
+  c.crease(R, -1, [T(3.7, NECK), T(3.7, NECK + 5), T(4 + hx * 0.3, HEM + 3)]);
+  // çapraz kayış + mini çanta (uzak kalçada)
+  c.line(STRAP, [T(-2, NECK), T(0.9, NECK + 4.4), T(3.4, HEM - 1)]);
+  c.poly(BAG, [T(2.1, HEM - 1.4), T(5.9, HEM - 1.4), T(5.9, HEM + 1.9), T(2.2, HEM + 1.9)], (_, y) =>
+    y < T(0, HEM)[1] ? 4 : 3,
   );
-  c.px(GOLD, ...T(4.2, -9.8));
+  c.px(GOLD, ...T(3.8, HEM + 0.4));
   // baş
   c.limb(SKIN, [
-    [hd[0], hd[1] - 1, 1.9 * K],
-    [T(0.6, -18)[0], T(0, -17.4)[1], 1.9 * K],
+    [hd[0], hd[1] - 1, 1.7],
+    [T(0.6, NECK)[0], T(0, NECK + 0.8)[1], 1.7],
   ]);
   const hxr = Math.round(hd[0]),
     hyr = Math.round(hd[1]);
   const [bx, by] = o.bun ?? [0, 0];
-  stampAt(c, kit.bun, hxr + kit.bunAt[0] + bx, hyr + kit.bunAt[1] + by);
-  stampAt(c, kit.head, hxr + kit.at[0], hyr + kit.at[1]);
-  stampAt(c, kit.eyes[o.eyes ?? 'half'], hxr + kit.eyesAt[0], hyr + kit.eyesAt[1]);
-  // yüzün iki yanından göğse inen ön tutamlar
+  stampAt(c, HEAD, hxr + HEAD_AT[0], hyr + HEAD_AT[1]);
+  stampAt(c, BUN, hxr + BUN_AT[0] + bx, hyr + BUN_AT[1] + by);
+  stampAt(c, EYES[o.eyes ?? 'half'], hxr + HEAD_AT[0] + EYES_AT[0], hyr + HEAD_AT[1] + EYES_AT[1]);
+  // uzak yanda göğse inen ön tutam
   c.limb(
     HAIR,
     [
-      [hxr + 6 * K, hyr - 2 * K, 1 * K],
-      [hxr + (5.8 + sx * 0.2) * K, hyr + 1 * K, 1.1 * K],
-      [hxr + (5 + sx * 0.5) * K, hyr + (4 + sy * 0.5) * K, 0.8 * K],
+      [hxr + 5, hyr - 2, 1],
+      [hxr + 5 + sx * 0.2, hyr + 1, 1],
+      [hxr + 4.4 + sx * 0.5, hyr + 3.8 + sy * 0.5, 0.75],
     ],
     { edge: 'none' },
   );
-  // bardak + saran üç parmak
+  // bardak + saran parmaklar
   const fx = Math.round(fh[0]),
     fy = Math.round(fh[1]);
   if (o.cup !== 'none') {
-    stampAt(c, o.cup === 'slosh' ? slosh(kit.cup) : kit.cup, fx - kit.cupAt[0], fy - kit.cupAt[1]);
+    stampAt(c, o.cup === 'slosh' ? SLOSH : CUP, fx - CUP_AT[0], fy - CUP_AT[1]);
     c.box(KEY.S, fx - 2, fy - 1, 3, 1)
       .box(KEY.d, fx - 2, fy, 3, 1)
       .box(KEY.S, fx - 2, fy + 1, 2, 1);
   }
-  const nh = arm(c, K, ns, o.near, false);
+  const nh = arm(c, ns, o.near, false);
   if (o.phone !== false) {
     const px = Math.round(nh[0]) - 2,
       py = Math.round(nh[1]) - 1;
@@ -484,47 +359,41 @@ const NEAR: Arm = { el: [-1.8, 3.2], ha: [-1.4, 6.4] },
   FAR: Arm = { el: [1.6, 4], ha: [6, 3.2] };
 const pick = <T>(i: number, ...v: T[]): T => v[i % v.length];
 
-function idleF(i: number, kit = SMALL) {
-  return pinarFigure(
-    {
-      feet: [
-        [-2.4, 0],
-        [2.4, 0],
-      ],
-      y: pick(i, 0, 0, 1, 1),
-      bun: pick<Pt>(i, [0, 0], [0, 0], [0, -1], [0, 0]),
-      near: NEAR,
-      far: { el: FAR.el, ha: [6, pick(i, 3.2, 3.2, 2.6, 3.2)] },
-      hair: pick<Pt>(i, [0, 0], [-0.6, 0.4], [-0.8, -1], [-0.2, -0.4]),
-      hem: pick<Pt>(i, [0, 0], [0, 0.2], [-0.4, -0.6], [-0.2, 0]),
-    },
-    kit,
-  );
+function idleF(i: number) {
+  return pinarFigure({
+    feet: [
+      [-2.4, 0],
+      [2.4, 0],
+    ],
+    y: pick(i, 0, 0, 1, 1),
+    bun: pick<Pt>(i, [0, 0], [0, 0], [0, -1], [0, 0]),
+    near: NEAR,
+    far: { el: FAR.el, ha: [6, pick(i, 3.2, 3.2, 2.6, 3.2)] },
+    hair: pick<Pt>(i, [0, 0], [-0.6, 0.4], [-0.8, -1], [-0.2, -0.4]),
+    hem: pick<Pt>(i, [0, 0], [0, 0.2], [-0.4, -0.6], [-0.2, 0]),
+  });
 }
 
 /** Yürüyüş: temas, iniş, geçiş × 2; saç, topuz, etek ve bardak gövdeyi bir kare geriden izler. */
-function walkF(i: number, kit = SMALL) {
+function walkF(i: number) {
   const foot = (j: number): Pt =>
       pick<Pt>(j, [4.2, 0], [1.4, 0], [-1.8, 0], [-4.2, 0.6], [-1.6, 3], [2.4, 2.2]),
     y = (j: number) => pick(j, 1, 0, -1),
     lag = y(i + 5) - y(i);
-  return pinarFigure(
-    {
-      feet: [foot(i), foot(i + 3)],
-      y: y(i),
-      lean: 1,
-      bun: [i % 3 === 2 ? 0 : -1, lag > 0 ? 1 : 0],
-      hair: [pick(i, -1, -2, -1.4, -0.4, -1.6, -2), lag * 0.9],
-      hem: [pick(i, -1.6, -1, -0.4, -1.2, -1.6, -0.6), lag * 0.5],
-      near: {
-        el: pick<Pt>(i, [-3, 2.6], [-2.4, 3], [-1.4, 3.2], [-0.6, 3.4], [-1.2, 3.2], [-2.4, 3]),
-        ha: pick<Pt>(i, [-4.6, 5.2], [-3, 6.2], [-0.6, 6.6], [1.6, 6], [0.2, 6.6], [-3, 6.2]),
-      },
-      far: { el: [1.6, 4], ha: [6, 3.2 + lag * 0.5] },
-      cup: i % 3 === 1 ? 'slosh' : 'up',
+  return pinarFigure({
+    feet: [foot(i), foot(i + 3)],
+    y: y(i),
+    lean: 1,
+    bun: [i % 3 === 2 ? 0 : -1, lag > 0 ? 1 : 0],
+    hair: [pick(i, -1, -2, -1.4, -0.4, -1.6, -2), lag * 0.9],
+    hem: [pick(i, -1.6, -1, -0.4, -1.2, -1.6, -0.6), lag * 0.5],
+    near: {
+      el: pick<Pt>(i, [-3, 2.6], [-2.4, 3], [-1.4, 3.2], [-0.6, 3.4], [-1.2, 3.2], [-2.4, 3]),
+      ha: pick<Pt>(i, [-4.6, 5.2], [-3, 6.2], [-0.6, 6.6], [1.6, 6], [0.2, 6.6], [-3, 6.2]),
     },
-    kit,
-  );
+    far: { el: [1.6, 4], ha: [6, 3.2 + lag * 0.5] },
+    cup: i % 3 === 1 ? 'slosh' : 'up',
+  });
 }
 
 const COFFEE = '#8a4f28',
@@ -565,7 +434,7 @@ function attackF(i: number) {
       bun: [-1, 0],
       hem: [0.6, 0],
       near: { el: [1.4, 2.8], ha: [5.4, 2.4] },
-      far: { el: [4, -1.6], ha: [6.6, -7.6] },
+      far: { el: [4, -1.6], ha: [6.6, -6.6] },
     },
     {
       feet: [
@@ -584,9 +453,9 @@ function attackF(i: number) {
       cup: 'none',
       under: (c) => arc(c, 0),
       after: (c) => {
-        stampAt(c, cw(SMALL.cup), 49, 25);
-        drop(c, 57, 19, 1.5);
-        drop(c, 52, 16, 1.1);
+        stampAt(c, cw(CUP), 48, 22);
+        drop(c, 57, 16, 1.5);
+        drop(c, 52, 13, 1.1);
       },
     },
     {
@@ -605,11 +474,11 @@ function attackF(i: number) {
       cup: 'none',
       under: (c) => arc(c, 1),
       after: (c) => {
-        drop(c, 57, 24, 1.8);
-        drop(c, 53, 37, 1.3);
-        drop(c, 60, 35, 1.1);
-        ice(c, 58, 29);
-        ice(c, 53, 20);
+        drop(c, 57, 21, 1.8);
+        drop(c, 53, 34, 1.3);
+        drop(c, 60, 32, 1.1);
+        ice(c, 58, 26);
+        ice(c, 53, 17);
       },
     },
     {
@@ -658,12 +527,12 @@ function attackF(i: number) {
 /** Fırlatma izi: başın üstünden ele inen kahve yayı (0 dolu, 1 sönen kırıntı). */
 function arc(c: Cel, k: 0 | 1) {
   const cx = 35,
-    cy = 33;
+    cy = 31;
   c.light((x, y) => {
     const dx = x - cx,
       dy = y - cy,
       d = Math.hypot(dx * 0.94, dy),
-      u = (Math.atan2(dy, dx) + 1.75) / 1.85; // 0 arka üst → 1 el
+      u = (Math.atan2(dy, dx) + 1.75) / (k ? 1.85 : 1.55); // 0 arka üst → 1 el
     if (u < 0 || u > 1) return null;
     const w = k ? 2 * u : 0.6 + 4.2 * u,
       e = Math.abs(d - 19);
@@ -769,16 +638,16 @@ function lying(o: {
     });
   };
   c.limb(JEANS_FAR, [
-    [41, G - 4.4, 2.4],
-    [47, G - 3.6, 2.1],
-    [51, G - 3.4, 2],
+    [39, G - 3.8, 2.1],
+    [46, G - 3.2, 1.9],
+    [51, G - 3.2, 1.8],
   ]);
   boot(53.4, G - 3.2);
   const k = o.knee ?? 0;
   c.limb(JEANS, [
-    [40, G - 3, 2.8],
-    [45.5, G - 3.4 - k, 2.4],
-    [49, G - 2.6, 2.1],
+    [38, G - 2.8, 2.4],
+    [44.4, G - 3.4 - k, 2.1],
+    [49, G - 2.4, 1.85],
   ]);
   boot(51, G - 2.2);
   // tişört (yüzü yukarıda), altında yere serilen gömlek
@@ -822,10 +691,10 @@ function lying(o: {
     () => 3,
   );
   c.px(GOLD, 39, G - 4);
-  stampAt(c, ccw(SMALL.bun), 9, G - 8);
-  stampAt(c, ccw(SMALL.head), 14, G - 14);
+  stampAt(c, ccw(BUN), 12, G - 8);
+  stampAt(c, ccw(HEAD), 15, G - 13);
   // göz haritası başla birlikte döner (köşe: baş haritasında sütun 4, satır 4)
-  const e = ccw(SMALL.eyes[o.eyes].map((q) => q.padEnd(8, '.')));
+  const e = ccw(EYES[o.eyes].map((q) => q.padEnd(8, '.')));
   stampAt(c, e, 18, G - 14 + (14 - 4 - 8));
   if (o.phone) {
     const y = G - 8 - o.phone;
@@ -881,7 +750,7 @@ function deathF(i: number): PinarFrame {
       near: { el: [-2.8, 0], ha: [-5, -3.4] },
       far: { el: [3.4, 0], ha: [6.6, -3.4] },
       cup: 'none',
-      after: cup(SMALL.cup, 42, 6),
+      after: cup(CUP, 42, 6),
     });
   if (i === 2)
     return pinarFigure({
@@ -899,16 +768,16 @@ function deathF(i: number): PinarFrame {
       near: { el: [-2.4, -1.6], ha: [-4, -5.4] },
       far: { el: [3, -1.6], ha: [5, -5.4] },
       cup: 'none',
-      after: cup(SMALL.cup, 40, 1),
+      after: cup(CUP, 40, 1),
     });
-  if (i === 3) return lying({ y: 3, eyes: 'out', knee: 5, hair: -2, after: cup(SMALL.cup, 35, 9) });
+  if (i === 3) return lying({ y: 3, eyes: 'out', knee: 5, hair: -2, after: cup(CUP, 35, 9) });
   if (i === 4)
     return lying({
       eyes: 'out',
       knee: 4,
       hair: 2,
       after: (c) => {
-        stampAt(c, slosh(SMALL.cup), 35, 28);
+        stampAt(c, SLOSH, 35, 28);
         drop(c, 34, 25, 1.2);
         drop(c, 46, 24, 1.4);
       },
@@ -917,7 +786,7 @@ function deathF(i: number): PinarFrame {
     eyes: i === 5 ? 'blink' : 'half',
     knee: 3,
     phone: i === 5 ? 3 : 8,
-    after: cup(SMALL.cup, 35, 27),
+    after: cup(CUP, 35, 27),
   });
 }
 
@@ -925,26 +794,18 @@ export const PINAR_ANIMS: Record<
   string,
   { n: number; fps: number; repeat: number; f: (i: number) => PinarFrame }
 > = {
-  pinar_idle: { n: 4, fps: 6, repeat: -1, f: (i) => idleF(i) },
-  pinar_walk: { n: 6, fps: 10, repeat: -1, f: (i) => walkF(i) },
+  pinar_idle: { n: 4, fps: 6, repeat: -1, f: idleF },
+  pinar_walk: { n: 6, fps: 10, repeat: -1, f: walkF },
   pinar_attack: { n: 7, fps: 16, repeat: 0, f: attackF },
   pinar_hit: { n: 3, fps: 12, repeat: 0, f: hitF },
   pinar_death: { n: 7, fps: 12, repeat: 0, f: deathF },
 };
-/** Büyük boy seçeneği (yalnız bekleyiş + yürüyüş); aynı tuval, aynı ayak hizası. */
-export const PINAR_BIG_ANIMS: typeof PINAR_ANIMS = {
-  pinarb_idle: { n: 4, fps: 6, repeat: -1, f: (i) => idleF(i, BIG) },
-  pinarb_walk: { n: 6, fps: 10, repeat: -1, f: (i) => walkF(i, BIG) },
-};
-const framesOf = (a: typeof PINAR_ANIMS): Record<string, () => PinarFrame> =>
-  Object.fromEntries(
-    Object.entries(a).flatMap(([k, d]) =>
-      Array.from({ length: d.n }, (_, i) => [`${k}_${i}`, () => d.f(i)] as const),
-    ),
-  );
 /** Kare adı → çizim (saf; adlar atlas adlarıyla aynı). */
-export const PINAR_FRAMES = framesOf(PINAR_ANIMS);
-export const PINAR_BIG_FRAMES = framesOf(PINAR_BIG_ANIMS);
+export const PINAR_FRAMES: Record<string, () => PinarFrame> = Object.fromEntries(
+  Object.entries(PINAR_ANIMS).flatMap(([k, d]) =>
+    Array.from({ length: d.n }, (_, i) => [`${k}_${i}`, () => d.f(i)] as const),
+  ),
+);
 
 // ---------- büyük figür (kahraman girişi, boss girişi) ----------
 const F_SKIN = tones('#8c4a3a', '#b5694c', '#d58d64', '#ecb083', '#fbd0a3', '#ffe8c8');
@@ -957,8 +818,11 @@ const F_DRINK = tones('#7d8fae', '#43200f', '#6e3b1d', '#b97b46', '#f1dcb8', '#e
 const F_STRAW = tones('#145c38', '#1c7a4a', '#2a9d60', '#3fc47c', '#7be0a6', '#d2f8e0');
 const F_ICE = tones('#8fb6d0', '#a9cfe4', '#c4e3f2', '#dff3fc', '#ffffff', '#ffffff');
 const F_COFFEE = tones('#2e150a', '#4a2412', '#74401f', '#a9683a', '#e9c998', '#fff6e4');
-export const FIGURE_W = 164,
-  FIGURE_H = 116;
+/** çizim tuvali; giriş karesi `CROP` ile daraltılır */
+const DRAW_W = 164,
+  DRAW_H = 116;
+export const FIGURE_W = 120,
+  FIGURE_H = 92;
 
 const EYE_KEY: Record<string, string> = {
   l: '#1a0f1c',
@@ -1268,9 +1132,9 @@ const slide = (o: FigPose): FigPose => {
   };
 };
 
-export function pinarBig(pose: FigPose): Cel {
+function pinarBig(pose: FigPose): Cel {
   const o = slide(pose);
-  const c = new Cel(FIGURE_W, FIGURE_H),
+  const c = new Cel(DRAW_W, DRAW_H),
     ln = o.lean ?? 0,
     Y = o.y ?? 0,
     hx = 52 + OX + ln + (o.head?.[0] ?? 0),
@@ -1287,32 +1151,32 @@ export function pinarBig(pose: FigPose): Cel {
     const id = c.poly(
       HAIR,
       [
-        H(-17, -8),
-        H(-20, 10),
-        H(-22 + sx * 0.3, 30),
-        H(-24 + sx * 0.7, 48 + sy * 0.5),
-        H(-23 + sx, 66 + sy),
-        H(-16 + sx, 60 + sy),
+        H(-14.6, -8),
+        H(-16.6, 10),
+        H(-17.4 + sx * 0.3, 30),
+        H(-18 + sx * 0.7, 46 + sy * 0.5),
+        H(-16.4 + sx, 60 + sy),
+        H(-12 + sx, 56 + sy),
         H(-10 + sx * 0.6, 70 + sy),
         H(4, 60),
-        H(14 + sx * 0.4, 62 + sy),
-        H(20 + sx * 0.5, 44 + sy * 0.4),
-        H(20, 20),
-        H(18, -8),
+        H(10 + sx * 0.4, 56 + sy),
+        H(15.4 + sx * 0.5, 40 + sy * 0.4),
+        H(16.4, 20),
+        H(15.4, -8),
       ],
       (x, y) => (x < hx - 8 ? strand(x, y, hx - 17, 9) : 2),
     );
-    c.crease(id, 1, [H(-19, 14), H(-20 + sx * 0.3, 32), H(-21 + sx * 0.8, 56 + sy)]);
+    c.crease(id, 1, [H(-15.6, 14), H(-16 + sx * 0.3, 32), H(-16 + sx * 0.8, 50 + sy)]);
   }
-  // topuz + kaçan uçlar
-  c.poly(HAIR, [H(-12, -25), H(-6, -30), H(-6, -22)], () => 3);
-  c.poly(HAIR, [H(13, -26), H(8, -31), H(7, -22)], () => 2);
+  // topuz: küçük, basık, kendi üstüne sarılmış; solda kaçan tek kısa uç
+  c.poly(HAIR, [H(-2.6, -28.6), H(-6.4, -28.6), H(-8.8, -26.6), H(-6.2, -25), H(-3.4, -23.8)], () => 3);
   {
-    const id = c.ball(HAIR, ...H(1, -27.5), 9.6, 8.4);
-    c.crease(id, 1, [H(-6, -25), H(-3, -31), H(3, -34)]).crease(id, -1, [H(-4, -22), H(1, -28), H(7, -31)]);
-    c.crease(id, -1, [H(1, -21), H(6, -25), H(9, -28)]);
+    const id = c.ball(HAIR, ...H(0, -25), 6.2, 4.7);
+    // sarım: dıştan içe dönen tutam
+    c.crease(id, -1, [H(-5.2, -22.8), H(-2, -26.6), H(2.6, -27), H(4.6, -24.8), H(2.6, -23), H(0, -23.8)]);
+    c.crease(id, 1, [H(-5, -24.8), H(-2, -28.2), H(2.2, -28.6)]).crease(id, 1, [H(0, -25.2), H(2.2, -25.8)]);
   }
-  c.ball(HAIR, ...H(0, -3), 18.6, 18);
+  c.ball(HAIR, ...H(0, -3.2), 16.8, 16.8);
   // uzak kol gövdenin arkasında
   const sleeve = (A: FigArm, r: number) => {
     const d = Math.hypot(A.ha[0] - A.el[0], A.ha[1] - A.el[1]) || 1,
@@ -1387,21 +1251,21 @@ export function pinarBig(pose: FigPose): Cel {
   c.limb(
     BAG,
     [
-      [...T(38, 67), 2.3],
-      [...T(54, 88), 2.3],
-      [...T(74, 114), 2.3],
+      [...T(38, 67), 2.1],
+      [...T(50, 80), 2.1],
+      [...T(66, 92), 2.1],
     ],
     { cast: [1, 2] },
   );
   c.poly(
     BAG,
-    [T(66, 104), T(83, 104), T(85, 118), T(65, 118)],
-    (x, y) => (y < 106 + Y ? 4 : x > 80 ? 2 : 3),
+    [T(58, 88), T(74, 88), T(75.4, 103), T(57.4, 103)],
+    (x, y) => (y < 90 + Y ? 4 : x > T(71, y)[0] ? 2 : 3),
     { cast: [-1, 1] },
   );
-  const clasp = Math.round(T(73, 111)[0]);
-  c.box(GOLD, clasp, 111 + Y, 3, 3).px('#fff0b0', clasp, 111 + Y);
-  for (let k = 1; k < 10; k++) c.px('#e2a86c', ...T(38 + k * 2.9, 67 + k * 3.85));
+  const clasp = Math.round(T(65, 95)[0]);
+  c.box(GOLD, clasp, 94 + Y, 3, 3).px('#fff0b0', clasp, 94 + Y);
+  for (let k = 1; k < 8; k++) c.px('#e2a86c', ...T(38 + k * 3, 67 + k * 3));
   // yüz
   const face = c.poly(
     F_SKIN,
@@ -1445,12 +1309,12 @@ export function pinarBig(pose: FigPose): Cel {
     );
   const A = cu(
       [
-        H(3, -20),
-        H(-7, -20),
-        H(-15, -14),
-        H(-18.4, -3),
-        H(-18.8, 12),
-        H(-17, 24),
+        H(3, -19.4),
+        H(-6.6, -19),
+        H(-13.4, -13.8),
+        H(-16.6, -3),
+        H(-17, 12),
+        H(-15.8, 22),
         H(-14, 14),
         H(-14.4, 3),
         H(-11.4, -5),
@@ -1461,12 +1325,12 @@ export function pinarBig(pose: FigPose): Cel {
     ),
     Bg = cu(
       [
-        H(3, -20),
-        H(11, -18.4),
-        H(17, -11),
-        H(18.6, 1),
-        H(18.4, 13),
-        H(16.4, 24),
+        H(3, -19.4),
+        H(10, -18.4),
+        H(15.4, -11.4),
+        H(16.8, 1),
+        H(16.8, 13),
+        H(15.6, 21),
         H(14.6, 13),
         H(14.8, 3),
         H(13, -5),
@@ -1562,20 +1426,20 @@ export function pinarBig(pose: FigPose): Cel {
   c.stamp(X - 3, Q + 13, F_MOUTH[o.mouth ?? 'smirk'], MOUTH_KEY);
   // kulaklık bandı + yakın kulaklık
   c.limb(F_PINK, [
-    [...H(-18, 1), 1.7],
-    [...H(-19, -7), 1.9],
-    [...H(-14.6, -16.4), 2],
-    [...H(-6, -21.6), 2.1],
-    [...H(2, -22.6), 2.1],
-    [...H(10, -20.6), 2],
-    [...H(16.4, -14), 1.8],
-    [...H(19.6, -5), 1.7],
-    [...H(19.8, 0), 1.6],
+    [...H(-16.6, 1), 1.6],
+    [...H(-17.2, -6), 1.7],
+    [...H(-13.6, -15), 1.8],
+    [...H(-6, -19.8), 1.9],
+    [...H(1.4, -20.8), 1.9],
+    [...H(9, -19), 1.8],
+    [...H(14.8, -13), 1.7],
+    [...H(17.8, -5), 1.6],
+    [...H(18, 0), 1.5],
   ]);
-  c.ball(F_CUSH, ...H(16.4, 5.4), 2.4, 7.6);
-  c.ball(F_PINK, ...H(19.4, 5.4), 4, 8.2);
-  c.ball(F_CUSH, ...H(-15.8, 5.4), 3.6, 8.2);
-  c.ball(F_PINK, ...H(-19, 5.4), 4.8, 8.6);
+  c.ball(F_CUSH, ...H(15.2, 5.4), 2.2, 7);
+  c.ball(F_PINK, ...H(17.8, 5.4), 3.6, 7.6);
+  c.ball(F_CUSH, ...H(-14.6, 5.4), 3.2, 7.6);
+  c.ball(F_PINK, ...H(-17.4, 5.4), 4.2, 8);
   // öne düşen iki uzun tutam
   const lock = (p: Pt[], cx: number) => {
     const id = c.poly(HAIR, p, (x, y) => strand(x, y, cx, 5), { cast: [2, 1] });
@@ -1583,17 +1447,16 @@ export function pinarBig(pose: FigPose): Cel {
   };
   const l2 = lock(
     [
-      H(15, 13),
-      H(19.6, 12),
-      H(21 + sx * 0.3, 28),
-      H(20 + sx * 0.8, 44 + sy),
-      H(17.6 + sx * 0.7, 37 + sy),
-      H(15.4 + sx * 0.6, 40 + sy),
-      H(15, 26),
+      H(14, 13),
+      H(17.2, 12),
+      H(17.8 + sx * 0.3, 26),
+      H(16.6 + sx * 0.7, 38 + sy),
+      H(15 + sx * 0.6, 33 + sy),
+      H(14, 24),
     ],
     hx + 16,
   );
-  c.crease(l2, 1, [H(17, 16), H(17.4 + sx * 0.4, 32)]);
+  c.crease(l2, 1, [H(15.4, 16), H(15.8 + sx * 0.4, 30)]);
   // yakın kol + telefon
   const phone = () => {
     const P = turn(o.phone.at, o.phone.a ?? 0);
@@ -1628,22 +1491,19 @@ export function pinarBig(pose: FigPose): Cel {
   const front = () => {
     const l1 = lock(
       [
-        H(-20.4, 13),
-        H(-14.4, 14),
-        H(-14.6 + sx * 0.3, 24),
-        H(-13.4 + sx * 0.5, 34 + sy * 0.3),
-        H(-15.4 + sx * 0.8, 44 + sy * 0.6),
-        H(-18 + sx, 52 + sy),
-        H(-18.6 + sx * 0.8, 45 + sy),
-        H(-22.6 + sx, 50 + sy),
-        H(-22.4 + sx * 0.6, 38 + sy * 0.5),
-        H(-23.4 + sx * 0.4, 28),
+        H(-18, 13),
+        H(-13.6, 14),
+        H(-13.8 + sx * 0.3, 24),
+        H(-13.2 + sx * 0.5, 32 + sy * 0.3),
+        H(-14.8 + sx * 0.8, 41 + sy * 0.6),
+        H(-16.8 + sx, 47 + sy),
+        H(-17.2 + sx * 0.7, 40 + sy * 0.6),
+        H(-18.8 + sx * 0.4, 27),
       ],
-      hx - 18,
+      hx - 16,
     );
-    c.crease(l1, 1, [H(-18.4, 17), H(-19.8 + sx * 0.4, 28), H(-18.6 + sx * 0.8, 42 + sy)]);
-    c.crease(l1, 1, [H(-20, 20), H(-21.4 + sx * 0.4, 30), H(-20.6 + sx * 0.8, 40 + sy)]);
-    c.crease(l1, -1, [H(-16, 18), H(-16.6 + sx * 0.4, 30), H(-16.4 + sx * 0.8, 43 + sy)]);
+    c.crease(l1, 1, [H(-16.8, 17), H(-17.4 + sx * 0.4, 28), H(-16.6 + sx * 0.8, 40 + sy)]);
+    c.crease(l1, -1, [H(-14.8, 18), H(-15.2 + sx * 0.4, 29), H(-15 + sx * 0.8, 39 + sy)]);
   };
   if (o.near.ha[1] < o.near.s[1]) front();
   sleeve(o.near, 7.6);
@@ -1676,45 +1536,65 @@ const rim = (c: PinarFrame): PinarFrame => ({
   },
 });
 
-const fig = (o: FigPose) => rim(pinarBig(o));
-/** Savrulan latte: bardağın ağzından açılan dalga, damlalar, buzlar (tuval koordinatı). */
+/**
+ * Savrulan latte: bardağın ağzından çıkan tek kalın dalga öne kıvrılır (kıvrık kapsül zinciri, ucu yuvarlak);
+ * krema ve kahve şeritleri akış boyunca gider, kopan damlalar ayrı uçar.
+ */
 function splash(c: Cel, [x, y]: Pt) {
-  const P = (u: number, v: number): Pt => [x + u, y + v];
-  // bardağın ağzından açılan taç: boyu açıya göre dalgalanır, içinde kahve-krema girdabı, dış kenarı parlak
-  const reach = (t: number) => {
-    const w = Math.max(0, 1 - Math.abs(t / 1.4) ** 4);
-    return 8 + w * (17 + 7 * Math.sin(t * 5.2 - 0.9) + 3.5 * Math.sin(t * 10.4 + 2.2) + 2 * Math.sin(t * 17));
+  const arms: [number, number, number][][] = [
+    [
+      [-5, 5, 8],
+      [2, -6, 9],
+      [11, -15, 8.6],
+      [19, -16, 6.6],
+      [23.4, -9, 4.6],
+      [23, -3, 3.2],
+    ],
+  ];
+  /** [uzaklık, akışa dik yer (−1 üst … 1 alt)] */
+  const at = (a: number, b: number): Pt => {
+    let f = 99,
+      side = 0;
+    for (const P of arms)
+      for (let i = 0; i < P.length - 1; i++) {
+        const [px, py, pr] = P[i],
+          [qx, qy, qr] = P[i + 1],
+          ex = qx - px,
+          ey = qy - py,
+          L = Math.hypot(ex, ey),
+          u = a - x - px,
+          v = b - y - py,
+          k = Math.max(0, Math.min(1, (u * ex + v * ey) / (L * L))),
+          R = pr + (qr - pr) * k,
+          g = Math.hypot(u - ex * k, v - ey * k) - R,
+          h = Math.max(0, 1 - Math.abs(f - g) / 3);
+        if (g < f) side = (v * ex - u * ey) / L / R;
+        f = Math.min(f, g) - (f < 90 ? h * h * 0.75 : 0);
+      }
+    return [f, side];
   };
-  c.fill(F_COFFEE, [x - 10, y - 42, x + 40, y + 34], (a, b) => {
-    const dx = a - x,
-      dy = b - y,
-      d = Math.hypot(dx, dy),
-      t = Math.atan2(dy, dx) + 0.42,
-      R = reach(Math.max(-1.6, Math.min(1.6, t)));
-    if (d > R || Math.abs(t) > 2.2) return 0;
-    if (d < 5.5) return 1;
-    const e = R - d,
-      w = Math.sin(d * 0.36 - t * 3.4);
-    if (e < 1.7) return t < 0.3 ? 5 : 2;
-    return w > 0.5 ? 4 : w > -0.2 ? 3 : w > -0.75 ? 2 : 1;
+  c.fill(F_COFFEE, [x - 14, y - 34, x + 36, y + 16], (a, b) => {
+    const [f, q0] = at(a, b);
+    if (f > 0) return 0;
+    if (f > -1.6) return q0 < 0.1 ? 5 : 2;
+    const q = q0 + 0.14 * Math.sin((a + b) * 0.35);
+    return q < -0.45 ? 4 : q < -0.1 ? 3 : q < 0.08 ? 4 : q < 0.6 ? 2 : 1;
   });
   for (const [u, v, q] of [
-    [30, -36, 1.8],
-    [36, -21, 1.4],
-    [33, 12, 1.6],
-    [14, 22, 1.7],
-    [6, -33, 1.5],
-    [22, -40, 1.2],
+    [2, -28, 2.4],
+    [13, -33, 1.6],
+    [27, -29, 2],
+    [21, 6, 2.6],
+    [28, 11, 1.4],
+    [13, 1, 1.6],
   ])
-    c.ball(F_COFFEE, ...P(u, v), q, q);
+    c.ball(F_COFFEE, x + u, y + v, q, q);
   for (const [u, v, a] of [
-    [10, -7, 0.4],
-    [20, -19, 0.9],
-    [15, 2, 0.2],
-    [31, -12, 0.6],
+    [20, -33, 0.5],
+    [12, -7, 0.9],
   ]) {
-    const T = turn(P(u, v), a),
-      B = back(P(u, v), a);
+    const T = turn([x + u, y + v], a),
+      B = back([x + u, y + v], a);
     c.poly(F_ICE, [T(-3, -3), T(3, -3), T(3, 3), T(-3, 3)], (px, py) =>
       B(px, py)[0] + B(px, py)[1] < -0.8 ? 4 : 2,
     );
@@ -1730,104 +1610,124 @@ const sweep = (c: Cel, o: Pt, R: number, a0: number, a1: number, w: number) =>
     return e > 1 ? null : e < 0.35 ? '#fff6e4' : e < 0.7 ? CREAM : CARAMEL;
   });
 
-/** Bekleyiş + imza hareketi "son yudum": yudumlar, gerilir, latteyi fırlatır, sonra story'sini çeker. */
-const FIG: Record<string, () => PinarFrame> = {
-  pinarf_0: () =>
-    fig({
-      far: { s: [70, 74], el: [92, 104], ha: [95, 90] },
-      near: { s: [32, 76], el: [21, 98], ha: [27, 106] },
-      cup: { at: [86, 81], a: 0.05, k: 1.08 },
-      phone: { at: [34, 101], a: -0.18 },
-    }),
-  pinarf_1: () =>
-    fig({
-      head: [1, 1],
-      eyes: 'side',
-      mouth: 'sip',
-      brows: [
-        [0, 0],
-        [-2, -2],
-      ],
-      hair: [0.6, 0],
-      far: { s: [70, 74], el: [93, 106], ha: [87, 92] },
-      near: { s: [32, 76], el: [21, 99], ha: [27, 108] },
-      cup: {
-        at: [77, 84],
-        a: -0.1,
-        k: 1.08,
-        level: 0.82,
-        straw: [
-          [76, 68],
-          [73.4, 59.4],
-          [58, 56.6],
-        ],
-      },
-      phone: { at: [34, 103], a: -0.24 },
-    }),
-  pinarf_2: () =>
-    fig({
-      lean: -8,
-      y: 2,
-      head: [-1, 1],
-      eyes: 'fierce',
-      mouth: 'grit',
-      brows: [
-        [-1, 2],
-        [-1, 2],
-      ],
-      hair: [5, -1],
-      far: { s: [64, 78], el: [90, 86], ha: [97, 62] },
-      near: { s: [25, 79], el: [18, 100], ha: [42, 100] },
-      cup: { at: [90, 48], a: -0.3, k: 1.08, level: 0.82 },
-      phone: { at: [48, 95], a: 0.3 },
-    }),
-  pinarf_3: () =>
-    fig({
-      lean: 9,
-      y: 3,
-      head: [2, 1],
-      eyes: 'fierce',
-      mouth: 'shout',
-      brows: [
-        [-1, 1],
-        [-2, 1],
-      ],
-      hair: [-9, -9],
-      far: { s: [77, 78], el: [90, 98], ha: [101, 90] },
-      near: { s: [38, 79], el: [17, 88], ha: [6, 76] },
-      cup: { at: [98, 80], a: 1.05, k: 1.2, level: 0.9, open: true },
-      phone: { at: [8, 68], a: -0.5 },
-      under: (c) => sweep(c, [90, 78], 40, -1.5, -0.2, 9),
-      after: (c) => splash(c, [127, 73]),
-    }),
-  pinarf_4: () =>
-    fig({
-      lean: -2,
-      head: [0, 0],
-      eyes: 'smug',
-      mouth: 'smirk',
-      brows: [
-        [0, 0],
-        [-2, -1],
-      ],
-      hair: [1.4, 0],
-      far: { s: [69, 74], el: [90, 105], ha: [92, 97] },
-      near: { s: [31, 77], el: [14, 98], ha: [11, 76] },
-      cup: { at: [82, 90], a: 0.16, k: 1.08, level: 0.35 },
-      phone: { at: [16, 66], a: 0.12 },
-      after: (c) => {
-        for (const [x, y, q] of [
-          [45, 53, 4],
-          [51, 45, 2],
-        ])
-          c.line('#ffffff', [
-            [x - q, y],
-            [x + q, y],
-          ]).line('#ffffff', [
-            [x, y - q],
-            [x, y + q],
-          ]);
-      },
-    }),
+/** Kadraj: çizim tuvalinden giriş karesi. Boş kenar kesilir, yüz ×4'te eski büstün (×5) yüzü kadar olur. */
+const CROP: Pt = [13, 6];
+const frame = (o: FigPose) => {
+  const c = rim(pinarBig(o));
+  return {
+    w: FIGURE_W,
+    h: FIGURE_H,
+    pixels: () => {
+      const s = c.pixels(),
+        d = new Uint8ClampedArray(FIGURE_W * FIGURE_H * 4);
+      for (let y = 0; y < FIGURE_H; y++) {
+        const i = ((y + CROP[1]) * c.w + CROP[0]) * 4;
+        d.set(s.subarray(i, i + FIGURE_W * 4), y * FIGURE_W * 4);
+      }
+      return d;
+    },
+  } as PinarFrame;
 };
-export const PINAR_FIGURE_FRAMES = FIG;
+
+/** Bekleyiş + imza hareketi "son yudum": yudumlar, gerilir, latteyi fırlatır, sonra story'sini çeker. */
+const FIG_POSES: FigPose[] = [
+  {
+    far: { s: [70, 74], el: [90, 100], ha: [92, 83] },
+    near: { s: [32, 76], el: [21, 97], ha: [28, 92] },
+    cup: { at: [84, 74], a: 0.05, k: 1.04 },
+    phone: { at: [35, 87], a: -0.18 },
+  },
+  {
+    head: [1, 1],
+    eyes: 'side',
+    mouth: 'sip',
+    brows: [
+      [0, 0],
+      [-2, -2],
+    ],
+    hair: [0.6, 0],
+    far: { s: [70, 74], el: [92, 102], ha: [85, 88] },
+    near: { s: [32, 76], el: [21, 98], ha: [28, 94] },
+    cup: {
+      at: [76, 80],
+      a: -0.1,
+      k: 1.04,
+      level: 0.82,
+      straw: [
+        [75, 64],
+        [72.4, 58],
+        [58, 56.6],
+      ],
+    },
+    phone: { at: [35, 89], a: -0.24 },
+  },
+  {
+    lean: -7,
+    y: 2,
+    head: [-1, 1],
+    eyes: 'fierce',
+    mouth: 'grit',
+    brows: [
+      [-1, 2],
+      [-1, 2],
+    ],
+    hair: [4, -1],
+    far: { s: [64, 78], el: [88, 88], ha: [94, 64] },
+    near: { s: [25, 79], el: [18, 98], ha: [40, 94] },
+    cup: { at: [87, 50], a: -0.3, k: 1.04, level: 0.82 },
+    phone: { at: [46, 88], a: 0.3 },
+  },
+  {
+    lean: 4,
+    y: 3,
+    head: [0, 1],
+    eyes: 'fierce',
+    mouth: 'shout',
+    brows: [
+      [-1, 1],
+      [-2, 1],
+    ],
+    hair: [-7, -8],
+    far: { s: [73, 79], el: [90, 100], ha: [82, 90] },
+    near: { s: [34, 80], el: [18, 94], ha: [14, 76] },
+    cup: { at: [77, 82], a: 0.62, k: 1.16, level: 0.9, open: true },
+    phone: { at: [16, 68], a: -0.4 },
+    under: (c) => sweep(c, [86, 72], 42, -2.5, -0.5, 7),
+    after: (c) => splash(c, [103, 68]),
+  },
+  {
+    lean: -2,
+    eyes: 'smug',
+    mouth: 'smirk',
+    brows: [
+      [0, 0],
+      [-2, -1],
+    ],
+    hair: [1.4, 0],
+    far: { s: [69, 74], el: [90, 101], ha: [91, 86] },
+    near: { s: [31, 77], el: [16, 98], ha: [13, 76] },
+    cup: { at: [83, 78], a: 0.12, k: 1.04, level: 0.35 },
+    phone: { at: [18, 66], a: 0.12 },
+    after: (c) => {
+      for (const [x, y, q] of [
+        [47, 53, 4],
+        [53, 45, 2],
+      ])
+        c.line('#ffffff', [
+          [x - q, y],
+          [x + q, y],
+        ]).line('#ffffff', [
+          [x, y - q],
+          [x, y + q],
+        ]);
+    },
+  },
+];
+export const PINAR_FIGURE_FRAMES: Record<string, () => PinarFrame> = Object.fromEntries(
+  FIG_POSES.map((o, i) => [`pinarf_${i}`, () => frame(o)]),
+);
+/** Yüz merkezi (kare pikseli): giriş sahneleri figürü buradan oturtur. */
+export const PINAR_FIGURE_FACE: Pt[] = FIG_POSES.map((o) => [
+  52 + OX + (o.lean ?? 0) + (o.head?.[0] ?? 0) - CROP[0],
+  42 + (o.y ?? 0) + (o.head?.[1] ?? 0) - CROP[1],
+]);

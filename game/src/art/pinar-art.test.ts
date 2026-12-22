@@ -4,7 +4,7 @@ import {
   FIGURE_W,
   PINAR_ANCHOR,
   PINAR_ANIMS,
-  PINAR_BIG_FRAMES,
+  PINAR_FIGURE_FACE,
   PINAR_FIGURE_FRAMES,
   PINAR_FOOT,
   PINAR_FRAMES,
@@ -28,7 +28,7 @@ const shot = (f: () => PinarFrame) => {
     },
   };
 };
-const field = Object.entries({ ...PINAR_FRAMES, ...PINAR_BIG_FRAMES });
+const field = Object.entries(PINAR_FRAMES);
 /** dolu satırlar: [üst, alt] */
 const rows = (s: ReturnType<typeof shot>) => {
   const on = Array.from({ length: s.h }, (_, y) => y).filter((y) =>
@@ -73,17 +73,22 @@ describe('Pınar v2 kareleri (art/pinar-art.ts)', () => {
     expect(PINAR_FOOT + 1 - PINAR_ANCHOR.y * PINAR_H).toBeCloseTo(33 - 31);
   });
 
-  it('boy: ana set eski figüre (34 px) yakın, büyük seçenek ana setten %15–20 uzun', () => {
-    const h = (f: () => PinarFrame) => {
-      const [a, b] = rows(shot(f));
-      return b - a + 1;
-    };
-    const s = h(PINAR_FRAMES.pinar_idle_0),
-      b = h(PINAR_BIG_FRAMES.pinarb_idle_0);
-    expect(s).toBeGreaterThanOrEqual(34);
-    expect(s).toBeLessThanOrEqual(38);
-    expect(b / s).toBeGreaterThan(1.14);
-    expect(b / s).toBeLessThan(1.21);
+  it('irileşmez: ayaktaki kareler en çok 37 px boyunda, bekleyiş 25 px eninde; bacak + bot boyun en az %30u', () => {
+    for (const [n, f] of field) {
+      const s = shot(f),
+        [a, b] = rows(s);
+      if (/idle|walk|attack|hit/.test(n)) expect(b - a + 1, n).toBeLessThanOrEqual(37);
+      if (!/idle/.test(n)) continue;
+      const xs = Array.from({ length: s.w }, (_, x) => x).filter((x) =>
+        Array.from({ length: s.h }, (_, y) => y).some((y) => s.at(x, y)),
+      );
+      expect(xs[xs.length - 1] - xs[0] + 1, n).toBeLessThanOrEqual(25);
+      // kotun ilk göründüğü satır (gömlek eteğinin altı)
+      const jeans = Array.from({ length: s.h }, (_, y) => y).find((y) =>
+        xs.some((x) => ['#3a4f8a', '#5a74b4'].includes(s.at(x, y) ?? '')),
+      )!;
+      expect((b - jeans) / (b - a), n).toBeGreaterThan(0.3);
+    }
   });
 
   it('latte bekleyişte ve yürüyüşte hep elde; fırlatınca elden çıkar, son karede yenisi gelir', () => {
@@ -104,7 +109,12 @@ describe('Pınar büyük figür (giriş sahneleri)', () => {
       for (let i = 3; i < p.d.length; i += 4)
         if (p.d[i] !== 0 && p.d[i] !== 255) throw new Error(`${n} alfa`);
       for (let x = 0; x < p.w; x++) expect([null, '#15171c'], n).toContain(p.at(x, 0));
-      expect(p.at(70, FIGURE_H - 1), n).not.toBeNull();
+      expect(p.at(60, FIGURE_H - 1), n).not.toBeNull();
     }
+    // yüz merkezi her karede ten üstünde
+    PINAR_FIGURE_FACE.forEach(([x, y], i) => {
+      const c = shot(PINAR_FIGURE_FRAMES[`pinarf_${i}`]).at(Math.round(x), Math.round(y) + 4);
+      expect(['#ecb083', '#fbd0a3', '#d58d64', '#ffe8c8'], `pinarf_${i}`).toContain(c);
+    });
   });
 });
