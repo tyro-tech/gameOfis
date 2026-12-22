@@ -661,7 +661,8 @@ export function buildVsIntro(scene: Phaser.Scene, m: VsIntroMsg, o: VsIntroOpts)
           from: plan.heroAt,
           at: plan.moveAt,
           typed: plan.replyAt + (reply && !short ? vsTypeMs(reply, VS.replyTypeMs) : 0),
-          end: plan.replyRead,
+          // laf kart kapanana dek okunur: solarken dinleme karesine dönmez
+          end: plan.replyRead >= plan.holdMs ? Infinity : plan.replyRead,
           talk: true,
           calm: reduce,
         }
@@ -669,7 +670,14 @@ export function buildVsIntro(scene: Phaser.Scene, m: VsIntroMsg, o: VsIntroOpts)
   // vuruş karesine kadar geçen süre (kısa sürümde de aynı kareler)
   const figHit = hFig ? moveHit(fig) : 0;
   // rim payı dahil çizilen satır sayısı: figürün altı balonun arkasında biter
-  const figRows = hFig ? Math.ceil((hFig.box.y + hFig.box.h - hFig.y) / hFig.sc) + 4 : 0;
+  // sıkışık ekranda (320×568, kahramanın lafı yok) ipucu figürün eteğine biner: figür onun üstünde biter
+  const figLow = Math.min(...[fit.lead, fit.tips].map((b) => (b?.at === 'below' ? b.y - 6 : Infinity))),
+    figRows = hFig
+      ? Math.min(
+          Math.ceil((hFig.box.y + hFig.box.h - hFig.y) / hFig.sc) + 4,
+          Math.max(1, Math.floor((figLow - hFig.y) / hFig.sc)),
+        )
+      : 0;
   // --- zaman çizelgesi ---
   const tw = (cfg: Phaser.Types.Tweens.TweenBuilderConfig) => scene.tweens.add(cfg),
     cues: { ms: number; fn: () => void }[] = [],
