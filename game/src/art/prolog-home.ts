@@ -1436,7 +1436,6 @@ export function homeScene(id: PersonaId): PrologScene {
   };
   return {
     warm: [
-      ...who.warm,
       // sabah: önce A (açılışta görünür), sonra B ve C
       ...[
         () => roomA(),
@@ -1453,6 +1452,7 @@ export function homeScene(id: PersonaId): PrologScene {
         () => duvB(false),
         () => phone(false),
       ].map((f) => (o: SceneOpts) => !o.ev && f()),
+      ...who.warm,
       () => head(2, true),
       () => head(2, false),
       () => planB(true),

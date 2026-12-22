@@ -567,7 +567,9 @@ export class CutScene extends Phaser.Scene {
   drawPanel(c: CutPanel, t: number): string {
     if (this.wide && this.reel && hasProlog(c.sc, this.d.persona)) {
       // boş zamanda eksik kareler: önce bu panel, sonra gelecekler (panel açılırken takılma olmasın)
-      this.reel.warm(this.d.list.slice(this.i).map((p) => ({ sc: p.sc, o: this.opts(p) })));
+      // panelin ilk karesi yalnız kendi parçalarını üretir, ısıtma ondan sonra başlar
+      if (this.drawn >= 0)
+        this.reel.warm(this.d.list.slice(this.i).map((p) => ({ sc: p.sc, o: this.opts(p) })));
       if (this.drawn >= 0 && t >= this.drawn && t - this.drawn < 1 / FPS - 0.004) return 'cutWide';
       this.drawn = t;
       const { tex, im } = this.wide;

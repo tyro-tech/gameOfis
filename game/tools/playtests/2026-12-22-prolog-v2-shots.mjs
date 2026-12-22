@@ -206,7 +206,7 @@ if (want('olcum')) {
     ]) {
       const list = scs.map((s) => MORNING.find((c) => c.sc === s)).filter(Boolean);
       g.scene.start('Cut', { list, persona, onDone: () => {} });
-      const first = step() + step(),
+      const first = [step(), step()].map(Math.round),
         C = g.scene.getScene('Cut'),
         ms = await paced(160);
       const nexts = [];
@@ -217,7 +217,7 @@ if (want('olcum')) {
       }
       const late = (await paced(120)).sort((x, y) => x - y);
       res[ad] = {
-        acilis: Math.round(first),
+        acilis: first,
         isinmaEnUzun: Math.round(Math.max(...ms)),
         panelGecisi: nexts,
         kareOrta: +late[60].toFixed(1),
