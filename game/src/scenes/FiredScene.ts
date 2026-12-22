@@ -9,6 +9,8 @@ import { Crash } from '../systems/crash';
 import { firedDrawT, firedReady, type FiredFig, type Firing } from '../systems/fired';
 import { Access } from '../ui/access';
 import { bossBust } from '../ui/bossArt';
+import { KIT, num } from '../ui/kit-ink';
+import { panel as part } from '../ui/kit-parts';
 import { COL, FONT_BODY } from '../ui/theme';
 import { vsReduced } from '../ui/vs-fx';
 
@@ -178,7 +180,7 @@ export class FiredScene extends Phaser.Scene {
       fontFamily: FONT_BODY,
       fontSize: Access.fs(big ? 14 : 12),
       fontStyle: '800',
-      color: '#94405c',
+      color: KIT.bad,
     });
     const body = this.add.text(PAD + 2, PAD + Math.ceil(label.height) + 2, this.d.card.g, {
       fontFamily: FONT_BODY,
@@ -188,12 +190,7 @@ export class FiredScene extends Phaser.Scene {
       wordWrap: { width: pw - 2 * PAD - 4, useAdvancedWrap: true },
     });
     const ph = Math.ceil(body.y + body.height) + PAD,
-      pg = this.add.graphics();
-    pg.fillStyle(0x15171c).fillRect(-2, -2, pw + 4, ph + 4);
-    pg.fillStyle(COL.paper).fillRect(0, 0, pw, ph);
-    pg.fillStyle(0xff5d73)
-      .fillRect(0, 2, pw, 2)
-      .fillRect(0, ph - 4, pw, 2);
+      pg = part(this, 'paper', -3, -3, pw + 9, ph + 11);
     const panel = this.add.container(0, 0, [pg, label, body]).setVisible(false);
     return {
       balloon,
@@ -214,15 +211,18 @@ export class FiredScene extends Phaser.Scene {
   private drawBalloon(tx: number) {
     const { bg, bw, bh } = this.ui;
     bg.clear();
-    bg.fillStyle(0x15171c).fillRect(-2, -2, bw + 4, bh + 4);
-    bg.fillStyle(0xf5f1ff).fillRect(0, 0, bw, bh);
-    bg.fillStyle(0xc9d1de).fillRect(0, bh - 2, bw, 2);
+    bg.fillStyle(0x15171c)
+      .fillRect(-1, -3, bw + 2, bh + 6)
+      .fillRect(-3, -1, bw + 6, bh + 2)
+      .fillRect(1, 1, bw + 5, bh + 5);
+    bg.fillStyle(num(KIT.paperHi)).fillRect(0, 0, bw, bh);
+    bg.fillStyle(num(KIT.paperSh)).fillRect(0, bh - 2, bw, 2);
     const x = Math.round(Math.max(10, Math.min(bw - 24, tx - 6)));
     for (let i = 0; i < TAIL / 2; i++) {
       const w = 12 - i * 2,
         yy = bh + i * 2;
       bg.fillStyle(0x15171c).fillRect(x + i - 2, yy, w + 4, 2);
-      bg.fillStyle(0xf5f1ff).fillRect(x + i, yy, w, 2);
+      bg.fillStyle(num(KIT.paperHi)).fillRect(x + i, yy, w, 2);
     }
   }
 

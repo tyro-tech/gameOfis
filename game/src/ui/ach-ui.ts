@@ -2,7 +2,9 @@ import Phaser from 'phaser';
 import type { AchDef } from '../data';
 import { achBand, achRows, achTitle, at, markAchSeen, type AchRowView } from '../systems/achievements';
 import type { SaveData } from '../systems/save';
-import { BAR, BAR_BG, INK, MUTED2, OK_BG, OK_GREEN, chip, dash2, glyph } from './goals-ui';
+import { BAR, BAR_BG, INK, MUTED2, OK_GREEN, chip, dash2, glyph, goalCell } from './goals-ui';
+import { KIT } from './kit-ink';
+import { panel, tag } from './kit-parts';
 import { FONT_BODY, FONT_PIX } from './theme';
 
 /**
@@ -46,11 +48,10 @@ function row(scene: Phaser.Scene, x: number, y: number, w: number, v: AchRowView
     : null;
   if (status) bottom = status.y + status.height;
   const h = Math.max(ROW_MIN, bottom + 10 - y);
-  objs.push(scene.add.rectangle(x, y, w, h, v.done ? OK_BG : 0xe9e3d6).setOrigin(0));
-  if (v.done) objs.push(scene.add.rectangle(x, y, 4, h, 0x1f8a4c).setOrigin(0));
-  else objs.push(dash2(scene.add.graphics(), x, y, w, h));
+  objs.push(goalCell(scene, x, y, w, h, v.done ? 'done' : 'locked'));
+  if (!v.done) objs.push(dash2(scene.add.graphics(), x, y, w, h));
   const by = y + Math.round((h - BOX) / 2);
-  objs.push(scene.add.rectangle(x + 8, by, BOX, BOX, v.done ? 0x1f8a4c : 0xd2cab8).setOrigin(0));
+  objs.push(tag(scene, x + 8, by, BOX, BOX, v.done ? KIT.good : '#d2cab8'));
   if (v.done) objs.push(glyph(scene, 'check', x + 8 + BOX / 2, by + BOX / 2, 0xffffff));
   else
     objs.push(
@@ -178,10 +179,6 @@ export function karneAchBand(
     parts.push(m);
   }
   const h = yy - y + pad - 6;
-  objs.push(
-    scene.add.rectangle(x, y, w, h, 0x1e1a2b).setOrigin(0),
-    scene.add.rectangle(x, y, 4, h, 0xffd84d).setOrigin(0),
-    ...parts,
-  );
+  objs.push(panel(scene, 'strip', x, y, w + 3, h + 3), ...parts);
   return { objs, h };
 }

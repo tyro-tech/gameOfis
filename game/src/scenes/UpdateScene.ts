@@ -4,6 +4,8 @@ import { uiInsets as insets } from '../platform/screen';
 import { UPDATE_TEXT as TX, Update } from '../platform/update';
 import { ctxOf, shouldShow, type UpdCtx } from '../systems/update-check';
 import { frame, pressable } from '../ui/frames';
+import { KIT } from '../ui/kit-ink';
+import { panel } from '../ui/kit-parts';
 import { COL, FONT_BODY, FONT_PIX } from '../ui/theme';
 import type { GameScene } from './GameScene';
 
@@ -110,12 +112,21 @@ export class UpdateScene extends Phaser.Scene {
       x = Math.round(W >= 2 * w + 48 ? W - 12 - sa.right - w / 2 : W / 2),
       y = Math.round(sa.top + 8 + h / 2);
     const c = this.add.container(x, y).setDepth(10).setData('y', y);
-    const bg = frame(this, 0, 0, w, h, 'dark').setInteractive(); // altındaki düğmelere dokunuş geçmesin
+    const bg = panel(this, 'note', 0, 0, w + 2, h + 3)
+      .setOrigin(0.5)
+      .setInteractive(); // altındaki düğmelere dokunuş geçmesin
     const close = this.add.container(w / 2 - 8 - 20, 0);
-    const cbg = frame(this, 0, 0, 40, 44, 'btn2').setInteractive({ useHandCursor: true });
+    const cbg = frame(this, 0, 0, 42, 44, 'cream').setInteractive({ useHandCursor: true });
     close.add([
       cbg,
-      this.add.text(0, -1, '×', { fontFamily: FONT_BODY, fontSize: '22px', color: COL.ink }).setOrigin(0.5),
+      this.add
+        .text(-2, -3, '×', {
+          fontFamily: FONT_BODY,
+          fontSize: '22px',
+          fontStyle: '800',
+          color: COL.paperInk,
+        })
+        .setOrigin(0.5),
     ]);
     pressable(close, cbg);
     cbg.on('pointerup', () => {
@@ -127,7 +138,7 @@ export class UpdateScene extends Phaser.Scene {
     const rc = this.add.container(bx, 0);
     const rbg = frame(this, 0, 0, bw, 44, 'btn').setInteractive({ useHandCursor: true });
     const rt = this.add
-      .text(0, 0, touch ? TX.refresh : `${TX.refresh} (${TX.keyHint})`, {
+      .text(-2, -2, touch ? TX.refresh : `${TX.refresh} (${TX.keyHint})`, {
         fontFamily: FONT_BODY,
         fontSize: '15px',
         fontStyle: '800',
@@ -143,12 +154,12 @@ export class UpdateScene extends Phaser.Scene {
     const title = this.add.text(left, -18, TX.title, {
       fontFamily: FONT_PIX,
       fontSize: '16px',
-      color: COL.postit,
+      color: COL.paperInk,
     });
     this.sub = this.add.text(left, 2, TX.sub, {
       fontFamily: FONT_BODY,
       fontSize: '12px',
-      color: COL.muted,
+      color: KIT.soft,
       wordWrap: { width: textW },
     });
     c.add([bg, title, this.sub, rc, close]);

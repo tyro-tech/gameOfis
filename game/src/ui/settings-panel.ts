@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { COL, FONT_BODY, FONT_PIX, button } from './theme';
 import { KIT } from './kit-ink';
 import { panel as part } from './kit-parts';
+import { tabWidths } from './kit-sheet';
 import { backLabel } from './back-box';
 import { focusable, markModal } from './keys';
 import { splitTwo } from './bubble-place';
@@ -104,7 +105,11 @@ export function openSettings(scene: Phaser.Scene, W: number, H: number, rows: Se
   let cur = tabs[0];
   // sekme eni yazısına göre: altı sekme 320 pt'te de 12 px tabanında, kesilmeden sığar (kısa "Ses" en az 38)
   const ty = top + HEAD + TAB / 2,
-    tabLay = tabWidths(scene, tabs, PW - 24),
+    tabLay = tabWidths(
+      scene,
+      tabs.map((t) => ({ id: t, label: t })),
+      PW - 24,
+    ),
     ov = tabLay.px <= 12 ? 1.5 : -1; // dar ekranda komşu sekmeler konturu paylaşır (yazıya yer kalır)
   const tabItems = tabs.map((name, i) => {
     const tw = tabLay.w[i],
@@ -299,29 +304,6 @@ export function openSettings(scene: Phaser.Scene, W: number, H: number, rows: Se
   shade.on('pointerup', close);
   xBtn.on('pointerup', close);
   return root;
-}
-
-/** Sekme enleri: yazı 14 → 12 px, kalan yer eşit pay; en dar sekme 38 px. */
-function tabWidths(scene: Phaser.Scene, tabs: string[], room: number) {
-  const MIN = 38,
-    t = scene.add.text(0, 0, '', { fontFamily: FONT_BODY, fontStyle: '800' }).setVisible(false);
-  /** `px` boyunda enler; `pad` geniş sekmelerin yazı dışı payı */
-  const at = (px: number) => {
-    const ws = tabs.map((n) => t.setFontSize(px).setText(n).width);
-    // kısa sekmeler tabana oturur, kalan pay ötekilere bölünür
-    let pad = (room - ws.reduce((a, v) => a + v, 0)) / tabs.length;
-    for (let k = 0; k < 3; k++) {
-      const wide = ws.filter((v) => v + pad >= MIN);
-      pad =
-        (room - MIN * (tabs.length - wide.length) - wide.reduce((a, v) => a + v, 0)) /
-        Math.max(1, wide.length);
-    }
-    return { w: ws.map((v) => Math.max(MIN, v + pad)), px, pad };
-  };
-  let lay = at(14);
-  for (let px = 13; lay.pad < 14 && px >= 12; px--) lay = at(px);
-  t.destroy();
-  return lay;
 }
 
 /**

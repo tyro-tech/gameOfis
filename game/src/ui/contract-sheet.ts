@@ -10,7 +10,9 @@ import {
 } from '../systems/contract';
 import { goalFor, goalTitle, goalView, type GoalCtx } from '../systems/goals';
 import { Save } from '../systems/save';
-import { frame } from './frames';
+import { KIT, num } from './kit-ink';
+import { bar, panel } from './kit-parts';
+import { DIM_INK, dealRow } from './kit-sheet';
 import { catBox, dash2, glyph } from './goals-ui';
 import { focusable, markModal } from './keys';
 import { COL, FONT_BODY, FONT_PIX } from './theme';
@@ -42,7 +44,7 @@ export function contractRow(scene: Phaser.Scene, left: number, y: number, cw: nu
     h = 52,
     ids = F3_CONTRACT.types,
     open = ids.filter((id) => isOpen(id, u)).length;
-  const bg = frame(scene, left + cw / 2, y + h / 2, cw, h, 'dark');
+  const bg = panel(scene, 'row', left, y, cw, h);
   c.add(bg);
   c.add(catBox(scene, 'contract', left + 9, y + 13, 26));
   c.add(
@@ -51,7 +53,7 @@ export function contractRow(scene: Phaser.Scene, left: number, y: number, cw: nu
         fontFamily: FONT_BODY,
         fontSize: '12px',
         fontStyle: '800',
-        color: COL.muted,
+        color: KIT.soft,
       })
       .setLetterSpacing(1),
   );
@@ -59,19 +61,19 @@ export function contractRow(scene: Phaser.Scene, left: number, y: number, cw: nu
     fontFamily: FONT_BODY,
     fontSize: '16px',
     fontStyle: '800',
-    color: COL.ink,
+    color: COL.paperInk,
   });
   c.add(v);
   c.add(
     scene.add.text(v.x + v.width + 6, y + 26, `· ${open}/${ids.length} ${contractText('open')}`, {
       fontFamily: FONT_BODY,
       fontSize: '12px',
-      color: COL.muted,
+      color: KIT.soft,
     }),
   );
   c.add(
     scene.add
-      .text(left + cw - 14, y + h / 2, '▸', { fontFamily: FONT_BODY, fontSize: '16px', color: COL.ink })
+      .text(left + cw - 14, y + h / 2, '▸', { fontFamily: FONT_BODY, fontSize: '16px', color: COL.paperInk })
       .setOrigin(1, 0.5),
   );
   const tap = () => contractSheet(scene, u);
@@ -95,25 +97,29 @@ export function contractSheet(scene: Phaser.Scene, u: ContractUi) {
   root.add(dim);
   const sheetH = 16 + 40 + 24 + ids.length * (OH + GAP) + 24,
     top = Math.max(80, H - sheetH);
-  const panel = scene.add
-    .rectangle(W / 2, top, Math.min(W, 426), H - top + 20, COL.panel)
-    .setOrigin(0.5, 0)
-    .setStrokeStyle(2, 0x4a4262)
-    .setInteractive(); // panel dokunuşu kapatmasın
-  root.add(panel);
-  root.add(scene.add.rectangle(W / 2, top + 8, 40, 4, 0x6b6478));
+  const pw = Math.min(W, 426),
+    block = scene.add
+      .rectangle(W / 2, top, pw, H - top + 20, num(KIT.kraft), 0.001)
+      .setOrigin(0.5, 0)
+      .setInteractive(); // panel dokunuşu kapatmasın
+  root.add([
+    block,
+    panel(scene, 'folder', W / 2 - pw / 2, top, pw + 3, H - top + 20),
+    panel(scene, 'paper', left - 5, top + 72, cw + 13, H - top - 72 - 6),
+    scene.add.rectangle(W / 2, top + 9, 40, 4, num(KIT.ink)),
+  ]);
   root.add(
     scene.add.text(left, top + 22, contractText('title'), {
       fontFamily: FONT_PIX,
       fontSize: '24px',
-      color: COL.ink,
+      color: COL.paperInk,
     }),
   );
   root.add(
     scene.add.text(left, top + 54, contractText('sub'), {
       fontFamily: FONT_BODY,
       fontSize: '13px',
-      color: COL.muted,
+      color: COL.paperInk,
     }),
   );
   let closed = false;
@@ -123,15 +129,19 @@ export function contractSheet(scene: Phaser.Scene, u: ContractUi) {
     kb?.off('keydown', esc);
     root.destroy();
   };
-  const x = scene.add
-    .rectangle(left + cw - 22, top + 32, 44, 44, 0x2a2438)
-    .setStrokeStyle(1, 0x6b6478)
+  const x = panel(scene, 'cream', left + cw - 22, top + 34, 46, 46)
+    .setOrigin(0.5)
     .setInteractive({ useHandCursor: true })
     .setName('contractClose');
   root.add([
     x,
     scene.add
-      .text(x.x, x.y, '×', { fontFamily: FONT_BODY, fontSize: '22px', fontStyle: '800', color: COL.ink })
+      .text(x.x - 2, x.y - 3, '×', {
+        fontFamily: FONT_BODY,
+        fontSize: '22px',
+        fontStyle: '800',
+        color: COL.paperInk,
+      })
       .setOrigin(0.5),
   ]);
   x.on('pointerup', close);
@@ -142,38 +152,32 @@ export function contractSheet(scene: Phaser.Scene, u: ContractUi) {
   };
   kb?.on('keydown', esc);
   const active = cur(u);
-  let y = top + 80;
+  let y = top + 82;
   let first: Phaser.GameObjects.GameObject | undefined;
   for (const id of ids) {
     const open = isOpen(id, u),
       on = id === active,
       card = scene.add.container(0, y).setName(`contract:${id}`),
-      bg = scene.add.rectangle(left, 0, cw, OH, open ? 0x2a2438 : 0x221d30).setOrigin(0);
+      bg = dealRow(scene, on ? 'done' : open ? 'buy' : 'locked', left, 0, cw, OH);
     card.add(bg);
-    if (on)
-      card.add(
-        scene.add
-          .rectangle(left + 1, 1, cw - 2, OH - 2)
-          .setOrigin(0)
-          .setStrokeStyle(2, 0xffd84d),
-      );
+    if (on) card.add(panel(scene, 'sel', left - 2, -2, cw + 4, OH + 4));
     if (!open) card.add(dash2(scene.add.graphics(), left, 0, cw, OH, 0x6b6478));
     // sol: radyo / kilit
     if (open) {
       const r = scene.add
         .graphics()
-        .lineStyle(2, on ? 0xffd84d : 0x8a82a3, 1)
+        .lineStyle(2, num(KIT.ink), 1)
         .strokeCircle(left + 22, OH / 2, 9);
-      if (on) r.fillStyle(0xffd84d, 1).fillCircle(left + 22, OH / 2, 5);
+      if (on) r.fillStyle(num(KIT.red), 1).fillCircle(left + 22, OH / 2, 5);
       card.add(r);
-    } else card.add(glyph(scene, 'lock', left + 22, OH / 2, 0x8a82a3));
+    } else card.add(glyph(scene, 'lock', left + 22, OH / 2, 0x5f5873));
     const tx = left + 42;
     card.add(
       scene.add.text(tx, 9, contractName(id), {
         fontFamily: FONT_BODY,
         fontSize: '17px',
         fontStyle: '800',
-        color: open ? COL.ink : COL.muted,
+        color: open ? COL.paperInk : DIM_INK,
       }),
     );
     const tag = on ? contractText('active') : open ? '' : contractText('locked');
@@ -184,8 +188,8 @@ export function contractSheet(scene: Phaser.Scene, u: ContractUi) {
             fontFamily: FONT_BODY,
             fontSize: '12px',
             fontStyle: '900',
-            color: on ? '#1b1724' : COL.muted,
-            backgroundColor: on ? '#ffd84d' : undefined,
+            color: on ? '#ffffff' : DIM_INK,
+            backgroundColor: on ? KIT.good : undefined,
             padding: { x: 5, y: 2 },
           })
           .setOrigin(1, 0),
@@ -195,7 +199,7 @@ export function contractSheet(scene: Phaser.Scene, u: ContractUi) {
         scene.add.text(tx, 33, contractText(`${id}.desc`), {
           fontFamily: FONT_BODY,
           fontSize: '13px',
-          color: '#d9d3e6',
+          color: KIT.soft,
           wordWrap: { width: cw - 52 },
           maxLines: 1,
         }),
@@ -207,7 +211,7 @@ export function contractSheet(scene: Phaser.Scene, u: ContractUi) {
           fontFamily: FONT_BODY,
           fontSize: '12px',
           fontStyle: '800',
-          color: ch.good ? '#5be0a3' : '#ff6b7d',
+          color: ch.good ? '#7df0b8' : '#ff97a3',
           backgroundColor: '#15171c',
           padding: { x: 5, y: 2 },
         });
@@ -226,17 +230,16 @@ export function contractSheet(scene: Phaser.Scene, u: ContractUi) {
           scene.add.text(tx, 35, `${goalTitle(g)} · ${v.locked ? '—' : v.count}`, {
             fontFamily: FONT_BODY,
             fontSize: '12px',
-            color: COL.muted,
+            color: KIT.soft,
             wordWrap: { width: cw - 52 },
             maxLines: 1,
           }),
         );
         const bw = cw - 52;
-        card.add(scene.add.rectangle(tx, 62, bw, 6, 0x3a3350).setOrigin(0));
-        if (!v.locked)
-          card.add(
-            scene.add.rectangle(tx, 62, Math.max(2, (bw * v.have) / v.need), 6, 0x8fb8ff).setOrigin(0),
-          );
+        const b = bar(scene, tx, 60, bw, 10, num(KIT.blue));
+        b.fill.width = v.locked ? 0 : Math.max(2, ((bw - 2) * v.have) / v.need);
+        b.sync();
+        card.add(b.parts);
       }
     }
     const pick = () => {

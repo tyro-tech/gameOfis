@@ -133,16 +133,17 @@ export function bar(
  * Lastik kaşe dokusu: kelime, çift çerçeve, −8° eğim ve mürekkep boşluğu düşük çözünürlükte bir kez çizilir (yarı
  * saydam piksel yok), tam sayı ×2 büyür: dururken döndürme olmadığından piksel ızgarada kalır.
  */
-export function stampKey(scene: Phaser.Scene, label: string, col: string = KIT.red) {
-  const k = `kit_stamp_${label}_${col}`;
+export function stampKey(scene: Phaser.Scene, label: string, col: string = KIT.red, px = 20) {
+  const k = `kit_stamp_${label}_${col}_${px}`;
   if (scene.textures.exists(k)) return k;
   const cv = document.createElement('canvas'),
     m = cv.getContext('2d')!,
-    font = '800 20px Rubik, system-ui, sans-serif';
+    small = px < 16,
+    font = `800 ${px}px Rubik, system-ui, sans-serif`;
   m.font = font;
   const tw = Math.ceil(m.measureText(label).width) + label.length,
-    bw = tw + 16,
-    bh = 28,
+    bw = tw + (small ? 10 : 16),
+    bh = px + (small ? 7 : 8),
     a = (-8 * Math.PI) / 180,
     W = Math.ceil(bw * Math.cos(a) + bh * Math.abs(Math.sin(a))) + 2,
     H = Math.ceil(bw * Math.abs(Math.sin(a)) + bh * Math.cos(a)) + 2;
@@ -152,10 +153,10 @@ export function stampKey(scene: Phaser.Scene, label: string, col: string = KIT.r
   g.translate(W / 2, H / 2);
   g.rotate(a);
   g.strokeStyle = g.fillStyle = '#000';
-  g.lineWidth = 3;
+  g.lineWidth = small ? 2 : 3;
   g.strokeRect(-bw / 2 + 1.5, -bh / 2 + 1.5, bw - 3, bh - 3);
   g.lineWidth = 1;
-  g.strokeRect(-bw / 2 + 4.5, -bh / 2 + 4.5, bw - 9, bh - 9);
+  if (!small) g.strokeRect(-bw / 2 + 4.5, -bh / 2 + 4.5, bw - 9, bh - 9);
   g.font = font;
   g.textBaseline = 'middle';
   let x = -tw / 2 + 0.5;
