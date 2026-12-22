@@ -11,9 +11,9 @@ import { setLineRule } from '../systems/lines/book';
 import { readTime } from '../systems/speech';
 import { Save } from '../systems/save';
 import { COL, FONT_BODY, FONT_PIX } from '../ui/theme';
-import { FIG, heroFigure } from '../art/hero-look';
+import { heroFigure } from '../art/hero-look';
 import { bustKey } from '../ui/bust-face';
-import { FIG_ACT, FIG_WIND, figureFrame, figureTexture } from '../ui/hero-figure';
+import { figureFrame, figureTexture } from '../ui/hero-figure';
 import { HERO_COL } from '../ui/heroArt';
 import { effects, roleLine } from '../ui/persona-info';
 import { ultiDesc } from '../systems/ulti';
@@ -134,7 +134,7 @@ export class HeroIntroScene extends Phaser.Scene {
     let img: Phaser.GameObjects.Image;
     const fig = heroFigure(id);
     if (this.textures.get('sp').has(`hero_${id}`)) img = this.add.image(0, 0, 'sp', `hero_${id}`);
-    else img = this.add.image(0, 0, fig ? figureTexture(this, id, FIG.listen) : bustKey(this, id));
+    else img = this.add.image(0, 0, fig ? figureTexture(this, id, fig.listen[0]) : bustKey(this, id));
     const bw = fig ? fig.body[1] - fig.body[0] : img.width,
       bh = fig ? fig.h - fig.top : img.height,
       // büst yazıların altında kalsın (baş rol satırına binmesin)
@@ -265,17 +265,18 @@ export class HeroIntroScene extends Phaser.Scene {
   }
   /** v2 figür: yudumlayarak girdi; yerine oturunca imza hareketi (gerilme → fırlatma), sonra bekleyiş ve yudum */
   private act(img: Phaser.GameObjects.Image, id: PersonaId) {
+    const fig = heroFigure(id)!;
     const clock = {
+      from: 0,
       at: 0,
+      typed: 0,
       end: 0,
-      wind: FIG_WIND,
-      act: FIG_ACT,
-      after: false,
+      talk: false,
       calm: vsReduced(Access.shake && !Access.noFlash),
     };
     let el = 0;
     const step = (_t: number, d: number) => {
-      if (img.active) img.setTexture(figureTexture(this, id, figureFrame(clock, (el += d))));
+      if (img.active) img.setTexture(figureTexture(this, id, figureFrame(fig, clock, (el += d))));
     };
     this.events.on('update', step);
     this.events.once('shutdown', () => this.events.off('update', step));

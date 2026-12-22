@@ -1,7 +1,7 @@
 import type Phaser from 'phaser';
 import type { PersonaId } from '../data';
 import { heroFigure } from '../art/hero-look';
-import { HERO_H, HERO_W, heroBust } from './heroArt';
+import { HERO_H, HERO_W, heroBust, type BustId } from './heroArt';
 import { faceCanvas } from './hero-figure';
 
 /**
@@ -133,7 +133,7 @@ export function bustKey(scene: Phaser.Scene, id: PersonaId) {
     const fig = heroFigure(id);
     if (fig)
       FOCUS.set(key, Math.max(0, fig.face[1] - fig.top - FOCUS_UP)).set(`herosil_${id}`, FOCUS.get(key)!);
-    scene.textures.addCanvas(key, fig ? faceCanvas(fig) : heroBust(id).canvas);
+    scene.textures.addCanvas(key, fig ? faceCanvas(fig) : heroBust(id as BustId).canvas);
   }
   return key;
 }

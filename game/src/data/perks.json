@@ -215,7 +215,7 @@
     },
     "gizli": {
       "name": "Gizli Toplantı",
-      "icon": "🕶️",
+      "icon": "📓",
       "max": 3,
       "desc": [
         "Boss mermilerini atlatma +%10, temas hasarı -%5.",

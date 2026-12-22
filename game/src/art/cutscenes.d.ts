@@ -11,6 +11,8 @@ export interface SceneEnv {
   FR: Record<string, Record<string, Frame[]>>;
   /** v2 karesinde `ox`, `oy`: 40×34 atlas karesine göre taşma payı (art/hero-look.ts `HeroDrawable`) */
   personaFr(anim: string, t: number, dt?: number): Drawable & { ox?: number; oy?: number };
+  /** adı verilen kahramanın karesi (çay ocağındaki Murat Bey); `personaFr` ile aynı kaynak */
+  npcFr(who: string, anim: string, t: number, dt?: number): Drawable & { ox?: number; oy?: number };
   /** oynanan persona (ör. 'pinar'); kişiye özel ayrıntılar için (Pınar'ın kedisi, T26) */
   persona?: string;
   /** kedi tüyü (yalnız önizleme/katalog; yoksa CAT_DEFAULT) */

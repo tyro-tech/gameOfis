@@ -142,14 +142,18 @@ describe('encounter: VS girişi zamanlaması (F2A; boss sözü + kahraman cevab�
     const seq = [p.boltAt, p.bossAt, p.bossPose, p.sayAt, p.heroAt!, p.replyAt, p.stampAt!];
     expect(seq.every((v, i) => i === 0 || v > seq[i - 1])).toBe(true);
     expect(p.stampAt!).toBeLessThanOrEqual(p.holdMs);
-    expect(p.heroAt! - p.sayAt).toBeGreaterThanOrEqual(VS.sayMin); // boss lafı yazılmadan kahraman gelmez
+    // Cenk 2026-12-22: kahraman boss konuşurken girer ve dinler; hareketi ve lafı boss sözünü bitirince
+    expect(p.heroAt!).toBeLessThan(p.sayEnd);
+    expect(p.heroAt! + VS.heroInMs).toBeLessThanOrEqual(p.sayEnd);
+    expect(p.moveAt).toBeGreaterThan(p.sayEnd);
+    expect(p.replyAt - p.sayAt).toBeGreaterThanOrEqual(VS.sayMin);
     expect(VS.full).toBe(2500);
     expect(VS.boltMs).toBeLessThanOrEqual(150); // şimşek 0,15 sn'de çakar
   });
   it('cevapsız kartta da kahraman girer ve VS damgası iner (cevap yok, replyAt 0)', () => {
     const p = vsPlan(line);
     expect(p.heroAt).not.toBeNull();
-    expect(p.stampAt).toBe(p.heroAt! + VS.heroInMs + VS.stampAfter);
+    expect(p.stampAt).toBe(p.sayEnd + VS.heroGap + VS.heroInMs + VS.stampAfter);
     expect(p.stampAt! + 500).toBeLessThanOrEqual(p.holdMs);
   });
   it('tek laf: boss sözü D1 normuyla okunur (READ.boss payı); 2,5 sn sığmazsa uzar', () => {
@@ -161,10 +165,10 @@ describe('encounter: VS girişi zamanlaması (F2A; boss sözü + kahraman cevab�
     expect(p.fits).toBe(false); // readTime tabanı 2,5 sn + boss payı: tek laf bile 2,5 sn'ye sığmaz
     expect(vsPlan(line, '   ').replyAt).toBe(0);
   });
-  it('cevap balonu kahraman girişinden replyAfter sonra; kart iki laf da okunana dek açık (READ normu)', () => {
+  it('cevap balonu sıra kahramana geçince replyAfter sonra; kart iki laf da okunana dek açık (READ normu)', () => {
     const reply = 'Ben kuyrukta beklemem, kuyruk beni bekler.',
       p = vsPlan(line, reply);
-    expect(p.replyAt).toBe(p.heroAt! + VS.replyAfter);
+    expect(p.replyAt).toBe(p.sayEnd + VS.heroGap + VS.replyAfter);
     // F6V: cevap tam yazıldıktan sonra kendi okuma süresi kadar
     expect(p.replyRead).toBe(
       p.replyAt + vsTypeMs(reply, VS.replyTypeMs) + Math.round(readTime(reply) * 1000),
@@ -172,7 +176,7 @@ describe('encounter: VS girişi zamanlaması (F2A; boss sözü + kahraman cevab�
     expect(p.holdMs).toBe(p.replyRead);
     expect(p.holdMs).toBeGreaterThan(VS.sayAt + readTime(line, true) * 1000 - 1);
   });
-  it('F6P: boss lafı bitince kahraman ≤ 250 ms içinde girer, balonu hemen yazılır (Cenk: "pınar çok geç çıkıyor")', () => {
+  it('F6P: boss lafı bitince sıra ≤ 250 ms içinde kahramanda, balonu hemen yazılır (Cenk: "pınar çok geç çıkıyor")', () => {
     const L = VS_LINES as Record<string, Record<string, { boss: string; hero: string }>>,
       pairs = Object.values(L).flatMap((b) => Object.values(b));
     expect(pairs.length).toBeGreaterThan(20);
@@ -180,16 +184,18 @@ describe('encounter: VS girişi zamanlaması (F2A; boss sözü + kahraman cevab�
       const p = vsPlan(boss, hero),
         typed = p.sayAt + vsTypeMs(boss); // boss lafının daktilosu bitti
       expect(p.sayEnd).toBe(Math.max(typed, p.sayAt + VS.sayMin));
-      // ölü boşluk yok: kahraman, boss lafı bitince ≤ 250 ms içinde girer
-      expect(p.heroAt! - p.sayEnd).toBeGreaterThanOrEqual(0);
-      expect(p.heroAt! - p.sayEnd).toBeLessThanOrEqual(250);
-      if (boss.length >= 20) expect(p.heroAt! - typed).toBeLessThanOrEqual(250); // gerçek satırlarda daktilodan da
+      // ölü boşluk yok: kahraman boss konuşurken sahnede, boss lafı bitince ≤ 250 ms içinde sıra onda
+      const turn = p.moveAt - VS.heroInMs;
+      expect(p.heroAt!).toBeLessThan(p.sayEnd);
+      expect(turn - p.sayEnd).toBeGreaterThanOrEqual(0);
+      expect(turn - p.sayEnd).toBeLessThanOrEqual(250);
+      if (boss.length >= 20) expect(turn - typed).toBeLessThanOrEqual(250); // gerçek satırlarda daktilodan da
       // her laf kendi uzunluğuna göre okunur: tam yazılı ≥ 1,2 sn ve READ normu kadar, kart kapanmadan
       expect(p.holdMs - typed).toBeGreaterThanOrEqual(1200);
       expect(p.holdMs - p.sayAt).toBeGreaterThanOrEqual(Math.round(readTime(boss, true) * 1000));
       if (hero) {
-        // cevap balonu kahraman yerine otururken çarpar ve yazılmaya başlar
-        expect(p.replyAt - p.heroAt!).toBeLessThanOrEqual(VS.heroInMs);
+        // cevap balonu sıra ona geçince hemen çarpar ve yazılmaya başlar
+        expect(p.replyAt - turn).toBeLessThanOrEqual(VS.heroInMs);
         expect(p.holdMs - (p.replyAt + vsTypeMs(hero, VS.replyTypeMs))).toBeGreaterThanOrEqual(1200);
         expect(p.holdMs - p.replyAt).toBeGreaterThanOrEqual(Math.round(readTime(hero) * 1000));
         // F6V: süre tam yazıldıktan SONRA okuma süresi kadar bekler (geçiş oyuncunun elinde, T30)
@@ -208,7 +214,7 @@ describe('encounter: VS girişi zamanlaması (F2A; boss sözü + kahraman cevab�
       const { boss, hero } = L[k].pinar,
         p = vsPlan(boss, hero);
       expect(p.heroAt!).toBeLessThanOrEqual(oldHero - 850);
-      expect(p.heroAt! - (p.sayAt + vsTypeMs(boss))).toBeLessThanOrEqual(250);
+      expect(p.replyAt - (p.sayAt + vsTypeMs(boss))).toBeLessThanOrEqual(450);
     }
   });
   it('daktilo süresi vurguyu saymaz, harf başı 12–26 ms', () => {

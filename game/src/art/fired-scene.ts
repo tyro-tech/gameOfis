@@ -602,13 +602,13 @@ const FLOOR = 104,
 
 /** Koli 21×14 (kutu + üstten taşanlar): bitki (sol), kupa (orta), pembe pipetli ice latte (sağ). */
 const KOLI: readonly string[] = [
-  '.................pP..',
-  '..g.g............p...',
-  '.gGggGg.......ooopoo.',
-  'gGgGggG.owwwo.ollllo.',
-  '.ggGgGg.owwWoooccccoo',
-  '..gGg..oowwWo.ommmmo.',
-  'ooooooooowwwooommmmoo',
+  '.....................',
+  '..g.g................',
+  '.gGggGg..............',
+  'gGgGggG.owwwo........',
+  '.ggGgGg.owwWoo.......',
+  '..gGg..oowwWo........',
+  'ooooooooowwwooooooooo',
   'okkkkkkkkkkkkkkkkkkko',
   'oKKKKKKKKKKKKKKKKKKKo',
   'oKKKKKKKKcccKKKKKKKKo',
@@ -624,11 +624,7 @@ const KOLI_PAL: Record<string, string> = {
   G: '#9fbc87',
   w: '#eceef2',
   W: '#b4c0ce',
-  p: '#ff8fb1',
-  P: '#e07aa8',
   c: '#e8d8a8',
-  l: '#e0f0fd',
-  m: '#9a6c43',
   k: '#8a6a48',
   K: '#b08a62',
   d: '#6a4a32',
@@ -638,7 +634,7 @@ const KOLI_PAL: Record<string, string> = {
 function heroWithBox(g: G, im: HeroDrawable | undefined, x: number, y: number, flip: boolean) {
   // v2 karesi (art/hero-look.ts) 40×34'ten büyük: taşma payıyla aynı ayak noktasına oturur
   if (im) blit(g, im, x - (im.ox ?? 0), y - (im.oy ?? 0), 1, flip);
-  // koli, elindeki latte'nin yerini örter (D2 karesinde bardak ~x 28..33, y 13..22): koli 21×14, y 12..25
+  // kolide bardak yok: içecek kahramanın elinde (Cenk 2026-12-22, çift bardak); koli 21×14, y 12..25
   const bx = flip ? x + 40 - 21 - 13 : x + 13;
   drawMap(g, flip ? KOLI_FLIP : KOLI, KOLI_PAL, bx, y + 12);
 }

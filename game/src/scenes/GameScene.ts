@@ -3686,7 +3686,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
       if (fr && this.ps.frame.name !== fr) this.ps.setFrame(fr);
     } else if (
       this.ps.anims.currentAnim?.key !== want &&
-      !(this.ps.anims.currentAnim?.key.endsWith('attack') && this.ps.anims.isPlaying)
+      !(/_(attack|dodge)$/.test(this.ps.anims.currentAnim?.key ?? '') && this.ps.anims.isPlaying)
     )
       this.ps.play(want, true);
     this.ps
@@ -4647,7 +4647,8 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
       fr = (anim?.frames ?? []).map((f) => String(f.textureFrame));
     // yalnız gerçek ölüm kareleri: takma ad (Murat Bey'in yürüyüşten ödünç `murat_death`, ui/frame-alias.ts) yürür gibi
     // görünür, onu oynatma
-    this.dyingFrames = fr.every((f) => f.startsWith(`${key}_`) && !ALIASED.has(f)) ? fr : [];
+    const drawn = heroTex(this, PERSONA[this.persona].spr) !== 'sp'; // v2 kaydında ölüm gerçek çizim
+    this.dyingFrames = fr.every((f) => f.startsWith(`${key}_`) && (drawn || !ALIASED.has(f))) ? fr : [];
     const d = deathStart(this.dyingFrames.length);
     // kare yoksa (Murat Bey) ölüm anı bitmiş sayılır: dünya yine donar, kovulma sahnesi hemen başlar (T25c)
     this.dying = d ?? { t: 0, n: 0, done: true };

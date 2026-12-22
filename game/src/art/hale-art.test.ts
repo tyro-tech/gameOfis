@@ -98,14 +98,12 @@ describe('Hale v2 kareleri (art/hale-art.ts)', () => {
     }
   });
 
-  it('kupa ayakta hep elde; dalga yalnız saldırıda, oyunun vurduğu karede en geniş', () => {
+  it('kupa ayakta hep elde; dalga karede yok, oyunun kendi halkası var', () => {
     const mug = (n: string) => count(shot(HALE_FRAMES[n]), ['#9a7cd6']),
       wave = (n: string) => count(shot(HALE_FRAMES[n]), ['#7b4bd6']);
     for (const [n] of field) if (/idle|walk|attack|hit_[12]/.test(n)) expect(mug(n), n).toBeGreaterThan(3);
-    for (const [n] of field) if (/idle|walk|hit_[12]|death/.test(n)) expect(wave(n), n).toBe(0);
-    for (const i of [2, 3, 4]) expect(wave(`hale_attack_${i}`), `${i}`).toBeGreaterThan(15);
-    expect(wave('hale_attack_3')).toBeGreaterThan(wave('hale_attack_2'));
-    expect(wave('hale_attack_5')).toBe(0);
+    // halkayı oyun çizer (systems/weapons.ts `sessiz`): karede ikinci halka yok
+    for (const [n] of field) expect(wave(n), n).toBe(0);
   });
 });
 

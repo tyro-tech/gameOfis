@@ -287,7 +287,7 @@ export const ICONS: Record<string, Icon> = {
       '.....kkkk.....',
       '....kkkkkk....',
       '....kccccc....',
-      '....kkkkkk....',
+      '....kckckc....',
       '....ccccc.....',
       '...kkkwkkk....',
       '..kkkkwkkkk...',

@@ -1,9 +1,10 @@
-import { PERSONA, ULTI, type PersonaId, type UltiDef } from '../data';
+import { ULTI, type PersonaId, type UltiDef } from '../data';
 import { NOTIFY, type Enemy, type GameScene } from '../scenes/GameScene';
 import { Audio } from './audio';
 import { Haptic } from '../platform/haptics';
 import type Phaser from 'phaser';
 import { heroTex } from '../art/hero-look';
+import { kopyaFrame } from './weapons';
 import { HERO_COL } from '../ui/heroArt';
 import {
   allyPick,
@@ -377,10 +378,12 @@ function showDecoys(s: GameScene, pts: { x: number; y: number }[] | null) {
   if (pool && pool.some((m) => !m.scene)) pool = undefined;
   if (!pool) {
     if (!pts) return;
-    const { spr } = PERSONA[s.persona],
-      key = `${spr}_idle_0`;
     pool = [0, 1, 2].map(() =>
-      s.add.image(0, 0, heroTex(s, spr), key).setAlpha(0.75).setTint(0x9fb8ff).setVisible(false),
+      s.add
+        .image(0, 0, heroTex(s, 'mehmet'), kopyaFrame(s))
+        .setAlpha(0.75)
+        .setTint(0x9fb8ff)
+        .setVisible(false),
     );
     DECOY.set(s, pool);
   }

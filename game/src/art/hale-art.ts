@@ -426,20 +426,6 @@ function walkF(i: number) {
   });
 }
 
-/** Sessizlik dalgası: kulaklıktan yayılan halka (figürün arkasında); `q` sönme, kesik kesik. */
-function wave(c: Cel, r: number, w: number, q = 0) {
-  c.light((x, y) => {
-    const dx = x - 32,
-      dy = (y - 26) * 1.06,
-      d = Math.hypot(dx, dy),
-      e = Math.abs(d - r);
-    if (e > w) return null;
-    const t = Math.atan2(dy, dx),
-      k = Math.floor(((t + Math.PI) / (Math.PI * 2)) * 24);
-    if (q && k % (q > 1 ? 2 : 4) === 0) return null;
-    return e < w * 0.34 ? VIO_HI : e < w * 0.7 ? VIO : VIO_LO;
-  });
-}
 /** çizili hoparlör rozeti 11×9: sessize alındı */
 const MUTED = [
   '.qqqqqqqqq.',
@@ -453,7 +439,10 @@ const MUTED = [
   '.QQQQQQQQQ.',
 ];
 
-/** Sessize Al: göz devirir, tek parmakla kulaklığa dokunur; dalga saçı ve eteği savurur, kendisi huzurlu. */
+/**
+ * Sessize Al: göz devirir, tek parmakla kulaklığa dokunur; dalga saçı ve eteği savurur, kendisi huzurlu. Halka karede
+ * yok: oyun silahın gerçek alanını kendi mor halkasıyla çizer (systems/weapons.ts `sessiz`).
+ */
 function attackF(i: number) {
   const stand: [Pt, Pt] = [
     [-2, 0],
@@ -487,7 +476,6 @@ function attackF(i: number) {
       near: NEAR,
       far: { el: [5.4, -0.2], ha: [5.4, -5.4] },
       point: [-2, -1],
-      under: (c) => wave(c, 14, 2.4),
     },
     {
       feet: [
@@ -501,10 +489,6 @@ function attackF(i: number) {
       near: { el: [-2.6, 3.6], ha: [-3.6, 7.6] },
       far: { el: [5.4, -0.6], ha: [5.4, -6] },
       point: [-2, -1],
-      under: (c) => {
-        wave(c, 24, 2.3);
-        wave(c, 16, 1, 1);
-      },
       after: (c) => stampAt(c, MUTED, 48, 3),
     },
     {
@@ -514,7 +498,6 @@ function attackF(i: number) {
       hem: [-1.8, -0.6],
       near: { el: [-2.2, 3.8], ha: [-2.6, 8] },
       far: { el: [4.6, 2], ha: [6.6, -1.6] },
-      under: (c) => wave(c, 28.4, 1.6, 2),
       after: (c) => stampAt(c, MUTED, 48, 2),
     },
     {

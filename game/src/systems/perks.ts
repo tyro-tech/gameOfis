@@ -70,6 +70,7 @@ export function perkDodge(s: GameScene) {
   const ch = 0.15 + 0.1 * lv(s, 'gizli');
   if (s.rng.next() < ch) {
     s.floatText(s.p.x, s.p.y - 26, 'ATLATTI', '#c9d1de');
+    if (s.anims?.exists('mehmet_dodge')) s.ps?.play('mehmet_dodge', true); // ayakkabısını bağlamak için eğilir
     return true;
   }
   return false;

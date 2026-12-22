@@ -1,6 +1,7 @@
 import type Phaser from 'phaser';
 import type { DayEvent } from '../data';
 import type { GameScene } from '../scenes/GameScene';
+import { heroTex } from '../art/hero-look';
 import { addPick } from './pickups';
 import { answerDelay, readTime } from './speech';
 import { muratTea } from './choices-fx';
@@ -86,6 +87,7 @@ export function spawnMurat(s: GameScene): Npc | null {
     y = s.p.y + Math.sin(a) * R;
   // kahraman animasyonları: kareleri v2 kaydından (art/hero-look.ts), kayıt yoksa takma adla `murat_0..5`ten gelir;
   // oynanan Murat Bey ile çay getiren hep aynı görünür. Köken karenin çapasıdır (ayak noktası iki sette aynı)
+  heroTex(s, 'murat'); // v2 animasyonları hazır olsun
   const spr = s.add.sprite(x, y, 'sp', 'murat_0').play('murat_walk');
   s.muratVisits++;
   const n: Npc = { x, y, st: 'in', t: 0, face: 1, spr, dry: tea === 'dry', visit: s.muratVisits };

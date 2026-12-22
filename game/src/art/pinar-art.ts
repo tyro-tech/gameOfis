@@ -1,8 +1,7 @@
 import { Cel, tones, toneOf, type Pt } from './cel';
-import type { HeroLook } from './hero-look';
 
 /**
- * Ice Latte Pınar v2 (Cenk 2026-12-22: "ana karakter pınara da el atabilir miyiz"): oyuna `art/hero-look.ts` kaydıyla bağlı (`PINAR_LOOK`).
+ * Ice Latte Pınar v2 (Cenk 2026-12-22: "ana karakter pınara da el atabilir miyiz"): oyuna `art/hero-look.ts` kaydıyla bağlı (`art/hero-looks.ts`).
  * Kimlik: siyah uzun saç + topuz, önü açık açık mavi çizgili bol gömlek, beyaz tişört, koyu kot, kürklü kahverengi bot,
  * çapraz mini çanta, pembe telefon, elinde ice latte. Sahada kulaklık yok; büyük figürde pembe kulaklık ve oje.
  *
@@ -1732,25 +1731,3 @@ export const PINAR_FIGURE_FACE: Pt[] = FIG_POSES.map((o) => [
   52 + OX + (o.lean ?? 0) + (o.head?.[0] ?? 0) - CROP[0],
   42 + (o.y ?? 0) + (o.head?.[1] ?? 0) - CROP[1],
 ]);
-
-/** Kahraman kaydı (art/hero-look.ts). */
-export const PINAR_LOOK: HeroLook = {
-  field: {
-    w: PINAR_W,
-    h: PINAR_H,
-    anchor: PINAR_ANCHOR,
-    anims: PINAR_ANIMS,
-    frames: PINAR_FRAMES,
-    hit: 2,
-  },
-  figure: {
-    w: FIGURE_W,
-    h: FIGURE_H,
-    frames: Object.values(PINAR_FIGURE_FRAMES),
-    face: PINAR_FIGURE_FACE[0],
-    body: [16, 107],
-    wide: [9, 107],
-    top: 4,
-    burst: [90, 62],
-  },
-};

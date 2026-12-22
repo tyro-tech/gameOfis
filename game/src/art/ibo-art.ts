@@ -280,7 +280,8 @@ function dash(row: number, q: number, unit = 1): number {
 }
 const CODE = [GREEN, GREEN, MOSS, MINT];
 
-/** Zemine yayılan eski kod: basık elips içinde satırlar, `off` akış. En çok 23 px: silahın gerçek alanı 18–28 (wd.json r). */
+/** Zemine yayılan eski kod: basık elips içinde satırlar, `off` akış. En çok 18 px: silahın 1. seviye alanı (wd.json r 18–28),
+ * çizim gerçek alandan geniş görünmez. */
 function spill(c: Cel, cx: number, rx: number, off: number, fade = false) {
   const cy = 48,
     ry = Math.min(7.4, rx * 0.34);
@@ -543,7 +544,7 @@ function attackF(i: number) {
       lap: { at: 'palm', lid: 1, glow: 2 },
       under: (c) => {
         pour(c, 41, 48, 30, 50, 3);
-        spill(c, 33, 23, 4);
+        spill(c, 33, 18, 4);
       },
       after: (c) => {
         chip(c, 58, 19, 3);
@@ -560,7 +561,7 @@ function attackF(i: number) {
       far: tray,
       lap: { at: 'palm', lid: 0.66 },
       eyes: 'blink',
-      under: (c) => spill(c, 33, 24, 9, true),
+      under: (c) => spill(c, 33, 18, 9, true),
     },
     { feet: STAND, y: 1, eyes: 'half', hem: [0.6, 0.2] },
   ];

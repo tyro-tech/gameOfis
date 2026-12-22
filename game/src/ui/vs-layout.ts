@@ -107,8 +107,8 @@ export interface VsLayout extends VsFrame {
   /** büstlerin sol üst köşesi (64×72 büst; rim konturu 1 büst pikseli dışarı taşar) */
   hero: Pt;
   boss: Pt;
-  /** büyük figür: karenin sol üst köşesi, ölçeği, imza sonrası karesi (story) ekrana sığıyor mu ve gövde kutusu */
-  heroFig?: Pt & { sc: number; after: boolean; box: Rect };
+  /** büyük figür: karenin sol üst köşesi, ölçeği ve gövde kutusu */
+  heroFig?: Pt & { sc: number; box: Rect };
   /** yüz kutuları (ekran) */
   heroFace: Rect;
   bossFace: Rect;
@@ -258,27 +258,25 @@ const face = (p: Pt, sc: number): Rect => ({
 
 /** figürün yüz kutusu: büst yüzüyle aynı boy, yüz merkezinde */
 const FACE_C = { x: 32, y: 30 };
-/** telefonda figürün üstündeki ad plakası + alt yazı payı */
-const FIG_PLATE = 66;
 /** figürün tepesiyle yüz kutusunun üstü arası (büst pikseli) */
-const FIG_CROWN = 15;
+const crown = (g: NonNullable<VsIn['fig']>) => Math.max(0, g.face[1] - FACE_C.y + VS_FACE.y - g.top);
+/** dar ekranda figürün iki kenarından en çok bu kadar sütun (omuz, dirsek, parmak ucu) taşabilir */
+export const FIG_SPILL = 10;
 const figFace = (x: number, y: number, sc: number, g: NonNullable<VsIn['fig']>) =>
   face({ x: x + (g.face[0] - FACE_C.x) * sc, y: y + (g.face[1] - FACE_C.y) * sc }, sc);
 /**
- * Figürün yatay yeri: story karesi de sığıyorsa ona göre, değilse bekleyiş gövdesine göre sol kenara oturur; hiçbiri
- * sığmıyorsa bardak ekranda kalır, sol kol taşar.
+ * Figürün yatay yeri: bütün kareler (`wide`) sığıyorsa sol kenara oturur; sığmıyorsa ortalanır, iki kenarından eşit
+ * taşar (en çok `FIG_SPILL` sütun; yüz ve elindeki eşya ekranda kalır). Kareye göre oynamaz.
  */
 function figX(g: NonNullable<VsIn['fig']>, sc: number, L: number, R: number, m: number) {
-  const room = R - L - 2 * m,
-    after = (g.wide[1] - g.wide[0]) * sc <= room,
-    x = after ? L + m - g.wide[0] * sc : Math.min(L + m - g.body[0] * sc, R - m - g.body[1] * sc);
-  return { x: r(x), after };
+  const fits = (g.wide[1] - g.wide[0]) * sc <= R - L - 2 * m;
+  return { x: r(fits ? L + m - g.wide[0] * sc : (L + R) / 2 - ((g.wide[0] + g.wide[1]) / 2) * sc) };
 }
 /** gövde kutusu; `cut`: figürün altı en çok buraya iner (balonun arkasında biter, alttaki ipucuna binmez) */
 const figBox = (g: NonNullable<VsIn['fig']>, x: number, y: number, sc: number, cut = Infinity): Rect => ({
-  x: x + g.body[0] * sc,
+  x: x + g.wide[0] * sc,
   y: y + g.top * sc,
-  w: (g.body[1] - g.body[0]) * sc,
+  w: (g.wide[1] - g.wide[0]) * sc,
   h: Math.min((g.h - g.top) * sc, cut - y - g.top * sc),
 });
 
@@ -293,7 +291,7 @@ function pcFig(g: NonNullable<VsIn['fig']>, f: VsFrame, inp: VsIn, L: number, R:
   ) {
     const sc = Math.max(2, Math.floor(k * dpr)) / (dpr * s),
       p = figX(g, sc, L, R, 8),
-      right = r(p.x + g.body[1] * sc + 18);
+      right = r(p.x + g.wide[1] * sc + 18);
     if (k <= VS_K_MIN || right + f.heroBubW + 24 + 200 <= R - 16) return { ...p, sc, right };
   }
 }
@@ -417,7 +415,7 @@ function place(
         heroBubH,
         // figürün topuzu yüz payının üstünde kalır: artan yer önce onu şimşeğin altından çıkarır
         fig
-          ? { a: r(Math.min(48, slack * 0.1)), b: r(Math.min(FIG_CROWN * sc, slack * 0.85)) }
+          ? { a: r(Math.min(48, slack * 0.1)), b: r(Math.min(crown(fig) * sc, slack * 0.85)) }
           : { a: r(Math.min(48, slack * 0.3)), b: r(Math.min(64, slack * 0.4)) },
       );
     const colX = r(L + 10),
@@ -447,7 +445,6 @@ function place(
           x: fx!.x,
           y: figY,
           sc,
-          after: fx!.after,
           box: figBox(fig, fx!.x, figY, sc, hB > 0 ? heroBubY + hB / 2 : Infinity),
         },
       }),
@@ -488,13 +485,13 @@ function place(
         bottom: r(boltSpan(pts, colX, bossX).lo - clear),
         align: 'left',
       },
-      // figürde sağ yan bardağın: plaka solda, gövdenin alt ucunda (yüzün altında)
+      // figürde plaka elindeki eşyayı örtmesin: balonun (yoksa figürün) altında, solda; yeri `systems/intro-tips.ts heroPlateY`
       heroCol: fig
         ? {
-            x: r(L + 8),
-            y: r(Math.max(heroFace.y + heroFace.h + 4, heroLow - FIG_PLATE)),
-            w: Math.max(60, r(heroFace.x + heroFace.w - L - 8)),
-            bottom: heroLow,
+            x: bubX,
+            y: r(hB > 0 ? heroBubY + hB + 8 : heroLow + 6),
+            w: f.heroBubW,
+            bottom: hintTop,
             align: 'left',
           }
         : {
@@ -556,7 +553,7 @@ function place(
     ...f,
     hero: { x: heroX, y: heroY },
     ...(fig && {
-      heroFig: { x: hg!.x, y: figY, sc: hg!.sc, after: hg!.after, box: figBox(fig, hg!.x, figY, hg!.sc) },
+      heroFig: { x: hg!.x, y: figY, sc: hg!.sc, box: figBox(fig, hg!.x, figY, hg!.sc) },
     }),
     boss: { x: bossX, y: bossY },
     heroFace,
