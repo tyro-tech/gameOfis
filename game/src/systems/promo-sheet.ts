@@ -332,7 +332,7 @@ const overlap = (a: Rect, b: Rect) =>
   Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) *
   Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
 /**
- * KABUL damgasının yeri (saf, T30f cilası): `area` içinde `sw × sh` kutu, dolu dikdörtgenlerle (`occ`: çipler,
+ * ONAY kaşesinin yeri (saf, T30f cilası): `area` içinde `sw × sh` kutu, dolu dikdörtgenlerle (`occ`: çipler,
  * rozetler, metin) en az örtüşen konum; eşitlikte sağ alta en yakını. Boş yer varsa hiçbir çipin üstüne basmaz.
  * Dönüş kutunun merkezi (tam sayı).
  */

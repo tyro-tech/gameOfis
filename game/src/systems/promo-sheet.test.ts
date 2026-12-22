@@ -117,9 +117,9 @@ describe('unvan basamağı ve metin', () => {
     expect(fill(FORM.ui.newTitle, { b: 'Lead' })).toBe('Yeni unvan: Lead · iş aynı');
     expect(fill('{x} {y}', { x: 1 })).toBe('1 {y}');
   });
-  it('onaylı metin: İK zinciri, KABUL damgası, "maaş" yok', () => {
+  it('onaylı metin: İK zinciri, ONAY damgası, "maaş" yok', () => {
     expect(FORM.ui.chain.roles).toEqual(['Amir', 'Müdür', 'İK']);
-    expect(FORM.ui.row.stamp).toBe('KABUL');
+    expect(FORM.ui.row.stamp).toBe('ONAY');
     expect(JSON.stringify(FORM)).not.toMatch(/Hukuk|maaş/);
   });
 });
@@ -305,7 +305,7 @@ describe('T30f cilası', () => {
     expect(l.w).toEqual({ latte: 1, telgraf: 1, kartvizit: 2 });
     expect(schemaBoxes(l.w, 4).map((b) => b.id)).toEqual(['latte', 'telgraf', 'kartvizit', null]);
   });
-  it('KABUL damgası boş yer varsa çipe basmaz, eşitlikte sağ alt', () => {
+  it('ONAY damgası boş yer varsa çipe basmaz, eşitlikte sağ alt', () => {
     const area = { x: 0, y: 0, w: 300, h: 120 },
       chips = [
         { x: 0, y: 60, w: 300, h: 24 }, // tam genişlik çip satırı

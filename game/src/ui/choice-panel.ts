@@ -3,6 +3,7 @@ import type { Choice } from '../data';
 import { T, type ChoiceLines } from '../systems/choices';
 import { uiInsets as insets } from '../platform/screen';
 import { view } from '../platform/screen';
+import { KIT } from './kit-ink';
 import { COL, FONT_BODY, FONT_PIX, button } from './theme';
 import type { TapGuard } from './tap-guard';
 import { Save } from '../systems/save';
@@ -99,8 +100,8 @@ export class ChoicePanel {
             .text(-w / 2 + 12, -h / 2 + 8, k, {
               fontFamily: FONT_PIX,
               fontSize: '16px',
-              color: COL.muted,
-              backgroundColor: '#00000055',
+              color: '#ffffff',
+              backgroundColor: KIT.ink,
               padding: { x: 4, y: 1 },
             })
             .setOrigin(0, 0),
@@ -180,7 +181,7 @@ export class ChoicePanel {
     list.forEach((c, i) => this.enter(c, i * step, ms));
   }
   /**
-   * Faz E düğme gövdesi (T14): cevap 16 px, altında etki satırı 14 px (açık mor) + ilişki (yeşil +, kırmızı −);
+   * Faz E düğme gövdesi (T14): cevap 16 px, altında etki satırı 14 px (yumuşak mürekkep) + ilişki (yeşil +, kırmızı −);
    * hepsi `inner` genişlikte ortalı sarar, kesilmez. İlişki etiketi etki satırına sığarsa yanında, sığmazsa altında.
    * Yükseklik ölçülür (≥ 56); düğme bu yükseklikle kurulur.
    */
@@ -206,8 +207,8 @@ export class ChoicePanel {
       inline = true,
       fh = 0;
     if (sh) {
-      fx = sc.add.text(0, 0, sh.fx, st(14, '#c9c1f5', '700')).setOrigin(0.5, 0);
-      if (sh.rel) rel = sc.add.text(0, 0, sh.rel.s, st(14, sh.rel.up ? '#5be0a3' : '#ff8a9a', '700'));
+      fx = sc.add.text(0, 0, sh.fx, st(14, KIT.soft, '700')).setOrigin(0.5, 0);
+      if (sh.rel) rel = sc.add.text(0, 0, sh.rel.s, st(14, sh.rel.up ? KIT.good : KIT.bad, '700'));
       const one = fx.getWrappedText().length === 1;
       inline = !rel || (one && fx.width + 8 + rel.width <= inner);
       fh = fx.height + (rel && !inline ? rel.height + 1 : 0);

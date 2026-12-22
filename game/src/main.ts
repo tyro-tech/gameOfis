@@ -40,6 +40,7 @@ import { Funnel } from './systems/funnel';
 import { bootProgress } from './platform/boot-progress';
 import { installPixelRounding } from './systems/pixel-cam';
 import { Flow } from './systems/flow-director';
+import * as Kit from './ui/kit-parts';
 
 // Hata kaydı (son hata localStorage.of_lastErr) + döngü koruması (systems/crash.ts). Oyundan önce kurulur.
 Crash.install();
@@ -184,6 +185,7 @@ function boot(start: Size) {
     w.__ofisData = { MORNING, EVENING, EVENING_FRI, MID, PERSONA, ED, cutText, Audio };
     // oyun kataloğu (tools/codex.mjs): ayrı parça, yalnız testte yüklenir
     w.__codex = () => import('./codex/build').then((m) => m.buildCodex(game));
+    (window as unknown as { __kit: typeof Kit }).__kit = Kit; // arayüz parçaları (tools/playtests ui-v3-parts)
   }
 }
 

@@ -1,4 +1,5 @@
 import { frame, pressable } from './frames';
+import { BTN_DROP } from './kit-ink';
 import { confirmable, focusable } from './keys';
 import type { TapGuard } from './tap-guard';
 
@@ -30,8 +31,8 @@ export const FONT_BODY = 'Rubik, system-ui, sans-serif';
 export const FONT_VHS = 'VT323, "OF Rakam", monospace';
 
 /**
- * Dokunmatik buton: pixel çerçeve (ui/frames.ts; ana = sarı post-it, ikincil = koyu) + metin, pointerup ile
- * tetiklenir, basınca hafif küçülür. `guard` verilirse dokunuş `ui/tap-guard.ts` kuralıyla (açılış kilidi + basış
+ * Dokunmatik buton: mürekkepli yüz + sert gölge (ui/frames.ts; ana = sarı, ikincil = krem kâğıt, tehlikeli = kırmızı)
+ * + metin, pointerup ile tetiklenir, basınca yüz gölgesine oturur. `guard` verilirse dokunuş `ui/tap-guard.ts` kuralıyla (açılış kilidi + basış
  * düğmede başlamalı); verilmezse eski davranış.
  */
 export function button(
@@ -42,7 +43,7 @@ export function button(
   h: number,
   label: string,
   onTap: () => void,
-  /** true: sarı ana düğme · false: koyu ikincil · 'danger': koyu kırmızı ana düğme (Fazla Mesai'ye başla) */
+  /** true: sarı ana düğme · false: krem ikincil · 'danger': kırmızı ana düğme (Fazla Mesai'ye başla) */
   primary: boolean | 'danger' = true,
   /** solda pixel ikon (ui/icons.ts ICONS anahtarı) */
   icon?: string,
@@ -51,23 +52,28 @@ export function button(
 ) {
   const c = scene.add.container(x, y);
   const danger = primary === 'danger';
-  const bg = frame(scene, 0, 0, w, h, danger ? 'danger' : primary ? 'btn' : 'btn2');
+  const bg = frame(scene, 0, 0, w, h, danger ? 'danger' : primary ? 'btn' : 'cream');
   const t = scene.add
     .text(0, 0, label, {
       fontFamily: FONT_BODY,
       fontSize: '16px',
       fontStyle: '800',
-      color: danger ? '#ffe9ec' : primary ? COL.paperInk : COL.ink,
+      color: danger ? '#ffffff' : COL.paperInk,
     })
-    .setOrigin(0.5, 0.56); // alt gölge payı: yazı optik ortada
+    .setOrigin(0.5);
+  // yüzün ortası: sert gölge payı (sağ + alt) düşülür; çağıranlar yazıyı (0, 0)'a koysa da ortada kalır
+  t.setOrigin(0.5 + BTN_DROP / 2 / Math.max(1, t.width), 0.5 + (BTN_DROP / 2 + 1) / Math.max(1, t.height));
   c.add([bg, t]);
   if (icon && scene.textures.exists(`ic_${icon}`)) {
     // ikon + yazı birlikte ortalanır; yazı değişince `relabel` yeniden ortalar
-    const im = scene.add.image(0, -1, `ic_${icon}`),
+    const im = scene.add.image(0, -3, `ic_${icon}`),
       gap = 6;
     const lay = () => {
+      // dar düğmede (320 pt) yazı 14 px'e kadar küçülür, kenara taşmaz
+      for (let f = parseInt(String(t.style.fontSize)) - 1; im.width + gap + t.width > w - 18 && f >= 14; f--)
+        t.setFontSize(f);
       const tw = im.width + gap + t.width;
-      im.setX(-tw / 2 + im.width / 2);
+      im.setX(Math.round(-tw / 2 + im.width / 2 - BTN_DROP / 2));
       t.setX(-tw / 2 + im.width + gap + t.width / 2);
     };
     lay();

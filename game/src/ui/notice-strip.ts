@@ -31,18 +31,19 @@ export const NOTICE_MAX_W = 520,
   NOTICE_MIN_W = 240;
 /** iç boşluk ve sol renk şeridi */
 export const NOTICE_PAD = { x: 10, y: 6 },
-  NOTICE_ACCENT = 3;
-/** kart renkleri (F5L okunurluk: koyu yarı saydam zeminde ≥ 4,5:1, `hud-contrast.test.ts`): uygulama/saat, alt satır,
- * Bedo sistem satırı; zemin ve alfası */
+  NOTICE_ACCENT = 5;
+/** kart renkleri (arayüz v3: krem kâğıt üstünde mürekkep, ≥ 4,5:1, `hud-contrast.test.ts`): uygulama/saat, tehlike,
+ * başlık, alt satır; Bedo sistem satırı siyah ekranda. Zeminler `ui/kit-ink.ts` note / note_red / note_sys. */
 export const NOTICE_INK = {
-    app: '#8fb8ff',
-    danger: '#ff8f9c',
-    sub: '#d9d3ea',
-    sys: '#2fd0ff',
-    sysSub: '#e8f6ff',
+    app: '#2d4fa8',
+    danger: '#a81c31',
+    title: '#1b1724',
+    sub: '#4a4258',
   } as const,
-  NOTICE_BG = 0x0e0c16,
-  NOTICE_BG_A = 0.86;
+  NOTICE_SYS = { ink: '#2fd0ff', sub: '#e8f6ff' } as const,
+  NOTICE_BG = 0xfbf3df,
+  NOTICE_BG_RED = 0xffe3e1,
+  NOTICE_BG_SYS = 0x05070f;
 /** yazı boyları (mantıksal px): başlık, alt satır; en küçük TYPE.cap (12). Büyük yazıda hepsi ×1,25. */
 export const NOTICE_FONT = { title: 14, sub: 13, min: 12 } as const;
 /** alt satır en çok bu kadar satıra sarar (daha uzunsa önce punto küçülür; metin kısaltılmaz) */

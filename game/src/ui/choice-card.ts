@@ -11,8 +11,11 @@ import { TAGS } from '../systems/tags';
 import { PICTO } from './tag-picto';
 import { keyCap } from './key-hints';
 import { Access, MIN_READ_PX } from './access';
+import { CARD, CARD_DROP, KIT, STUB_W, type CardKind } from './kit-ink';
+import { glyph, panel, tag as label, tile } from './kit-parts';
 import { COL, FONT_BODY } from './theme';
 import { stampSpot, type Rect } from '../systems/promo-sheet';
+import type { CardOption } from '../systems/progression';
 
 /** kart zemini (sabit kâğıt) ve mürekkep */
 export const PAPER = 0xefe7d3,
@@ -25,7 +28,8 @@ export const PAPER = 0xefe7d3,
   MUTED = '#a79fbd',
   /** kâğıt üstünde soluk satır (bonus) */
   SOFT = '#5b5368',
-  ORTAK = 0x3a2a5a;
+  ORTAK = 0x3a2a5a,
+  ORTAK_S = '#3a2a5a';
 /** Tadil dalı rengi (K3); imza değiştiricinin m3/m4 dalı (Faz D): C amber, D mercan */
 export const BRANCH_COL = { a: 0x2ec4b6, b: 0x8a7bff, c: 0xf2b84b, d: 0xff7a8a } as const;
 
@@ -194,10 +198,9 @@ export function deptBadge(
     parts.push(ck);
     cx += ck.width + 4;
   }
-  const w = cx - x + 4,
-    bg = s.add.rectangle(x, y, w, h, INK_N).setOrigin(0, 0);
-  if (d.completes) bg.setStrokeStyle(1.5, 0x5be0a3);
-  out.push(bg, ...parts);
+  const w = cx - x + 4;
+  if (d.completes) out.push(label(s, x - 2, y - 2, w + 4, h + 4, GOOD));
+  out.push(label(s, x, y, w, h, INK), ...parts);
   return w;
 }
 
@@ -359,10 +362,10 @@ export function detailBody(s: Phaser.Scene, f: FaceIn, w: number, maxH = Infinit
 }
 
 /**
- * Terfi ekranı H (T30f): performans formu satırı. Soldan: onay kutusu (evrimde altın ★), ikon plakası, metin sütunu
- * (bant "HEDEF n · tür" + elmaslar, ad (+ TERFİ ÖNERİSİ / EVRİME 1 ADIM çipi), açıklama, sayı çipleri, departman
- * rozetleri, evrimde yönetici notu + onay zinciri payı). Telefonda satır ≥ 110, gövde ≥ 13 px; PC'de tuş kapağı
- * bandın solunda. Nesneler satır merkezine göre (Container'a eklenir); hiçbir metin "…" ile kesilmez.
+ * Terfi evrakı (arayüz v3): masaya atılmış ayrı bir kâğıt. Solda tür koçanı (renk + malzeme + 7×7 işaret, iri ikon;
+ * Tadil'de dal rozeti), sağda metin sütunu: bant "HEDEF n · tür" + elmaslar, ad (+ TERFİ ÖNERİSİ / EVRİME 1 ADIM çipi),
+ * açıklama, sayı çipleri, departman rozetleri, evrimde yönetici notu. Telefonda kart ≥ 110, gövde ≥ 13 px; PC'de tuş
+ * kapağı bandın solunda. Nesneler kart merkezine göre (Container'a eklenir); hiçbir metin "…" ile kesilmez.
  */
 export interface FormIn extends FaceIn {
   /** hedef numarası (1..n) */
@@ -373,22 +376,21 @@ export interface FormIn extends FaceIn {
   note?: string | null;
   notePrefix?: string;
   evoChip?: string;
+  /** evrak türü (`cardKindOf`) */
+  card: CardKind;
+  /** çok küçük ekran: açıklama kısa satır, departman rozetleri düşer (tam hâli ayrıntıda) */
+  dense?: boolean;
 }
 export interface FormOut extends FaceOut {
-  /** onay kutusu merkezi ve boyu (seçimde tik) */
-  cb: { x: number; y: number; s: number };
-  /** damga yeri (sağ alt) */
+  /** damga yeri (metin sütununda en boş yer) */
   stamp: { x: number; y: number };
   chip?: Phaser.GameObjects.Text;
   note?: Phaser.GameObjects.Text;
-  /** evrim onay kutusundaki yıldız (işaretlenince söner) */
-  star?: Phaser.GameObjects.Text;
 }
 export const FORM_ROW_MIN = { phone: 110, pc: 100 } as const;
-/** KABUL damgasının kutusu (FONT_PIX 20 px + çerçeve; yer arama için, küçük pay dahil) */
-const STAMP_BOX = { w: 94, h: 34 } as const;
-export const EVO_PAPER = 0xf7ecc0,
-  FORM_LINE = 0xb9ad8d,
+/** ONAY kaşesinin kutusu (`kit-parts.ts stampImg`; yer arama için) */
+const STAMP_BOX = { w: 132, h: 66 } as const;
+export const FORM_LINE = 0xb9ad8d,
   NOTE_RED = '#b3202f',
   EVO_INK = '#7a5a10',
   /** T12: kâğıt üstünde ikincil yazı (talimat devamı, ipucu, imza satırı); şerit/kâğıtta ≥ 7:1 */
@@ -397,19 +399,17 @@ export const EVO_PAPER = 0xf7ecc0,
 export function formRow(s: Phaser.Scene, f: FormIn, w: number, minH: number, phone: boolean): FormOut {
   const out: Phaser.GameObjects.GameObject[] = [],
     x0 = -w / 2,
-    pad = phone ? 10 : 16,
-    cbS = phone ? 32 : 40,
-    ps = phone ? 48 : 60,
-    gap = phone ? 8 : 14,
+    pad = phone ? 11 : 18,
     big = Access.big ? 1.15 : 1,
     evo = !!f.evoChip,
     soft = evo ? EVO_INK : SOFT,
-    tx = x0 + pad + cbS + gap + ps + (phone ? 10 : 14),
-    right = w / 2 - pad,
+    tx = x0 + STUB_W + (phone ? 10 : 16),
+    right = w / 2 - CARD_DROP - pad,
     room = right - tx;
-  let y = phone ? 9 : 12;
-  // bant satırı: (tuş kapağı) HEDEF n · tür ... elmaslar
-  const dl = diamonds(s, right, y + 8, f.rarity, out) - 8;
+  let y = phone ? 10 : 12;
+  // bant satırı: (tuş kapağı) HEDEF n · tür ... elmaslar (terfi yazısında kıvrık köşenin solunda)
+  const dr = right - (f.card === 'up' ? 10 : 0),
+    dl = diamonds(s, dr, y + 8, f.rarity, out) - 8;
   let bx = tx;
   if (f.key !== undefined) {
     const k = keyCap(s, tx, y - 1, `${f.key}`, 18);
@@ -454,7 +454,7 @@ export function formRow(s: Phaser.Scene, f: FormIn, w: number, minH: number, pho
     lineSpacing: 3,
     wordWrap: { width: room, useAdvancedWrap: true },
   });
-  if (d.getWrappedText(d.text).length > 2) d.setText(f.short);
+  if (f.dense || d.getWrappedText(d.text).length > 2) d.setText(f.short);
   out.push(d);
   y += d.height + 5;
   // sayı çipleri (koyu): sığdığı kadar sarılır (en çok 2 satır); ORTAK PROJE çipi sonda
@@ -508,7 +508,7 @@ export function formRow(s: Phaser.Scene, f: FormIn, w: number, minH: number, pho
       tmp.destroy();
       break;
     }
-    out.push(s.add.rectangle(cx, y, wd, chipH, INK_N).setOrigin(0, 0));
+    out.push(label(s, cx, y, wd, chipH, INK));
     tmp.setPosition(cx + 8, y + chipH / 2);
     out.push(tmp);
     cx += wd + 6;
@@ -518,7 +518,7 @@ export function formRow(s: Phaser.Scene, f: FormIn, w: number, minH: number, pho
     const t = txt(s, 0, 0, 'ORTAK PROJE', 12, '#e9dcff').setOrigin(0, 0.5).setLetterSpacing(0.6),
       wd = t.width + 16;
     if (place(wd)) {
-      out.push(s.add.rectangle(cx, y, wd, chipH, ORTAK).setOrigin(0, 0));
+      out.push(label(s, cx, y, wd, chipH, ORTAK_S));
       t.setPosition(cx + 8, y + chipH / 2);
       out.push(t);
       any = true;
@@ -528,7 +528,7 @@ export function formRow(s: Phaser.Scene, f: FormIn, w: number, minH: number, pho
   if (any) y += chipH + 5;
   // departman rozetleri: çip satırının sonuna sığarsa aynı satırda (PC'de satır kısalır), yoksa alt satırda
   // (iki tanesi sığmazsa ikincisi adsız)
-  const dep = f.depts.filter((q) => TAGS[q.tag]);
+  const dep = f.dense ? [] : f.depts.filter((q) => TAGS[q.tag]);
   let inline = false;
   if (dep.length && any) {
     const probe: Phaser.GameObjects.GameObject[] = [];
@@ -565,51 +565,55 @@ export function formRow(s: Phaser.Scene, f: FormIn, w: number, minH: number, pho
     out.push(note);
     y += note.height + 2;
   }
-  // sol sütun: plaka ve onay kutusu satırın üst bloğunda
-  const top = phone ? 14 : 16,
-    bottomPad = phone ? 8 : 12,
-    content = Math.ceil(Math.max(y, top + ps) + bottomPad),
+  // evrim çipi ve metin yerleşti: kart boyu (altta sert gölge payı), içerik dikeyde ortalanır
+  const bottomPad = (phone ? 7 : 10) + CARD_DROP,
+    content = Math.ceil(Math.max(y + bottomPad, 108)),
     h = Math.max(minH, content),
-    // satır içerikten uzunsa (T12: ekranı doldurmak için büyütülen satır) içerik dikeyde ortalanır
-    off = Math.floor((h - content) / 2),
-    pcy = top + ps / 2;
+    off = Math.floor((h - content) / 2);
   for (const o of out) (o as unknown as { y: number }).y += off;
-  plate(s, { ...f, key: undefined }, x0 + pad + cbS + gap + ps / 2, pcy + off, ps, out);
-  const cbx = x0 + pad + cbS / 2;
-  const cb = s.add.rectangle(cbx, pcy + off, cbS, cbS, evo ? 0xffd84d : 0xffffff).setStrokeStyle(2, INK_N);
-  out.push(cb);
-  const star = evo ? txt(s, cbx, pcy + off, '★', phone ? 20 : 24, INK).setOrigin(0.5) : undefined;
-  if (star) out.push(star);
-  // KABUL damgası: metin sütununda çip/rozet/yazıyla en az örtüşen yer, eşitlikte sağ alt (T30f cilası)
+  // koçan: iri ikon (54 px), altında tür işareti (Tadil'de dal rozeti)
+  const sx = x0 + 3 + (STUB_W - 3) / 2,
+    cyc = (h - CARD_DROP) / 2;
+  if (f.card === 'new') out.push(tile(s, 'perf', x0 + STUB_W - 1, 9, 3, h - CARD_DROP - 18));
+  out.push(f.icon(Math.round(sx), Math.round(cyc - 14), 54));
+  const by = Math.round(cyc + 32);
+  if (f.branch) out.push(branchBadge(s, f.branch, Math.round(sx), by, 24));
+  else
+    out.push(
+      label(s, Math.round(sx) - 14, by - 12, 28, 24, KIT.ink),
+      glyph(s, f.card === 'dept' ? 'dept' : f.card, Math.round(sx), by, CARD[f.card].paper),
+    );
+  // ONAY kaşesi: metin sütununda çip/rozet/yazıyla en az örtüşen yer, eşitlikte sağ alt (T30f cilası)
   const occ: Rect[] = [{ x: dl, y: 4 + off, w: right - dl, h: 22 }];
   for (const o of out) {
     const b = (o as unknown as { getBounds?: () => Phaser.Geom.Rectangle }).getBounds?.();
     if (b && b.width > 0 && b.height > 0) occ.push({ x: b.x, y: b.y, w: b.width, h: b.height });
   }
-  const sp = stampSpot(occ, { x: tx - 6, y: 4, w: right - tx + 6, h: h - 8 }, STAMP_BOX.w, STAMP_BOX.h);
+  const sp = stampSpot(
+    occ,
+    { x: tx - 6, y: 2, w: right - tx + 6, h: Math.max(STAMP_BOX.h + 2, h - 8) },
+    STAMP_BOX.w,
+    STAMP_BOX.h,
+  );
   for (const o of out) (o as unknown as { y: number }).y -= h / 2;
-  return {
-    objs: out,
-    h,
-    cb: { x: cbx, y: pcy + off - h / 2, s: cbS },
-    stamp: { x: sp.x, y: Math.round(sp.y - h / 2) },
-    chip,
-    note,
-    star,
-  };
+  return { objs: out, h, stamp: { x: sp.x, y: Math.round(sp.y - h / 2) }, chip, note };
 }
 
-/** Onay kutusu tiki (ink, kalın): merkez (x, y), kutu boyu `sz` */
-export function tick(s: Phaser.Scene, x: number, y: number, sz: number) {
-  const g = s.add.graphics().lineStyle(Math.max(3, Math.round(sz / 9)), INK_N, 1),
-    k = sz / 2 - 5;
-  g.beginPath();
-  g.moveTo(x - k, y);
-  g.lineTo(x - k / 3, y + k * 0.7);
-  g.lineTo(x + k, y - k * 0.7);
-  g.strokePath();
-  return g;
-}
+/** Seçenek türü → evrak türü */
+export const cardKindOf = (o: CardOption): CardKind =>
+  o.kind === 'w'
+    ? o.lv
+      ? 'up'
+      : 'new'
+    : o.kind === 'mod'
+      ? ({ a: 'modA', b: 'modB', c: 'modC', d: 'modD' } as const)[o.br]
+      : o.kind === 'evo' || o.kind === 'perk' || o.kind === 'dept'
+        ? o.kind
+        : 'pas';
+
+/** Evrak zemini (kart merkezine göre) */
+export const cardFace = (s: Phaser.Scene, k: CardKind, w: number, h: number) =>
+  panel(s, `card_${k}`, -w / 2, -h / 2, w, h);
 
 /** Yatay kesik çizgi (form satır çizgisi): 8 dolu / 4 boş, 2 px; (x, y) sol üst */
 export function dashedH(s: Phaser.Scene, x: number, y: number, w: number, color: number) {

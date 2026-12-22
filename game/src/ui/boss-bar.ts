@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import type { Rect } from './layout';
 import { BOSS_BAR_H, BOSS_PAD } from './hud-v2';
+import { tile } from './kit-parts';
 import { FONT_BODY, FONT_PIX } from './theme';
 import { Access } from './access';
 import {
@@ -88,6 +89,9 @@ export class BossBar {
   private fill: Rc;
   private hi: Rc;
   private sh: Rc;
+  /** arayüz v3: dolgunun çapraz çizgisi ve mürekkep ucu (kit dokusu, HUD çubuklarıyla aynı aile) */
+  private stripe: Phaser.GameObjects.TileSprite;
+  private end: Rc;
   private notches: Rc[];
   private notchAt: number[] = [];
   /** çubuğun iç kuyusu (dolgu bölgesi) */
@@ -123,13 +127,15 @@ export class BossBar {
     const W = this.well;
     // çubuğun kendi mürekkep çerçevesi (1 px); dikeyde kuyu `layoutName`'de plakanın sağına kayar
     this.frame = add(W.x - 1, W.y - 1, W.w + 2, W.h + 2, INK);
-    const wellR = add(W.x, W.y, W.w, W.h, 0x0b0a12);
+    const wellR = add(W.x, W.y, W.w, W.h, 0x5a53a0);
     this.wellBg = wellR;
     this.ghost = add(W.x, W.y, 0, W.h, GHOST_COL);
     this.flash = add(W.x, W.y, 0, W.h, FLASH_COL);
     this.fill = add(W.x, W.y, 0, W.h, this.color);
     const band = W.h >= 12 ? 2 : 1;
-    this.hi = add(W.x, W.y, 0, band, 0xffffff, 0.35);
+    this.stripe = tile(scene, 'stripe', W.x, W.y, 1, W.h);
+    this.end = add(W.x, W.y, 2, W.h, INK);
+    this.hi = add(W.x, W.y, 0, band, 0xffffff, 0.6);
     this.sh = add(W.x, W.y + W.h - band, 0, band, 0x000000, 0.3);
     this.notches = [0, 1].map(() => add(W.x, W.y, 1, W.h, INK));
     // isim plakası (T10 tur 2): dolgusuz koyu hücre, ad boss renginde (renkli dolgu yalnız can)
@@ -165,7 +171,17 @@ export class BossBar {
       })
       .setOrigin(1, 0.5);
     const parts: Phaser.GameObjects.GameObject[] = [ink, this.accent, panel, this.frame];
-    parts.push(wellR, this.ghost, this.flash, this.fill, this.hi, this.sh, ...this.notches);
+    parts.push(
+      wellR,
+      this.ghost,
+      this.flash,
+      this.fill,
+      this.stripe,
+      this.hi,
+      this.sh,
+      this.end,
+      ...this.notches,
+    );
     parts.push(this.plate, this.name, this.tag, ...this.pips);
     this.c = scene.add.container(0, 0, parts).setDepth(BOSS_BAR_DEPTH).setVisible(false);
   }
@@ -190,7 +206,7 @@ export class BossBar {
       // T10 tur 2: plaka ile çubuk arasında koyu aralık + çubuğun 1 px mürekkep çerçevesi
       const x0 = this.r.x + 3 + pw + PLATE_GAP + 1;
       this.well = { ...this.well, x: x0, w: this.r.x + this.r.w - 3 - 1 - x0 };
-      for (const o of [this.ghost, this.flash, this.fill, this.hi, this.sh]) o.setX(x0);
+      for (const o of [this.ghost, this.flash, this.fill, this.stripe, this.hi, this.sh]) o.setX(x0);
       this.wellBg.setX(x0).setSize(this.well.w, this.well.h);
       this.frame.setX(x0 - 1).setSize(this.well.w + 2, this.well.h + 2);
     }
@@ -238,10 +254,12 @@ export class BossBar {
     this.fill.width = fw;
     this.hi.width = fw;
     this.sh.width = fw;
+    this.stripe.setVisible(fw > 0).setSize(Math.max(1, fw), this.well.h);
+    this.end.setVisible(fw > 2 && fw < W - 2).setX(this.well.x + fw - 2);
     this.flash.width = barPx(W, Access.noFlash ? v.fill : v.flash); // yanıp sönmeyi azalt: beyaz vuruş parlaması yok (kayıp can izi kalır)
     this.ghost.width = barPx(W, v.ghost);
     // çentik: dolgunun içinde mürekkep, boşlukta soluk çizgi (iz/boşluk üstünde de seçilir)
-    this.notches.forEach((n, i) => n.setFillStyle(this.notchAt[i] < fw ? INK : DIM));
+    this.notches.forEach((n, i) => n.setFillStyle(this.notchAt[i] < fw ? INK : 0x2b284e));
     if (!this.c.visible) this.c.setVisible(true);
   }
   get visible() {

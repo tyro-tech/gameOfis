@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { KIT } from './kit-ink';
 import { PERSONA, DAYS, clockStr } from '../data';
 import { uiInsets as insets } from '../platform/screen';
 import { view } from '../platform/screen';
@@ -191,29 +192,29 @@ export function dailyTitleRow(
 ) {
   const c = button(scene, x, y, w, h, '', onTap, false).setName('dailyRow');
   const L = -w / 2 + 12,
-    R = w / 2 - 12;
+    R = w / 2 - 16;
   const t = (s: string, px: number, color: string, ox: number, oy: number, style = '800') =>
     scene.add
       .text(0, oy, s, { fontFamily: FONT_BODY, fontSize: `${px}px`, fontStyle: style, color })
       .setOrigin(ox, 0.5);
   let x0 = L;
   if (scene.textures.exists('ic_takvim')) {
-    const im = scene.add.image(L, -1, 'ic_takvim').setOrigin(0, 0.5);
+    const im = scene.add.image(L, -2, 'ic_takvim').setOrigin(0, 0.5);
     c.add(im);
     x0 = L + im.width + 8;
   }
-  const name = t(dailyText('daily.menu'), 15, COL.ink, 0, -8).setX(x0),
-    date = t(dateLabel(key), 12, COL.muted, 0, -7, '600').setX(x0 + name.width + 6),
-    rule = t(dailyText('daily.rule'), 12, COL.muted, 0, 10, '700').setX(x0),
+  const name = t(dailyText('daily.menu'), 15, COL.paperInk, 0, -11).setX(x0),
+    date = t(dateLabel(key), 12, KIT.soft, 0, -10, '600').setX(x0 + name.width + 6),
+    rule = t(dailyText('daily.rule'), 12, KIT.soft, 0, 5, '700').setX(x0),
     state = row.played
-      ? t(`✓ ${dailyText('daily.today', { n: row.best })}`, 13, '#5be0a3', 1, -8).setX(R)
-      : t(dailyText('daily.none'), 12, '#cdb871', 1, -8).setX(R),
+      ? t(`✓ ${dailyText('daily.today', { n: row.best })}`, 13, KIT.good, 1, -11).setX(R)
+      : t(dailyText('daily.none'), 12, '#7a5a10', 1, -10).setX(R),
     streak = t(
       row.streak ? dailyText('daily.streak', { n: row.streak }) : '',
       12,
-      COL.muted,
+      KIT.soft,
       1,
-      10,
+      5,
       '700',
     ).setX(R);
   state.setName('dailyState');

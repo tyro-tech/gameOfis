@@ -1,5 +1,7 @@
 import Phaser from 'phaser';
 import { COL, FONT_BODY, FONT_PIX, button } from './theme';
+import { KIT } from './kit-ink';
+import { panel as part } from './kit-parts';
 import { backLabel } from './back-box';
 import { focusable, markModal } from './keys';
 import { splitTwo } from './bubble-place';
@@ -68,10 +70,13 @@ export function openSettings(scene: Phaser.Scene, W: number, H: number, rows: Se
     left = cx - PW / 2;
   const root = scene.add.container(0, 0).setDepth(60);
   const shade = scene.add.rectangle(0, 0, W, H, 0x0d0b14, 0.78).setOrigin(0).setInteractive();
-  const panel = scene.add
-    .rectangle(cx, cy, PW, PH, COL.paper)
-    .setStrokeStyle(3, COL.postitN)
-    .setInteractive();
+  // arayüz v3: karton dosya; sekmeler dosya sekmesi, açık sekme altındaki kâğıtla birleşir (ui/kit-parts.ts)
+  const panel = scene.add.rectangle(cx, cy, PW, PH, COL.paper, 0.001).setInteractive(),
+    sheetTop = top + HEAD + TAB - 3,
+    folder = part(scene, 'folder', left, top, PW + 3, PH + 4),
+    offTabs = scene.add.container(0, 0),
+    page = part(scene, 'paper', left + 8, sheetTop, PW - 20, top + PH - 11 - sheetTop),
+    onTabs = scene.add.container(0, 0);
   const title = scene.add
     .text(left + 18, top + 16, 'Ayarlar', { fontFamily: FONT_PIX, fontSize: '24px', color: COL.paperInk })
     .setOrigin(0, 0);
@@ -81,12 +86,12 @@ export function openSettings(scene: Phaser.Scene, W: number, H: number, rows: Se
       fontFamily: FONT_BODY,
       fontSize: '20px',
       fontStyle: '800',
-      color: '#3c3650',
+      color: COL.paperInk,
     })
     .setOrigin(0.5)
     .setPadding(12, 8, 12, 8)
     .setInteractive({ useHandCursor: true });
-  root.add([shade, panel, title, xBtn]);
+  root.add([shade, panel, folder, offTabs, page, onTabs, title, xBtn]);
   // T23 gizli anahtar: başlığa 5 dokunuş playtest kaydını açar; açıkken "Kayıt ›" çipi (ui/playtest-panel.ts)
   playtestToggle(scene, root, title, {
     chip: { x: left + PW - 96, y: top + 28 },
@@ -97,12 +102,13 @@ export function openSettings(scene: Phaser.Scene, W: number, H: number, rows: Se
 
   // --- sekmeler ---
   let cur = tabs[0];
-  const tw = (PW - 28) / tabs.length,
-    ty = top + HEAD + TAB / 2;
-  const tabBg = scene.add.rectangle(cx, ty, PW - 24, TAB, 0xe2dbcb);
-  root.add(tabBg);
+  // sekme eni yazısına göre: altı sekme 320 pt'te de 12 px tabanında, kesilmeden sığar (kısa "Ses" en az 38)
+  const ty = top + HEAD + TAB / 2,
+    tabLay = tabWidths(scene, tabs, PW - 24),
+    ov = tabLay.px <= 12 ? 1.5 : -1; // dar ekranda komşu sekmeler konturu paylaşır (yazıya yer kalır)
   const tabItems = tabs.map((name, i) => {
-    const x = left + 14 + tw * i + tw / 2;
+    const tw = tabLay.w[i],
+      x = left + 11 + tabLay.w.slice(0, i).reduce((a, v) => a + v, 0) + tw / 2;
     const tr = touchRect(tw - 4, TAB - 6), // görünür 30 px, dokunma alanı ≥ 44 (T33)
       bg = scene.add.rectangle(x, ty, tw - 4, TAB - 6, 0x000000, 0).setInteractive({
         hitArea: new Phaser.Geom.Rectangle(tr.x, tr.y, tr.w, tr.h),
@@ -110,9 +116,17 @@ export function openSettings(scene: Phaser.Scene, W: number, H: number, rows: Se
         useHandCursor: true,
       });
     const t = scene.add
-      .text(x, ty, name, { fontFamily: FONT_BODY, fontSize: '14px', fontStyle: '800', color: '#6b6480' })
+      .text(x, ty, name, {
+        fontFamily: FONT_BODY,
+        fontSize: `${tabLay.px}px`,
+        fontStyle: '800',
+        color: COL.paperInk,
+      })
       .setOrigin(0.5);
-    if (t.width > tw - 6) t.setFontSize(12); // T34B: 6 sekmede ("Kontrol") 12 px tabanına iner, kesilmez
+    const faceOn = part(scene, 'tab_on', x - tw / 2 - ov, ty - TAB / 2 - 4, tw + 2 * ov, TAB + 4),
+      faceOff = part(scene, 'tab_off', x - tw / 2 - ov, ty - TAB / 2, tw + 2 * ov, TAB);
+    onTabs.add(faceOn);
+    offTabs.add(faceOff);
     const go = () => {
       if (cur === name) return;
       cur = name;
@@ -122,13 +136,14 @@ export function openSettings(scene: Phaser.Scene, W: number, H: number, rows: Se
     bg.on('pointerup', go);
     focusable(scene, bg, go, { id: `settab:${name}` });
     root.add([bg, t]);
-    return { name, bg, t };
+    return { name, bg, t, faceOn, faceOff };
   });
   const paintTabs = () =>
     tabItems.forEach((it) => {
       const on = it.name === cur;
-      it.bg.setFillStyle(on ? 0x1b1724 : 0x000000, on ? 1 : 0);
-      it.t.setColor(on ? COL.postit : '#6b6480');
+      it.faceOn.setVisible(on);
+      it.faceOff.setVisible(!on);
+      it.t.setY(ty + (on ? 1 : 2));
     });
   paintTabs();
 
@@ -158,8 +173,12 @@ export function openSettings(scene: Phaser.Scene, W: number, H: number, rows: Se
         cx = left + PW / 2;
       const y = rowTop + (i % per) * ROW + ROW / 2;
       const hit = scene.add
-        .rectangle(cx, y, PW - 24, ROW - 8, r.danger ? 0xf3d9d6 : 0xe9e3d6)
+        .rectangle(cx, y, PW - 24, ROW - 8, COL.paper, 0.001)
         .setInteractive({ useHandCursor: true });
+      // form satırı: kâğıtta gömük hücre; geri alınamaz olan pembe hücre + kırmızı kontur
+      body.add(
+        part(scene, r.danger ? 'row_red' : 'row', cx - PW / 2 + 16, y - ROW / 2 + 3, PW - 38, ROW - 6),
+      );
       const tx = left + (iconCol(col) ? 46 : 22);
       const parts: Phaser.GameObjects.GameObject[] = [hit];
       if (r.icon) parts.push(iconImage(scene, r.icon, left + 28, y, 18, ''));
@@ -168,13 +187,14 @@ export function openSettings(scene: Phaser.Scene, W: number, H: number, rows: Se
           fontFamily: FONT_BODY,
           fontSize: '15px',
           fontStyle: '800',
-          color: r.danger ? '#b3263a' : COL.paperInk,
+          color: r.danger ? KIT.bad : COL.paperInk,
         })
         .setOrigin(0, 0.5);
       parts.push(lt);
       const ht = r.hint
         ? scene.add
-            .text(tx, y, r.hint, { fontFamily: FONT_BODY, fontSize: '14px', color: '#6b6480' })
+            .text(tx, y, r.hint, { fontFamily: FONT_BODY, fontSize: '14px', color: KIT.soft })
+            .setPadding(0, 0, 0, 4) // iki satırda ç/ş/g kuyruğu kesilmesin
             .setOrigin(0, 0)
         : null;
       if (ht) parts.push(ht);
@@ -198,7 +218,7 @@ export function openSettings(scene: Phaser.Scene, W: number, H: number, rows: Se
         }
       };
       // sağ taraf: düzey kontrolü, anahtar ya da metin
-      const rx = left + PW - 22;
+      const rx = left + PW - 30;
       if (r.level) {
         fitText(rx - LEVEL_W);
         parts.push(...levelRow(scene, rx, y, r.level, r.label));
@@ -214,7 +234,7 @@ export function openSettings(scene: Phaser.Scene, W: number, H: number, rows: Se
       }
       const sw = scene.add.graphics();
       const vt = scene.add
-        .text(rx, y, '', { fontFamily: FONT_BODY, fontSize: '13px', fontStyle: '800', color: '#3c3650' })
+        .text(rx, y, '', { fontFamily: FONT_BODY, fontSize: '13px', fontStyle: '800', color: COL.paperInk })
         .setOrigin(1, 0.5)
         .setAlign('right');
       const paint = () => {
@@ -224,17 +244,23 @@ export function openSettings(scene: Phaser.Scene, W: number, H: number, rows: Se
           const on = r.on(),
             x0 = rx - 36,
             y0 = y - 10;
-          sw.fillStyle(0x15171c).fillRect(x0 - 1, y0 - 1, 38, 22);
-          sw.fillStyle(on ? 0x5be0a3 : 0x8a8398).fillRect(x0, y0, 36, 20);
-          sw.fillStyle(0xf4f0e6).fillRect(on ? x0 + 18 : x0 + 2, y0 + 2, 16, 16);
-          sw.fillStyle(0x15171c).fillRect(on ? x0 + 17 : x0 + 18, y0 + 2, 1, 16);
+          // kontur (köşesi kırık), ray, düğme: krem kare + mürekkep kontur + alt gölge
+          sw.fillStyle(0x15171c)
+            .fillRect(x0 + 1, y0 - 2, 34, 24)
+            .fillRect(x0 - 1, y0, 38, 20);
+          sw.fillStyle(on ? 0x5fcf97 : 0xa89f8c).fillRect(x0 + 1, y0, 34, 20);
+          sw.fillStyle(on ? 0x2f9a66 : 0x857c6b).fillRect(x0 + 1, y0, 34, 3);
+          const k = on ? x0 + 17 : x0 - 1;
+          sw.fillStyle(0x15171c).fillRect(k, y0 - 2, 20, 24);
+          sw.fillStyle(0xfbf3df).fillRect(k + 2, y0, 16, 20);
+          sw.fillStyle(0xe0d1ae).fillRect(k + 2, y0 + 17, 16, 3);
           vt.setText('');
-          fitText(rx - 37);
+          fitText(rx - 39);
           return;
         }
         const v = r.value ? r.value() : '›';
         vt.setText(v)
-          .setColor(r.danger ? '#b3263a' : '#3c3650')
+          .setColor(r.danger ? KIT.bad : COL.paperInk)
           .setFontSize(13)
           .setLineSpacing(0);
         // değer yazısı etiketin üstüne binmesin: önce değer küçülür, kalan yere etiket + açıklama sığar; yine
@@ -269,10 +295,33 @@ export function openSettings(scene: Phaser.Scene, W: number, H: number, rows: Se
   const esc = () => close();
   scene.input.keyboard?.once('keydown-ESC', esc);
   root.once('destroy', () => scene.input.keyboard?.off('keydown-ESC', esc));
-  root.add(button(scene, cx, top + PH - 36, PW - 24, 44, backLabel('Geri'), close)); // T31: "Kapat" yerine Geri (menü diliyle aynı)
+  root.add(button(scene, cx - 2, top + PH - 42, PW - 48, 46, backLabel('Geri'), close)); // T31: "Kapat" yerine Geri (menü diliyle aynı)
   shade.on('pointerup', close);
   xBtn.on('pointerup', close);
   return root;
+}
+
+/** Sekme enleri: yazı 14 → 12 px, kalan yer eşit pay; en dar sekme 38 px. */
+function tabWidths(scene: Phaser.Scene, tabs: string[], room: number) {
+  const MIN = 38,
+    t = scene.add.text(0, 0, '', { fontFamily: FONT_BODY, fontStyle: '800' }).setVisible(false);
+  /** `px` boyunda enler; `pad` geniş sekmelerin yazı dışı payı */
+  const at = (px: number) => {
+    const ws = tabs.map((n) => t.setFontSize(px).setText(n).width);
+    // kısa sekmeler tabana oturur, kalan pay ötekilere bölünür
+    let pad = (room - ws.reduce((a, v) => a + v, 0)) / tabs.length;
+    for (let k = 0; k < 3; k++) {
+      const wide = ws.filter((v) => v + pad >= MIN);
+      pad =
+        (room - MIN * (tabs.length - wide.length) - wide.reduce((a, v) => a + v, 0)) /
+        Math.max(1, wide.length);
+    }
+    return { w: ws.map((v) => Math.max(MIN, v + pad)), px, pad };
+  };
+  let lay = at(14);
+  for (let px = 13; lay.pad < 14 && px >= 12; px--) lay = at(px);
+  t.destroy();
+  return lay;
 }
 
 /**
@@ -304,14 +353,12 @@ function stepRow(
     for (let f = 12.5; vt.width > VW - 4 && f >= 12; f -= 0.5) vt.setFontSize(f);
   };
   const btn = (x: number, txt: string, fn: () => void, id: string) => {
-    const b = scene.add
-      .rectangle(x, y, BTN, BTN, 0xd8d1c2)
-      .setStrokeStyle(2, 0x3c3650)
-      .setInteractive({
-        hitArea: new Phaser.Geom.Rectangle(-6, -6, BTN + 12, BTN + 12),
-        hitAreaCallback: Phaser.Geom.Rectangle.Contains,
-        useHandCursor: true,
-      });
+    objs.push(part(scene, 'cream', x - BTN / 2, y - BTN / 2, BTN + 2, BTN + 2));
+    const b = scene.add.rectangle(x, y, BTN, BTN, 0xffffff, 0.001).setInteractive({
+      hitArea: new Phaser.Geom.Rectangle(-6, -6, BTN + 12, BTN + 12),
+      hitAreaCallback: Phaser.Geom.Rectangle.Contains,
+      useHandCursor: true,
+    });
     const t = scene.add
       .text(x, y - 1, txt, { fontFamily: FONT_BODY, fontSize: '14px', fontStyle: '800', color: COL.paperInk })
       .setOrigin(0.5);
@@ -354,8 +401,13 @@ function levelRow(
   const n = () => Math.round(lv.get() * STEPS);
   const paint = () => {
     g.clear();
-    for (let i = 0; i < STEPS; i++)
-      g.fillStyle(i < n() ? 0x3c3650 : 0xcfc7b6).fillRect(x0 + i * (BW + GAP), y - BH / 2, BW, BH);
+    for (let i = 0; i < STEPS; i++) {
+      const bx = x0 + i * (BW + GAP),
+        on = i < n();
+      g.fillStyle(0x15171c).fillRect(bx, y - BH / 2 - 2, BW, BH + 4);
+      g.fillStyle(on ? 0xffd23f : 0xe0d1ae).fillRect(bx + 2, y - BH / 2, BW - 4, BH);
+      if (on) g.fillStyle(0xe7a41c).fillRect(bx + 2, y + BH / 2 - 3, BW - 4, 3);
+    }
   };
   const setN = (k: number) => {
     lv.set(Math.max(0, Math.min(STEPS, k)) / STEPS);
@@ -363,20 +415,17 @@ function levelRow(
   };
   const btn = (x: number, txt: string, fn: () => void, id: string) => {
     const tr = touchRect(BTN, BTN), // görünür 30, dokunma alanı 44×44 (T33)
-      b = scene.add
-        .rectangle(x, y, BTN, BTN, 0xd8d1c2)
-        .setStrokeStyle(2, 0x3c3650)
-        .setInteractive({
-          hitArea: new Phaser.Geom.Rectangle(tr.x, tr.y, tr.w, tr.h),
-          hitAreaCallback: Phaser.Geom.Rectangle.Contains,
-          useHandCursor: true,
-        });
+      b = scene.add.rectangle(x, y, BTN, BTN, 0xffffff, 0.001).setInteractive({
+        hitArea: new Phaser.Geom.Rectangle(tr.x, tr.y, tr.w, tr.h),
+        hitAreaCallback: Phaser.Geom.Rectangle.Contains,
+        useHandCursor: true,
+      });
     const t = scene.add
       .text(x, y - 1, txt, { fontFamily: FONT_BODY, fontSize: '18px', fontStyle: '800', color: COL.paperInk })
       .setOrigin(0.5);
     b.on('pointerup', fn);
     focusable(scene, b, fn, { id });
-    objs.push(b, t);
+    objs.push(part(scene, 'cream', x - BTN / 2, y - BTN / 2, BTN + 2, BTN + 2), b, t);
   };
   btn(minusX, '−', () => setN(n() - 1), `set:${label}:-`);
   btn(plusX, '+', () => setN(n() + 1), `set:${label}:+`);

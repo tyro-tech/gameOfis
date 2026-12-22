@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { TONE } from './agenda-art';
-import { NOTICE_BG, NOTICE_BG_A, NOTICE_INK } from './notice-strip';
+import { NOTICE_BG, NOTICE_BG_RED, NOTICE_BG_SYS, NOTICE_INK, NOTICE_SYS } from './notice-strip';
 import { COL } from './theme';
 
 // renk sabitleri Phaser'sız okunur (modüllerin Phaser kullanımı yalnız çizimde)
@@ -30,15 +30,17 @@ const over = (bg: number, alpha: number, under: number) =>
   rgb(bg).map((v, i) => Math.round(v * alpha + rgb(under)[i] * (1 - alpha)));
 
 describe('HUD okunurluk (F5L)', () => {
-  // çip zemini 0x0e0c16 · 0,88; kart zemini NOTICE_BG · NOTICE_BG_A; arkada beyaz (en kötü)
-  const chipBg = over(0x0e0c16, 0.88, 0xffffff),
-    cardBg = over(NOTICE_BG, NOTICE_BG_A, 0xffffff);
+  // çip zemini 0x0e0c16 · 0,88, arkada beyaz (en kötü); bildirim kâğıdı opak (arayüz v3)
+  const chipBg = over(0x0e0c16, 0.88, 0xffffff);
   it('çip yazıları ≥ 4,5:1', () => {
     for (const c of [COL.ink, COL.muted, TONE.bad.hex, TONE.good.hex, TONE.none.hex])
       expect(ratio(rgb(c), chipBg), c).toBeGreaterThanOrEqual(4.5);
   });
-  it('bildirim yazıları ≥ 4,5:1', () => {
-    for (const c of [COL.ink, ...Object.values(NOTICE_INK)])
-      expect(ratio(rgb(c), cardBg), c).toBeGreaterThanOrEqual(4.5);
+  it('bildirim yazıları ≥ 4,5:1 (krem, tehlike, sistem)', () => {
+    for (const bg of [NOTICE_BG, NOTICE_BG_RED])
+      for (const c of Object.values(NOTICE_INK))
+        expect(ratio(rgb(c), rgb(bg)), c).toBeGreaterThanOrEqual(4.5);
+    for (const c of Object.values(NOTICE_SYS))
+      expect(ratio(rgb(c), rgb(NOTICE_BG_SYS)), c).toBeGreaterThanOrEqual(4.5);
   });
 });

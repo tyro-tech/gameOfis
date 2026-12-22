@@ -7,23 +7,21 @@ import Phaser from 'phaser';
 import type { PersonaId } from '../data';
 import { FORM, type Badge, type BoxView, type SchemaBox, type SchemaView } from '../systems/promo-sheet';
 import { bustImage } from './bust-face';
+import { KIT, num } from './kit-ink';
+import { panel, tag } from './kit-parts';
 import { FONT_BODY, FONT_PIX } from './theme';
 
 export const SCHEMA_PHONE_H = 100,
   /** yer yoksa telefonda yalnız başlık satırı */
   SCHEMA_PHONE_MIN = 24,
   SCHEMA_PC_W = 250;
-const BG = 0x1e1a2b,
-  HEAD = 0x15121f,
-  EDGE = 0x3a3354,
-  BOX = 0x2c2640,
-  BOX_HOT = 0x40375e,
-  RING = 0x4a4166,
-  SEG = 0x8fb8ff,
+const RING = 0xcdbd98,
+  /** boş kadro kesik çizgisi (masa üstünde) */
+  EMPTY = 0x8a83c4,
+  SEG = 0x2d4fa8,
   GOLD = 0xffd84d,
-  DIMGOLD = 0xa07a1c,
   INK = 0x1b1724,
-  MUTED = '#a79fbd';
+  INK_S = '#1b1724';
 
 export interface SchemaSpec {
   mode: 'phone' | 'pc';
@@ -86,10 +84,7 @@ const badgeText = (b: Badge) =>
 function badge(s: Phaser.Scene, b: Badge, xr: number, y: number, gold: boolean) {
   const t = txt(s, 0, 0, badgeText(b), 12, gold ? '#ffd84d' : '#1b1724').setOrigin(1, 0.5),
     w = Math.ceil(t.width) + 10,
-    bg = s.add
-      .rectangle(xr, y, w, 18, gold ? INK : GOLD)
-      .setOrigin(1, 0.5)
-      .setStrokeStyle(2, gold ? GOLD : INK);
+    bg = tag(s, xr - w, y - 10, w, 20, gold ? KIT.ink : b === 'new' ? KIT.redHi : KIT.yellow);
   t.setPosition(xr - 5, y);
   return [bg, t];
 }
@@ -114,21 +109,21 @@ function bar(
   let x = Math.round(cx - w0 / 2);
   for (const sg of v.seg) {
     const on = sg === 'on';
-    g.fillStyle(gold ? INK : on ? (evolved ? GOLD : SEG) : sg === 'next' ? 0xfff3c4 : RING, 1).fillRect(
+    g.fillStyle(gold ? INK : on ? (evolved ? num(KIT.red) : SEG) : sg === 'next' ? GOLD : RING, 1).fillRect(
       x,
       y,
       sw,
       segH,
     );
-    if (sg === 'next') g.lineStyle(2, GOLD, 1).strokeRect(x - 1, y - 1, sw + 2, segH + 2);
+    if (sg === 'next') g.lineStyle(2, INK, 1).strokeRect(x - 1, y - 1, sw + 2, segH + 2);
     x += sw + gap;
   }
   return g;
 }
 
 /** Kesik çerçeve (boş kadro) */
-function dashed(s: Phaser.Scene, x: number, y: number, w: number, h: number) {
-  const g = s.add.graphics().lineStyle(2, RING, 1);
+function dashed(s: Phaser.Scene, x: number, y: number, w: number, h: number, col = EMPTY) {
+  const g = s.add.graphics().lineStyle(2, col, 1);
   for (let k = 0; k < w; k += 8) {
     g.lineBetween(x + k, y + 1, x + Math.min(k + 4, w), y + 1);
     g.lineBetween(x + k, y + h - 1, x + Math.min(k + 4, w), y + h - 1);
@@ -146,19 +141,17 @@ export function drawSchema(s: Phaser.Scene, sp: SchemaSpec): SchemaHandle {
     W = sp.w,
     slim = phone && !!sp.slim,
     H = phone ? (slim ? SCHEMA_PHONE_MIN : SCHEMA_PHONE_H) : Math.max(260, sp.h ?? 480),
-    headH = phone ? 24 : 42;
-  c.add([
-    s.add.rectangle(0, 3, W, H, 0x000000, 0.45).setOrigin(0),
-    s.add.rectangle(0, 0, W, H, BG).setOrigin(0).setStrokeStyle(2, EDGE),
-    s.add.rectangle(1, 1, W - 2, headH - 1, HEAD).setOrigin(0),
-  ]);
+    headH = phone ? (slim ? 24 : 28) : 44;
+  // arayüz v3: telefonda kutular masanın üstünde yaka kartı gibi durur; PC'de karton dosya. Başlık siyah şerit.
+  if (!phone) c.add(panel(s, 'folder', 0, 6, W, H - 6));
+  c.add(panel(s, 'strip', 0, 0, W, headH + 3));
   // başlık: TERFİ! (pixel) + ORG ŞEMASI; telefonda sağda unvan adımı
   const ht = txt(
     s,
     phone ? 8 : 12,
     headH / 2,
     sp.head,
-    phone ? 16 : 32,
+    phone ? (slim ? 16 : 24) : 32,
     sp.headColor,
     '400',
     FONT_PIX,
@@ -234,8 +227,8 @@ export function drawSchema(s: Phaser.Scene, sp: SchemaSpec): SchemaHandle {
     rects: { x: number; y: number; w: number; h: number }[] = [];
   let hero: { x: number; y: number; w: number; h: number };
   if (phone) {
-    const by = headH + 12,
-      bh = H - by - 10,
+    const by = headH + 14,
+      bh = H - by - 4,
       heroW = 64,
       gap = 6,
       bw = Math.floor((W - 16 - heroW - 12 - (n - 1) * gap) / Math.max(1, n));
@@ -255,7 +248,7 @@ export function drawSchema(s: Phaser.Scene, sp: SchemaSpec): SchemaHandle {
   }
   if (!slim) {
     // bağ çizgileri (organizasyon şeması): telefonda yatay, PC'de dikey ağaç
-    const g = s.add.graphics().fillStyle(SEG, 1);
+    const g = s.add.graphics().fillStyle(phone ? EMPTY : INK, 1);
     if (phone && rects.length) {
       const ly = Math.round(hero.y + hero.h / 2 - 1);
       g.fillRect(
@@ -275,7 +268,7 @@ export function drawSchema(s: Phaser.Scene, sp: SchemaSpec): SchemaHandle {
       // alt not bağlamıyla: "Org şeması · güncel değil" (onaylı iki parça; tek başına "güncel değil" havada kalıyordu)
       const t = FORM.ui.schema.title,
         stale = `${t[0]}${t.slice(1).toLocaleLowerCase('tr')} · ${FORM.ui.schema.stalePc}`;
-      c.add(txt(s, 12, H - 10, stale, 12, MUTED, '600').setOrigin(0, 1));
+      c.add(txt(s, 12, H - 10, stale, 12, INK_S, '700').setOrigin(0, 1));
     }
   }
   // kahraman kutusu
@@ -287,30 +280,19 @@ export function drawSchema(s: Phaser.Scene, sp: SchemaSpec): SchemaHandle {
     heroC.removeAll(true);
     if (slim) return;
     const r = hero;
-    heroC.add(
-      s.add
-        .rectangle(r.x, r.y, r.w, r.h, heroHot ? BOX_HOT : BOX)
-        .setOrigin(0)
-        .setStrokeStyle(2, heroHot ? 0xffffff : SEG),
-    );
-    if (heroHot)
-      heroC.add(
-        s.add
-          .rectangle(r.x - 3, r.y - 3, r.w + 6, r.h + 6)
-          .setOrigin(0)
-          .setStrokeStyle(2, GOLD),
-      );
+    if (heroHot) heroC.add(tag(s, r.x - 3, r.y - 3, r.w + 6, r.h + 6, KIT.yellow));
+    heroC.add(tag(s, r.x, r.y, r.w, r.h, heroHot ? KIT.yellowHi : KIT.paper));
     if (phone) {
       const b = 28;
       heroC.add(bustImage(s, sp.persona, Math.round(r.x + r.w / 2 - b / 2), r.y + 5, b, b));
-      const t = txt(s, r.x + r.w / 2, r.y + r.h - 4, sp.heroName, 13, '#f5f1ff').setOrigin(0.5, 1);
+      const t = txt(s, r.x + r.w / 2, r.y + r.h - 4, sp.heroName, 13, INK_S).setOrigin(0.5, 1);
       for (let f = 12; t.width > r.w - 4 && f >= 12; f--) t.setFontSize(f);
       heroC.add(t);
     } else {
       const b = 40;
       heroC.add(bustImage(s, sp.persona, r.x + 10, Math.round(r.y + r.h / 2 - b / 2), b, b));
-      const nm = txt(s, r.x + 60, r.y + r.h / 2 - 2, sp.heroName, 14, '#f5f1ff').setOrigin(0, 1),
-        ln = txt(s, r.x + 60, r.y + r.h / 2 + 2, sp.heroLine, 12, MUTED, '600');
+      const nm = txt(s, r.x + 60, r.y + r.h / 2 - 2, sp.heroName, 14, INK_S).setOrigin(0, 1),
+        ln = txt(s, r.x + 60, r.y + r.h / 2 + 2, sp.heroLine, 12, KIT.soft, '700');
       for (const t of [nm, ln]) if (t.width > r.w - 70) t.setWordWrapWidth(r.w - 70, true);
       if (ln.height > 16) ln.setY(r.y + r.h / 2);
       heroC.add([nm, ln]);
@@ -334,8 +316,12 @@ export function drawSchema(s: Phaser.Scene, sp: SchemaSpec): SchemaHandle {
       empty = !b.id && !v.ghost;
     bc.removeAll(true);
     if (empty) {
-      bc.add(s.add.rectangle(r.x, r.y, r.w, r.h, 0x1e1a2b).setOrigin(0));
-      bc.add(dashed(s, r.x, r.y, r.w, r.h));
+      bc.add(
+        s.add
+          .rectangle(r.x, r.y, r.w, r.h, num(phone ? KIT.desk : KIT.kraftSh), phone ? 1 : 0.45)
+          .setOrigin(0),
+      );
+      bc.add(dashed(s, r.x, r.y, r.w, r.h, phone ? EMPTY : INK));
       const L = phone ? FORM.ui.schema.emptyPhone : FORM.ui.schema.emptyPc,
         t = txt(
           s,
@@ -343,7 +329,7 @@ export function drawSchema(s: Phaser.Scene, sp: SchemaSpec): SchemaHandle {
           r.y + r.h / 2,
           L.join('\n'),
           phone ? 12 : 13,
-          '#8a82a6',
+          phone ? '#d5cef2' : INK_S,
           '700',
         )
           .setOrigin(phone ? 0.5 : 0, 0.5)
@@ -353,16 +339,15 @@ export function drawSchema(s: Phaser.Scene, sp: SchemaSpec): SchemaHandle {
       bc.add(t);
       return;
     }
-    const fill = gd ? GOLD : v.hot ? BOX_HOT : b.evolved || v.badge === 'max' ? 0x3a3050 : BOX,
-      ring = gd ? INK : v.hot ? 0xffffff : b.evolved || v.badge === 'max' ? DIMGOLD : RING;
-    bc.add(s.add.rectangle(r.x, r.y, r.w, r.h, fill).setOrigin(0).setStrokeStyle(2, ring));
-    if (v.hot || gd)
-      bc.add(
-        s.add
-          .rectangle(r.x - 3, r.y - 3, r.w + 6, r.h + 6)
-          .setOrigin(0)
-          .setStrokeStyle(gd ? 3 : 2, GOLD),
-      );
+    const fill = gd
+      ? KIT.yellow
+      : v.hot
+        ? KIT.yellowHi
+        : b.evolved || v.badge === 'max'
+          ? '#ffe79a'
+          : KIT.paper;
+    if (v.hot || gd) bc.add(tag(s, r.x - 3, r.y - 3, r.w + 6, r.h + 6, KIT.yellow));
+    bc.add(tag(s, r.x, r.y, r.w, r.h, fill));
     const id = (b.id ?? v.ghost)!;
     if (phone) {
       const ic = s.add.container(0, 0, [sp.icon(id, Math.round(r.x + r.w / 2), r.y + 16, 18)]);
@@ -373,10 +358,7 @@ export function drawSchema(s: Phaser.Scene, sp: SchemaSpec): SchemaHandle {
       const ic = s.add.container(0, 0, [sp.icon(id, r.x + 28, Math.round(r.y + r.h / 2), 36)]);
       if (!b.id) ic.setAlpha(0.7);
       bc.add(ic);
-      const nm = txt(s, r.x + 56, r.y + r.h / 2 - 3, sp.name(id), 14, gd ? '#1b1724' : '#f5f1ff').setOrigin(
-        0,
-        1,
-      );
+      const nm = txt(s, r.x + 56, r.y + r.h / 2 - 3, sp.name(id), 14, INK_S).setOrigin(0, 1);
       if (nm.width > r.w - 64) nm.setFontSize(13);
       if (nm.width > r.w - 64) nm.setWordWrapWidth(r.w - 64, true);
       bc.add(nm);
