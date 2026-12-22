@@ -31,7 +31,7 @@ export function puff(
   rx: number,
   ry: number,
   cols: readonly number[],
-  o: { lobes?: number; seed?: number; g?: number; rough?: number; flat?: number } = {},
+  o: { lobes?: number; seed?: number; g?: number; rough?: number; flat?: number; under?: boolean } = {},
 ) {
   const n = o.lobes ?? 9,
     ph = (o.seed ?? 0) * 2.399,
@@ -50,9 +50,10 @@ export function puff(
     for (let x = x0; x <= x1; x++) {
       const u = (x + 0.5 - cx) / rx,
         v = (y + 0.5 - cy) / ry,
-        q = Math.sqrt(u * u + v * v);
-      if (q > 1.16) continue;
-      const a = Math.atan2(v, u),
+        r2 = u * u + v * v;
+      if (r2 > 1.3456 || (o.under && b.d[y * b.w + x])) continue;
+      const q = Math.sqrt(r2),
+        a = Math.atan2(v, u),
         w = Math.abs(Math.sin((a * n) / 2 + ph)) * rough;
       if (q > 1 - rough + w * 1.6) continue;
       // ışık: sol üst; sınırlar aynı kıvrımla kayar
@@ -67,7 +68,7 @@ export function drawSky(b: Buf, L: V3Layout, storm: boolean) {
   const cols = storm ? SKY_ST : SKY,
     n = cols.length - 1,
     k = cols.map(pack);
-  for (let y = 0; y < L.H; y++) {
+  for (let y = 0; y < L.gy; y++) {
     const v = clamp(y / Math.max(1, L.gy - 6)) ** (storm ? 1.5 : 1.05) * n,
       i = Math.min(n - 1, Math.floor(v)),
       f = clamp((v - i - 0.34) / 0.32), // dar geçiş: düz şeritler, ince titreme
@@ -77,18 +78,20 @@ export function drawSky(b: Buf, L: V3Layout, storm: boolean) {
   if (storm) return;
   // güneş: sıcak çekirdek, iki halka, sağ aşağı açılan yumuşak huzmeler
   const { x: sx, y: sy } = sunAt(L);
+  // huzme sınırları açının tanjantıyla (piksel başına atan2 yok)
+  const ray = [0.42, 0.56, 0.72, 0.94, 1.12, 1.24].map(Math.tan);
   for (let y = 0; y < L.gy; y++)
     for (let x = 0; x < L.W; x++) {
       const dx = x + 0.5 - sx,
         dy = y + 0.5 - sy,
-        q = Math.hypot(dx, dy);
+        q = Math.sqrt(dx * dx + dy * dy);
       if (q < 9) b.d[y * L.W + x] = pack(q < 6.5 ? 0xfffdf0 : 0xfff3c4);
       else if (q < 13) b.tint(x, y, 0xffe9a8, 0.62);
       else if (q < 20) b.tint(x, y, 0xffeec0, 0.36);
       else if (q < 29) b.tint(x, y, 0xfff2d0, 0.18);
-      else if (dy > 0) {
-        const a = Math.atan2(dy, dx);
-        if ((a > 0.42 && a < 0.56) || (a > 0.72 && a < 0.94) || (a > 1.12 && a < 1.24))
+      else if (dy > 0 && dx > 0) {
+        const a = dy / dx;
+        if ((a > ray[0] && a < ray[1]) || (a > ray[2] && a < ray[3]) || (a > ray[4] && a < ray[5]))
           b.tint(x, y, 0xfff6da, 0.13);
       }
     }
@@ -175,7 +178,22 @@ function tower(b: Buf, base: number, o: TowerOpt, storm: boolean) {
     fw = w - side,
     N = o.glass.length - 1,
     line = storm ? 0x0f1726 : 0x1f5a8c,
-    clouds: number[][] = [];
+    clouds: number[][] = [],
+    // cam tonu × çizgi × parlama sınırlı sayıda: karışım bir kez hesaplanır
+    tone = new Map<number, number>(),
+    glass = (gi: number, ln: number, sh: number) => {
+      const key = gi * 64 + ln * 8 + sh;
+      let v = tone.get(key);
+      if (v === undefined) {
+        let c = o.glass[gi];
+        if (ln) c = mixc(c, line, [0, 0.4, 0.55, 0.32, 0.2][ln]);
+        if (sh & 1) c = mixc(c, 0xfffbe6, ln ? 0.3 : 0.5);
+        if (sh & 4) c = 0xfff4d2;
+        else if (sh & 2) c = mixc(c, 0xffeec2, 0.26);
+        tone.set(key, (v = pack(c)));
+      }
+      return v;
+    };
   for (let i = 0; i < 9; i++) {
     const cy = o.top + 16 + hash(i >> 2, seed, 31) * 22 + (i >> 2) * 44;
     clouds.push([
@@ -186,7 +204,9 @@ function tower(b: Buf, base: number, o: TowerOpt, storm: boolean) {
     ]);
   }
   for (let i = 0; i < w; i++) {
-    const top = Math.round(o.top + i * (o.slope ?? 0));
+    if (x + i < 0 || x + i >= b.w) continue;
+    const top = Math.round(o.top + i * (o.slope ?? 0)),
+      near = clouds.filter(([cx, , rx]) => Math.abs(x + i - cx) < rx + 1);
     for (let y = top; y < base; y++) {
       const X = x + i;
       if (X < 0 || X >= b.w || y < 0) continue;
@@ -200,7 +220,7 @@ function tower(b: Buf, base: number, o: TowerOpt, storm: boolean) {
         sy = y + (pane % 3) - 1;
       let g = v * N * 0.96 + (onSide ? -1.4 : 0);
       if (!onSide)
-        for (const [cx, cy, rx, ry] of clouds) {
+        for (const [cx, cy, rx, ry] of near) {
           const u = (sx - cx) / rx,
             q = (sy - cy) / ry;
           if (sy < cy + ry * 0.4 && u * u + q * q < 1) {
@@ -210,19 +230,16 @@ function tower(b: Buf, base: number, o: TowerOpt, storm: boolean) {
         }
       g = clamp(g, 0, N);
       const gi = Math.min(N - 1, Math.floor(g));
-      let c = g - gi > (storm ? 0.5 : 0.35 + bayer(X, y) * 0.3) ? o.glass[gi + 1] : o.glass[gi];
-      const mull = !onSide && i % 8 === 7,
+      const up = g - gi > (storm ? 0.5 : 0.35 + bayer(X, y) * 0.3) ? 1 : 0,
+        mull = !onSide && i % 8 === 7,
         slab = j % 6 === 5;
-      if (mull) c = mixc(c, line, 0.4);
-      else if (slab) c = mixc(c, line, j % 24 === 23 ? 0.55 : onSide ? 0.32 : 0.2);
+      let sh = 0;
       if (!storm && !onSide) {
-        // çapraz güneş parlaması + sol cephede ılık ışık
+        // çapraz güneş parlaması (1) + sol cephede ılık ışık (2) + ışık alan köşe (4)
         const s = i + (y - o.top) * 0.55 - fw * 0.55;
-        if ((s > 0 && s < 7) || (s > 10 && s < 12)) c = mixc(c, 0xfffbe6, mull || slab ? 0.3 : 0.5);
-        if (i < 2) c = 0xfff4d2;
-        else if (i < 7) c = mixc(c, 0xffeec2, 0.26);
+        sh = ((s > 0 && s < 7) || (s > 10 && s < 12) ? 1 : 0) | (i < 2 ? 4 : i < 7 ? 2 : 0);
       }
-      b.d[y * b.w + X] = pack(c);
+      b.d[y * b.w + X] = glass(gi + up, mull ? 1 : slab ? (j % 24 === 23 ? 2 : onSide ? 3 : 4) : 0, sh);
       if (storm && !slab && !mull && j > 4) {
         // yanan pencereler: kat kat gruplar, tek tük geç kalanlar
         const p3 = Math.floor((i % 8) / 4),
@@ -384,28 +401,9 @@ export function awning(b: Buf, x: number, base: number, kind: 0 | 1, t: number, 
 }
 
 // ---------------------------------------------------------------- şehir
-export function drawCity(b: Buf, L: V3Layout, storm: boolean) {
+/** şehir; ara verdiği yerlerde (`yield`) fırtına sürümü kareler arasına bölünür */
+export function* drawCity(b: Buf, L: V3Layout, storm: boolean): Generator<undefined> {
   const { cx, gy } = L;
-  if (!storm)
-    // ufukta ılık küme bulut: kulelerin arkasında, logo boşluğunun altında
-    for (let i = 0; i < Math.ceil(L.W / 21) + 2; i++) {
-      const x = i * 21 + hash(i, 201) * 12 - 8,
-        e = 0.6 + 0.4 * Math.sin(x * 0.045 + 1);
-      puff(
-        b,
-        x,
-        gy - 38 - 26 * e + hash(i, 202) * 8,
-        17 + hash(i, 203) * 8,
-        13 + hash(i, 204) * 6,
-        BANK_CLOUD,
-        {
-          lobes: 7,
-          seed: i,
-          rough: 0.06,
-        },
-      );
-      puff(b, x + 9, gy - 26 - 10 * e, 18, 13, BANK_CLOUD, { lobes: 7, seed: i + 5, rough: 0.06, g: -0.5 });
-    }
   // puslu uzak şehir: iki sıra, uzaklaştıkça göğe karışır
   for (const [row, hMin, hVar, c, lit, win] of storm
     ? ([
@@ -432,6 +430,7 @@ export function drawCity(b: Buf, L: V3Layout, storm: boolean) {
       x += w + (hash(i, 217) > 0.7 ? 3 : 0);
     }
   }
+  yield;
   // kenarda orta mesafe binaları (geniş ekran)
   const T1 = storm
       ? [0x0d1626, 0x142033, 0x1a2a40, 0x22354b, 0x2c4356]
@@ -458,14 +457,38 @@ export function drawCity(b: Buf, L: V3Layout, storm: boolean) {
       storm,
     );
   }
+  yield;
   const top = Math.max(12, gy - 146);
   tower(b, gy, { x: cx - 101, top, w: 53, side: 11, glass: T1, seed: 3, crown: true }, storm);
+  yield;
   tower(
     b,
     gy,
     { x: cx + 46, top: Math.max(10, top - 20), w: 58, side: 12, slope: 0.36, glass: T2, seed: 5 },
     storm,
   );
+  yield;
+  if (!storm)
+    // ufukta ılık küme bulut: kulelerin arkasında, logo boşluğunun altında. En son çizilir, yalnız boş kalan yere
+    // (`under`): önden arkaya sıra, binanın örttüğü bulut hiç hesaplanmaz
+    for (let i = Math.ceil(L.W / 21) + 1; i >= 0; i--) {
+      const x = i * 21 + hash(i, 201) * 12 - 8,
+        e = 0.6 + 0.4 * Math.sin(x * 0.045 + 1),
+        o = { lobes: 7, rough: 0.06, under: true };
+      puff(b, x + 9, gy - 26 - 10 * e, 18, 13, BANK_CLOUD, { ...o, seed: i + 5, g: -0.5 });
+      puff(
+        b,
+        x,
+        gy - 38 - 26 * e + hash(i, 202) * 8,
+        17 + hash(i, 203) * 8,
+        13 + hash(i, 204) * 6,
+        BANK_CLOUD,
+        {
+          ...o,
+          seed: i,
+        },
+      );
+    }
   // tabana doğru pus: uzak = açık
   if (!storm)
     for (let y = gy - 70; y < gy; y++) {
@@ -566,7 +589,13 @@ function shadowMap(L: V3Layout, trees: readonly Tree[]) {
 }
 
 /** Çim, yol, çit, çiçek. `city`: fırtınada ıslak yola yansıyan şehir katmanı. */
-export function drawGround(b: Buf, L: V3Layout, storm: boolean, trees: readonly Tree[], city: Buf) {
+export function* drawGround(
+  b: Buf,
+  L: V3Layout,
+  storm: boolean,
+  trees: readonly Tree[],
+  city: Buf,
+): Generator<undefined> {
   const { W, H, gy, feetY } = L,
     sh = shadowMap(L, trees),
     G = storm ? GRASS_ST : GRASS,
@@ -576,7 +605,9 @@ export function drawGround(b: Buf, L: V3Layout, storm: boolean, trees: readonly 
   const rows: number[] = [];
   for (let y = gy + 6, h = 2.4; y < H + 14; y += h, h *= 1.115) rows.push(Math.round(y));
   let ri = 0;
+  yield;
   for (let y = gy; y < H; y++) {
+    if ((y - gy) % 48 === 47) yield;
     const d = (y - gy) / span,
       z = 1 / (0.22 + d),
       half = pathHalf(L, y),
@@ -641,6 +672,7 @@ export function drawGround(b: Buf, L: V3Layout, storm: boolean, trees: readonly 
       b.d[y * W + x] = pack(c);
     }
   }
+  yield;
   const onPath = (x: number, y: number, m = 3) => Math.abs(x + 0.5 - pathMid(L, y)) < pathHalf(L, y) + m,
     shAt = (x: number, y: number) =>
       x >= 0 && x < W && y >= gy && y < H ? sh[(Math.floor(y) - gy) * W + Math.floor(x)] === 1 : false;
@@ -912,9 +944,9 @@ export function benchSprite(storm: boolean) {
     s.rect(3, y, W - 6, 1, WOOD[3]);
     s.rect(3, y + h - 1, W - 6, 1, WOOD[1]);
     for (let x = 4; x < W - 4; x++) {
-      const g = hash(Math.floor(x / 5), y, 101);
-      if (g > 0.8 && h > 2) s.p(x, y + 1 + (h > 3 ? Math.floor(g * 10) % (h - 2) : 0), WOOD[1]); // damar
-      if (lit && x < W * 0.42 && hash(x, y, 102) > 0.5) s.p(x, y, 0xf8d79a);
+      const g = hash(Math.floor(x / 9), y, 101);
+      if (g > 0.86 && h > 2) s.p(x, y + 1 + (h > 3 ? Math.floor(g * 10) % (h - 2) : 0), WOOD[1]); // damar
+      if (lit && x > 8 && x < W * 0.34) s.p(x, y, 0xf8d79a); // tek parlama
     }
     for (const bx of [10, W - 12]) {
       s.p(bx, y + (h >> 1), IRON[1]); // cıvata
@@ -935,7 +967,7 @@ export function benchSprite(storm: boolean) {
   for (let x = 2; x < W - 2; x++) {
     if (hash(Math.floor(x / 6), 3, 103) > 0.7) s.p(x, 37, WOOD[2]);
     s.p(x, 38, WOOD[2]);
-    if (hash(x, 5, 104) > 0.7) s.p(x, 36, 0xf8d79a);
+    if (x > 12 && x < W * 0.3) s.p(x, 36, 0xf8d79a);
   }
   s.rect(1, 41, W - 2, 4, WOOD[2]);
   s.rect(1, 44, W - 2, 1, WOOD[1]);

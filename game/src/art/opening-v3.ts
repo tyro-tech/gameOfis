@@ -5,17 +5,17 @@
  * çalışır (LED şerit + ekran yeşil, kıvılcım), gökte "09:00" elektrikle belirir, Pınar kalkıp kameraya koşar.
  *
  * Çizim baştan yenilendi (Cenk 2026-12-22): bu dosya yerleşim, oyunculuk, sıra ve zaman; dekor `park-scenery.ts`,
- * Pınar `pinar-park.ts` + `park-face.ts`, piksel tamponu `park-buf.ts`. Yıldırım karesi iki ton siluet; koşu ayrı
+ * Pınar `pinar-park.ts` + `park-ink.ts` (kapağın mürekkep dili), piksel tamponu `park-buf.ts`. Yıldırım karesi iki ton siluet; koşu ayrı
  * çizilmiş planlar (piksel büyütme yok). Güneşli hâl kurulumda, fırtına katmanları ve koşu kareleri güneşli bölümde
  * parça parça hazırlanır (`warm`).
  *
  * Saf veri (DOM yok, Node'da da çalışır): `new OpeningV3(W, H).render(state)` → RGBA (W×H×4). Koordinatlar 1× sanat
  * pikseli; ölçek çağıranın işi (tam sayı, yumuşatma kapalı). Kompozisyon ortadan kurulur: genişlik/yükseklik değişir
  * (telefon dikey ≈ 195×422, PC yatay ≈ 480×300), Pınar + bank + okuyucu ortadaki güvenli sütunda kalır.
- * Işık sol üstten (sabah güneşi), gölgeler sağ aşağı; ön plan 1 px #15171c dış çizgi, arka plan kendi tonuyla.
+ * Işık sol üstten (sabah güneşi), gölgeler sağ aşağı; ön plan kalın #15171c mürekkep (`Buf.inked`), arka plan kendi tonuyla ince.
  * Zaman çizelgesi: `openingTimeline(ms)`. Önizleme: game/tools/playtests/2026-12-22-park-v3-render.mjs.
  */
-import { Buf, PINKC, STEEL, V3_OUTLINE, bayer, clamp, ease, hash, mixc, pack } from './park-buf';
+import { Buf, INKED, PINKC, STEEL, V3_OUTLINE, bayer, clamp, ease, hash, mixc, pack } from './park-buf';
 import {
   V3_BENCH,
   awning,
@@ -247,14 +247,15 @@ export interface PinarAct {
 
 /**
  * Koşu planları (Cenk 2026-12-22, "anime gibi"): süreye göre ayrı çizilmiş boylar, büyütme yok. `ms`: planın koşu
- * başından bitişi; `dy`: ayağın plan içindeki yolu (ufuk = 1 birim). İlk `behindMs` turnikenin arkasında.
+ * başından bitişi; `dy`: ayağın plan içindeki yolu (ufuk = 1 birim); kısa
+ * tutulur, yol plan geçişinde alınır: baş hep aynı hizada kalır, inip çıkmaz. İlk `behindMs` turnikenin arkasında.
  */
 export const V3_RUN = {
   behindMs: 300,
   plans: [
-    { plan: 'far', ms: 500, dy: [0.03, 0.24] },
-    { plan: 'near', ms: 800, dy: [0.27, 0.46] },
-    { plan: 'mid', ms: 1100, dy: [0.5, 0.8] },
+    { plan: 'far', ms: 500, dy: [0.06, 0.16] },
+    { plan: 'near', ms: 800, dy: [0.4, 0.48] },
+    { plan: 'mid', ms: 1100, dy: [0.8, 0.88] },
     { plan: 'close', ms: 1800, dy: [0, 0] },
   ],
 } as const;
@@ -413,8 +414,7 @@ function readerSprite(storm: boolean, on: boolean, gate: number) {
   s.rect(ox + 16, 16, 4, 56, STEEL[1]);
   s.rect(ox + 20, 18, 6, 54, STEEL[0]);
   s.rect(ox + 20, 18, 1, 54, 0x3a4256);
-  for (let y = 18; y < 72; y += 2)
-    if (hash(y, 5, 121) > 0.35) s.p(ox + 4 + Math.floor(hash(y, 122) * 11), y, STEEL[3]); // fırça izi
+  for (let y = 20; y < 50; y++) s.p(ox + 4, y, STEEL[3]); // tek parlama
   s.rect(ox + 2, 52, 16, 1, STEEL[1]); // servis kapağı
   s.rect(ox + 2, 53, 16, 1, STEEL[3]);
   s.p(ox + 16, 60, STEEL[0]); // kilit
@@ -1052,7 +1052,7 @@ export class OpeningV3 {
     this.a = new Buf(L.W, L.H);
     this.b2 = new Buf(L.W, L.H);
     this.out = new Uint8ClampedArray(L.W * L.H * 4);
-    this.closeQ = Math.min(1, (L.H - L.gy + 62) / 92 / PARK_PLANS.close.k);
+    this.closeQ = Math.min(1, (L.H - L.gy + 62) / 65 / PARK_PLANS.close.k);
     const trees = this.trees;
     trees.push(
       { x: L.cx - 82, base: L.gy + 36, h: 44, r: 36, seed: 1 },
@@ -1109,11 +1109,11 @@ export class OpeningV3 {
         }));
     yield;
     tmp.d.fill(0);
-    drawCity(tmp, L, storm);
+    yield* drawCity(tmp, L, storm);
     S.city = cut(0, L.gy);
     yield;
     tmp.mode = 0;
-    drawGround(tmp, L, storm, this.trees, S.city);
+    yield* drawGround(tmp, L, storm, this.trees, S.city);
     S.ground = cut(L.gy, L.H);
     yield;
     S.strips = [];
@@ -1129,9 +1129,9 @@ export class OpeningV3 {
     }
     S.fronds = foreground(L, storm);
     yield;
-    S.bench = benchSprite(storm);
-    S.bag = bagSprite(storm);
-    S.lamp = lampSprite(storm);
+    S.bench = benchSprite(storm).inked(V3_OUTLINE);
+    S.bag = bagSprite(storm).inked(V3_OUTLINE);
+    S.lamp = lampSprite(storm).inked(V3_OUTLINE);
   }
   private layers(mode: 0 | 1): Layers {
     if (mode && !this.stormReady) {
@@ -1217,7 +1217,7 @@ export class OpeningV3 {
             a = Math.max(pool * 0.6, (y & 1) === 0 ? col * 0.7 : col * 0.35);
           if (a > 0.08) b.tint(lx + x, ly + 1 + y, 0xffd98a, Math.min(0.62, a));
         }
-    b.blit(S.lamp, lx - 7, ly - 82);
+    b.blit(S.lamp, lx - 7 - INKED, ly - 82 - INKED);
     if (clockHot) drawSkyClock(b, L, s.clock!, t); // büyük 09:00 ağaçların, lambanın önünde; Pınar'ın arkasında
     // bank + çanta + Pınar
     const bx = L.cx - (V3_BENCH.w >> 1),
@@ -1225,7 +1225,7 @@ export class OpeningV3 {
     for (let y = 0; y < 5; y++)
       for (let x = [0, -2, -1, 1, 6][y]; x < V3_BENCH.w + [0, 3, 4, 2, -4][y]; x++)
         b.tint(bx + x, L.feetY - 4 + y, mode ? 0x070b14 : 0x3b4a3e, 0.5);
-    b.blit(S.bench, bx, by);
+    b.blit(S.bench, bx - INKED, by - INKED);
     const act = pinarAct(s.act, t, L);
     if (act.seat) this.belongings(b, S, by);
     const wk = windStep(mode, t);
@@ -1251,17 +1251,19 @@ export class OpeningV3 {
             b.tint(R.x + x, R.y + 75 + y, u * u < 9 && y < 20 ? LED[2] : LED[1], Math.min(0.72, a));
         }
     b.mode = mode;
-    b.blit(this.reader(mode, s), R.x - 14, R.y);
+    b.blit(this.reader(mode, s), R.x - 14 - INKED, R.y - INKED);
     if (mode && s.bolt?.hit) drawStrike(b, L, s.bolt);
     if (s.spark !== undefined) drawSparks(b, L, s.spark);
     this.fronds(b, S, t, gust);
     if (front) {
-      if (act.speed > 0.9) drawSpeed(b, L, t, this.closeY());
+      if (act.speed > 0.9) {
+        drawSpeed(b, L, t, this.closeY());
+        // hız çizgileri sahneyi karartır; 09:00 parlak kalır, koşan Pınar'ın yüzünü hiçbir boyda örtmez
+        if (s.clock !== undefined) drawSkyClock(b, L, s.clock, t);
+      }
       this.drawStand(b, act);
       if (act.splash && mode) this.drawSplash(b, act);
       if (act.speed > 0 && act.speed < 0.9) drawStreaks(b, L, t);
-      // gökteki saat logo gibi koşan Pınar'ın da önünde okunur (PC'de başı saatin hizasına gelir)
-      if (s.clock !== undefined) drawSkyClock(b, L, s.clock, t);
     }
     // yakın planda yüzün önü açık: yaprak ve kâğıt yok, yağmur seyrek
     const near = front && act.speed > 0.9;
@@ -1271,7 +1273,7 @@ export class OpeningV3 {
   /** bankta duran çanta ve pembe telefon (kalkınca yanında götürür) */
   private belongings(b: Buf, S: Layers, by: number) {
     const L = this.L;
-    b.blit(S.bag, L.cx - 38, by + 23);
+    b.blit(S.bag, L.cx - 38 - INKED, by + 23 - INKED);
     b.rect(L.cx + 34, by + 33, 9, 1, V3_OUTLINE);
     b.rect(L.cx + 34, by + 34, 9, 2, PINKC[2]);
     b.rect(L.cx + 34, by + 34, 9, 1, PINKC[3]);
@@ -1283,7 +1285,7 @@ export class OpeningV3 {
     const g = Math.round((s.gate ?? 0) * 5) / 5,
       key = `${mode}${s.on ? 1 : 0}${g}`;
     let r = this.readers.get(key);
-    if (!r) this.readers.set(key, (r = readerSprite(!!mode, !!s.on, g)));
+    if (!r) this.readers.set(key, (r = readerSprite(!!mode, !!s.on, g).inked(V3_OUTLINE)));
     return r;
   }
   private fronds(b: Buf, S: Layers, t: number, gust: number) {
@@ -1334,11 +1336,11 @@ export class OpeningV3 {
     const lx = L.cx - 68,
       ly = L.feetY - 4,
       by = L.feetY - 76;
-    b.blitTwo(S.lamp, lx - 7, ly - 82, 190, HOT, COLD);
-    b.blitTwo(S.bench, L.cx - (V3_BENCH.w >> 1), by, 178, HOT, COLD);
+    b.blitTwo(S.lamp, lx - 7 - INKED, ly - 82 - INKED, 190, HOT, COLD);
+    b.blitTwo(S.bench, L.cx - (V3_BENCH.w >> 1) - INKED, by - INKED, 178, HOT, COLD);
     const act = pinarAct(s.act, t, L);
     if (act.seat) {
-      b.blitTwo(S.bag, L.cx - 38, by + 23, 150, HOT, COLD);
+      b.blitTwo(S.bag, L.cx - 38 - INKED, by + 23 - INKED, 150, HOT, COLD);
       const f = this.fig(0, 1, act),
         x = L.cx - V3_FIG.ox,
         y = L.feetY - V3_FIG.feet - act.jolt;
@@ -1354,7 +1356,7 @@ export class OpeningV3 {
     }
     const R = L.reader,
       rd = this.reader(0, s);
-    b.blitTwo(rd, R.x - 14, R.y, 128, HOT, COLD);
+    b.blitTwo(rd, R.x - 14 - INKED, R.y - INKED, 128, HOT, COLD);
     this.st[0].fronds.forEach((F) => b.blitTwo(F.s, F.x + 2, F.y, 400, HOT, COLD));
     if (s.bolt) drawStrike(b, L, s.bolt, COLD);
     if (s.spark !== undefined) drawSparks(b, L, s.spark);
@@ -1396,7 +1398,7 @@ export class OpeningV3 {
   }
   /** yakın planda yüzün ortası */
   private closeY() {
-    return Math.round(this.L.H - 61 * PARK_PLANS.close.k * this.closeQ);
+    return Math.round(this.L.H - 43 * PARK_PLANS.close.k * this.closeQ);
   }
   /** ayakta / koşan Pınar: kare kendi boyunda, ayak tabanı bank hizası + `dy`; yakın planda yüz ekranın ortasında */
   private drawStand(b: Buf, act: PinarAct) {
@@ -1406,7 +1408,7 @@ export class OpeningV3 {
     this.plan = act.plan!;
     b.blit(
       f.s,
-      L.cx - (close ? 5 : 0) + act.dx - f.ox,
+      L.cx + act.dx - f.ox,
       (close ? this.closeY() + [16, 6, 0, 0][act.frame] : L.feetY + act.dy) - f.oy - act.jolt,
     );
   }
