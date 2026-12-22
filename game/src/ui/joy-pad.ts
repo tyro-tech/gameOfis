@@ -2,9 +2,9 @@ import type Phaser from 'phaser';
 import { DPR } from '../platform/dpr';
 import { layout } from '../platform/layout-host';
 import { uiK } from '../platform/screen';
-import { knobOffset, type Joy } from '../systems/joystick';
+import { joyVec, knobOffset, type Joy } from '../systems/joystick';
 import { Access } from './access';
-import { padPixels, type PadArtKind } from './joy-pad-art';
+import { aimIndex, aimPixels, padPixels, type PadPixels } from './joy-pad-art';
 import { PAD, padPlace, type PadPlace } from './play-zones';
 
 /** GameScene'in joystick'e açtığı yüz (döngüsel içe aktarma yok) */
@@ -18,7 +18,9 @@ export interface PadHost {
 const KNOB_BACK_MS = 200,
   BASE_BACK_MS = 240,
   /** basılıyken parlama geçişi (ms) */
-  LIT_MS = 90;
+  LIT_MS = 90,
+  /** dururken topuzun saydamlığı: altından geçen düşman seçilir, basınca dolu */
+  KNOB_REST = 0.72;
 
 const easeOutCubic = (t: number) => 1 - (1 - t) ** 3;
 const easeOutBack = (t: number) => {
@@ -27,10 +29,9 @@ const easeOutBack = (t: number) => {
   return 1 + c3 * (t - 1) ** 3 + c1 * (t - 1) ** 2;
 };
 
-function texture(scene: Phaser.Scene, kind: PadArtKind) {
-  const key = `joy_${kind}`;
+function texture(scene: Phaser.Scene, key: string, art: () => PadPixels) {
   if (scene.textures.exists(key)) return key;
-  const p = padPixels(kind),
+  const p = art(),
     cv = document.createElement('canvas');
   cv.width = p.w;
   cv.height = p.h;
@@ -47,7 +48,7 @@ function texture(scene: Phaser.Scene, kind: PadArtKind) {
  * - Dinlenirken ulti'nin karşı alt köşesinde (play-zones `padPlace`), yarı saydam taban + topuz.
  * - Parmak tabanda / sağ alt bölgede: taban yerinde, topuz parmağı izler. Başka yerde başlayan sürükleme: taban
  *   parmağın altına gelir. Bırakınca topuz yaylanarak merkeze, taban dinlenme yerine süzülür.
- * - Basılıyken halka parlar. Fare/klavye girdisinde ya da katman (terfi kartı, mola, VS kartı, ara sahne, mesai
+ * - Basılıyken halka ve topuz dolar, yürünen yönde sarı yay + ok yanar (ölü bölgede yok). Fare/klavye girdisinde ya da katman (terfi kartı, mola, VS kartı, ara sahne, mesai
  *   sonu) açıkken gizli; gizliyken `padZone` null, dokunuş eski (parmağın altında) joystick'e düşer.
  * Ölçek tam sayı: sanat pikseli `PAD.art` mantıksal px, mantıksal px tam sayı cihaz pikseli (`uiK`).
  */
@@ -56,7 +57,8 @@ export class JoyPad {
   private base: Phaser.GameObjects.Image;
   private lit: Phaser.GameObjects.Image;
   private knob: Phaser.GameObjects.Image;
-  private shadow: Phaser.GameObjects.Image;
+  /** yürünen yön (16 yön); dokusu o yöne ilk gidişte çizilir */
+  private aim: Phaser.GameObjects.Image;
   private place: PadPlace | null = null;
   private placeKey = '';
   /** son basılı kare: taban ve topuz (mantıksal px, topuz tabana göre) */
@@ -74,11 +76,13 @@ export class JoyPad {
     depth = 7,
   ) {
     const a = PAD.art;
-    this.base = scene.add.image(0, 0, texture(scene, 'base')).setScale(a);
-    this.lit = scene.add.image(0, 0, texture(scene, 'lit')).setScale(a).setAlpha(0);
-    this.shadow = scene.add.image(0, a, texture(scene, 'shadow')).setScale(a);
-    this.knob = scene.add.image(0, 0, texture(scene, 'knob')).setScale(a);
-    this.c = scene.add.container(0, 0, [this.base, this.lit, this.shadow, this.knob]).setDepth(depth);
+    const img = (key: string, art: () => PadPixels) =>
+      scene.add.image(0, 0, texture(scene, key, art)).setScale(a);
+    this.base = img('joy_base', () => padPixels('base'));
+    this.lit = img('joy_lit', () => padPixels('lit')).setAlpha(0);
+    this.aim = img('joy_aim_0', () => aimPixels(0)).setVisible(false);
+    this.knob = img('joy_knob', () => padPixels('knob')).setAlpha(KNOB_REST);
+    this.c = scene.add.container(0, 0, [this.base, this.lit, this.aim, this.knob]).setDepth(depth);
     this.c.setVisible(false);
     scene.events.once('shutdown', () => {
       this.host.padZone = null;
@@ -152,12 +156,19 @@ export class JoyPad {
       Y = Math.round(by);
     this.c.setPosition(X, Y);
     this.knob.setPosition(Math.round(kx), Math.round(ky));
-    this.shadow.setPosition(Math.round(kx), Math.round(ky) + PAD.art);
     const want = j ? 1 : 0,
       step = dt / LIT_MS;
     this.litA = want > this.litA ? Math.min(want, this.litA + step) : Math.max(want, this.litA - step);
     this.lit.setAlpha(this.litA);
-    this.base.setAlpha(1 - this.litA); // çapraz geçiş: basılıyken halka parlar, disk aynı koyulukta
+    this.base.setAlpha(1 - this.litA); // çapraz geçiş: basılıyken halka parlar
+    this.knob.setAlpha(KNOB_REST + (1 - KNOB_REST) * this.litA);
+    const v = joyVec(j),
+      go = v.x !== 0 || v.y !== 0;
+    this.aim.setVisible(go);
+    if (go) {
+      const i = aimIndex(v.x, v.y);
+      this.aim.setTexture(texture(this.c.scene, `joy_aim_${i}`, () => aimPixels(i)));
+    }
   }
 
   destroy() {

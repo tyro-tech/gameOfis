@@ -197,10 +197,10 @@ export function playZones(i: ZoneIn): Zones | null {
 
 /**
  * F5S görünür joystick (Cenk 2026-12-10: "sağ altta parmakla joystick gibi… premium yuvarlak"; yalnız dokunmatik).
- * Mantıksal px: taban çapı `d` (32 sanat pikseli × `art`), topuz `knob`, topuzun en çok kayması `travel`, güvenli alan
+ * Mantıksal px: taban çapı `d` (64 sanat pikseli × `art`), topuz `knob`, topuzun en çok kayması `travel`, güvenli alan
  * içindeki kenar payı `inset` (ulti ile aynı), `grab`: tabanın çevresinde dokunuşu yakalayan pay.
  */
-export const PAD = { d: 128, knob: 56, travel: 36, inset: 16, grab: 12, art: 4 } as const;
+export const PAD = { d: 128, knob: 56, travel: 36, inset: 16, grab: 12, art: 2 } as const;
 
 export interface PadPlace {
   /** dinlenme merkezi */
