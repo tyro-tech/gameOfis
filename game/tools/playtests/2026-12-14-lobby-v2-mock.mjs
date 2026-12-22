@@ -1,3 +1,4 @@
+// DONMUŞ: lobi v3 (2026-12-22) sanatı `lobby-art.ts`e taşıdı; bu betik yalnız eski ağaçta çalışır (git: 1a7218bc).
 // T15a lobi v2 önizlemesi: game/src/art/lobby-v2-art.ts sahnesini atlas persona sprite'larıyla birleştirir.
 // Yerleşim (Cenk 2026-12-14): asansör ortada, iki yanı cam, danışma sağında, turnikeler karşısında, her sırada
 // tek karakter. HUD / kart / BAŞLA yerlerinde düz renk yer tutucu (sahne bağlanınca Engineer çizer).

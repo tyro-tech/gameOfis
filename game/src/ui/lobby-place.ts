@@ -1,13 +1,13 @@
 /**
  * Lobi v2 (T15c, Cenk 2026-12-14: asansör ortada, iki yanı cam, turnikeler karşısında, danışma asansörün sağında, her
- * sırada tek karakter) yerleşimi: sanat kutularını (`art/lobby-v2-art.ts LOBBY_V2_LAYOUT`, sanat pikseli) ekrana
+ * sırada tek karakter) yerleşimi: sanat kutularını (`art/lobby-layout.ts LOBBY_LAYOUT`, sanat pikseli) ekrana
  * (mantıksal piksel) çevirir. Saf: Phaser yok. Birim testi lobby-place.test.ts.
  *
  * - Ölçek: `menuFit` tuvali seçer (dikey → telefon; tuval boyları T33d ile aynı, 320×180 / 130×282). Sanatın CİHAZ
  *   pikseli ölçeği tam sayı (`dev = floor(scale × k)`, k = `uiK`), mantıksal `u = dev / k`; kaymalar cihaz pikselinde.
  * - Yatayda her zaman ortalı (Android 412: tuval 390, iki yanda eşit pay; eski "lobi sola kayıyor" bulgusu).
  * - Telefon: üst koyu bant (sanatta `top` satırı) çentiği + üst kümeyi (≥ 44 pt) alacak kadar değilse sanat aşağı
- *   iner, bant ekran genişliğine uzar; ekranın kalanı tuvalin alt uzatmasıyla dolar (`lobbyV2Art(.., h)`; SE 333).
+ *   iner, bant ekran genişliğine uzar; ekranın kalanı tuvalin alt uzatmasıyla dolar (`LobbyPainter`; SE 333).
  * - Dokunma: sıralar, danışma, CTA ≥ 44 pt (`MIN_TAP`); küçükse ortadan büyür. Kart/CTA ev çubuğuna binerse yukarı kayar
  *   (personaların ayağına değmeden).
  * - Telefon kartı (T17): yükseklik içerik kadar (`LobbyOpts.cardNeed`, ModeScene gerçek yazıyla ölçer); sığmazsa CTA ev
@@ -18,17 +18,16 @@
  */
 import type { PersonaId } from '../data';
 import {
-  LOBBY_V2_LAYOUT,
-  SPRITE_FOOT,
-  SPRITE_H,
+  LOBBY_LAYOUT,
+  FOOT_ROOM,
   gateRow,
-  lobbyV2Layout,
+  lobbyLayout,
   type Box,
   type GateRow,
   type LobbyKind,
-  type LobbyV2Layout,
+  type LobbyLayout,
   type Pt,
-} from '../art/lobby-v2-art';
+} from '../art/lobby-layout';
 import { MIN_TAP, type MenuMode } from '../systems/mode-menu';
 import { LANE_MODES, menuFit } from './menu-art';
 import { topFits, topRow, type Insets, type TopOpts, type TopRow } from './menu-place';
@@ -39,8 +38,9 @@ export interface LobbyLane {
   tap: Box;
   /** mod adı plakası (sahne metni buraya ortalanır) */
   plate: Box;
-  /** persona ayak noktası (sprite 31. satır) */
+  /** persona ayak noktası ve yanındaki ziyaretçininki */
   feet: Pt;
+  mate: Pt;
 }
 export interface LobbyPlace {
   kind: LobbyKind;
@@ -52,7 +52,7 @@ export interface LobbyPlace {
   /** telefon üst bandı (ekran genişliği; sanat bandıyla aynı renk); PC'de null */
   band: Box | null;
   lanes: LobbyLane[];
-  /** turnike sırası (T29; sanat çiziminde aynısı: `lobbyV2Art(.., row)`) */
+  /** turnike sırası (T29; sanat çiziminde aynısı: `LobbyPainter`) */
   row: GateRow;
   /** personaların (gölge dahil) en alt çizgisi; kart bunun altında */
   feetBot: number;
@@ -85,8 +85,8 @@ const BAND_PAD = 4;
 const EDGE = 4;
 
 /** Telefon tuvalinin alt uzatması ve turnike sırasıyla düzen (yalnız yerleşim; kare çizilmez). */
-function layoutFor(kind: LobbyKind, artH: number, row: GateRow): LobbyV2Layout {
-  return lobbyV2Layout(kind, artH, row);
+function layoutFor(kind: LobbyKind, artH: number, row: GateRow): LobbyLayout {
+  return lobbyLayout(kind, artH, row);
 }
 
 /** Lobi yerleşim seçenekleri: üst küme (`TopOpts`) + persona kartının içerik yüksekliği. */
@@ -126,7 +126,7 @@ export const PHONE_CARD_NEED = 80;
 export function lobbyPlace(W: number, H: number, k: number, sa: Insets, opt: LobbyOpts = {}): LobbyPlace {
   const fit = menuFit(W, H);
   if (fit.kind === 'phone') {
-    const L0 = LOBBY_V2_LAYOUT.phone;
+    const L0 = LOBBY_LAYOUT.phone;
     // en çok bir adım (tablet bugünkü ölçeğinde kalır); kart içeriği verilmediyse varsayılanla (ilk yerleşim de tutar)
     for (let s = Math.min(fit.scale + 1, Math.floor(W / L0.w + 1e-6)); s > fit.scale; s--) {
       const probe = placeAt(W, H, k, sa, { ...opt, cardNeed: PHONE_CARD_NEED }, 'phone', s);
@@ -147,7 +147,7 @@ function placeAt(
   scale: number,
 ): LobbyPlace {
   const fit = { scale },
-    L0 = LOBBY_V2_LAYOUT[kind],
+    L0 = LOBBY_LAYOUT[kind],
     dev = Math.max(1, Math.floor(fit.scale * k + 1e-6)),
     u = dev / k,
     snap = (v: number) => Math.round(v * k) / k,
@@ -175,8 +175,9 @@ function placeAt(
       tap: fitW(grow(map(l.tap), MIN_TAP), Math.max(MIN_TAP, pitch)),
       plate: map(l.plate),
       feet: pt(l.feet[0]),
+      mate: pt(l.mate),
     }));
-    const feetBot = Math.max(...lanes.map((l) => l.feet.y)) + (SPRITE_H - SPRITE_FOOT.y) * u;
+    const feetBot = Math.max(...lanes.map((l) => l.feet.y)) + FOOT_ROOM * u;
     return { oy, artH, L, map, pt, lanes, feetBot };
   };
 
@@ -232,18 +233,30 @@ function placeAt(
     }
     card = { ...card, y: top, h: need };
   }
-  const { oy, artH, L, map, pt, lanes } = A;
+  const { oy, artH, L, map, pt } = A,
+    // kısa ekranda yukarı uzayan CTA şeridin dokunma alanına binmez (alan alttan kısalır)
+    lanes = A.lanes.map((l) =>
+      l.tap.x + l.tap.w > cta.x && l.tap.x < cta.x + cta.w && l.tap.y + l.tap.h > cta.y
+        ? { ...l, tap: { ...l.tap, h: cta.y - l.tap.y } }
+        : l,
+    );
 
-  // üst küme (T14b davranışı): sağ kenar sanattaki Ayarlar yerinin sağı; telefonda bant içinde dikey ortalı
+  // üst küme (T14b davranışı): PC'de ekranın sağ üstü; telefonda bant içinde dikey ortalı
   const bandBot = oy + L.top * u,
     gear = map(L.hud.gear);
   if (kind === 'phone') {
     const mid = (Math.max(sa.top, 0) + bandBot - u) / 2;
     gear.y = mid - gear.h / 2;
-  }
+  } else gear.x = Math.max(gear.x, W - Math.max(sa.right, 0) - 2 * EDGE - gear.w); // ekranın sağ kenarı
   const strip: Box = { x: ox, y: kind === 'phone' ? 0 : oy, w: L.w * u, h: kind === 'phone' ? bandBot : 0 },
     top = topRow(kind, W, H, k, sa, gear, opt, strip, u),
     band = kind === 'phone' ? (top.band ?? { x: 0, y: 0, w: W, h: bandBot }) : null;
+  // PC: ₺ telefondaki gibi solda, düğmeler sağda; ortadaki OF!İŞ panosu açık kalır
+  if (kind === 'pc') {
+    const dx = Math.max(sa.left, 0) + 2 * EDGE - top.badge.box.x;
+    top.badge.box.x += dx;
+    top.badge.label.x += dx;
+  }
 
   return {
     kind,
@@ -371,7 +384,7 @@ export function plateFit(
   return null;
 }
 
-/** Kuyruk figüranları (sanat `lobbyV2Sprite`): seçili persona olmayan sırada durur (soldan sağa a, b). */
+/** Kuyruk figüranları (çizimi moda göre `art/lobby-people.ts LANE_VISITORS`): seçili persona olmayan sırada durur (soldan sağa a, b). */
 export type CrowdKey = 'lobby_crowd_a_0' | 'lobby_crowd_b_0';
 export const CROWD_KEYS: readonly CrowdKey[] = ['lobby_crowd_a_0', 'lobby_crowd_b_0'];
 export type LaneWho = { persona: PersonaId } | { crowd: CrowdKey };

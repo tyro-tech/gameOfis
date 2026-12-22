@@ -1,6 +1,7 @@
 // T15c lobi v2 yerleşimi (saf): tam sayı cihaz ölçeği, yatayda ortalı, dokunma ≥ 44 pt, ekranda, çakışmasız.
 import { describe, expect, it } from 'vitest';
-import { LOBBY_V2_LAYOUT, SPRITE_FOOT, SPRITE_H, lobbyV2Art } from '../art/lobby-v2-art';
+import { lobbyArt } from '../art/lobby-art';
+import { FOOT_ROOM, LOBBY_LAYOUT } from '../art/lobby-layout';
 import { skyAt } from './menu-art';
 import { MIN_TAP } from '../systems/mode-menu';
 import {
@@ -17,7 +18,7 @@ import {
   plateFit,
   plateLabel,
 } from './lobby-place';
-import type { Box } from '../art/lobby-v2-art';
+import type { Box } from '../art/lobby-layout';
 import type { Insets } from './menu-place';
 
 const NO: Insets = { top: 0, bottom: 0, left: 0, right: 0 };
@@ -54,14 +55,14 @@ describe('lobbyPlace', () => {
       for (const l of p.lanes) expect(Math.min(l.tap.w, l.tap.h)).toBeGreaterThanOrEqual(MIN_TAP);
       expect(p.cta.h).toBeGreaterThanOrEqual(MIN_TAP);
       // kart ve CTA personaların ayaklarının altında, ekran (güvenli alan) içinde
-      const feetBot = Math.max(...p.lanes.map((l) => l.feet.y)) + (SPRITE_H - SPRITE_FOOT.y) * p.u;
+      const feetBot = Math.max(...p.lanes.map((l) => l.feet.y)) + FOOT_ROOM * p.u;
       expect(p.card.y).toBeGreaterThanOrEqual(feetBot - 1e-6);
       expect(p.cta.y + p.cta.h).toBeLessThanOrEqual(H + 0.5);
       // telefon: üst küme çentiğin altında, sanat bandının içinde
       if (p.kind === 'phone') {
         expect(p.top.badge.box.y).toBeGreaterThanOrEqual(sa.top - 1e-6);
         expect(p.band).not.toBeNull();
-        expect(p.artH).toBeGreaterThanOrEqual(LOBBY_V2_LAYOUT.phone.h);
+        expect(p.artH).toBeGreaterThanOrEqual(LOBBY_LAYOUT.phone.h);
         // tuval ekrandan uzunsa yalnız alttaki zemin kırpılır; CTA ev çubuğunun üstünde kalır
         expect(p.cta.y + p.cta.h).toBeLessThanOrEqual(H - sa.bottom + 0.5);
       }
@@ -74,12 +75,26 @@ describe('lobbyPlace', () => {
     expect(ph.artH).toBeGreaterThanOrEqual(282);
   });
 
-  it('PC: üst küme sanatın sağ üstünde, kart ve CTA aynı satırda', () => {
+  it('PC: ₺ solda, düğmeler ekranın sağında, ikisi de panoya binmez; kart ve CTA aynı satırda', () => {
     const p = lobbyPlace(1280, 800, 1, NO);
     expect(p.kind).toBe('pc');
     expect(p.band).toBeNull();
     expect(Math.abs(p.card.y - p.cta.y)).toBeLessThan(1e-6);
-    expect(p.gearHit.x + p.gearHit.w).toBeLessThanOrEqual(p.art.x + p.art.w + 1e-6);
+    for (const [W, H] of [
+      [1280, 800],
+      [720, 450], // 1440×900 ×2
+      [640, 360], // 1280×720 ×2
+    ]) {
+      const q = lobbyPlace(W, H, 1, NO),
+        g = LOBBY_LAYOUT.pc.sign,
+        a = q.art.x + g.x * q.u,
+        b = a + g.w * q.u;
+      expect(q.badge.x).toBeGreaterThanOrEqual(0);
+      expect(q.badge.x + q.badge.w, `${W}`).toBeLessThanOrEqual(a);
+      expect(q.quitHit.x, `${W}`).toBeGreaterThanOrEqual(b);
+      expect(q.gearHit.x + q.gearHit.w).toBeLessThanOrEqual(W + 1e-6);
+      expect(q.top.badge.label.x).toBeGreaterThan(q.badge.x);
+    }
   });
 });
 
@@ -323,7 +338,7 @@ describe('kenar dolgusu (T28b): sanatın çevresi sahneyle dolar, siyah bant yok
       expect(p.art.x + p.art.w + f.r * p.u).toBeGreaterThanOrEqual(W - 1e-6);
       expect(p.art.y + p.art.h + f.b * p.u).toBeGreaterThanOrEqual(H - 1e-6);
       // dolgulu kare: tamponun hiçbir pikseli saydam, siyah ya da sahne zemini değil; ekranın kenar satır/sütunları dahil
-      const fr = lobbyV2Art(
+      const fr = lobbyArt(
         p.kind,
         { sel: 'survivor', sky: skyAt('survivor', 'survivor', 9), t: 1 },
         p.artH,
@@ -342,7 +357,7 @@ describe('kenar dolgusu (T28b): sanatın çevresi sahneyle dolar, siyah bant yok
       let edge = 0;
       for (const x of cols) for (let y = rows[0]; y <= rows[1]; y++) if (bad(x, y)) edge++;
       for (const y of rows) for (let x = cols[0]; x <= cols[1]; x++) if (bad(x, y)) edge++;
-      // tek tük koyu derz pikseli olabilir (asma tavan derzi #0e0f16); bant değil: kenarın %20'sinden az
+      // tek tük koyu derz pikseli olabilir (kayıt, tüp başlığı); bant değil: kenarın %20'sinden az
       const n = 2 * (rows[1] - rows[0] + 1) + 2 * (cols[1] - cols[0] + 1);
       expect(edge / n).toBeLessThan(0.2);
       // saydam piksel hiç yok
@@ -350,7 +365,7 @@ describe('kenar dolgusu (T28b): sanatın çevresi sahneyle dolar, siyah bant yok
         if (fr.back[i] !== 255) throw new Error(`saydam piksel ${i >> 2}`);
     });
   it('dolgusuz çağrı eskisiyle aynı boy (önizleme ve testler)', () => {
-    const fr = lobbyV2Art('pc', { sel: 'story', sky: skyAt('story', 'story', 9), t: 0 });
+    const fr = lobbyArt('pc', { sel: 'story', sky: skyAt('story', 'story', 9), t: 0 });
     expect([fr.backW, fr.backH, fr.pad]).toEqual([320, 180, { l: 0, r: 0, t: 0, b: 0 }]);
   });
 });
@@ -410,7 +425,7 @@ describe('turnike sırası ekrana yayılır (T29)', () => {
       });
 
   it('eskiye göre geniş: 390×664 (Safari) geçit ≥ 2 kat, yazı 8 px iki satır yerine tek satır sığar', () => {
-    const old = LOBBY_V2_LAYOUT.phone.lanes[0].plate.w,
+    const old = LOBBY_LAYOUT.phone.lanes[0].plate.w,
       p = lobbyPlace(390, 664, 3, NO, { modes: THREE, plateNeed: NEED, cardNeed: 80 }); // eski sıra 3 turnikeydi
     expect(p.u).toBe(2);
     expect(p.lanes[0].plate.w / p.u).toBeGreaterThanOrEqual(2 * old);
@@ -419,24 +434,25 @@ describe('turnike sırası ekrana yayılır (T29)', () => {
     expect(z.tap.x + z.tap.w - p.lanes[0].tap.x).toBeGreaterThanOrEqual(0.9 * 390);
   });
 
-  it('dolgu dahil çizim: sıra sanat kutusunun dışına taşsa da ön ve arka katman aynı tamponda', () => {
+  it('dolgu dahil çizim: sıra sanat kutusunun dışına taşsa da ön katman kutusu dolguya uzanır', () => {
     for (const modes of [THREE, TWO]) {
       const p = lobbyPlace(390, 664, 3, NO, { modes, plateNeed: NEED, cardNeed: 80 }),
         f = lobbyFill(p, 390, 664),
-        fr = lobbyV2Art(p.kind, { sel: 'story', sky: skyAt('story', 'story', 9), t: 1 }, p.artH, f, p.row);
+        fr = lobbyArt(p.kind, { sel: 'story', sky: skyAt('story', 'story', 9), t: 1 }, p.artH, f, p.row);
       expect(fr.layout.lanes.map((l) => l.mode)).toEqual([...modes]);
-      expect(fr.front.length).toBe(fr.back.length);
       // turnike pikselleri dolgu bölgesinde de var (sıra sanatın 130 px'inden geniş)
       let outside = 0;
-      for (let y = 0; y < fr.backH; y++)
-        for (let x = 0; x < f.l; x++) if (fr.front[(y * fr.backW + x) * 4 + 3]) outside++;
+      const F = fr.frontBox;
+      expect(fr.front.length).toBe(F.w * F.h * 4);
+      for (let y = 0; y < F.h; y++)
+        for (let x = 0; x < -F.x; x++) if (fr.front[(y * F.w + x) * 4 + 3]) outside++;
       expect(outside).toBeGreaterThan(0);
     }
   });
 
   it('yazı ölçüsü verilmezse yalnız genişlik; PC 1280 bugünkü yerleşimde', () => {
     const p = lobbyPlace(1280, 800, 1, NO),
-      L0 = LOBBY_V2_LAYOUT.pc;
+      L0 = LOBBY_LAYOUT.pc;
     expect(lobbyFits(p, 1280, 800)).toEqual([]);
     // PC: sıra asansöre ortalı, danışmanın dokunma alanına binmez
     const ex = p.art.x + (L0.elevator.x + L0.elevator.w / 2) * p.u,

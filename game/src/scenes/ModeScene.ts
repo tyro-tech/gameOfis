@@ -1,6 +1,16 @@
 import Phaser from 'phaser';
 import { PERSONA, type PersonaId } from '../data';
-import { SPRITE_FOOT, SPRITE_H, SPRITE_W, lobbyV2Art, lobbyV2Sprite } from '../art/lobby-v2-art';
+import { LobbyPainter, lobbyKey } from '../art/lobby-art';
+import {
+  LANE_VISITORS,
+  VISITOR_ANCHOR,
+  VISITOR_FPS,
+  VISITOR_FRAMES,
+  VISITOR_H,
+  VISITOR_SEQ,
+  VISITOR_W,
+  visitor,
+} from '../art/lobby-people';
 import { Haptic } from '../platform/haptics';
 import { quitApp, type QuitResult } from '../platform/quit';
 import { heroTex } from '../art/hero-look';
@@ -33,7 +43,6 @@ import {
   type PageHooks,
 } from '../ui/lobby-desk';
 import {
-  CROWD_KEYS,
   laneCast,
   lobbyFill,
   lobbyPersonas,
@@ -44,7 +53,7 @@ import {
   type LaneWho,
   type LobbyPlace,
 } from '../ui/lobby-place';
-import { IDLE_FPS, LANE_MODES, MODE_COL, menuLoops, skyAt, type MenuKind } from '../ui/menu-art';
+import { IDLE_FPS, LANE_MODES, MODE_COL, MODE_SKY, skyAt, type MenuKind } from '../ui/menu-art';
 import type { TopItem, TopRow } from '../ui/menu-place';
 import { TapGuard } from '../ui/tap-guard';
 import { COL, FONT_BODY, FONT_PIX, button } from '../ui/theme';
@@ -130,6 +139,20 @@ const PLATE_STYLE = (px: number) => ({
   color: PLATE_OFF,
   align: 'center',
 });
+/** seçili kahraman bu aralıkla olduğu yerde adımlar (sabırsız) */
+const FIDGET_MS = 3200;
+/** öteki gökyüzü tabanlarının hazırlanma aralığı */
+const WARM_MS = 450;
+/** yansıma karesinin kayması (sanat px): çapa satırı 44, taban 45; ters kare taban çizgisinin hemen altından başlar */
+const MIRROR_DY = 3;
+interface WaitTex {
+  tex: string;
+  anim: string;
+  fps: number;
+  /** persona (ziyaretçide yok) */
+  id?: PersonaId;
+}
+type Waiting = ReturnType<ModeScene['waiting']>;
 /** kamera zemini; T28b'den beri arka katman ekranı kapladığı için görünmez (dolgu bir karede gecikirse koyu) */
 const BG = 0x0e0f16;
 
@@ -137,8 +160,9 @@ const BG = 0x0e0f16;
  * Ana menü = lobi v2 (T15c, Cenk 2026-12-14: "asansörün iki yanı cam ve manzara olsun. turnike geçişi asansörün
  * karşısında olsun asansörün sağında danışma olsun", her sırada tek karakter; bayrak `modes.json menu.on`). Üç turnike
  * sırası = üç mod: sıraya dokun ya da ←/→ (A/D) ile seç, tek birincil düğme (BAŞLA) ya da Enter/Space başlatır; seçili
- * kanat `GATE_OPEN_MS` açık görünür, sonra akış. Katmanlar: arka sanat → ön (turnike) → personalar → metin/UI. Sanat saf
- * `art/lobby-v2-art.ts` (iki CanvasTexture, yalnız döngü/gökyüzü/seçim değişince yeniden çizilir), yerleşim saf
+ * şeridin kanadı açılır ve yeşil yanar; BAŞLA'da asansör kapısı da açılır, `GATE_OPEN_MS` sonra akış. Katmanlar: arka
+ * sanat → ön (turnike) → sırada bekleyenler → metin/UI. Sanat saf `art/lobby-art.ts` (`LobbyPainter`: gökyüzü başına
+ * saklanan taban + küçük canlı parçalar; yalnız `lobbyKey` değişince çizilir), figürler `art/lobby-people.ts`, yerleşim saf
  * `ui/lobby-place.ts` (tam sayı cihaz ölçeği, yatayda ortalı, dokunma ≥ 44 pt). Danışma (Açık Rıza): bankoya dokun ya da
  * H / ? → Ayarlar, Sicil, Personel El Kitabı, Hakkımızda (`ui/lobby-desk.ts`, metin `data/lobby-desk.json`).
  */
@@ -197,77 +221,69 @@ export class ModeScene extends Phaser.Scene {
     const modal = () => (this.data.get('modal') ?? 0) > 0;
 
     // --- 1–2: arka sanat ve turnike katmanı (iki tuval dokusu, tam sayı ölçek) ---
-    // T28b: arka katman ekranın tamamını kaplar (kenar dolgusu, tam sayı ölçek aynı); T29: ön katman da dolgulu (turnike
-    // sırası ekran genişliğine yayılır, sanat kutusunun dışına taşabilir)
+    // Arka katman ekranın tamamını kaplar (kenar dolgusu, tam sayı ölçek aynı); ön katman yalnız turnike bloğu kadar.
     const fill = lobbyFill(P, W, H),
-      artW = Math.round(P.art.w / u),
+      painter = new LobbyPainter(kind, P.artH, fill, P.row),
+      first = painter.paint({ sel: focus, sky: skyAt(focus, focus, 9), t: 0 }),
       tex = (layer: 'back' | 'front', w: number, h: number) => {
-        const key = `lobbyv2_${layer}_${kind}_${w}x${h}`;
+        const key = `lobby_${layer}_${kind}_${w}x${h}`;
         return this.textures.exists(key)
           ? (this.textures.get(key) as Phaser.Textures.CanvasTexture)
           : this.textures.createCanvas(key, w, h)!;
-      };
-    const backT = tex('back', artW + fill.l + fill.r, P.artH + fill.t + fill.b),
-      frontT = tex('front', artW + fill.l + fill.r, P.artH + fill.t + fill.b);
-    for (const T of [backT, frontT])
-      this.add
-        .image(P.art.x - fill.l * u, P.art.y - fill.t * u, T.key)
-        .setOrigin(0)
-        .setScale(u);
+      },
+      F = first.frontBox,
+      backT = tex('back', first.backW, first.backH),
+      frontT = tex('front', F.w, F.h);
+    this.add
+      .image(P.art.x - fill.l * u, P.art.y - fill.t * u, backT.key)
+      .setOrigin(0)
+      .setScale(u);
+    this.add
+      .image(P.art.x + F.x * u, P.art.y + F.y * u, frontT.key)
+      .setOrigin(0)
+      .setScale(u);
 
-    // --- 3: personalar (atlas idle; ayak noktası turnikenin önünde, her sırada tek karakter). Klon yok (CEO 2026-12-14):
-    // seçili persona tek sırada (`laneCast`), öteki sırada figüran; her sıranın iki adayı hazır, seçimde görünürlük değişir
-    const crowdTex = (key: string) => {
-      const tk = `lobbyv2_${key}`;
-      if (!this.textures.exists(tk)) {
-        const sp = lobbyV2Sprite(key);
-        if (!sp) return null;
-        const ct = this.textures.createCanvas(tk, sp.w, sp.h)!;
-        ct.context.putImageData(new ImageData(new Uint8ClampedArray(sp.px), sp.w, sp.h), 0, 0);
-        ct.refresh();
-      }
-      return tk;
-    };
+    // --- 3: sırada bekleyenler (saha figürleri, ayak noktası turnikenin önünde). Klon yok (CEO 2026-12-14): seçili
+    // persona tek sırada (`laneCast`), öteki sıranın önünde o modun ziyaretçisi; her sırada yanında bir ziyaretçi daha.
+    // Seçili sıra tam ışıkta, öteki hafif gölgede; cilalı mermerde yansıma.
     const hero = who.survivor,
-      cast: { who: LaneWho; obj: Phaser.GameObjects.Sprite | Phaser.GameObjects.Image | null }[][] =
-        LANE_MODES.map((m, i) => {
-          const f = P.lanes[i].feet,
-            cands: LaneWho[] = [
-              { persona: m === 'story' ? 'pinar' : hero },
-              ...CROWD_KEYS.map((crowd) => ({ crowd })),
-            ];
-          if (m === 'story' && hero !== 'pinar') cands.length = 1; // Hikâye sırasında Pınar
-          return cands.map((w) => {
-            let obj: Phaser.GameObjects.Sprite | Phaser.GameObjects.Image | null = null;
-            if ('persona' in w) {
-              const id = w.persona,
-                f0 = `${id}_idle_0`,
-                tk = heroTex(this, id);
-              if (this.textures.get(tk).has(f0)) {
-                const s = this.add.sprite(f.x, f.y, tk, f0); // çapa karede (atlas da v2 de ayak hizalı)
-                if (this.anims.exists(`${id}_idle`) && !still)
-                  s.play({ key: `${id}_idle`, frameRate: IDLE_FPS, startFrame: i % 2 });
-                obj = s;
-              }
-            } else {
-              const tk = crowdTex(w.crowd);
-              // figüran sanatta zaten koyu silüet (kuyruk): ek soluklaştırma yok, göz seçili personaya gider
-              if (tk) obj = this.add.image(f.x, f.y, tk);
-            }
-            if (!('persona' in w)) obj?.setOrigin(SPRITE_FOOT.x / SPRITE_W, SPRITE_FOOT.y / SPRITE_H);
-            obj?.setScale(u).setVisible(false);
-            return { who: w, obj };
-          });
-        });
-    const sprites = cast.flat().flatMap((c) => (c.obj instanceof Phaser.GameObjects.Sprite ? [c.obj] : []));
-    const same = (a: LaneWho, b: LaneWho) =>
-      'persona' in a ? 'persona' in b && a.persona === b.persona : 'crowd' in b && a.crowd === b.crowd;
+      queue: Waiting[][] = LANE_MODES.map((m, i) => {
+        const l = P.lanes[i],
+          id = m === 'story' ? 'pinar' : hero,
+          mate = this.waiting(this.visitorTex(LANE_VISITORS[m][1]), l.mate, u, still, 2 * i + 1);
+        const out: Waiting[] = [mate],
+          tk = heroTex(this, id);
+        if (this.textures.get(tk).has(`${id}_idle_0`))
+          out.push(this.waiting({ tex: tk, anim: `${id}_idle`, fps: IDLE_FPS, id }, l.feet, u, still, i % 2));
+        // Hikâye sırasında Pınar hep durur (seçili persona o değilse); öteki durumda yeri boş kalabilir
+        if (hero === 'pinar')
+          out.push(this.waiting(this.visitorTex(LANE_VISITORS[m][0]), l.feet, u, still, i, true));
+        return out;
+      }),
+      everyone = queue.flat();
     let shown: Record<MenuMode, LaneWho> = laneCast(focus, hero);
     const paintCast = (m: MenuMode) => {
       shown = laneCast(m, hero);
-      LANE_MODES.forEach((lm, i) => cast[i].forEach((c) => c.obj?.setVisible(same(c.who, shown[lm]))));
+      LANE_MODES.forEach((lm, i) => {
+        const w = shown[lm],
+          on = lm === m;
+        for (const q of queue[i]) {
+          q.show(q.id ? 'persona' in w && w.persona === q.id : !q.stand || 'crowd' in w);
+          q.tint(on ? (q.id || q.stand ? 0xffffff : 0xeceef6) : q.id || q.stand ? 0xe2e5ef : 0xd4d8e5);
+        }
+      });
       if (this.probe) this.probe.cast = laneProbe(shown);
     };
+    // sabırsızlık: seçili sıradaki kahraman arada olduğu yerde adımlar, sonra beklemeye döner
+    if (!still)
+      this.time.addEvent({
+        delay: FIDGET_MS,
+        loop: true,
+        callback: () => {
+          if (modal() || this.leaving) return;
+          queue[LANE_MODES.indexOf(sel)]?.find((q) => q.id && q.s.visible)?.fidget();
+        },
+      });
 
     // --- 4: metin ve UI ---
     let opening = false;
@@ -278,7 +294,10 @@ export class ModeScene extends Phaser.Scene {
       if (this.probe) this.probe.opening = true;
       Haptic.medium();
       Audio.sfx('lvl');
-      tick(); // kanat hemen açık çizilir
+      // kahraman açık kanattan asansöre doğru yürür
+      const go = queue[LANE_MODES.indexOf(m)]?.find((q) => q.id && q.s.visible);
+      if (go && !still) go.leave(GATE_OPEN_MS);
+      tick(); // asansör kapısı hemen açık çizilir
       this.time.delayedCall(GATE_OPEN_MS, () => {
         Save.prefs.mode = m; // menünün açılış odağı (schema 5 `prefs.mode`)
         Save.write();
@@ -553,8 +572,8 @@ export class ModeScene extends Phaser.Scene {
         frozenNow = modal();
       if (frozenNow !== frozen) {
         frozen = frozenNow;
-        for (const s of sprites) {
-          if (!s || !s.anims.currentAnim) continue;
+        for (const { s } of everyone) {
+          if (!s.anims.currentAnim) continue;
           if (frozen) s.anims.pause();
           else s.anims.resume();
         }
@@ -565,18 +584,25 @@ export class ModeScene extends Phaser.Scene {
         if (this.probe) this.probe.hint.on = on;
       }
       if (frozen && !opening) return;
-      const lo = menuLoops(t, kind),
-        sky = skyAt(prevMode, sel, (this.time.now - changedAt) / 1000),
-        key = `${sel}|${sky.from}>${sky.to}:${sky.mix}|${lo.floor}${+lo.arrow}${+lo.bang}${lo.reader}${+lo.fluoOff}|${+opening}`;
+      for (const q of everyone) q.sync();
+      const since = (this.time.now - changedAt) / 1000,
+        st = {
+          sel,
+          prev: prevMode === sel ? undefined : prevMode,
+          since,
+          sky: skyAt(prevMode, sel, since),
+          t,
+          open: opening,
+        },
+        key = lobbyKey(st);
       if (key !== lastKey) {
         lastKey = key;
-        const fr = lobbyV2Art(kind, { sel, sky, t, open: opening }, P.artH, fill, P.row);
+        const fr = painter.paint(st);
         for (const [Tx, px, w, h] of [
           [backT, fr.back, fr.backW, fr.backH],
-          [frontT, fr.front, fr.backW, fr.backH],
+          [frontT, fr.front, F.w, F.h],
         ] as const) {
-          // sanat her karede yeni tampon döner (ArrayBuffer); ImageData ortak bellek kabul etmez
-          Tx.context.putImageData(new ImageData(px as Uint8ClampedArray<ArrayBuffer>, w, h), 0, 0);
+          Tx.context.putImageData(new ImageData(px, w, h), 0, 0);
           Tx.refresh();
         }
         if (this.probe) this.probe.redraws++;
@@ -586,6 +612,92 @@ export class ModeScene extends Phaser.Scene {
     tick();
     this.events.on('update', tick);
     this.events.once('shutdown', () => this.events.off('update', tick));
+    // öteki modların gökyüzü boşta hazırlanır: ilk seçimde takılma olmasın
+    LANE_MODES.filter((m) => m !== focus).forEach((m, i) =>
+      this.time.delayedCall(WARM_MS * (i + 1), () => painter.warm(MODE_SKY[m])),
+    );
+  }
+
+  /** Ziyaretçinin doku ve animasyonu (bir kez). */
+  private visitorTex(name: string): WaitTex {
+    const tex = `lobby_${name}`,
+      anim = `${tex}_idle`;
+    if (!this.textures.exists(tex)) {
+      const T = this.textures.createCanvas(tex, VISITOR_W * VISITOR_FRAMES, VISITOR_H)!;
+      for (let i = 0; i < VISITOR_FRAMES; i++) {
+        const im = T.context.createImageData(VISITOR_W, VISITOR_H);
+        im.data.set(visitor(name, i)!);
+        T.context.putImageData(im, i * VISITOR_W, 0);
+        const f = T.add(`${anim}_${i}`, 0, i * VISITOR_W, 0, VISITOR_W, VISITOR_H)!;
+        f.customPivot = true;
+        f.pivotX = VISITOR_ANCHOR.x;
+        f.pivotY = VISITOR_ANCHOR.y;
+      }
+      T.refresh();
+    }
+    if (!this.anims.exists(anim))
+      this.anims.create({
+        key: anim,
+        frames: VISITOR_SEQ.map((i) => ({ key: tex, frame: `${anim}_${i}` })),
+        frameRate: VISITOR_FPS,
+        repeat: -1,
+      });
+    return { tex, anim, fps: VISITOR_FPS };
+  }
+
+  /** Sırada bekleyen figür + mermerdeki yansıması. `stand`: yalnız kahramanın yeri boşken görünür. */
+  private waiting(
+    T: WaitTex,
+    at: { x: number; y: number },
+    u: number,
+    still: boolean,
+    start: number,
+    stand = false,
+  ) {
+    const f0 = `${T.anim}_0`,
+      // yansıma ayak çizgisinden aşağı: ters kare, aşağı doğru söner
+      r = this.add
+        .sprite(at.x, at.y + MIRROR_DY * u, T.tex, f0)
+        .setFlipY(true)
+        .setScale(u)
+        .setAlpha(0, 0, 0.32, 0.32),
+      s = this.add.sprite(at.x, at.y, T.tex, f0).setScale(u),
+      idle = () => void s.play({ key: T.anim, frameRate: T.fps });
+    if (this.anims.exists(T.anim) && !still)
+      s.play({
+        key: T.anim,
+        frameRate: T.fps,
+        startFrame: T.id ? start % 4 : (start * 5) % VISITOR_SEQ.length,
+      });
+    return {
+      s,
+      id: T.id,
+      stand,
+      show(on: boolean) {
+        s.setVisible(on);
+        r.setVisible(on);
+      },
+      tint(c: number) {
+        s.setTint(c);
+        r.setTint(c);
+      },
+      sync() {
+        if (r.frame !== s.frame) r.setFrame(s.frame.name);
+      },
+      /** olduğu yerde bir adım turu */
+      fidget() {
+        const walk = `${T.id}_walk`;
+        if (!s.scene.anims.exists(walk)) return;
+        s.play({ key: walk, frameRate: 11, repeat: 0 });
+        s.once('animationcomplete', idle);
+      },
+      leave: (ms: number) => {
+        r.setVisible(false);
+        const walk = `${T.id}_walk`;
+        if (this.anims.exists(walk)) s.play({ key: walk, frameRate: 14 });
+        this.tweens.add({ targets: s, y: at.y - 10 * u, duration: ms });
+      },
+    };
   }
 
   /**
