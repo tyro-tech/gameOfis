@@ -27,6 +27,7 @@ import { KEY_HINT_LABEL, stepKeyHintMode } from './key-hint-pref';
 import { canFullscreen, isFullscreen, toggleFullscreen } from '../platform/fullscreen';
 import { layout } from '../platform/layout-host';
 import { Flow } from '../systems/flow-director';
+import { controlRows } from './control-settings';
 
 /** Ses sekmesi: aç/kapa, müzik ve efekt düzeyi (5 adım), titreşim. Başlık Ayarlar'ı ve oyun içi mola paneli. */
 export function soundRows(): SettingRow[] {
@@ -247,7 +248,9 @@ export function screenRows(tab: string): SettingRow[] {
 export function titleSettings(scene: Phaser.Scene, W: number, H: number, persona: () => PersonaId) {
   let resetArmed = false,
     copied = false;
-  openSettings(
+  const touch = layout.current.input === 'touch',
+    ctl = controlRows('Kontrol', touch); // T34B
+  const root = openSettings(
     scene,
     W,
     H,
@@ -272,7 +275,10 @@ export function titleSettings(scene: Phaser.Scene, W: number, H: number, persona
         onTap: () => (RideSettings.on = !RideSettings.on),
       },
       ultiAutoRow('Oyun'),
-      ultiSideRow('Oyun'),
+      // T34B: dokunmatikte "Joystick yeri" Kontrol sekmesinde, joystick türü ve hassasiyetle birlikte
+      ...(touch ? [] : [ultiSideRow('Oyun', touch)]),
+      ...(touch ? [ultiSideRow('Kontrol', touch)] : []),
+      ...ctl.rows,
       perfRow(scene, 'Oyun'),
       ...(layout.current.profile === 'DESKTOP' ? [keyHintRow('Oyun')] : []),
       bigTextRow('Erişim'),
@@ -352,6 +358,7 @@ export function titleSettings(scene: Phaser.Scene, W: number, H: number, persona
         },
       },
     ],
-    ['Oyun', 'Ses', 'Erişim', 'Ekran', 'Kayıt'],
+    ['Oyun', 'Kontrol', 'Ses', 'Erişim', 'Ekran', 'Kayıt'],
   );
+  ctl.attach(root);
 }

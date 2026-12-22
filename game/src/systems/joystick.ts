@@ -20,6 +20,8 @@ export interface Joy {
    * başlayan parmakta tabanın topuz kayması: topuz parmağın altında kalır, ölü bölge ve hız eğrisi aynı (`joyVec`).
    */
   R?: number;
+  /** T34B sabit joystick: merkez (taban) kaymaz; parmak takip yarıçapının dışında da yön + tam hız verir */
+  fix?: boolean;
 }
 export interface Vec {
   x: number;
@@ -34,7 +36,7 @@ export function joyDrag(j: Joy, x: number, y: number, full = j.R ?? JOY.full) {
   const dx = x - j.ox,
     dy = y - j.oy,
     L = Math.hypot(dx, dy);
-  if (L > full) {
+  if (L > full && !j.fix) {
     j.ox = x - (dx / L) * full;
     j.oy = y - (dy / L) * full;
   }
@@ -73,8 +75,9 @@ export function padJoy(
   x: number,
   y: number,
   pad: { cx: number; cy: number; travel: number },
+  fix = false,
 ): Joy {
-  const j: Joy = { id, ox: pad.cx, oy: pad.cy, x: pad.cx, y: pad.cy, R: pad.travel };
+  const j: Joy = { id, ox: pad.cx, oy: pad.cy, x: pad.cx, y: pad.cy, R: pad.travel, ...(fix ? { fix } : {}) };
   joyDrag(j, x, y);
   return j;
 }

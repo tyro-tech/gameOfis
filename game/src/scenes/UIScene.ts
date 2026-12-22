@@ -233,6 +233,8 @@ import {
 } from '../ui/agenda-art';
 import { Access, MIN_READ_PX, readPx, clockPx, hudPixPx } from '../ui/access';
 import { openSettings } from '../ui/settings-panel';
+import { controlRows } from '../ui/control-settings';
+import { Controls, keyLabel } from '../systems/controls';
 import {
   perfRow,
   screenRows,
@@ -305,6 +307,10 @@ const panelW = () => {
   return L.column(L.profile === 'DESKTOP' ? 480 : 440).w;
 };
 /** üst HUD şeridinin varsayılan yüksekliği (CSS px, çentik hariç); gerçek değer `ui/layout.ts` (STRIP_H 112 / 96). */
+/** mola Ayarlar sekmeleri (T34B: Kontrol) */
+/** WASD sırasıyla hareket eylemleri (HUD ipucu) */
+const MOVE_ACTS = ['up', 'left', 'down', 'right'] as const;
+const SETTINGS_TABS = ['Ses', 'Kontrol', 'Erişim', 'Ekran'];
 const HUD_H = 96;
 /**
  * Balonda {fade} parçasının alfası (koyu mürekkep). 0,55 yeşil kahraman balonunda 3,0:1 kalıyordu; 0,75 ile
@@ -931,7 +937,7 @@ export class UIScene extends Phaser.Scene {
           .setStrokeStyle(1, 0x8a83a3);
         this.add
           // tuş kapağı harfi Rubik: Pixelify'ın E'si yalnız başına "ε" gibi okunuyor
-          .text(M + 7, y4 + 5, 'E', {
+          .text(M + 7, y4 + 5, keyLabel(Controls.binds.ulti), {
             fontFamily: FONT_BODY,
             fontSize: '12px',
             fontStyle: '800',
@@ -1228,8 +1234,9 @@ export class UIScene extends Phaser.Scene {
     }
     // H) tuş ipuçları: Ayarlar "Tuş ipuçları" (varsayılan ilk 3 mesai; ui/key-hint-pref.ts)
     if (hd.keys && keyHintsShown(Access.keyHints, 'hud', Save.data.runs ?? 0)) {
-      const items: KeyItem[] = [[['W', 'A', 'S', 'D'], 'Hareket']];
-      if (this.g.ultiBar) items.push([['E'], 'Ulti']);
+      const kb = Controls.binds; // T34B: atanan tuşlar (varsayılan W A S D / E / Esc)
+      const items: KeyItem[] = [[MOVE_ACTS.map((a) => keyLabel(kb[a])), 'Hareket']];
+      if (this.g.ultiBar) items.push([[keyLabel(kb.ulti)], 'Ulti']);
       items.push([['Esc'], 'Mola']);
       // HUD v2: sol sütunda çiplerin altında, sola yaslı
       this.keyRow = hd.v2
@@ -1351,7 +1358,7 @@ export class UIScene extends Phaser.Scene {
         ky = r + lb.gap + lb.cap / 2,
         capR = this.add.rectangle(0, ky, lb.cap, lb.cap, 0x2a2438).setStrokeStyle(1, 0x8a83a3),
         capT = this.add
-          .text(0, ky, 'E', {
+          .text(0, ky, keyLabel(Controls.binds.ulti), {
             fontFamily: FONT_BODY,
             fontSize: `${lb.font}px`,
             fontStyle: '800',
@@ -1375,7 +1382,12 @@ export class UIScene extends Phaser.Scene {
       // fare + şerit HUD (telefon boyutlu pencere): üst köşede küçük "E" kapağı
       const capR = this.add.rectangle(-30, -30, 16, 16, 0x2a2438).setStrokeStyle(1, 0x8a83a3),
         capT = this.add
-          .text(-30, -30, 'E', { fontFamily: FONT_BODY, fontSize: '12px', fontStyle: '800', color: COL.ink })
+          .text(-30, -30, keyLabel(Controls.binds.ulti), {
+            fontFamily: FONT_BODY,
+            fontSize: '12px',
+            fontStyle: '800',
+            color: COL.ink,
+          })
           .setOrigin(0.5);
       c.add([capR, capT]);
       c.setData('cap', [capR, capT]);
@@ -4671,6 +4683,8 @@ export class UIScene extends Phaser.Scene {
           ritual.tap(); // ritüel: dokunuşla aynı kural
           return;
         }
+        // T34B: hareket için atanmış tuş (ör. yukarı = R) kartta eylem yapmaz (yürürken kaza koruması)
+        if (MOVE_ACTS.some((a) => Controls.binds[a] === e.code)) return;
         const ck = cardKey(e.key);
         if (!ck) return;
         if ('pick' in ck) {
@@ -5129,7 +5143,7 @@ export class UIScene extends Phaser.Scene {
     const pc = !this.sys.game.device.input.touch,
       c = this.add.container(0, 0),
       icon = this.add.image(left + 16, 16, ultiIcon(this, g.persona)).setScale(1);
-    const key = pc ? 'E' : `düğme: ${Access.ultiSide === 'L' ? 'sol' : 'sağ'} alt`,
+    const key = pc ? keyLabel(Controls.binds.ulti) : `düğme: ${Access.ultiSide === 'L' ? 'sol' : 'sağ'} alt`,
       kt = this.add
         .text(left + inner, 2, key, {
           fontFamily: FONT_BODY,
@@ -5251,23 +5265,28 @@ export class UIScene extends Phaser.Scene {
         'Ayarlar',
         () => {
           const { width: VW, height: VH } = view(this);
-          openSettings(
+          const touch = layout.current.input === 'touch',
+            ctl = controlRows('Kontrol', touch); // T34B tuş atama / joystick
+          const root = openSettings(
             this,
             VW,
             VH,
             [
               ...soundRows(),
+              ...(touch ? [ultiSideRow('Kontrol', touch)] : []),
+              ...ctl.rows,
               bigTextRow('Erişim', () => (this.rebuild = true)),
               bubbleRow('Erişim'),
               shakeRow('Erişim'),
               perfRow(this, 'Erişim'),
               ultiAutoRow('Erişim'),
-              ultiSideRow('Erişim'),
+              ...(touch ? [] : [ultiSideRow('Erişim', touch)]),
               ...visualRows('Ekran'),
               ...screenRows('Ekran'), // masaüstü: tam ekran + tuş ipuçları da burada
             ],
-            ['Ses', 'Erişim', 'Ekran'],
+            SETTINGS_TABS,
           );
+          ctl.attach(root);
         },
         false,
         'gear',
@@ -5279,7 +5298,7 @@ export class UIScene extends Phaser.Scene {
         anchor: () => boundsOf(tit),
         text: () => ({
           title: 'Ayarlar',
-          body: ['Ses', 'Erişim', 'Ekran'].join(' · '),
+          body: SETTINGS_TABS.join(' · '),
         }),
         hold: false, // dokunmada basış düğmenin kendi işi (panel açılır)
       });

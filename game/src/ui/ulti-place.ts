@@ -17,7 +17,11 @@ export const joySide = (ulti: UltiSide): UltiSide => (ulti === 'L' ? 'R' : 'L');
  */
 export const sideSetting = (touch: boolean) =>
   touch
-    ? { label: 'Joystick', hint: 'ulti karşı köşeye geçer', show: (u: UltiSide) => sideLabel(joySide(u)) }
+    ? {
+        label: 'Joystick yeri',
+        hint: 'ulti karşı köşeye geçer',
+        show: (u: UltiSide) => sideLabel(joySide(u)),
+      }
     : { label: 'Ulti düğmesi', hint: undefined, show: (u: UltiSide) => sideLabel(u) };
 
 /** düğmenin yeri (mantıksal px): sol taraf düzenden, sağ taraf onun aynası (güvenli alan payıyla) */
