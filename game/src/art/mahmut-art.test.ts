@@ -72,15 +72,27 @@ describe('Mahmut v2 kareleri (art/mahmut-art.ts)', () => {
     expect(MAHMUT_FOOT + 1 - MAHMUT_ANCHOR.y * MAHMUT_H).toBeCloseTo(33 - 31);
   });
 
-  it('kadroyla aynı boy: bekleyiş 37–39 px boyunda, en çok 29 px eninde', () => {
+  it('kadroyla aynı boy: bekleyiş 35–39 px boyunda, gazeteyle en çok 32 px eninde', () => {
     for (const [n, f] of field) {
       if (!/idle/.test(n)) continue;
       const s = shot(f),
         [a, b] = rows(s),
         xs = range(s.w).filter((x) => range(s.h).some((y) => s.at(x, y)));
-      expect(b - a + 1, n).toBeGreaterThanOrEqual(36);
+      expect(b - a + 1, n).toBeGreaterThanOrEqual(35);
       expect(b - a + 1, n).toBeLessThanOrEqual(39);
-      expect(xs[xs.length - 1] - xs[0] + 1, n).toBeLessThanOrEqual(29);
+      expect(xs[xs.length - 1] - xs[0] + 1, n).toBeLessThanOrEqual(32);
+    }
+  });
+
+  it('göbek siluetten okunur: bacağın önüne 4–7 px taşar (kanon: kilolu, abartısız)', () => {
+    for (const [n, f] of field) {
+      if (!/idle/.test(n)) continue;
+      const s = shot(f),
+        front = (y: number) => Math.max(...range(s.w).filter((x) => s.at(x, y)));
+      // gazetenin altı ile kemer arası (31–33) en dolgun satır, diz üstüyle karşılaştırılır
+      const over = Math.max(front(31), front(32), front(33)) - front(38);
+      expect(over, n).toBeGreaterThanOrEqual(4);
+      expect(over, n).toBeLessThanOrEqual(7);
     }
   });
 

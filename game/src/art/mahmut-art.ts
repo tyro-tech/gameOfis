@@ -3,7 +3,7 @@ import { Cel, tones, toneOf, type Pt } from './cel';
 /**
  * EYT Mahmut v2 (Cenk 2026-12-22: "diğer ana karakterleri de böyle detaylandıralım"): ÖNİZLEME, oyuna bağlı değil.
  * Kimlik: siyah, geriye taranmış saç (saç çizgisi önde), bıyıksız kirli sakal, uzun kollu kum rengi gömlek (ceket ve
- * yelek yok), cepte mavi kalem, gri pantolon, kahverengi loafer, gazete, kehribar tespih. Kilolu ama dik ve bakımlı;
+ * yelek yok), cepte mavi kalem, gri pantolon, kahverengi loafer, gazete, kehribar tespih. Kilolu ve göbekli, dik ve bakımlı;
  * yaşlı görünmez. Gazete yalnız görünüm, silahı Faks Makinesi: saldırıda gazete koltuk altına girer, tuşa basar.
  *
  * Saha seti `art/pinar-art.ts` ile aynı ölçü ve ad düzeni: 64×60, sağa bakan 3/4 önden, taban çizgisi y=46, çapa
@@ -14,6 +14,8 @@ import { Cel, tones, toneOf, type Pt } from './cel';
 
 const HAIR = tones('#0b0a12', '#14121b', '#1d1a26', '#2a2636', '#46405a', '#716b8f');
 const SHIRT = tones('#7d6a48', '#a08c63', '#c2ae82', '#dccda6', '#efe4c6', '#fffaea');
+/** uzak kol: göbekten ayrılsın diye bir ton koyu */
+const SLEEVE_FAR = tones('#6d5c3e', '#8a7750', '#a8946a', '#c4b187', '#d8c9a3', '#e8dcbc');
 const COLLAR = tones('#a89a78', '#cdbf9c', '#e6dcc0', '#f8f1de', '#ffffff', '#ffffff');
 const PANTS = tones('#191b25', '#2a2e3b', '#3d4353', '#565e70', '#78819a', '#a9b2c6');
 const PANTS_FAR = tones('#14161f', '#20232e', '#2f3442', '#434a5a', '#5b6478', '#78819a');
@@ -74,22 +76,25 @@ const KEY: Record<string, string> = {
 };
 
 type Eyes = 'half' | 'open' | 'grit' | 'shut' | 'calm' | 'out';
-/** Baş 13×14: geriye taranmış kısa saç, favori sakala karışır; dolgun yanak, bıyık yok. */
+/**
+ * Baş 13×14: büyük figürle aynı saç: yassı tepe, alından geriye taranmış tutamlar (ışık tarama yönünde), saç çizgisi
+ * önde, yan kısa, favori sakala karışır; dolgun yanak, bıyık yok.
+ */
 const HEAD = [
-  '....hhHHHhn..',
-  '..hHssHHhHhn.',
-  '.hHssHHhhhhhn',
-  'hHHsHHhhhHhhn',
-  'hHhhHhhhhhhnn',
-  'hhhnnLLLLLnnn',
-  'hhnLLLLLLLMMn',
-  'hhnLLLLLLMMS.',
+  '.............',
+  '...hHHHHhhn..',
+  '..HssssHHhhn.',
+  '.hhnnnHssHhn.',
+  '.hHHHhnnnHhn.',
+  '.hnLLLLLLLMn.',
+  '.hnLLLLLLMMn.',
+  '.hnLLLLLLMMS.',
   'DdMLLLLLLMMS.',
   'dSnLLLLLLMMS.',
-  '.dxxLLLLSdMz.',
-  '..xzxLLLMMxz.',
-  '..zxzxxxzxzz.',
-  '...zzxzxzzz..',
+  '.dxLLLLLSdMz.',
+  '.xxzLLLLMMxz.',
+  '.zzxzxxxzxzz.',
+  '..zzxzxzzzz..',
 ];
 const HEAD_AT: Pt = [-6, -12];
 /** kaş, kapak, göz, ağız; köşe baş haritasında (4, 6) */
@@ -221,7 +226,7 @@ function arm(c: Cel, s: Pt, a: Arm, far: boolean) {
     r = far ? 2 : 2.3;
   c.ball(SKIN, ha[0], ha[1], 1.8, 1.8);
   c.limb(
-    SHIRT,
+    far ? SLEEVE_FAR : SHIRT,
     [
       [s[0], s[1], r + 0.2],
       [el[0], el[1], r],
@@ -248,37 +253,49 @@ export function mahmutFigure(o: MahmutPose): Cel {
     ns = T(-4.8, NECK + 3.4),
     news = o.news ?? 'up';
   const fh = arm(c, fs, o.far, true);
-  // gövde: dik sırt, geniş omuz, önde ölçülü göbek; ışık göğsün sol üstünde
+  // kemer, toka: göbeğin hafif altında kalır, önde bir piksel iner
+  c.poly(
+    RUB,
+    [T(-5.6, HIP - 0.4), T(6.4, HIP), T(6.2, HIP + 2.4), T(-5.4, HIP + 1.6)],
+    (x) => (x < X ? 3 : 2),
+    { edge: 'none' },
+  );
+  // gövde: dik sırt, geniş omuz; önde yumuşak göbek, en dolgun yeri kemerin üç piksel üstü
   const body = c.poly(
     SHIRT,
     [
       T(-1.6, NECK),
       T(-4.8, NECK + 0.8),
       T(-6.4, NECK + 3),
-      T(-6.2, NECK + 7),
-      T(-5.8, HIP + 0.6),
-      T(5.4, HIP + 0.6 + sg * 0.4),
-      T(7.6, HIP - 1.2 + sg),
-      T(8.2, HIP - 3.6 + sg),
-      T(7.4, HIP - 6),
-      T(5.8, NECK + 3.4),
-      T(4.8, NECK + 1),
+      T(-6.4, NECK + 7),
+      T(-6, HIP + 0.4),
+      T(6.6, HIP + 0.8 + sg * 0.4),
+      T(9.4, HIP + 0.2 + sg),
+      T(11, HIP - 2 + sg),
+      T(10.8, HIP - 4.4 + sg * 0.6),
+      T(8, NECK + 4.4),
+      T(5.6, NECK + 1.4),
       T(2.6, NECK),
     ],
-    (x, y) => toneOf((x - X - ln * 0.4 - 0.4) / 9, (y - Y - HIP + 5) / 9),
+    (x, y) => {
+      const [bx, by] = T(4.6, HIP - 2.8 + sg * 0.6),
+        u = (x - bx) / 8.4,
+        v = (y - by) / 5.2,
+        chest = toneOf((x - X - ln * 0.6 - 0.6) / 9.4, (y - Y - NECK - 4) / 9);
+      return u * u + v * v < 1 ? toneOf(u * 0.8, v * 0.86) : chest;
+    },
   );
   // göbeğin altında kemere inen kıvrım
-  c.crease(body, -1, [T(-3.6, HIP - 0.8), T(1, HIP - 0.6), T(6.6, HIP - 1)]);
-  // kemer, toka
-  c.poly(
-    RUB,
-    [T(-5.6, HIP - 0.2), T(5.4, HIP - 0.2), T(5.2, HIP + 1.6), T(-5.4, HIP + 1.6)],
-    (x) => (x < X ? 3 : 2),
-    { edge: 'none' },
-  );
-  c.px('#e9c46a', ...T(2.8, HIP + 0.4)).px('#a8842e', ...T(3.8, HIP + 0.4));
-  // düğmeler, cep, mavi kalem
-  for (const v of [3.6, 6, 8.4]) c.px('#7d6a48', ...T(2.2 + v * 0.12, NECK + v));
+  c.crease(body, -1, [T(-3.6, HIP - 0.8), T(1, HIP - 0.4)]);
+  c.px('#e9c46a', ...T(3.6, HIP + 1.4)).px('#a8842e', ...T(4.6, HIP + 1.4));
+  // düğmeler göbeğin eğrisini izler; cep, mavi kalem
+  for (const [u, v] of [
+    [2.6, 2.6],
+    [5, 4.6],
+    [6.8, 6.6],
+    [7, 8.6],
+  ])
+    c.px('#8a7650', ...T(u, NECK + v + sg * 0.4));
   const pk = T(-2.4, NECK + 5.4);
   c.line('#a08c63', [pk, [pk[0] + 2, pk[1]]]);
   c.px('#6ea2e0', pk[0] + 1, pk[1] - 1).px('#3a6fb0', pk[0] + 1, pk[1]);
@@ -351,7 +368,7 @@ export function mahmutFigure(o: MahmutPose): Cel {
 
 // ---------- pozlar ----------
 const NEAR: Arm = { el: [-1.9, 4], ha: [-1.3, 8] },
-  FAR: Arm = { el: [1.6, 5], ha: [5, 4] };
+  FAR: Arm = { el: [3.6, 2.4], ha: [8, -0.4] };
 const pick = <T>(i: number, ...v: T[]): T => v[i % v.length];
 
 function idleF(i: number) {
@@ -363,7 +380,7 @@ function idleF(i: number) {
     y: pick(i, 0, 0, 1, 1),
     head: pick<Pt>(i, [0, 0], [0, 0], [0, -1], [0, 0]),
     near: { el: NEAR.el, ha: [-1.3, pick(i, 8, 8, 7.4, 7.6)] },
-    far: { el: FAR.el, ha: [5, pick(i, 4, 4, 3, 3.4)] },
+    far: { el: FAR.el, ha: [8, pick(i, -0.4, -0.4, -1.4, -1)] },
     news: pick(i, 'up', 'up', 'up', 'flap'),
     beads: pick<Pt>(i, [0, 0], [0, 0], [1, 0], [0, 0]),
   });
@@ -384,7 +401,7 @@ function walkF(i: number) {
       el: pick<Pt>(i, [-3.2, 3], [-2.6, 3.6], [-1.6, 4], [-0.6, 4.2], [-1.2, 4], [-2.6, 3.6]),
       ha: pick<Pt>(i, [-5, 6], [-3.4, 7.2], [-0.8, 8], [2, 7.4], [0.4, 8], [-3.2, 7.2]),
     },
-    far: { el: FAR.el, ha: [5, 4 + lag * 0.5] },
+    far: { el: FAR.el, ha: [8, -0.4 + lag * 0.5] },
     news: i % 3 === 1 ? 'flap' : 'up',
     beads: pick<Pt>(i, [1, 0], [1, 0], [0, 0], [-1, 0], [-1, 0], [0, 0]),
   });
@@ -489,7 +506,7 @@ function attackF(i: number) {
       lean: -0.6,
       eyes: 'calm',
       near: { el: [-1, 4], ha: [2, 6.4] },
-      far: { el: [2.6, 4.6], ha: [6.6, 6.4] },
+      far: { el: [3, 4.2], ha: [7.8, 4.2] },
       fax: 0,
       ...tuck,
     },
@@ -503,7 +520,7 @@ function attackF(i: number) {
       eyes: 'calm',
       near: { el: [-4.4, -2.4], ha: [-4.6, -8] },
       point: true,
-      far: { el: [3, 4.6], ha: [7.6, 5.6] },
+      far: { el: [3.2, 4], ha: [8.6, 3.4] },
       fax: 0,
       ...tuck,
     },
@@ -518,7 +535,7 @@ function attackF(i: number) {
       eyes: 'calm',
       near: { el: [-4.8, -4], ha: [-4, -10.4] },
       point: true,
-      far: { el: [3.2, 4.4], ha: [8, 5] },
+      far: { el: [3.4, 3.8], ha: [9, 2.8] },
       fax: 0,
       ...tuck,
     },
@@ -532,8 +549,8 @@ function attackF(i: number) {
       lean: 3,
       eyes: 'calm',
       sag: 0.6,
-      near: { el: [4.8, 3.8], ha: [11.4, 0.4] },
-      far: { el: [3, 4.8], ha: [7.6, 6.8] },
+      near: { el: [4.6, 3], ha: [12.4, -1.8] },
+      far: { el: [3.4, 4.2], ha: [8.6, 4.6] },
       fax: 1,
       ...tuck,
       under: (c) => {
@@ -541,8 +558,8 @@ function attackF(i: number) {
         ribbon(
           c,
           [
-            [48, 27],
-            [48, 20],
+            [49, 25],
+            [49, 19],
             [52, 15],
             [58, 15],
           ],
@@ -559,17 +576,17 @@ function attackF(i: number) {
       y: 1,
       lean: 2.6,
       eyes: 'half',
-      near: { el: [4.8, 4], ha: [11.2, 0.8] },
-      far: { el: [3, 4.8], ha: [7.6, 6.8] },
+      near: { el: [4.6, 3.2], ha: [12.2, -1.4] },
+      far: { el: [3.4, 4.2], ha: [8.6, 4.6] },
       fax: 1,
       ...tuck,
       under: (c) => {
         ribbon(
           c,
           [
-            [48, 28],
-            [47, 18],
-            [49, 10],
+            [49, 26],
+            [48, 17],
+            [49.6, 10],
             [54, 8],
             [57, 13],
             [58.6, 20],
@@ -586,7 +603,7 @@ function attackF(i: number) {
       lean: 1.2,
       eyes: 'half',
       near: { el: [1.4, 3.6], ha: [5.6, 1] },
-      far: { el: [2.8, 4.8], ha: [8, 6.4] },
+      far: { el: [3.2, 4.2], ha: [9, 4.2] },
       fax: 0,
       ...tuck,
       under: (c) => {
@@ -611,7 +628,7 @@ function attackF(i: number) {
       y: 1,
       eyes: 'calm',
       near: { el: [-1.4, 4], ha: [1, 7] },
-      far: { el: [2.4, 5], ha: [5.6, 8] },
+      far: { el: [3.8, 4.2], ha: [8.6, 7] },
       news: 'tuck',
       under: (c) => {
         scrap(c, 57, 27, 0);
@@ -625,7 +642,7 @@ function attackF(i: number) {
       ],
       y: 0,
       near: NEAR,
-      far: { el: [1.6, 4.6], ha: [5, 2.6] },
+      far: { el: [3.6, 2.2], ha: [8, -1] },
       news: 'flap',
       beads: [-1, 0],
       under: (c) => scrap(c, 57, 37, 1),
@@ -669,7 +686,7 @@ function hitF(i: number): MahmutFrame {
       eyes: k > 1 ? 'grit' : 'half',
       sag: -k * 0.2,
       near: { el: [-1.6 - k * 0.4, 3.4], ha: [-2 - k, 7 - k] },
-      far: { el: [2, 4.4], ha: [5.4, 4 - k * 0.8] },
+      far: { el: [3.4, 2.4], ha: [8, -0.4 - k * 0.4] },
       news: 'flap',
       beads: [k > 1 ? -2 : -1, k > 1 ? -1 : 0],
       ...o,
@@ -713,15 +730,18 @@ function lying(o: { y?: number; eyes: Eyes; cover?: number; knee?: number; after
     SHIRT,
     [
       [22, G - 6.6],
-      [27, G - 8.6],
-      [33, G - 9.4],
-      [38.6, G - 7.6],
-      [40, G - 4],
-      [39.6, G],
-      [23, G],
+      [26.6, G - 8.4],
+      [30, G - 10.8],
+      [34, G - 11.8],
+      [37.8, G - 10.4],
+      [40.2, G - 6.4],
+      [39.6, G - 1],
+      [37, G],
+      [31, G],
+      [25, G],
       [21.4, G - 3],
     ],
-    (x, y) => toneOf((x - 32) / 13, (y - G + 3.4) / 8),
+    (x, y) => toneOf((x - 32.6) / 12, (y - G + 5) / 8.4),
     undefined,
     true,
   );
@@ -732,15 +752,15 @@ function lying(o: { y?: number; eyes: Eyes; cover?: number; knee?: number; after
   c.poly(
     RUB,
     [
-      [37.6, G - 8.2],
-      [39.4, G - 7.4],
+      [38.8, G - 7.4],
+      [40.4, G - 6.4],
       [40.6, G - 1],
       [38.8, G - 1],
     ],
     () => 2,
     { edge: 'none' },
   );
-  c.px('#e9c46a', 39, G - 6);
+  c.px('#e9c46a', 40, G - 5);
   c.line('#ffffff', [
     [22, G - 7],
     [23, G - 6],
@@ -748,13 +768,13 @@ function lying(o: { y?: number; eyes: Eyes; cover?: number; knee?: number; after
   stampAt(c, ccw(HEAD), 9, G - 13);
   stampAt(c, ccw(EYES[o.eyes].map((q) => q.padEnd(7, '.'))), 9 + EYES_AT[1], G - 13 + (13 - EYES_AT[0] - 7));
   // kol: el göğsün üstünde
-  c.ball(SKIN, 32.4, G - 8.6, 1.9, 1.6);
+  c.ball(SKIN, 32, G - 9.4, 1.9, 1.6);
   c.limb(
     SHIRT,
     [
       [24.6, G - 4.4, 2.4],
       [28.6, G - 4.6, 2.3],
-      [31, G - 7.2, 2],
+      [30.6, G - 7.8, 2],
     ],
     { cast: [1, 1] },
   );
@@ -807,7 +827,7 @@ function deathF(i: number): MahmutFrame {
       lean: -2.4,
       eyes: 'grit',
       near: { el: [-3, 2.4], ha: [-6, 1] },
-      far: { el: [2.8, 2.6], ha: [6.6, -0.6] },
+      far: { el: [3, 2.4], ha: [7.4, -1.4] },
       news: 'flap',
     });
   if (i === 1)
@@ -1260,19 +1280,26 @@ function mahmutBig(o: FigPose): Cel {
   };
   if (o.far && !o.farFront) sleeve(o.far, 9.4);
   // gövde: geniş omuz, dik göğüs, altta yuvarlanan göbek
-  const light = (x: number, y: number) => toneOf((x - T(50, y)[0]) / 42, (y - 90 - Y) / 46),
+  const light = (x: number, y: number) => {
+      // göbek: göğsün altında öne gelen yumuşak kubbe
+      const u = (x - T(55, y)[0]) / 36,
+        v = (y - 107 - Y) / 22;
+      return u * u + v * v < 1
+        ? Math.min(4, toneOf(u * 0.86, v * 0.86))
+        : toneOf((x - T(50, y)[0]) / 43, (y - 90 - Y) / 40);
+    },
     body = c.poly(
       SHIRT,
       [
         T(42, 61),
         T(32, 66),
         T(23, 70.4),
-        T(18.4, 78),
-        T(17, 92),
-        T(17.4, 117),
-        T(88, 117),
-        T(89, 96),
-        T(86, 80),
+        T(17.8, 78),
+        T(15.4, 91),
+        T(13.4, 117),
+        T(94, 117),
+        T(92, 96),
+        T(87.4, 80),
         T(81.4, 70.8),
         T(72, 66),
         T(62, 61),
@@ -1280,7 +1307,7 @@ function mahmutBig(o: FigPose): Cel {
       light,
     );
   // düğme bandı göbekte hafif öne kavislenir; omuzdan inen kumaş kırışıkları
-  const band: Pt[] = [T(53, 70), T(54.6, 82), T(55.6, 96), T(55.4, 117)];
+  const band: Pt[] = [T(53, 70), T(54.2, 79), T(57, 87), T(59.6, 97), T(60, 117)];
   c.crease(
     body,
     -1,
@@ -1292,11 +1319,11 @@ function mahmutBig(o: FigPose): Cel {
     band.map(([x, y]) => [x - 3, y] as Pt),
   );
   c.crease(body, -1, [T(27, 78), T(33, 84), T(35, 92)]).crease(body, -1, [T(80, 78), T(76, 86), T(75, 90)]);
-  c.crease(body, -1, [T(46, 98), T(51, 96.4)]).crease(body, -1, [T(60, 96.4), T(66, 98.4)]);
+  c.crease(body, -1, [T(30, 91), T(37, 87.4), T(46, 86)]).crease(body, -1, [T(66, 86.6), T(76, 90)]);
   for (const [x, y] of [
-    [53.8, 78],
-    [55.2, 89],
-    [55.8, 100],
+    [53.6, 77.4],
+    [57, 87.4],
+    [59.4, 97],
   ]) {
     const [a, b] = T(x, y).map(Math.round) as Pt;
     c.box('#a89a78', a, b, 3, 3)
@@ -1348,14 +1375,14 @@ function mahmutBig(o: FigPose): Cel {
     F_SKIN,
     [
       H(-15.6, -8),
-      H(-16, 3),
-      H(-15.8, 10.6),
-      H(-12.4, 17),
-      H(-5, 20.4),
-      H(5.2, 20.6),
-      H(12.6, 17.2),
-      H(16, 10.6),
-      H(16.2, 3),
+      H(-16.2, 3),
+      H(-17, 9.8),
+      H(-14.4, 16.8),
+      H(-6.4, 21),
+      H(6.6, 21.2),
+      H(14.6, 17),
+      H(17.2, 9.8),
+      H(16.4, 3),
       H(15.8, -8),
       H(9, -15),
       H(0, -17),
@@ -1364,9 +1391,9 @@ function mahmutBig(o: FigPose): Cel {
     (x, y) => {
       const u = x - hx,
         v = y - hy;
-      return u > 13.4 - Math.max(0, v - 6) * 0.6 || v > 18.6
+      return u > 14 - Math.max(0, v - 6) * 0.5 || v > 19
         ? 2
-        : ((u + 5) / 8) ** 2 + ((v + 6.5) / 3.4) ** 2 < 1 || ((u + 9) / 4.4) ** 2 + ((v - 7.4) / 2.8) ** 2 < 1
+        : ((u + 5) / 8) ** 2 + ((v + 6.5) / 3.4) ** 2 < 1 || ((u + 9) / 5) ** 2 + ((v - 8) / 3.4) ** 2 < 1
           ? 4
           : 3;
     },
@@ -1376,12 +1403,12 @@ function mahmutBig(o: FigPose): Cel {
   const X = Math.round(hx),
     Q = Math.round(hy);
   // kirli sakal: yanaktan çeneye gölge + seyrek kıl; dudak üstü temiz (bıyık yok)
-  for (let v = 6; v <= 20; v++)
+  for (let v = 6; v <= 21; v++)
     for (let u = -17; u <= 17; u++) {
       const side = Math.abs(u - 0.5),
-        jaw = side > 12.8 - Math.max(0, v - 8) * 0.55 || v > 17;
+        jaw = side > 13.6 - Math.max(0, v - 8) * 0.5 || v > 17;
       if (!jaw || (v < 8 && side < 14.4)) continue;
-      const edge = side < 13.6 - Math.max(0, v - 8) * 0.55 && v < 18,
+      const edge = side < 14.4 - Math.max(0, v - 8) * 0.5 && v < 18,
         hair = (u * 5 + v * 3) % 7 === 0 || (u * 3 + v * 5) % 11 === 0;
       if (edge && (u + v) % 2) continue;
       c.px(hair ? '#83594c' : u > 9 ? '#ab745d' : '#c48d73', X + u, Q + v, face);
