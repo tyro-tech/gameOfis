@@ -660,7 +660,8 @@ try {
       const G = window.__ofis.scene.getScene('Game');
       G.runEvent({ t: G.t, do: 'boss', type: 'kuyruk', time: '12:00', quote: '' });
     });
-    await pg.waitForFunction(() => !window.__ofis.scene.getScene('UI').intro, null, { timeout: 30000 });
+    // kartın süresi kare sayısına bağlı: yavaş CI makinesinde 15 sn yerine 30'u aşabiliyor (2026-12-22); kapanmazsa yine düşer
+    await pg.waitForFunction(() => !window.__ofis.scene.getScene('UI').intro, null, { timeout: 90000 });
     for (let i = 0; i < 3 && (await pg.evaluate(() => window.__ofis.scene.getScene('Game').choosing)); i++) {
       await pg.waitForTimeout(700);
       await pg.keyboard.press('Enter');
