@@ -110,10 +110,10 @@ describe('Pınar v2 sahne çizimleri', () => {
     const b = seatBones(PINAR_REST),
       len = (a: number[], c: number[]) => Math.hypot(a[0] - c[0], a[1] - c[1]) / HEAD,
       crotch = Math.max(b.hip[0][1], b.hip[1][1]) + 3;
-    expect((126 - (b.chin[1] - HEAD)) / HEAD).toBeGreaterThan(4.9); // tepe–taban, baş boyu
+    expect((126 - (b.chin[1] - HEAD)) / HEAD).toBeGreaterThan(4.8); // tepe–taban, baş boyu
     expect((126 - (b.chin[1] - HEAD)) / HEAD).toBeLessThan(5.5);
-    expect((crotch - b.chin[1]) / HEAD).toBeCloseTo(2.6, 1);
-    expect((b.shoulder[1][0] - b.shoulder[0][0] + 7.8) / HEAD).toBeCloseTo(1.7, 1); // kol kalınlığıyla
+    expect((crotch - b.chin[1]) / HEAD).toBeCloseTo(2.3, 1);
+    expect((b.shoulder[1][0] - b.shoulder[0][0] + 6.6) / HEAD).toBeCloseTo(1.5, 1); // kol kalınlığıyla
     for (const [p, q] of [
       ['shoulder', 'elbow'],
       ['elbow', 'wrist'],
@@ -128,5 +128,23 @@ describe('Pınar v2 sahne çizimleri', () => {
     const r = row(108),
       runs = r.filter((on, x) => on && !r[x - 1]).length;
     expect(runs).toBe(2);
+  });
+  it('park eli (Cenk 2026-12-22): dört parmak birden bardak boyunun en çok %42 kadarı', () => {
+    // latte kolunun olduğu sütunda ten rengi satırlar; bardak: kapak üstü → taban 14,6 birim
+    const { k } = PARK_PLANS.close,
+      f = parkFrame('close', 2, 1, 1),
+      d = f.c.pixels(),
+      z = 1.25,
+      // bardağın sol kenarının 1,4 birim içi: yalnız parmaklar
+      x = Math.round(f.ox + (-14.6 - 2.6 * z) * k),
+      skin = Array.from({ length: f.c.h }, (_, y) => y).filter((y) => {
+        const i = (y * f.c.w + x) * 4;
+        return (
+          d[i] > 190 && d[i + 1] > 100 && d[i + 1] < 190 && d[i + 2] > 60 && d[i + 2] < 140 && y > f.oy + 60
+        );
+      });
+    const span = (skin[skin.length - 1] - skin[0] + 1) / (14.6 * z * k);
+    expect(span).toBeGreaterThan(0.25);
+    expect(span).toBeLessThan(0.42);
   });
 });

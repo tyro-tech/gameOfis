@@ -32,7 +32,7 @@ import {
   type Frond,
   type Tree,
 } from './park-scenery';
-import { PARK_PLANS, SEAT_H, SEAT_W, parkFrame, parkSeat, type ParkPlan } from './pinar-park';
+import { PARK_PLANS, RUN_TOP, SEAT_H, SEAT_W, parkFrame, parkSeat, type ParkPlan } from './pinar-park';
 
 export { V3_BENCH, V3_OUTLINE };
 
@@ -717,6 +717,15 @@ export function v3ClockAt(L: V3Layout, age: number) {
     h = 5 * P;
   return { P, x: L.cx - (w >> 1), y: Math.round(cy - h / 2), w, h };
 }
+/** Koşan Pınar'ın topuzu saate değecekse (PC orta plan) saat o plan boyunca başının üstüne çıkar. */
+export function clockLift(L: V3Layout, act: PinarAct) {
+  if (!act.plan || act.plan === 'rise' || act.plan === 'close') return 0;
+  // plan boyunca sabit: başın en yüksek olduğu ilk kareye göre
+  const box = v3ClockBox(L),
+    [dy] = V3_RUN.plans.find((p) => p.plan === act.plan)!.dy,
+    top = L.feetY + Math.round(dy * (L.feetY - L.gy)) - 4 * act.z - RUN_TOP * act.z;
+  return Math.round(clamp(box.y + box.h + 3 - top, 0, box.y - 8));
+}
 /**
  * Gökte elektrikli "09:00" (`age`: belirdiğinden beri ms; kart FO5 rev 2, Cenk: "9 yazısı daha gerilimli büyük gelsin
  * süre başladı gibi"). Giriş: ekran genişliğine yakın büyük, tam sayı basamaklarla küçülerek yerine çarpar. Oturunca
@@ -724,7 +733,7 @@ export function v3ClockAt(L: V3Layout, age: number) {
  * CoverScene ve `openingTimeline`). Sonra okunur boyda yanar: buz mavisi çekirdek, camgöbeği kenar, titrek hale,
  * ara sıra çatırdayan ark.
  */
-function drawSkyClock(b: Buf, L: V3Layout, age: number, t: number) {
+function drawSkyClock(b: Buf, L: V3Layout, age: number, t: number, lift = 0) {
   if (!(age >= 0)) return;
   const IN = V3_FX.clockInMs,
     HIT = V3_FX.clockHitMs,
@@ -733,7 +742,8 @@ function drawSkyClock(b: Buf, L: V3Layout, age: number, t: number) {
   // oturunca kesik kesik (gerilim), sonra arada tek kare sönme
   if (hit && [1, 1, 0, 1, 0, 1, 1, 0, 1, 1][Math.floor(hitA * 10)] === 0) return;
   if (age >= IN + HIT && Math.floor(t / 60) % 23 === 0) return;
-  const { P, x: bx, y: by, w: bw, h: bh } = v3ClockAt(L, age),
+  const { P, x: bx, y: by0, w: bw, h: bh } = v3ClockAt(L, age),
+    by = by0 - Math.round(lift),
     on = CLOCK_ON,
     hot = age < IN + HIT,
     g = P > 4 ? 2 : 1; // hale kalınlığı büyük boyda iki kat
@@ -1193,7 +1203,9 @@ export class OpeningV3 {
     b.blit(S.city, 0, 0);
     // gökteki saat: yerine oturunca şehrin önünde, ağaçların arkasında (gök); büyük giriş ve çarpış her şeyin önünde
     const clockHot = s.clock !== undefined && s.clock < V3_FX.clockInMs + V3_FX.clockHitMs;
-    if (s.clock !== undefined && !clockHot) drawSkyClock(b, L, s.clock, t);
+    // büyük giriş küçülürken kayma da yavaşça açılır, oturunca sıçramaz
+    const lift = clockLift(L, pinarAct(s.act, t, L)) * Math.min(1, (s.clock ?? 0) / V3_FX.clockInMs) ** 2;
+    if (s.clock !== undefined && !clockHot) drawSkyClock(b, L, s.clock, t, lift);
     awning(b, L.cx - 43, L.gy, 0, t, gust);
     awning(b, L.cx + 3, L.gy, 1, t, gust);
     drawSteam(b, L, t, gust);
@@ -1218,7 +1230,7 @@ export class OpeningV3 {
           if (a > 0.08) b.tint(lx + x, ly + 1 + y, 0xffd98a, Math.min(0.62, a));
         }
     b.blit(S.lamp, lx - 7 - INKED, ly - 82 - INKED);
-    if (clockHot) drawSkyClock(b, L, s.clock!, t); // büyük 09:00 ağaçların, lambanın önünde; Pınar'ın arkasında
+    if (clockHot) drawSkyClock(b, L, s.clock!, t, lift); // büyük 09:00 ağaçların, lambanın önünde; Pınar'ın arkasında
     // bank + çanta + Pınar
     const bx = L.cx - (V3_BENCH.w >> 1),
       by = L.feetY - 76;
