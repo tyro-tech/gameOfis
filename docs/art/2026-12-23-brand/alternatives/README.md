@@ -11,8 +11,9 @@ Seçilen: K1 (kapanan asansör), L1 (balon), Y2 (asansörlü yükleme). Cenk 202
 
 | Kod | Ne | Dosya | Geçmeden önce |
 | --- | --- | --- | --- |
-| K3 | Kapak: "Bir dakikan var mı?" | `cover-k3.svg` / `.webp`, `icon-k3.svg` | Başlığı seçili logoyla değiştir; ikon 60 px'te kalabalık |
-| K4 | Kapak: "Ayın Elemanı" | `cover-k4.svg` / `.webp`, `icon-k4.svg` | Başlığı değiştir; başka karaktere benzerlik ikinci gözle bakılır |
+| K3 | Kapak: "Bir dakikan var mı?" | `cover-k3.svg` / `.webp`, `icon-k3.svg` | İkon 60 px'te kalabalık |
+| K4 | Kapak: "Ayın Elemanı" | `cover-k4.svg` / `.webp`, `icon-k4.svg` | Başka karaktere benzerlik ikinci gözle bakılır |
+| İkon A | Uygulama ikonu: "Asansör", iki zombi | `icon-a.svg` | 40 px'te zombiler lekeye iner |
 | L2 | Yazı: kravat ünlem | `logo-l2.svg` + koyu zemin, tek renk, SURVIVORS'lı | 48 px'te kravat lekeye döner |
 | Y3 | Yükleme: yaka kartı | `loading-y3.html` | Açılıştaki "kartını okut" adımıyla aynı hareket |
 | Y4 | Yükleme: plaza gecesi | `loading-y4.html` | Ad sona kadar sönük |
