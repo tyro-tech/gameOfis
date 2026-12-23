@@ -44,7 +44,7 @@ import * as Kit from './ui/kit-parts';
 
 // Hata kaydı (son hata localStorage.of_lastErr) + döngü koruması (systems/crash.ts). Oyundan önce kurulur.
 Crash.install();
-// açılış hunisi (yerel, of_funnel): bu açılış bir koşu; #boot dolgusu modül yüklenince gerçek ilerlemeye geçer
+// açılış hunisi (yerel, of_funnel): bu açılış bir koşu; #boot asansörü modül yüklenince gerçek ilerlemeye geçer
 Funnel.begin();
 bootProgress(0.35);
 
@@ -64,7 +64,7 @@ for (const f of [
 ])
   document.fonts?.add(f);
 
-// Yükleme ekranı (index.html #boot): kahramanın altında sahte sistem satırları (data/opening.json `boot`),
+// Yükleme ekranı (index.html #boot): sloganın altında sahte sistem satırları (data/opening.json `boot`),
 // 700 ms'de bir, karışık ve tekrarsız. BootScene #boot'u kaldırınca durur. (docs/ux/opening-and-character-select.md §3.1)
 (() => {
   const el = document.querySelector('#boot small');

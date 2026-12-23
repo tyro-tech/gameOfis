@@ -28,6 +28,7 @@ import { onConfirm } from '../ui/keys';
 import { Access } from '../ui/access';
 import { dropPark, parkScene } from '../ui/park-host';
 import { Flow } from '../systems/flow-director';
+import { BOOT_WALL } from '../platform/boot-progress';
 
 const OUTLINE = '#15171c';
 const DARK = 0x22262e;
@@ -35,7 +36,7 @@ type State = 'play' | 'leave';
 
 /**
  * Kapak / açılış v3 (kart FO2 → FO5 rev 2 → FO6, Cenk 2026-12-03; sahne Hale: art/opening-v3.ts; akış kuralları
- * systems/opening-flow.ts). #boot (boyalı kapak) → plaza parkı önce güneşli broşür hâliyle açılır (FO6: "güneşli
+ * systems/opening-flow.ts). #boot (asansör) → plaza parkı önce güneşli broşür hâliyle açılır (FO6: "güneşli
  * açılışı göremedim"; Pınar bankta sakin, latte yudumu, ses açıksa umut müziği), 2,5 sn'de bulutlar gelir, ışık düşer,
  * yağmur başlar, maske satırı belirir; kart okutma yok ("kart okuma olayı olmasın"); ilk ve tek yıldırım 3,5 sn'de
  * turnikeye düşer ("yıldırım ilk çakışında düşsün makineye"); makine çalışır (ışık, kıvılcım, ekran, kol açılır), gökte "09:00" ekran genişliğine yakın büyük girip
@@ -348,9 +349,9 @@ export class CoverScene extends Phaser.Scene {
       leaveAt = clock();
       veil.setFillStyle(DARK, 1).setAlpha(0);
     };
-    // giriş (#boot'un sarısından) ve çıkış (koyuya) perdesi gerçek zamanla: kamera solması yumuşatılmış kare
-    // süresiyle ilerliyor, yavaş karede sahne saniyelerce sarı kalıyordu
-    const veil = this.add.rectangle(0, 0, W, H, 0xf6c63e, 1).setOrigin(0).setDepth(50);
+    // giriş (yükleme ekranının duvar renginden) ve çıkış (koyuya) perdesi gerçek zamanla: kamera solması yumuşatılmış kare
+    // süresiyle ilerliyor, yavaş karede sahne saniyelerce perdeli kalıyordu
+    const veil = this.add.rectangle(0, 0, W, H, BOOT_WALL, 1).setOrigin(0).setDepth(50);
     let leaveAt = 0,
       gone = false;
     const veilTick = () => {
@@ -444,7 +445,7 @@ export class CoverScene extends Phaser.Scene {
       });
     confirm();
 
-    // --- giriş: #boot'un sarısından açılır, sekans baştan (güneşli park) hemen oynar; sekans saati ilk karede 0'dan
+    // --- giriş: asansörün duvar renginden açılır, sekans baştan (güneşli park) hemen oynar; sekans saati ilk karede 0'dan
     // (kurulum süresi sayılmaz) ---
     this.t0 = this.game.loop.time;
     draw({ t: 0, ...openingTimeline(0) });

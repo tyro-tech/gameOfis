@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Açılış testi v3 (kart FO2 → FO5 rev 2 → FO6 → FO8, Cenk 2026-12-03): #boot (boyalı kapak) → park güneşli broşür hâliyle
+// Açılış testi v3 (kart FO2 → FO5 rev 2 → FO6 → FO8, Cenk 2026-12-03): #boot (asansör, Y2) → park güneşli broşür hâliyle
 // açılır (kart okutma yok) → bulutlar, yağmur → ilk yıldırım makineye → makine çalışır + gökte büyük 09:00 + Pınar kameraya koşar → kendiliğinden Personel
 // Dosyası → mesai. Önce: npm run game:build. Sessiz (?test, --mute-audio, of_mute=1).
 // Koşul + üst sınır; sabit süre bütçesi yok. #boot ve toplam bütçe yük payıyla ölçeklenir (game/tests/load-scale.mjs, T19):
@@ -12,6 +12,9 @@
 // Kabul: her açılış → oyun ≤ 30 sn × yük payı (huni `of_funnel`).
 // - FO8 ("ya atlamasın kardeşim önbellekte var ise"): her açılış aynı. #boot en az 5 sn kalır, sonra dokunuşsuz
 //   parka geçer (FO4), kayıt / önbellek / tekrar açılış fark etmez
+// - asansör (Cenk 2026-12-23, Y2): kat 1'den başlar, geri gitmez, 24'te kapı açılır (≥ 4 sn), kapı ≥ 0,9 sn açık kalır;
+//   ilk karede eksik parça yok; altı ekranda üst üste binme yok; hareketi azaltta kayma/sallanma yok; kaynak eş
+//   (sync-boot --check)
 // - park dokunuşsuz oynar: makine yıldırımla çalışır, koşan Pınar ara kareli büyür (figür pikseli başına tam sayı
 //   cihaz pikseli, en az 5 ayrı boy), sekans sonunda (5,85 sn) kendiliğinden Personel Dosyası
 // - ilk açılış güneşli parkla başlar (probe().storm 0)
@@ -24,11 +27,12 @@
 //   güneşli gök ekranda yine ≥ 2 sn (duvar saatiyle ~1,5 sn kalırdı), yıldırım çizilir, koşu gelir
 // - sonra "Geç ›" görünür; ona dokunuş / Enter sekansı atlar: tek tetik (sonraki girdiler yok sayılır), huni `skip`
 // Geçme şartı: tüm kontroller OK ve "ERR []".
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import net from 'node:net';
 import { chromium } from 'playwright';
+import { bootOverlaps, BOOT_VIEWS } from './boot-layout.mjs';
 import { applyInject, createLoadProbe, scaled } from './load-scale.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -96,7 +100,54 @@ try {
       requestAnimationFrame(f);
     };
     requestAnimationFrame(f);
+    // asansör kaydı: her kat değişimi, kapının açıldığı ve figürün belirdiği an (DOM değişince hemen, kareden bağımsız)
+    const L = (window.__liftLog = {
+      floors: [],
+      openAt: null,
+      openFloor: null,
+      inAt: null,
+      partsReady: null,
+    });
+    new MutationObserver(() => {
+      const el = document.getElementById('boot');
+      if (!el) return;
+      const n = +el.dataset.floor;
+      if (n && L.floors.at(-1) !== n) L.floors.push(n);
+      if (L.openAt === null && el.classList.contains('lift-open')) {
+        L.openAt = performance.now();
+        L.openFloor = n;
+      }
+      if (L.inAt === null && el.classList.contains('in')) {
+        L.inAt = performance.now();
+        L.partsReady = [...el.querySelectorAll('img')].every((i) => i.complete && i.naturalWidth > 0);
+      }
+    }).observe(document, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      attributeFilter: ['data-floor', 'class'],
+    });
   });
+  /** asansör: kat ilerler ve geri gitmez, kapı 24'te açılır, espri okunacak kadar kalır (`coverAt`: parkın açıldığı an) */
+  const checkLift = async (label, coverAt) => {
+    const L = await pg.evaluate(() => window.__liftLog);
+    ok(
+      L.floors[0] <= 7 && L.floors.length >= 5 && L.floors.every((n, i) => !i || n > L.floors[i - 1]),
+      `${label}: kat ilerler, geri gitmez (${L.floors.join(' ')})`,
+    );
+    ok(
+      L.openFloor === 24 && L.openAt >= 4000,
+      `${label}: kapı 24. katta açılır (kat ${L.openFloor}, ${Math.round(L.openAt)} ms ≥ 4000)`,
+    );
+    ok(
+      coverAt - L.openAt >= 900,
+      `${label}: kapı açıkken ${Math.round(coverAt - L.openAt)} ms görünür (≥ 900)`,
+    );
+    ok(
+      L.partsReady === true && L.inAt < L.openAt,
+      `${label}: asansör bütün parçaları hazırken belirir (${Math.round(L.inAt)} ms)`,
+    );
+  };
   const probe = () => pg.evaluate(() => window.__ofis.scene.getScene('Cover').probe());
   const waitState = (st, timeout = HANG) =>
     pg.waitForFunction(
@@ -218,9 +269,9 @@ try {
   await clean();
   ok(
     await pg.evaluate(
-      () => !!(document.querySelector('#boot img.fig') && document.querySelector('#boot .load i')),
+      () => !!(document.querySelector('#boot .girl img') && document.querySelector('#boot .floor path.on')),
     ),
-    '#boot görünür (boyalı kapak + çubuk)',
+    '#boot görünür (asansör + kat göstergesi)',
   );
   {
     const at = await bootAuto(true);
@@ -230,11 +281,12 @@ try {
       at >= BOOT_MIN && at <= lim,
       `ilk açılış: #boot ${Math.round(at)} ms sonra dokunuşsuz parka geçti (≥ ${BOOT_MIN}, ≤ ${lim})`,
     );
+    await checkLift('ilk açılış', at);
   }
   await waitState('play');
   await watchTitle();
   await watchRun();
-  // BootScene #boot'u 250 ms sönümden sonra kaldırır (setTimeout); 'play' hemen gelir, yük altında yarış olmasın
+  // BootScene #boot'u 350 ms sönümden sonra kaldırır (setTimeout); 'play' hemen gelir, yük altında yarış olmasın
   ok(
     await pg
       .waitForFunction(() => !document.getElementById('boot'), null, { timeout: HANG, polling: 50 })
@@ -347,6 +399,7 @@ try {
       at >= BOOT_MIN && at <= lim,
       `tekrar açılış: #boot ${Math.round(at)} ms sonra dokunuşsuz parka geçti (≥ ${BOOT_MIN}, ≤ ${lim}; ilk açılışla aynı)`,
     );
+    await checkLift('tekrar açılış', at);
   }
   await waitState('play');
   await watchTitle();
@@ -506,6 +559,38 @@ try {
     act.includes('Title') && !act.includes('Cover'),
     `tek geçiş: Title açık, kapak kapandı (açık sahneler: ${act.join(', ')})`,
   );
+
+  // --- 4) yükleme ekranı tek başına (oyun modülü yok): yerleşim, hareketi azalt, kaynakla eşlik ---
+  const still = await b.newContext({ serviceWorkers: 'block', reducedMotion: 'reduce' });
+  const sp = await still.newPage();
+  sp.on('pageerror', (e) => errs.push('PAGE ' + e.message));
+  await sp.route('**/assets/index-*.js', (r) => r.abort());
+  await sp.goto(URL);
+  await sp.waitForSelector('#boot.in', { timeout: HANG });
+  await sp.evaluate(() => {
+    window.__lift.took = true;
+    document.querySelector('#boot small').textContent = 'Toplantı, toplantıya erteleniyor…'; // en uzun satır
+    window.__lift.show(1);
+  });
+  for (const [w, h, sat] of BOOT_VIEWS) {
+    await sp.setViewportSize({ width: w, height: h });
+    await sp.evaluate((v) => document.documentElement.style.setProperty('--sat', `${v}px`), sat);
+    const hit = await bootOverlaps(sp);
+    ok(!hit.length, `yükleme ekranı ${w}×${h}: üst üste binme ve taşma yok ${hit.join(', ')}`);
+  }
+  const calm = await sp.evaluate(() => {
+    const css = (q) => getComputedStyle(document.querySelector(q));
+    return {
+      still: ['.win i', '.girl', '.floor'].every((q) => css(`#boot ${q}`).animationName === 'none'),
+      door: css('#boot .dl').transform === 'none' && css('#boot .dl').transitionProperty === 'opacity',
+    };
+  });
+  ok(calm.still && calm.door, 'hareketi azalt: kayma ve sallanma yok, kapı yumuşak geçişle açılır');
+  await still.close();
+  const sync = spawnSync('node', [path.join(gameDir, 'tools/sync-boot.mjs'), '--check'], {
+    encoding: 'utf8',
+  });
+  ok(sync.status === 0, `sync-boot --check: ${(sync.stdout || sync.stderr).trim()}`);
 } finally {
   await b.close();
   stop();

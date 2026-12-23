@@ -66,18 +66,18 @@ export class BootScene extends Phaser.Scene {
       cover = /[?&]cover\b/.test(location.search);
     const go = () => {
       bootProgress(1);
-      // dolgu gerçek ilerlemeye bağlı ama en az 5 sn, her açılışta (platform/boot-progress.ts; kart FO8: kayda göre
-      // kısaltma yok); ?test'te (kapaksız) bekleme yok. Dolunca kendiliğinden parka geçer (kart FO4, Cenk 2026-12-03:
+      // asansör gerçek ilerlemeyle 24. kata çıkar, kapı açılır; en az 5 sn, her açılışta (platform/boot-progress.ts; kart
+      // FO8: kayda göre kısaltma yok); ?test'te (kapaksız) bekleme yok. Sonra kendiliğinden parka geçer (kart FO4, Cenk 2026-12-03:
       // "sonra otomatik devam etsin").
       const direct = test && !cover;
       void (direct ? Promise.resolve() : bootDone()).then(() => {
-        // açılış parkı (art/opening-v3.ts) çubuk dolunca kurulur: kurulum iPhone'da birkaç yüz ms; kapakta takılma
+        // açılış parkı (art/opening-v3.ts) kapı açıldıktan sonra kurulur: kurulum iPhone'da birkaç yüz ms; kapakta takılma
         // olmasın (ui/park-host.ts)
         if (!direct) prepareParkFor(this.scale.width, this.scale.height);
         // açılış ekranı yumuşakça söner (index.html #boot.out), sonra kaldırılır
         const boot = document.getElementById('boot');
         boot?.classList.add('out');
-        setTimeout(() => boot?.remove(), 250);
+        setTimeout(() => boot?.remove(), 350);
         // açılış: kapak (park, fırtına, yıldırım makineye, koşu) → Personel Dosyası. Testler doğrudan Title'ı bekler (?cover ile kapak).
         Flow.send(this, { type: 'bootDone', cover: !(test && !cover) });
       });

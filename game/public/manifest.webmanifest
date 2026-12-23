@@ -8,7 +8,7 @@
   "display": "standalone",
   "display_override": ["fullscreen", "standalone"],
   "orientation": "portrait",
-  "background_color": "#ffd84d",
+  "background_color": "#2a2f57",
   "theme_color": "#29233a",
   "icons": [
     { "src": "icons/apple-touch-icon.png", "sizes": "180x180", "type": "image/png", "purpose": "any" },

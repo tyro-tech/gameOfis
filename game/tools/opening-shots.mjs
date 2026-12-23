@@ -58,13 +58,13 @@ try {
       pg.waitForFunction(() => window.__ofis?.scene.isPaused('Cover'), null, { timeout: 15000 });
     const resume = () => pg.evaluate(() => window.__ofis.scene.resume('Cover'));
 
-    // 1) #boot yükleniyor: modül yüklenmesin, çubuk ~%60
+    // 1) #boot yükleniyor: modül yüklenmesin, kat 14
     await pg.route('**/assets/index-*.js', (r) => r.abort());
     await pg.goto(URL);
     await pg.waitForTimeout(1300);
     await pg.evaluate(() => {
-      window.__bootTook = true;
-      document.getElementById('boot').style.setProperty('--p', '62%');
+      window.__lift.took = true;
+      window.__lift.show(0.6);
       document.querySelector('#boot small').textContent = "VPN'e bağlanılıyor…";
     });
     await pg.waitForTimeout(400);
@@ -77,12 +77,11 @@ try {
     });
     await pg.addInitScript(() => (window.__coverHold = 'strike'));
     await pg.goto(URL);
-    // 2) ilk açılış: çubuk 5 sn'de dolar, dokunuşsuz parka geçer (kart FO4); dolmak üzereyken kare
-    await pg.waitForFunction(
-      () => parseInt(getComputedStyle(document.getElementById('boot')).getPropertyValue('--p')) >= 90,
-      null,
-      { timeout: 20000, polling: 50 },
-    );
+    // 2) ilk açılış: asansör 24'te, kapı açık; 5 sn'de dokunuşsuz parka geçer (kart FO4)
+    await pg.waitForFunction(() => !!document.querySelector('#boot.lift-open'), null, {
+      timeout: 20000,
+      polling: 50,
+    });
     await shot('full', true);
     await pg.waitForFunction(() => window.__ofis?.scene.isActive('Cover'), null, { timeout: 20000 });
     // 3) güneşli broşür (bulutlar gelirken), 4) ilk yıldırım makineye, 5) makine çalışır + büyük 09:00 girer,
