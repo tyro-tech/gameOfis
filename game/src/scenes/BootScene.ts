@@ -12,6 +12,7 @@ import { prepareParkFor } from '../ui/park-host';
 import { Flow } from '../systems/flow-director';
 import { buildPxfx, loadPxfx } from '../art/pxfx';
 import { buildBosses } from '../art/boss-look';
+import { preloadBosses } from '../art/boss-pages';
 
 // Atlası yükler ve karakter animasyonlarını üretir.
 // Kare adları: <karakter>_<anim>_<i> (FR) ve <sprite>_<i> (SP). Bkz. tools/export-from-prototype.mjs
@@ -23,6 +24,7 @@ export class BootScene extends Phaser.Scene {
     this.load.atlas('sp', 'assets/sprites.png', 'assets/sprites.json');
     this.load.atlas(EN_TEX, 'assets/enemies.png', 'assets/enemies.json'); // düşman v2 (npm run game:enemies)
     this.load.multiatlas(HERO_TEX, 'assets/heroes.json', 'assets'); // mürekkep kahramanlar (npm run game:heroes)
+    preloadBosses(this); // ince piksel bosslar: saha + büst sayfaları (npm run game:bosses, art/boss-pages.ts)
     loadPxfx(this); // PixelLab efekt şeritleri (art/pxfx.ts), create'te tek `pxfx` dokusu
     // ses dosyaları burada değil: decode açılışı yavaşlatmasın, Personel Dosyası'nda yüklenir (Audio.loadMusic)
     this.load.on('progress', (p: number) => bootProgress(0.35 + 0.4 * p));
@@ -49,7 +51,7 @@ export class BootScene extends Phaser.Scene {
       });
     }
     keepAtlasAnims(this); // kapak eski kahraman karelerini kullanır (art/hero-look.ts)
-    buildBosses(this); // saha boss'larının kodla çizilen kareleri (art/boss-look.ts); atlas animasyonlarından sonra
+    buildBosses(this); // saha boss'larının dokusu ve animasyonları (art/boss-look.ts); atlas animasyonlarından sonra
     buildEnemies(this); // düşman v2 atlası: aynı adlı animasyonların yerine (art/enemy-look.ts); hepsinden sonra
     buildLoot(this); // C: kırılabilir dekor + zemin eşyası geçici kareleri (art/loot-art.ts)
     buildS2(this); // S2: Mülakat evrim mermileri + Gül kalbi (art/s2-weapon-art.ts)

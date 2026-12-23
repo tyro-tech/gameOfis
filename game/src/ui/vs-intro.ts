@@ -3,7 +3,7 @@ import { bossHex, ED, PERSONA, type PersonaId } from '../data';
 import { DPR, shakeCss, uiInsets, view } from '../platform/screen';
 import { layout as screenLayout } from '../platform/layout-host';
 import { Audio } from '../systems/audio';
-import { vsFrameOf, type EntranceArt } from '../art/entrance-art';
+import { vsFrameOf, type EntranceSpec } from '../art/entrance-art';
 import { heroFigure } from '../art/hero-look';
 import { playCue } from '../systems/cue';
 import { withEntrance } from '../systems/entrance-plan';
@@ -12,12 +12,12 @@ import { hasMarkup, plain } from '../systems/markup';
 import { figLow, heroBox, heroPlateY, introFit, skipHintBox } from '../systems/intro-tips';
 import { vsSay } from '../systems/vs-lines';
 import { Access } from './access';
-import { bossBust } from './bossArt';
-import { entranceOf, entranceStage, entranceTexture } from './boss-entrance';
+import { bossBustCanvas } from './bossArt';
+import { entranceDone, entranceOf, entrancePage, entranceStage, pageOf } from './boss-entrance';
 import { bustKey } from './bust-face';
 import { CHAT_STRIP, chatRuns, chatTagInk, chatTailAt, type ChatPaint, type ChatRun } from './chat-bubble';
 import { clipShape } from './clip';
-import { clearStamp, entranceSeat, figureReach, seatRect, stageFit } from './entrance-layout';
+import { clearStamp, entranceSeat, figureReach, seatRect, stageFit, vsSeat } from './entrance-layout';
 import { HERO_COL } from './heroArt';
 import { figureFrame, figureRim, figureTexture, moveHit, type FigClock } from './hero-figure';
 import { portraitFrame } from './portrait';
@@ -123,24 +123,10 @@ export function vsShade(col: number, k = 0.82, base = 0x15111c) {
 
 const V = (p: Pt) => new Phaser.Math.Vector2(p.x, p.y);
 
-/** PC'de boss'un yerleşim ölçüleri: duruş karesinin sınırları (dokudan, bir kez okunur) ve giriş sahnesinin ölçeği. */
-const REACH = new Map<string, ReturnType<typeof figureReach>>();
-function bossReach(scene: Phaser.Scene, type: string, ent: EntranceArt, col: number, inp: VsIn) {
-  let q = REACH.get(type);
-  if (!q) {
-    const cv = scene.textures
-      .get(entranceTexture(scene, type, ent.vs.rest, col))
-      .getSourceImage() as HTMLCanvasElement;
-    q = figureReach(
-      ent,
-      cv.getContext('2d')!.getImageData(0, 0, cv.width, cv.height).data,
-      cv.width,
-      cv.height,
-      (cv.width - ent.w) / 2,
-    );
-    REACH.set(type, q);
-  }
-  return { ...q, k: stageFit(ent, inp).k };
+/** PC'de boss'un yerleşim ölçüleri: VS duruşunun sınırları (sayfa dizininden) ve giriş sahnesinin ölçeği. */
+function bossReach(scene: Phaser.Scene, type: string, ent: EntranceSpec, inp: VsIn) {
+  const rest = pageOf(scene, type)?.rest ?? [0, ent.w * (ent.px ?? 1), 0];
+  return { ...figureReach(ent, rest), k: stageFit(ent, inp).k };
 }
 
 /** Dengeli satır kırma: balonda tek kelime alt satıra düşmesin (F5O, CEO notu; ui/vs-layout.ts `balancedWidth`). */
@@ -172,7 +158,7 @@ export function buildVsIntro(scene: Phaser.Scene, m: VsIntroMsg, o: VsIntroOpts)
     // F6V: kısa sürümde de kahraman girdiyse sözünü söyler (eskiden sessizdi: söz kesilmiş görünüyordu)
     reply = said.reply,
     // yeni giriş sahnesi: imza hareketi + büst yerine konuşan figür (yoksa bugünkü büst ve zamanlar)
-    ent = entranceOf(m.type),
+    ent = entranceOf(scene, m.type),
     plan: VsPlan = ent ? withEntrance(vsPlan(line, reply, short)) : vsPlan(line, reply, short);
   o.hold(true, plan.holdMs + plan.outMs);
   const c = scene.add.container(0, 0).setDepth(100); // banner, kartlar ve HUD'un üstünde
@@ -185,7 +171,7 @@ export function buildVsIntro(scene: Phaser.Scene, m: VsIntroMsg, o: VsIntroOpts)
     inp0: VsIn = { W, H, s: screenLayout.current.s || 1, dpr: DPR, safe: sa, fig, mod: !!(m.mod && o.plate) },
     pcFig = !!fig && W > H,
     // PC: boss giriş sahnesindeki ölçeğiyle VS'e geçer (boy sıçramaz), yan aksesuarı ekranda kalır
-    inp: VsIn = pcFig && ent ? { ...inp0, boss: bossReach(scene, m.type, ent, bcN, inp0) } : inp0,
+    inp: VsIn = pcFig && ent ? { ...inp0, boss: bossReach(scene, m.type, ent, inp0) } : inp0,
     pre = vsFrame(inp),
     big = pre.mode === 'pc' && !pre.small,
     // balon piksel ızgarası (F6P B): 1 mantıksal piksel = PX; metin payı şerit + kontur + yuvarlama kadar
@@ -355,7 +341,7 @@ export function buildVsIntro(scene: Phaser.Scene, m: VsIntroMsg, o: VsIntroOpts)
           fit.L.bossFace,
           heroBox(fit.L),
           bubBox(fit.L.bossBub),
-          ...(ent?.vs.keep ? [seatRect(ent, fit.L, ent.vs.keep)] : []),
+          ...(ent?.vs.keep ? [seatRect(ent, vsSeat(ent, fit.L, inp), ent.vs.keep)] : []),
           ...(repH ? [bubBox({ ...fit.L.heroBub, h: repH })] : []),
           ...(fit.noHeroPlate ? [] : [{ x: hP.x0, y: hP.y0, w: hP.w, h: hP.h }]),
           { x: bP.x0 - bP.w, y: bP.y0, w: bP.w, h: bP.h },
@@ -363,7 +349,7 @@ export function buildVsIntro(scene: Phaser.Scene, m: VsIntroMsg, o: VsIntroOpts)
         ]),
       }
     : ent && !short
-      ? { ...fit.L, vs: clearStamp(ent, fit.L) }
+      ? { ...fit.L, vs: clearStamp(ent, { ...fit.L, ...vsSeat(ent, fit.L, inp) }) }
       : fit.L;
   blockL = L;
   // kahraman ad bloğu balonun (sıkışıkta yukarı çıkmış) üstünde kalır. Sığmazsa önce en küçük punto, sonra alt yazısız;
@@ -458,8 +444,8 @@ export function buildVsIntro(scene: Phaser.Scene, m: VsIntroMsg, o: VsIntroOpts)
   // --- büstler: rim konturlu doku, hareket izi (renkli yarı saydam kopyalar), kendi yarısına kırpılmış kap ---
   const bossKey0 = `bust_vs_${m.type}`;
   if (!ent && !scene.textures.exists(bossKey0)) {
-    const b = bossBust(m.type, true); // arka plan figürü yok: büst kahraman gibi serbest, kutu yok (F5O)
-    if (b) scene.textures.addCanvas(bossKey0, b.canvas);
+    const cv = bossBustCanvas(scene, m.type, true); // arka plan figürü yok: kahraman gibi serbest, kutu yok (F5O)
+    if (cv) scene.textures.addCanvas(bossKey0, cv);
   }
   const side = (
     src: string | null,
@@ -494,7 +480,7 @@ export function buildVsIntro(scene: Phaser.Scene, m: VsIntroMsg, o: VsIntroOpts)
     return { img, trails, box, cx, cy, sc, hist: [] as { x: number; y: number; s: number }[], on: false };
   };
   const bossFrame = ent
-    ? { key: entranceTexture(scene, m.type, ent.vs.rest, bcN) }
+    ? { key: entrancePage(m.type), frame: ent.vs.rest }
     : scene.textures.exists(bossKey0)
       ? null
       : (() => {
@@ -516,12 +502,13 @@ export function buildVsIntro(scene: Phaser.Scene, m: VsIntroMsg, o: VsIntroOpts)
     for (const x of [Hh.img, ...Hh.trails]) x.setPosition(Hh.cx, Hh.cy).setScale(hFig.sc);
   }
   if (ent) {
-    // figürün başı büstün yüz kutusuna oturur; ölçek kahraman büstüyle aynı piksel yoğunluğu
-    const p = entranceSeat(ent, L.boss, L.sc);
+    // figürün başı büstün yüz kutusuna oturur
+    const seat = vsSeat(ent, L, inp),
+      p = entranceSeat(ent, seat.boss, seat.sc);
     B.cx = p.x;
     B.cy = p.y;
-    B.sc = L.sc;
-    B.img.setPosition(p.x, p.y).setScale(L.sc);
+    B.sc = seat.sc / (ent.px ?? 1);
+    B.img.setPosition(p.x, p.y).setScale(B.sc);
     // iz yok: kopyalar kırpılmadığı için tam figürün bacakları kesitin altında görünürdü
     for (const tr of B.trails.splice(0)) tr.destroy();
   }
@@ -1134,15 +1121,10 @@ export function buildVsIntro(scene: Phaser.Scene, m: VsIntroMsg, o: VsIntroOpts)
         .setTexture(figureRim(scene, o.persona, figureFrame(fig!, figClock, el)))
         .setCrop(0, 0, Hh.img.width, figRows);
     if (ent && B.img.visible)
-      B.img.setTexture(
-        entranceTexture(
-          scene,
-          m.type,
-          short && el < 130
-            ? ent.quick
-            : vsFrameOf(ent, el, stage ? plan.bossAt : plan.sayAt, short ? plan.sayAt + 420 : plan.sayEnd),
-          bcN,
-        ),
+      B.img.setFrame(
+        short && el < 130
+          ? ent.quick
+          : vsFrameOf(ent, el, stage ? plan.bossAt : plan.sayAt, short ? plan.sayAt + 420 : plan.sayEnd),
       );
   };
   // ham kare süresi (loop.time farkı): Phaser `delta`yı yumuşatır (yükte 16,7 ms'de kalır, kart 4 kat yavaşlar);
@@ -1184,6 +1166,7 @@ export function buildVsIntro(scene: Phaser.Scene, m: VsIntroMsg, o: VsIntroOpts)
     typing = rTyping = false;
     unhook();
     rich?.destroy();
+    if (ent) entranceDone(m.type);
     if (bgKey) scene.time.delayedCall(0, () => scene.textures.exists(bgKey) && scene.textures.remove(bgKey));
   });
 

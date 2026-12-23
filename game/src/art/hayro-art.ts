@@ -1,3 +1,4 @@
+import { buildBossSheet } from './boss-sheet';
 import type Phaser from 'phaser';
 import { Cel, tones, toneOf, type Pt, type Tones } from './cel';
 import { pickPose, type BossPose } from './boss-pose';
@@ -1377,40 +1378,8 @@ export const HAYRO_TEX = 'boss_kuyruk';
  * Karenin pivotu ayak tabanı: atlastaki `anchor` ile aynı dünya yeri.
  */
 export function buildHayro(scene: Phaser.Scene) {
-  const tex = scene.textures,
-    cols = 7,
-    S = HAYRO_SIZE;
-  if (tex.exists(HAYRO_TEX)) return;
-  const names = Object.keys(HAYRO_FRAMES),
-    cv = document.createElement('canvas');
-  cv.width = S * cols;
-  cv.height = S * Math.ceil(names.length / cols);
-  const cx = cv.getContext('2d')!,
-    img = cx.createImageData(cv.width, cv.height);
-  names.forEach((n, i) => {
-    const d = HAYRO_FRAMES[n]().pixels(),
-      ox = (i % cols) * S,
-      oy = Math.floor(i / cols) * S;
-    for (let y = 0; y < S; y++)
-      img.data.set(d.subarray(y * S * 4, (y + 1) * S * 4), ((oy + y) * cv.width + ox) * 4);
-  });
-  cx.putImageData(img, 0, 0);
-  const t = tex.addCanvas(HAYRO_TEX, cv)!;
-  names.forEach((n, i) => {
-    const fr = t.add(n, 0, (i % cols) * S, Math.floor(i / cols) * S, S, S)!;
-    fr.customPivot = true;
-    fr.pivotX = HAYRO_PIVOT.x;
-    fr.pivotY = HAYRO_PIVOT.y;
-  });
-  for (const [key, d] of Object.entries(HAYRO_ANIMS)) {
-    if (scene.anims.exists(key)) scene.anims.remove(key);
-    scene.anims.create({
-      key,
-      frames: Array.from({ length: d.n }, (_, i) => ({ key: HAYRO_TEX, frame: d.name(i) })),
-      frameRate: d.fps,
-      repeat: d.repeat,
-    });
-  }
+  const { x, y } = HAYRO_PIVOT;
+  buildBossSheet(scene, HAYRO_TEX, Object.keys(HAYRO_FRAMES), HAYRO_FRAMES, [x, y], HAYRO_ANIMS);
 }
 
 /** Boss başına süren poz (Herkes Davetli kopyası olabilir). */

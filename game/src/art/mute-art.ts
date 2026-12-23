@@ -1,3 +1,4 @@
+import { buildBossSheet } from './boss-sheet';
 import type Phaser from 'phaser';
 import { Cel, tones, toneOf, type Pt } from './cel';
 
@@ -1271,49 +1272,7 @@ export const MUTE_FRAMES: Record<string, () => Cel> = Object.fromEntries(
 
 /** Boot: kareleri bir kez üretip `boss_mute` dokusuna diz, animasyonları kur (atlas `sp`'de varsa atla). */
 export function buildMute(scene: Phaser.Scene) {
-  const tex = scene.textures;
-  const sheet = (key: string, anims: string[], cols: number) => {
-    if (tex.exists(key)) return;
-    const names = anims.flatMap((a) =>
-      Array.from({ length: MUTE_ANIMS[a].n }, (_, i) => MUTE_ANIMS[a].name(i)),
-    );
-    if (tex.get('sp').has(names[0])) return;
-    const cels = names.map((n) => MUTE_FRAMES[n]()),
-      fw = cels[0].w,
-      fh = cels[0].h,
-      cv = document.createElement('canvas');
-    // ızgara: tek satır 40 kare × 72 px eski telefonların doku sınırına yaklaşırdı
-    cv.width = fw * Math.min(cols, names.length);
-    cv.height = fh * Math.ceil(names.length / cols);
-    const cx = cv.getContext('2d')!,
-      img = cx.createImageData(cv.width, cv.height);
-    cels.forEach((q, i) => {
-      const d = q.pixels(),
-        ox = (i % cols) * fw,
-        oy = Math.floor(i / cols) * fh;
-      for (let y = 0; y < fh; y++)
-        img.data.set(d.subarray(y * fw * 4, (y + 1) * fw * 4), ((oy + y) * cv.width + ox) * 4);
-    });
-    cx.putImageData(img, 0, 0);
-    const t = tex.addCanvas(key, cv)!;
-    names.forEach((n, i) => {
-      const f = t.add(n, 0, (i % cols) * fw, Math.floor(i / cols) * fh, fw, fh);
-      if (!f) return;
-      f.customPivot = true;
-      [f.pivotX, f.pivotY] = MUTE_PIVOT;
-    });
-    for (const a of anims) {
-      const d = MUTE_ANIMS[a];
-      scene.anims.create({
-        key: a,
-        frames: Array.from({ length: d.n }, (_, i) => ({ key, frame: d.name(i) })),
-        frameRate: d.fps,
-        repeat: d.repeat,
-        yoyo: d.yoyo,
-      });
-    }
-  };
-  sheet('boss_mute', ['mute', 'muteA', 'muteD', 'muteP', 'muteS'], 8);
+  buildBossSheet(scene, 'boss_mute', Object.keys(MUTE_FRAMES), MUTE_FRAMES, MUTE_PIVOT, MUTE_ANIMS);
 }
 
 /** Boss başına süren poz (Herkes Davetli kopyası olabilir). */

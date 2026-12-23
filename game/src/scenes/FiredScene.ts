@@ -8,7 +8,7 @@ import { uiCamera, uiInsets, uiK } from '../platform/screen';
 import { Crash } from '../systems/crash';
 import { firedDrawT, firedReady, type FiredFig, type Firing } from '../systems/fired';
 import { Access } from '../ui/access';
-import { bossBust } from '../ui/bossArt';
+import { bossBustCanvas } from '../ui/bossArt';
 import { KIT, num } from '../ui/kit-ink';
 import { panel as part } from '../ui/kit-parts';
 import { COL, FONT_BODY } from '../ui/theme';
@@ -289,7 +289,7 @@ export class FiredScene extends Phaser.Scene {
       bust: Drawable | null = null;
     if ('boss' in fig) {
       killer = animFrames(this, ED[fig.boss]?.spr ?? fig.boss);
-      bust = bossBust(fig.boss, true)?.canvas ?? null;
+      bust = bossBustCanvas(this, fig.boss, true);
     } else {
       const key = fig.anims.find((a) => this.anims.exists(a));
       if (key) {

@@ -1,12 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import BOSS_PAGES from '../../public/assets/bosses.json';
+import { ENTRANCES } from '../art/boss-entrances';
 import { MUTE_ENTRANCE as A } from '../art/mute-entrance';
-import { BEDO_ENTRANCE } from '../art/bedo-entrance';
-import { CEO_ENTRANCE } from '../art/ceo-entrance';
-import { HAYRO_ENTRANCE } from '../art/hayro-entrance';
-import { IK_ENTRANCE } from '../art/ik-entrance';
-import { KILIT_ENTRANCE } from '../art/kilitcioglu-entrance';
-import { SIZI_ENTRANCE } from '../art/sizi-entrance';
-import { clearStamp, entranceSeat, hidesMain, punchFit, stageFit } from './entrance-layout';
+import { clearStamp, entranceSeat, hidesMain, punchFit, stageFit, vsSeat } from './entrance-layout';
 import { VS_FACE, vsLayout, type VsIn } from './vs-layout';
 
 const inp = (W: number, H: number, dpr = 1): VsIn => ({
@@ -83,15 +79,7 @@ describe('boss giriş sahnesi yerleşimi', () => {
 });
 
 describe('yedi boss, her ekran', () => {
-  const ALL = Object.entries({
-    A,
-    HAYRO_ENTRANCE,
-    IK_ENTRANCE,
-    BEDO_ENTRANCE,
-    CEO_ENTRANCE,
-    KILIT_ENTRANCE,
-    SIZI_ENTRANCE,
-  });
+  const ALL = Object.entries(ENTRANCES);
   const SCREENS = [
     [390, 844, 3],
     [375, 667, 2],
@@ -119,7 +107,8 @@ describe('yedi boss, her ekran', () => {
         expect(x1, at).toBeLessThanOrEqual(W);
         expect(p.y + (a.main[1] - a.h / 2) * p.sc, at).toBeGreaterThanOrEqual(-1);
       }
-    expect(zoomed).toBeGreaterThan(ALL.length);
+    // ince pikselde basamak iki kat büyük: sığdığı ekranda yaklaşır, sığmadığında ölçek aynı kalır
+    expect(zoomed).toBeGreaterThan(0);
   });
 
   it('VS damgası aksesuarı örtmez ve kahramanın ad plakasına inmez', () => {
@@ -133,13 +122,43 @@ describe('yedi boss, her ekran', () => {
       }
   });
 
+  it('ince piksel: figür pikseli sahnede ve VS yarısında tam sayı cihaz pikseli; VS çapası büstün alt ortası', () => {
+    for (const [n, a] of ALL)
+      for (const [W, H, dpr] of SCREENS) {
+        const i = inp(W, H, dpr),
+          L = vsLayout(i, 60, 60),
+          s = vsSeat(a, L, i),
+          at = `${n} ${W}`;
+        for (const sc of [stageFit(a, i).sc, stageFit(a, i).up, s.sc]) {
+          expect((sc * dpr) / a.px!, at).toBeCloseTo(Math.round((sc * dpr) / a.px!), 6);
+          expect(sc, at).toBeGreaterThan(0);
+        }
+        expect(s.sc, at).toBeLessThanOrEqual(L.sc + 1e-9);
+        expect(s.boss.x + 32 * s.sc, at).toBeCloseTo(L.boss.x + 32 * L.sc, 6);
+        expect(s.boss.y + 72 * s.sc, at).toBeCloseTo(L.boss.y + 72 * L.sc, 6);
+      }
+  });
+
+  it('telefonda donan poz (süzülmesiyle) kenarda kesilmez; ekrandan genişse yüz ve ana aksesuar ekranda', () => {
+    for (const [n, a] of ALL) {
+      const { hold } = BOSS_PAGES[`ent_${n}` as 'ent_mute'],
+        F = stageFit(a, inp(390, 844, 3), hold as [number, number]),
+        at = (u: number) => F.x + (u - a.w / 2) * F.sc,
+        over = [-at(hold[0] / 2 + 3), at(hold[1] / 2 + 5) - 390],
+        room = 390 - (hold[1] / 2 + 5 - hold[0] / 2 - 3) * F.sc;
+      if (room >= 6) expect(Math.max(...over), n).toBeLessThanOrEqual(-2);
+      expect(at(a.main[0] + 3), n).toBeGreaterThanOrEqual(-1);
+      expect(at(a.main[0] + a.main[2] + 5), n).toBeLessThanOrEqual(391);
+    }
+  });
+
   it('hidesMain: aksesuarın üstündeki nesne biner, köşedeki binmez', () => {
-    const F = stageFit(CEO_ENTRANCE, inp(320, 568, 2)),
+    const F = stageFit(ENTRANCES.gm, inp(320, 568, 2)),
       phone = {
-        x: F.x + (CEO_ENTRANCE.burst[0] - CEO_ENTRANCE.w / 2) * F.sc,
-        y: F.y + (CEO_ENTRANCE.burst[1] - CEO_ENTRANCE.h / 2) * F.sc,
+        x: F.x + (ENTRANCES.gm.burst[0] - ENTRANCES.gm.w / 2) * F.sc,
+        y: F.y + (ENTRANCES.gm.burst[1] - ENTRANCES.gm.h / 2) * F.sc,
       };
-    expect(hidesMain(CEO_ENTRANCE, F, phone, 40, 40)).toBe(true);
-    expect(hidesMain(CEO_ENTRANCE, F, { x: 300, y: 540 }, 40, 40)).toBe(false);
+    expect(hidesMain(ENTRANCES.gm, F, phone, 40, 40)).toBe(true);
+    expect(hidesMain(ENTRANCES.gm, F, { x: 300, y: 540 }, 40, 40)).toBe(false);
   });
 });

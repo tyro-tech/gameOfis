@@ -1,3 +1,4 @@
+import { buildBossSheet } from './boss-sheet';
 import type Phaser from 'phaser';
 import { Cel, tones, toneOf, type Pt, type Tones } from './cel';
 import { pickPose, type BossPose } from './boss-pose';
@@ -1661,42 +1662,11 @@ export const CEO_FRAMES: Record<string, () => Cel> = Object.fromEntries(
  * değiştirir (`spr.play('gm')` / `play('gmk1')` çağıran kod değişmeden yeni çizimi oynar). Kare çapası ayakta.
  */
 export function buildCeo(scene: Phaser.Scene, skins: string[] = ['gm']) {
-  const tex = scene.textures,
-    S = CEO_SIZE,
-    cols = 9;
   for (const skin of skins) {
-    const key = `boss_${skin}`;
-    if (!CEO_SKINS[skin] || tex.exists(key)) continue;
-    const anims = Object.entries(CEO_ANIMS).filter(([, a]) => a.skin === skin),
-      names = anims.flatMap(([, a]) => Array.from({ length: a.n }, (_, i) => a.name(i))),
-      cv = document.createElement('canvas');
-    cv.width = S * cols;
-    cv.height = S * Math.ceil(names.length / cols);
-    const cx = cv.getContext('2d')!,
-      img = cx.createImageData(cv.width, cv.height);
-    names.forEach((n, i) => {
-      const d = CEO_FRAMES[n]().pixels(),
-        ox = (i % cols) * S,
-        oy = Math.floor(i / cols) * S;
-      for (let y = 0; y < S; y++)
-        img.data.set(d.subarray(y * S * 4, (y + 1) * S * 4), ((oy + y) * cv.width + ox) * 4);
-    });
-    cx.putImageData(img, 0, 0);
-    const t = tex.addCanvas(key, cv)!;
-    names.forEach((n, i) => {
-      const f = t.add(n, 0, (i % cols) * S, Math.floor(i / cols) * S, S, S)!;
-      f.customPivot = true;
-      [f.pivotX, f.pivotY] = CEO_PIVOT;
-    });
-    for (const [a, d] of anims) {
-      if (scene.anims.exists(a)) scene.anims.remove(a);
-      scene.anims.create({
-        key: a,
-        frames: Array.from({ length: d.n }, (_, i) => ({ key, frame: d.name(i) })),
-        frameRate: d.fps,
-        repeat: d.repeat,
-      });
-    }
+    if (!CEO_SKINS[skin]) continue;
+    const anims = Object.fromEntries(Object.entries(CEO_ANIMS).filter(([, a]) => a.skin === skin)),
+      names = Object.values(anims).flatMap((a) => Array.from({ length: a.n }, (_, i) => a.name(i)));
+    buildBossSheet(scene, `boss_${skin}`, names, CEO_FRAMES, CEO_PIVOT, anims);
   }
 }
 

@@ -22,6 +22,7 @@
     "game:icons": "npm run icons -w game",
     "game:enemies": "node game/tools/enemy-atlas.mjs",
     "game:heroes": "node game/tools/hero-atlas.mjs",
+    "game:bosses": "node game/tools/boss-atlas.mjs",
     "game:digits": "node game/tools/make-digit-font.mjs",
     "game:ios": "npm run ios:sync -w game",
     "game:ios:open": "npm run ios:open -w game",

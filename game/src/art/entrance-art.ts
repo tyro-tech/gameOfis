@@ -3,17 +3,18 @@ import type { Cel, Pt } from './cel';
 
 /**
  * Boss giriş sahnesinin veri sözleşmesi (Cenk 2026-12-22): her boss kendi karelerini ve imza hareketinin zamanlarını
- * verir, sahneyi motor kurar (ui/boss-entrance.ts). Yeni boss: `art/<boss>-entrance.ts` içinde bir `EntranceArt` + motorun
- * `ENTRANCES` tablosuna bir satır. Burada yalnız tip ve saf kare seçimi (Vitest: entrance-art.test.ts).
+ * verir, sahneyi motor kurar (ui/boss-entrance.ts). Yeni boss: `art/<boss>-entrance.ts` içinde bir `EntranceArt` +
+ * `art/boss-entrances.ts`'te bir satır. Burada yalnız tip ve saf kare seçimi (Vitest: entrance-art.test.ts).
  */
-export interface EntranceArt {
+export interface EntranceSpec {
+  /** birim başına kare pikseli (ince piksel çizim 2); ölçülerin hepsi birimde kalır. Yoksa 1 */
+  px?: number;
   /** kare boyu ve ayak tabanı (kare pikseli); figür kare ortasına göre durur */
   w: number;
   h: number;
   foot: number;
   /** telefonda ekrana sığması gereken orta sütun sayısı (kollar, savuruş izi bunun dışına taşabilir) */
   core: number;
-  frames: Record<string, () => Cel>;
   /** imza hareketi: kare ve sahne başından anı (ms, artan). Hazırlık → çekiş → `hitAt`'te donan poz */
   move: readonly { ms: number; f: string }[];
   hitAt: number;
@@ -45,12 +46,18 @@ export interface EntranceArt {
    * girişte), `hit` donan pozda. Hareketi azaltta yalnız `hit`, kısık.
    */
   sound?: { glint?: readonly Note[]; draw?: readonly Note[]; hit?: readonly Note[] };
-  /** patlamada saçılan nesne (dönen kareler) ve sayısı */
-  prop?: { frames: readonly (() => Cel)[]; n: number };
+  /** patlamada saçılan nesne: sayısı ve kendi birim başına pikseli (yoksa 1) */
+  prop?: { n: number; px?: number };
+}
+/** Kodla çizilen kareleriyle (prolog, ince piksel çizimin kaynağı). Oyunun sahnesi kareleri atlastan okur. */
+export interface EntranceArt extends EntranceSpec {
+  frames: Record<string, () => Cel>;
+  /** saçılan nesnenin dönen kareleri */
+  prop?: { frames: readonly (() => Cel)[]; n: number; px?: number };
 }
 
 /** Sahne saatinde (ms) figürün karesi. `calm` (hareketi azalt): yalnız hazırlık pozu ve donan poz, ara kare yok. */
-export function moveFrame(a: EntranceArt, el: number, calm = false): string {
+export function moveFrame(a: EntranceSpec, el: number, calm = false): string {
   if (el >= a.hitAt) {
     if (calm) return a.hold[0];
     return a.hold[Math.floor((el - a.hitAt) / a.holdMs) % a.hold.length];
@@ -62,7 +69,7 @@ export function moveFrame(a: EntranceArt, el: number, calm = false): string {
 }
 
 /** VS yarısında kare: `from`–`to` arası konuşur, sonra dinler; ara sıra göz kırpar. */
-export function vsFrameOf(a: EntranceArt, el: number, from: number, to: number): string {
+export function vsFrameOf(a: EntranceSpec, el: number, from: number, to: number): string {
   if (el >= from && el < to) return a.vs.talk[Math.floor((el - from) / 105) % a.vs.talk.length];
   const t = el > to ? (el - to) % 1700 : 0;
   return t > 700 && t < 830 ? a.vs.blink : a.vs.rest;

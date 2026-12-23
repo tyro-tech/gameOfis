@@ -1,114 +1,48 @@
 import Phaser from 'phaser';
-import type { Cel } from '../art/cel';
-import { BEDO_ENTRANCE } from '../art/bedo-entrance';
-import { CEO_ENTRANCE } from '../art/ceo-entrance';
-import { moveFrame, type EntranceArt } from '../art/entrance-art';
-import { HAYRO_ENTRANCE } from '../art/hayro-entrance';
-import { IK_ENTRANCE } from '../art/ik-entrance';
-import { KILIT_ENTRANCE } from '../art/kilitcioglu-entrance';
-import { MUTE_ENTRANCE } from '../art/mute-entrance';
-import { SIZI_ENTRANCE } from '../art/sizi-entrance';
+import { ENTRANCES } from '../art/boss-entrances';
+import { dropPage, loadPage, pageInfo } from '../art/boss-pages';
+import { moveFrame } from '../art/entrance-art';
 import { playCue } from '../systems/cue';
 import { ENT } from '../systems/entrance-plan';
 import { FONT_PIX } from './theme';
 import { mix, namePlate, stepParts, VP, type Part } from './vs-fx';
-import { hidesMain, punchFit, stageFit } from './entrance-layout';
+import { hidesMain, punchFit, stageFit, unitScale } from './entrance-layout';
 import { lcg, vsFrame, type Pt, type VsIn } from './vs-layout';
 
 /**
  * Boss giriş sahnesi motoru (Cenk 2026-12-22: "anime gibi imza hareketiyle giriş yapsın"): boss tam figür, ekranı tek
  * başına doldurur; hazırlık (karanlık bant, hız çizgileri, parıltı) → patlama (ışın zemini, saçılan nesneler) → donan
- * poz → ad çarpar → şimşek sahneyi böler ve figür VS yerine oturur (ui/vs-intro.ts). Boss başına yalnız veri: aşağıdaki
- * tabloda satırı olmayan boss bugünkü kartla çalışır. Zaman çizelgesi `systems/entrance-plan.ts`; hareketi azalt
+ * poz → ad çarpar → şimşek sahneyi böler ve figür VS yerine oturur (ui/vs-intro.ts). Boss başına yalnız veri
+ * (`art/boss-entrances.ts`); kareler `ent_<tür>` sayfasından (`art/boss-pages.ts`), sayfası yüklü olmayan boss büstlü kartla açılır. Zaman çizelgesi `systems/entrance-plan.ts`; hareketi azalt
  * (`calm`): iki durağan poz, sabit zemin, sarsıntı/parlama/uçuş yok.
  */
-const ENTRANCES: Readonly<Record<string, EntranceArt>> = {
-  mute: MUTE_ENTRANCE,
-  kuyruk: HAYRO_ENTRANCE,
-  can: IK_ENTRANCE,
-  bedo: BEDO_ENTRANCE,
-  gm: CEO_ENTRANCE, // Fazla Mesai finali (Yönetim Kurulu) da bununla girer
-  m55: KILIT_ENTRANCE,
-  sizi: SIZI_ENTRANCE, // Mülakat Günü 18:00 finali (systems/interview-fx.ts)
-};
-export const entranceOf = (type: string): EntranceArt | null => ENTRANCES[type] ?? null;
-
-/** dokudaki rim payı (kare pikseli): 1 px tam renk + 1 px yarı saydam */
+/** dokudaki rim payı (kare pikseli; tools/boss-atlas.mjs ENT_PAD): 1 px tam renk + 1 px yarı saydam */
 const PAD = 2;
+export const entrancePage = (type: string) => `ent_${type}`;
+/** Bu boss'un sahnesi, sayfası yüklüyse. Yüklü değilse null: VS kartı büstle açılır, oyun beklemez. */
+export const entranceOf = (scene: Phaser.Scene, type: string) =>
+  ENTRANCES[type] && scene.textures.exists(entrancePage(type)) ? ENTRANCES[type] : null;
+export const pageOf = (scene: Phaser.Scene, type: string) => pageInfo(scene, entrancePage(type));
 
-/** Kare → doku; boss renginde rim (büstlerdeki `rimTexture` ile aynı okuma, tek geçişte). */
-function paint(scene: Phaser.Scene, key: string, cel: Cel, rim: number | null) {
-  if (scene.textures.exists(key)) return key;
-  const { w, h } = cel,
-    P = rim == null ? 0 : PAD,
-    W = w + P * 2,
-    H = h + P * 2,
-    src = cel.pixels(),
-    cv = document.createElement('canvas');
-  cv.width = W;
-  cv.height = H;
-  const g = cv.getContext('2d')!,
-    img = g.createImageData(W, H),
-    d = img.data;
-  for (let y = 0; y < h; y++) d.set(src.subarray(y * w * 4, (y + 1) * w * 4), ((y + P) * W + P) * 4);
-  if (rim != null) {
-    let on = new Uint8Array(W * H);
-    for (let i = 0; i < on.length; i++) on[i] = d[i * 4 + 3] ? 1 : 0;
-    for (const al of [255, 110]) {
-      const next = on.slice();
-      for (let y = 0; y < H; y++)
-        for (let x = 0; x < W; x++) {
-          const i = y * W + x;
-          if (on[i]) continue;
-          const l = x > 0,
-            r = x < W - 1,
-            u = y > 0,
-            b = y < H - 1;
-          if (
-            (l && on[i - 1]) ||
-            (r && on[i + 1]) ||
-            (u && (on[i - W] || (l && on[i - W - 1]) || (r && on[i - W + 1]))) ||
-            (b && (on[i + W] || (l && on[i + W - 1]) || (r && on[i + W + 1])))
-          ) {
-            next[i] = 1;
-            d[i * 4] = rim >> 16;
-            d[i * 4 + 1] = (rim >> 8) & 255;
-            d[i * 4 + 2] = rim & 255;
-            d[i * 4 + 3] = al;
-          }
-        }
-      on = next;
-    }
-  }
-  g.putImageData(img, 0, 0);
-  scene.textures.addCanvas(key, cv);
-  return key;
-}
-
-/** Giriş karesinin doku anahtarı; yoksa o anda üretilir (önceden `warmEntrance`). */
-export function entranceTexture(scene: Phaser.Scene, type: string, f: string, col: number) {
-  const key = `ent_${type}_${f}`;
-  return scene.textures.exists(key) ? key : paint(scene, key, ENTRANCES[type].frames[f](), col);
-}
-const propTexture = (scene: Phaser.Scene, type: string, i: number) => {
-  const key = `ent_${type}_prop${i}`;
-  return scene.textures.exists(key) ? key : paint(scene, key, ENTRANCES[type].prop!.frames[i](), null);
-};
-
+/** sahnesi oynamış, bırakılacak sayfalar */
+const used = new Set<string>();
 /**
- * Sırası gelen boss'ların eksik karelerinden TEK birini üret (UIScene kart açılmadan önce aralıklarla çağırır: açılışta
- * iş yok, boss gelince takılma yok). Dokular oyun boyu kalır. Döner: üretecek kare vardı.
+ * Sırası gelen boss'ların sayfasını arka planda getirir (UIScene kart açılmadan önce çağırır: açılışta iş yok, boss
+ * gelince takılma yok); oynamış ve yakında yeniden gelmeyecek sahnenin dokusunu (3,4–6 MB) bırakır.
  */
-export function warmEntrance(scene: Phaser.Scene, types: readonly string[], col: (type: string) => number) {
-  for (const t of types) {
-    const a = ENTRANCES[t];
-    if (!a) continue;
-    const f = Object.keys(a.frames).find((k) => !scene.textures.exists(`ent_${t}_${k}`));
-    if (f) return !!entranceTexture(scene, t, f, col(t));
-    const i = a.prop?.frames.findIndex((_, k) => !scene.textures.exists(`ent_${t}_prop${k}`)) ?? -1;
-    if (i >= 0) return !!propTexture(scene, t, i);
+export function warmEntrance(scene: Phaser.Scene, types: readonly string[]) {
+  for (const t of types) if (ENTRANCES[t]) loadPage(scene, entrancePage(t));
+  for (const t of used) {
+    used.delete(t);
+    if (!types.includes(t)) dropPage(scene, entrancePage(t));
   }
-  return false;
+}
+/** Kart kapandı: bir sonraki `warmEntrance` sayfayı bırakabilir. */
+export const entranceDone = (type: string) => void used.add(type);
+/** Gün bitti, sahne kapanıyor: hepsi bırakılır. */
+export function dropEntrances(scene: Phaser.Scene) {
+  used.clear();
+  for (const t in ENTRANCES) dropPage(scene, entrancePage(t));
 }
 
 /** saçılan nesnelerin durduğu yerler (ekran oranı): yüz, ad ve geçme etiketi boş kalır; son üçü ön planda */
@@ -132,7 +66,7 @@ export interface EntranceStage {
   layers: Phaser.GameObjects.GameObject[];
   /** kartın saatiyle (ms) her kare */
   tick: (el: number, dt: number) => void;
-  /** şimşek sahneyi böldü: zemin çekilir, ad `to` plakasına uçar; figürün son yeri ve ölçeği döner */
+  /** şimşek sahneyi böldü: zemin çekilir, ad `to` plakasına uçar; figürün son yeri ve görüntü ölçeği döner */
   cut: (to: Pt) => { x: number; y: number; sc: number };
 }
 
@@ -149,10 +83,13 @@ export function entranceStage(
   },
 ): EntranceStage {
   const a = ENTRANCES[type],
+    page = entrancePage(type),
+    px = a.px ?? 1,
+    dev = (o.inp.dpr > 0 ? o.inp.dpr : 1) * (o.inp.s > 0 ? o.inp.s : 1),
     { W, H } = o.inp,
     phone = W <= H,
     { col, calm } = o,
-    F = stageFit(a, o.inp),
+    F = stageFit(a, o.inp, pageOf(scene, type)?.hold),
     span = Math.hypot(W, H),
     rnd = lcg(53),
     white = 0xffffff,
@@ -167,7 +104,7 @@ export function entranceStage(
     }),
     back = scene.add.graphics(),
     fxG = scene.add.graphics(),
-    fig = scene.add.image(F.x, F.y, entranceTexture(scene, type, a.move[0].f, col)).setScale(F.sc),
+    fig = scene.add.image(F.x, F.y, page, a.move[0].f).setScale(F.sc / px),
     parts: Part[] = [],
     B = P(a.burst),
     // bakış kesiti: karanlık üst boşlukta, ekran genişliğinde ince şerit (anime göz kesiti); figürün bandına değmez
@@ -177,14 +114,17 @@ export function entranceStage(
       let k = 2;
       while (k < 16 && vsFrame(o.inp, k + 1).sc * eh <= free * 0.82 && vsFrame(o.inp, k).sc * ew < W * 1.05)
         k++;
-      const sc = vsFrame(o.inp, k).sc,
+      const sc = unitScale(a, o.inp, vsFrame(o.inp, k).sc),
         x = Math.round(phone ? W / 2 : W * 0.42),
         y = Math.round(free / 2),
         img = scene.add
-          .image(0, 0, entranceTexture(scene, type, a.glint.f, col))
-          .setOrigin((ex + PAD + ew / 2) / (a.w + PAD * 2), (ey + PAD + eh / 2) / (a.h + PAD * 2))
-          .setCrop(ex + PAD, ey + PAD, ew, eh)
-          .setScale(sc)
+          .image(0, 0, page, a.glint.f)
+          .setOrigin(
+            ((ex + ew / 2) * px + PAD) / (a.w * px + PAD * 2),
+            ((ey + eh / 2) * px + PAD) / (a.h * px + PAD * 2),
+          )
+          .setCrop(ex * px + PAD, ey * px + PAD, ew * px, eh * px)
+          .setScale(sc / px)
           .setPosition(x, y)
           .setVisible(false);
       return { img, x, y, hh: (eh * sc) / 2 };
@@ -200,14 +140,16 @@ export function entranceStage(
     }));
 
   // saçılan nesneler: figürün çevresindeki boşluklara (ekran oranı), son üçü önde ve büyük; ağır çekimde süzülür
-  const n = a.prop && !calm ? Math.min(a.prop.n, SPOTS.length) : 0,
+  const ppx = a.prop?.px ?? 1,
+    /** nesne ölçeği: kendi pikseli cihazda tam sayı */
+    crisp = (v: number) => Math.max(1, Math.round((v * dev) / ppx)) / dev,
+    props = Object.keys(pageOf(scene, type)?.frames ?? {}).filter((k) => k.startsWith('prop')).length,
+    n = a.prop && props && !calm ? Math.min(a.prop.n, SPOTS.length) : 0,
     cards = Array.from({ length: n }, (_, i) => {
       const [u, v] = SPOTS[SPOTS.length - n + i],
         to = { x: u * W - B.x, y: v * H - B.y },
-        img = scene.add
-          .image(B.x, B.y, propTexture(scene, type, i % a.prop!.frames.length))
-          .setVisible(false),
-        big = Math.max(1, Math.round(F.sc * 1.5)),
+        img = scene.add.image(B.x, B.y, page, `prop${i % props}`).setVisible(false),
+        big = crisp(F.sc * 1.5),
         // öndeki büyük nesne yüzü ve ana aksesuarı örtecekse (dar ekran) figürün arkasında kalır
         front =
           i >= n - 3 &&
@@ -216,11 +158,11 @@ export function entranceStage(
               !hidesMain(a, F, { x: B.x + to.x * k, y: B.y + to.y * k }, img.width * big, img.height * big),
           );
       return {
-        img: img.setScale(front ? big : Math.max(1, Math.round(F.sc * (i % 2 ? 1 : 0.75)))),
+        img: img.setScale(front ? big : crisp(F.sc * (i % 2 ? 1 : 0.75))),
         front,
         to,
         spin: 60 + rnd() * 60,
-        ph: Math.floor(rnd() * a.prop!.frames.length),
+        ph: Math.floor(rnd() * props),
       };
     });
 
@@ -360,8 +302,8 @@ export function entranceStage(
       at = { sc: F.sc, x: Math.round(F.x + slide + drift * F.sc), y: F.y },
       pose = punch ? punchFit(a, o.inp, F, at.x) : at;
     fig
-      .setTexture(entranceTexture(scene, type, moveFrame(a, el, calm), col))
-      .setScale(pose.sc)
+      .setFrame(moveFrame(a, el, calm))
+      .setScale(pose.sc / px)
       .setPosition(pose.x, pose.y)
       .setAlpha(calm ? Math.min(1, el / 160) : 1);
 
@@ -409,13 +351,7 @@ export function entranceStage(
         c.img
           .setVisible(!c.front || e >= 70)
           .setPosition(Math.round(B.x + c.to.x * k), Math.round(B.y + c.to.y * k + s * s * 40))
-          .setTexture(
-            propTexture(
-              scene,
-              type,
-              (c.ph + Math.floor(e / (e < 180 ? c.spin * 0.6 : c.spin * 1.7))) % a.prop!.frames.length,
-            ),
-          );
+          .setFrame(`prop${(c.ph + Math.floor(e / (e < 180 ? c.spin * 0.6 : c.spin * 1.7))) % props}`);
       }
     if (!titled && e >= ENT.titleAfter) {
       titled = true;

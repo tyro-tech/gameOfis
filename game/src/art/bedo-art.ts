@@ -1,3 +1,4 @@
+import { buildBossSheet } from './boss-sheet';
 import type Phaser from 'phaser';
 import { pickPose, type BossPose } from './boss-pose';
 import { Cel, tones, toneOf, type Pt, type Tones } from './cel';
@@ -1519,41 +1520,8 @@ export const BEDO_TEX = 'boss_bedo';
  * animasyonlarının yerine geçer (atlas animasyonlarından SONRA çağrılır; atlas kareleri durur). Çapa kare verisinde.
  */
 export function buildBedo(scene: Phaser.Scene) {
-  const tex = scene.textures;
-  if (tex.exists(BEDO_TEX)) return;
-  const names = Object.keys(BEDO_FRAMES),
-    S = BEDO_SIZE,
-    cols = 8,
-    cv = document.createElement('canvas');
-  cv.width = S * cols;
-  cv.height = S * Math.ceil(names.length / cols);
-  const cx = cv.getContext('2d')!,
-    img = cx.createImageData(cv.width, cv.height);
-  names.forEach((n, i) => {
-    const d = BEDO_FRAMES[n]().pixels(),
-      ox = (i % cols) * S,
-      oy = Math.floor(i / cols) * S;
-    for (let y = 0; y < S; y++)
-      img.data.set(d.subarray(y * S * 4, (y + 1) * S * 4), ((oy + y) * cv.width + ox) * 4);
-  });
-  cx.putImageData(img, 0, 0);
-  const t = tex.addCanvas(BEDO_TEX, cv)!;
-  names.forEach((n, i) => {
-    const f = t.add(n, 0, (i % cols) * S, Math.floor(i / cols) * S, S, S);
-    if (!f) return;
-    f.customPivot = true;
-    f.pivotX = 0.5;
-    f.pivotY = BEDO_PIVOT / S;
-  });
-  for (const [key, d] of Object.entries(BEDO_ANIMS)) {
-    if (scene.anims.exists(key)) scene.anims.remove(key);
-    scene.anims.create({
-      key,
-      frames: Array.from({ length: d.n }, (_, i) => ({ key: BEDO_TEX, frame: d.name(i) })),
-      frameRate: d.fps,
-      repeat: d.repeat,
-    });
-  }
+  const pivot = [0.5, BEDO_PIVOT / BEDO_SIZE] as const;
+  buildBossSheet(scene, BEDO_TEX, Object.keys(BEDO_FRAMES), BEDO_FRAMES, pivot, BEDO_ANIMS);
 }
 
 /** Boss başına süren poz (Herkes Davetli kopyası olabilir). */

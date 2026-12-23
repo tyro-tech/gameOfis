@@ -1,10 +1,27 @@
-import type { EntranceArt } from '../art/entrance-art';
-import { vsFrame, type Pt, type Rect, type VsIn, type VsLayout } from './vs-layout';
+import type { EntranceSpec } from '../art/entrance-art';
+import { VS_BH, VS_BW, vsFrame, type Pt, type Rect, type VsIn, type VsLayout } from './vs-layout';
 
 /** Boss giriş sahnesinin yerleşimi (ui/boss-entrance.ts). Saf: Vitest entrance-layout.test.ts. */
 
+/** `sc`'ye en yakın, onu aşmayan ölçek: figürün kendi pikseli de cihazda tam sayı (birim başına `px` piksel). */
+export function unitScale(a: Pick<EntranceSpec, 'px'>, inp: Pick<VsIn, 's' | 'dpr'>, sc: number) {
+  const px = a.px ?? 1,
+    dev = (inp.dpr > 0 ? inp.dpr : 1) * (inp.s > 0 ? inp.s : 1);
+  return (Math.max(1, Math.floor((sc * dev) / px + 1e-6)) * px) / dev;
+}
+/** VS yarısında figürün oturduğu büst kutusu: ölçek küçülürse kutunun alt ortası yerinde kalır. */
+export function vsSeat(
+  a: Pick<EntranceSpec, 'px'>,
+  L: Pick<VsLayout, 'boss' | 'sc'>,
+  inp: Pick<VsIn, 's' | 'dpr'>,
+) {
+  const sc = unitScale(a, inp, L.sc),
+    d = L.sc - sc;
+  return { sc, boss: { x: L.boss.x + (VS_BW / 2) * d, y: L.boss.y + VS_BH * d } };
+}
+
 /** VS yarısında figürün merkezi: 64×72 büst kutusunun sol üstü `boss`, büst pikseli `sc`. */
-export function entranceSeat(a: EntranceArt, boss: Pt, sc: number): Pt {
+export function entranceSeat(a: EntranceSpec, boss: Pt, sc: number): Pt {
   return {
     x: Math.round(boss.x + (a.w / 2 - a.vs.at[0]) * sc),
     y: Math.round(boss.y + (a.h / 2 - a.vs.at[1]) * sc),
@@ -13,7 +30,7 @@ export function entranceSeat(a: EntranceArt, boss: Pt, sc: number): Pt {
 
 /** Karedeki kutu (x, y, w, h) VS yarısında ekranın neresinde. */
 export const seatRect = (
-  a: EntranceArt,
+  a: EntranceSpec,
   L: Pick<VsLayout, 'boss' | 'sc'>,
   [x, y, w, h]: readonly [number, number, number, number],
 ): Rect => ({
@@ -23,21 +40,10 @@ export const seatRect = (
   h: h * L.sc,
 });
 
-/** Kare pikselinde (rim payı `pad` dışarıda) figürün büst kutusuna göre sınırları: yan aksesuar ekrandan taşmasın. */
-export function figureReach(a: EntranceArt, px: ArrayLike<number>, w: number, h: number, pad = 0) {
-  let x0 = w,
-    x1 = 0,
-    y0 = h;
-  for (let y = 0; y < h; y++)
-    for (let x = 0; x < w; x++)
-      if (px[(y * w + x) * 4 + 3]) {
-        x0 = Math.min(x0, x);
-        x1 = Math.max(x1, x + 1);
-        y0 = Math.min(y0, y);
-      }
-  // boş kare: büst kutusu
-  if (x1 <= x0) return { x0: 0, x1: 64, y0: 0 };
-  return { x0: x0 - pad - a.vs.at[0], x1: x1 - pad - a.vs.at[0], y0: y0 - pad - a.vs.at[1] };
+/** VS duruşunun dolu sütunları ve ilk satırı (`rest`, kare pikseli) → büst kutusuna göre birim: yan aksesuar taşmasın. */
+export function figureReach(a: EntranceSpec, [x0, x1, y0]: readonly [number, number, number]) {
+  const p = a.px ?? 1;
+  return { x0: x0 / p - a.vs.at[0], x1: x1 / p - a.vs.at[0], y0: y0 / p - a.vs.at[1] };
 }
 
 /**
@@ -45,7 +51,7 @@ export function figureReach(a: EntranceArt, px: ArrayLike<number>, w: number, h:
  * ya da çakışmıyorsa olduğu yerde kalır. Aşağıda kahramanın ad plakasına değecekse (dar ekran) araya sığacak kadar küçülür.
  */
 export function clearStamp(
-  a: EntranceArt,
+  a: EntranceSpec,
   L: Pick<VsLayout, 'boss' | 'sc' | 'vs' | 'heroCol'>,
 ): VsLayout['vs'] {
   if (!a.vs.keep) return L.vs;
@@ -67,27 +73,52 @@ export function clearStamp(
   return { ...L.vs, size: s, y: Math.ceil(top + s * 0.55) };
 }
 
-/** Sahnedeki figürün yeri: ekrana sığan en büyük tam sayı ölçek, ayak tabanı. Saf (test). */
-export function stageFit(a: EntranceArt, inp: VsIn) {
-  const phone = inp.W <= inp.H,
-    fits = (k: number) => {
-      const sc = vsFrame(inp, k).sc;
-      return a.core * sc <= inp.W * 1.02 && a.foot * sc <= inp.H * (phone ? 0.74 : 0.92);
-    };
-  let k = 2;
-  while (k < 14 && fits(k + 1)) k++;
-  const sc = vsFrame(inp, k).sc,
-    foot = Math.round(inp.H * (phone ? 0.79 : 0.965)),
-    x = Math.round(inp.W * (phone ? 0.5 : 0.64));
-  return { k, sc, x, foot, y: Math.round(foot - (a.foot - a.h / 2) * sc), up: vsFrame(inp, k + 1).sc };
-}
-
+/** donan pozda figür yerinin bu kadar birim sağındadır (en az, en çok; ui/boss-entrance.ts `drift`); kenar payı (mantıksal px) */
+export const HOLD_DRIFT = [3, 5] as const;
+const EDGE = 3;
 /**
- * Vuruş anının yakınlaşması (ilk 70 ms): ayak yerinde, `main` kutusu ekranda kalan en büyük ölçek (cihaz pikselinde tam
- * sayı, en çok bir basamak); sığması için figür yana kayabilir. Hiçbiri sığmıyorsa normal ölçek.
+ * Sahnedeki figürün yeri: ekrana sığan en büyük ölçek (figür pikseli cihazda tam sayı), ayak tabanı. `hold` (donan pozun
+ * dolu sütunları, kare pikseli) verilirse telefonda figür, uzanan eli kenarda kesilmeyecek kadar yana kayar; poz
+ * ekrandan genişse yüz ve ana aksesuar ortalanır. Saf (test).
  */
-export function punchFit(a: EntranceArt, inp: VsIn, F: ReturnType<typeof stageFit>, x: number) {
-  const step = 1 / ((inp.dpr > 0 ? inp.dpr : 1) * (inp.s > 0 ? inp.s : 1)),
+export function stageFit(a: EntranceSpec, inp: VsIn, hold?: readonly [number, number]) {
+  const phone = inp.W <= inp.H,
+    px = a.px ?? 1,
+    dev = (inp.dpr > 0 ? inp.dpr : 1) * (inp.s > 0 ? inp.s : 1),
+    fits = (sc: number) => a.core * sc <= inp.W * 1.02 && a.foot * sc <= inp.H * (phone ? 0.74 : 0.92),
+    /** ince pikselde yalnız `px`'e bölünen basamaklar */
+    whole = (k: number) => vsFrame(inp, k).kDev % px === 0;
+  let k = 2;
+  for (let n = 3; n <= 14 && fits(vsFrame(inp, n).sc); n++) if (whole(n)) k = n;
+  let sc = vsFrame(inp, k).sc,
+    up = vsFrame(inp, k + 1).sc;
+  if (px > 1) {
+    // telefonda CSS basamağı aranır (×3'te 9 cihaz pikseli ikiye bölünmez), bölünen en yakın cihaz pikseline iner
+    if (phone) while (k < 14 && fits(vsFrame(inp, k + 1).sc)) k++;
+    sc = unitScale(a, inp, vsFrame(inp, k).sc);
+    up = sc + px / dev;
+  }
+  const foot = Math.round(inp.H * (phone ? 0.79 : 0.965));
+  let x = Math.round(inp.W * (phone ? 0.5 : 0.64));
+  if (phone && hold) {
+    // sığmayan pozda taşma iki kenara paylaşılır, ama yüz ve ana aksesuar kesilmez
+    const X = (u: number) => x + (u - a.w / 2) * sc,
+      lo = EDGE - X(hold[0] / px + HOLD_DRIFT[0]),
+      hi = inp.W - EDGE - X(hold[1] / px + HOLD_DRIFT[1]),
+      [mx, , mw] = a.main,
+      mLo = EDGE - X(mx + HOLD_DRIFT[0]),
+      mHi = inp.W - EDGE - X(mx + mw + HOLD_DRIFT[1]),
+      want = lo <= hi ? Math.min(hi, Math.max(lo, 0)) : (lo + hi) / 2;
+    x += Math.round(mLo <= mHi ? Math.min(mHi, Math.max(mLo, want)) : (mLo + mHi) / 2);
+  }
+  return { k, sc, x, foot, y: Math.round(foot - (a.foot - a.h / 2) * sc), up };
+}
+/**
+ * Vuruş anının yakınlaşması (ilk 70 ms): ayak yerinde, `main` kutusu ekranda kalan en büyük ölçek (figür pikseli cihazda
+ * tam sayı, en çok bir basamak); sığması için figür yana kayabilir. Hiçbiri sığmıyorsa normal ölçek.
+ */
+export function punchFit(a: EntranceSpec, inp: VsIn, F: ReturnType<typeof stageFit>, x: number) {
+  const step = (a.px ?? 1) / ((inp.dpr > 0 ? inp.dpr : 1) * (inp.s > 0 ? inp.s : 1)),
     [mx, my, mw] = a.main,
     M = 4;
   for (let i = Math.round((F.up - F.sc) / step); i > 0; i--) {
@@ -103,7 +134,7 @@ export function punchFit(a: EntranceArt, inp: VsIn, F: ReturnType<typeof stageFi
 
 /** Kutu (merkez, boy; ekran) donan pozun `main` kutusuna biniyor mu. */
 export function hidesMain(
-  a: EntranceArt,
+  a: EntranceSpec,
   F: { x: number; y: number; sc: number },
   c: Pt,
   w: number,

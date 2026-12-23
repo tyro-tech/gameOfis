@@ -92,7 +92,7 @@ import {
 import { hasMarkup } from '../systems/markup';
 import { BUBBLE_MAX_FRAC, KEEP_R, placeBubble, splitTwo } from '../ui/bubble-place';
 import { entrancesAhead, WARM_AHEAD } from '../systems/entrance-plan';
-import { warmEntrance } from '../ui/boss-entrance';
+import { dropEntrances, warmEntrance } from '../ui/boss-entrance';
 import { buildVsIntro } from '../ui/vs-intro';
 import { frame, vignetteTexture } from '../ui/frames';
 import { BTN_DROP, BTN_SINK, CARD_DROP, KIT, num } from '../ui/kit-ink';
@@ -558,8 +558,9 @@ export class UIScene extends Phaser.Scene {
       () => layout.current.input,
       () => view(this),
     );
-    // boss giriş kareleri: boss yaklaşınca birer birer üretilir (açılışta iş yok, kart açılınca takılma yok; bir kez)
+    // boss sahnesinin sayfası boss yaklaşınca arka planda gelir, sahne bitince bırakılır (art/boss-pages.ts)
     this.time.addEvent({ delay: 180, loop: true, callback: () => this.warmBoss() });
+    this.events.once('shutdown', () => dropEntrances(this));
     warmFigure(this, this.g.persona);
     // ışık ve atmosfer (G4, Katana Zero yaklaşımı): günün saatine göre renk tonu + kenar kararması.
     // Tek iki görüntü, shader yok (mobilde ucuz); dünyanın üstünde, arayüzün altında.
@@ -2005,8 +2006,8 @@ export class UIScene extends Phaser.Scene {
       this.time.delayedCall(2800, close);
     }
   }
-  /** Yaklaşan boss'un giriş karelerinden birini üret (systems/entrance-plan.ts `entrancesAhead`). */
-  private warmBoss() {
+  /** Yaklaşan boss'un sahne sayfasını getir, oynamış olanı bırak (systems/entrance-plan.ts `entrancesAhead`). */
+  private warmBoss(force: string[] = []) {
     const g = this.g;
     if (g.over || this.intro || !g.timeline) return;
     const run = g.ot?.run;
@@ -2016,7 +2017,7 @@ export class UIScene extends Phaser.Scene {
       finalNear: !!run?.final && g.ot?.rule?.end === 'sizi' && !!g.iv,
       otBoss: run?.bossType,
     });
-    if (types.length) warmEntrance(this, types, (type) => parseInt(bossHex(type).slice(1), 16));
+    warmEntrance(this, [...types, ...force]); // `force`: kare araçları (tools/playtests)
   }
   /**
    * Boss VS girişi (vizyon §7, ADR 0018 §6, kart F2A; ui/vs-intro.ts): çapraz bölme, boss sağ üstte, kahraman sol

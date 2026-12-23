@@ -1,12 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { BEDO_ENTRANCE } from '../art/bedo-entrance';
-import { CEO_ENTRANCE } from '../art/ceo-entrance';
-import { HAYRO_ENTRANCE } from '../art/hayro-entrance';
+import BOSS_PAGES from '../../public/assets/bosses.json';
+import { ENTRANCES } from '../art/boss-entrances';
 import { heroFigure, type HeroFigure } from '../art/hero-look';
-import { IK_ENTRANCE } from '../art/ik-entrance';
-import { KILIT_ENTRANCE } from '../art/kilitcioglu-entrance';
-import { MUTE_ENTRANCE } from '../art/mute-entrance';
-import { SIZI_ENTRANCE } from '../art/sizi-entrance';
 import { PERSONA, type PersonaId } from '../data';
 import { introFit, skipHintBox } from '../systems/intro-tips';
 import { figureReach, seatRect, stageFit } from './entrance-layout';
@@ -23,17 +18,9 @@ const SCREENS = [
   [960, 540, 1],
   [2560, 1440, 1],
 ] as const;
-const BOSSES = Object.entries({
-  HAYRO_ENTRANCE,
-  IK_ENTRANCE,
-  BEDO_ENTRANCE,
-  CEO_ENTRANCE,
-  KILIT_ENTRANCE,
-  MUTE_ENTRANCE,
-  SIZI_ENTRANCE,
-}).map(([n, a]) => {
-  const c = a.frames[a.vs.rest]();
-  return { n, a, reach: figureReach(a, c.pixels(), c.w, c.h) };
+const BOSSES = Object.entries(ENTRANCES).map(([n, a]) => {
+  const { rest } = BOSS_PAGES[`ent_${n}` as 'ent_mute'];
+  return { n, a, reach: figureReach(a, rest as [number, number, number]) };
 });
 const HEROES = (Object.keys(PERSONA) as PersonaId[]).flatMap((id) => {
   const g = heroFigure(id);
@@ -72,7 +59,8 @@ describe.each(SCREENS)('PC boss sahnesi %i×%i @%i', (W, H, dpr) => {
       expect(b.h / inp.H, at).toBeLessThanOrEqual(0.615);
       expect(b.y + b.h, at).toBeCloseTo(inp.H, 0);
       expect(b.x, at).toBeLessThan(inp.W * 0.1);
-      expect(boss / inp.H, at).toBeGreaterThanOrEqual(0.55);
+      // 960×540 tek yoğunlukta ince piksel boss 2 katta kalır (3 kat figür pikselini bölerdi)
+      expect(boss / inp.H, at).toBeGreaterThanOrEqual(H < 600 ? 0.43 : 0.55);
       expect(boss / inp.H, at).toBeLessThanOrEqual(0.65);
       expect(L.boss.x + reach.x1 * L.sc, at).toBeLessThanOrEqual(inp.W);
       expect(top, at).toBeGreaterThanOrEqual(0);

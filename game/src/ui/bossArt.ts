@@ -1,3 +1,5 @@
+import type Phaser from 'phaser';
+import { BUST_PAGE, pageCanvas } from '../art/boss-pages';
 import { Pix, type Ramp } from './pixelkit';
 
 /**
@@ -1256,3 +1258,7 @@ const ART: Record<string, (bare: boolean) => Bust> = {
 export function bossBust(type: string, bare = false): Bust | null {
   return ART[type]?.(bare) ?? null;
 }
+
+/** Büstün tuvali: ince piksel sayfadan (`boss_bust`, art/boss-pages.ts); sayfada yoksa (kurul üyeleri) kodla çizilen. */
+export const bossBustCanvas = (scene: Pick<Phaser.Scene, 'textures'>, type: string, bare = false) =>
+  pageCanvas(scene, BUST_PAGE, bare ? `${type}_bare` : type) ?? bossBust(type, bare)?.canvas ?? null;

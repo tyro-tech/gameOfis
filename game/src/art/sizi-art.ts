@@ -1,3 +1,4 @@
+import { buildBossSheet } from './boss-sheet';
 import type Phaser from 'phaser';
 import { Cel, toneOf, tones, type Pt } from './cel';
 import { SIZI_TONES as T } from './sizi-entrance';
@@ -458,37 +459,17 @@ export const SIZI_FRAMES: Record<string, () => Cel> = Object.fromEntries(
 
 /** Boot: kareleri `boss_sizi` dokusuna diz, animasyonları kur (atlasın eski `sizi` animasyonunun yerine). */
 export function buildSizi(scene: Phaser.Scene) {
-  const key = 'boss_sizi',
-    names = Object.keys(SIZI_FRAMES),
-    S = SIZI_SIZE,
-    cols = 8;
-  if (scene.textures.exists(key)) return;
-  const cv = document.createElement('canvas');
-  cv.width = S * cols;
-  cv.height = S * Math.ceil(names.length / cols);
-  const cx = cv.getContext('2d')!,
-    at = (i: number): Pt => [(i % cols) * S, Math.floor(i / cols) * S];
-  names.forEach((n, i) => {
-    const img = cx.createImageData(S, S);
-    img.data.set(SIZI_FRAMES[n]().pixels());
-    cx.putImageData(img, ...at(i));
-  });
-  const t = scene.textures.addCanvas(key, cv)!;
-  names.forEach((n, i) => {
-    const q = t.add(n, 0, ...at(i), S, S)!;
-    q.customPivot = true;
-    q.pivotX = 0.5;
-    q.pivotY = SIZI_PIVOT / S;
-  });
-  for (const [k, d] of Object.entries(SIZI_ANIMS)) {
-    scene.anims.remove(k);
-    scene.anims.create({
-      key: k,
-      frames: Array.from({ length: d.n }, (_, i) => ({ key, frame: `${k}_${i}` })),
-      frameRate: d.fps,
-      repeat: d.repeat,
-    });
-  }
+  const anims = Object.fromEntries(
+    Object.entries(SIZI_ANIMS).map(([k, d]) => [k, { ...d, name: (i: number) => `${k}_${i}` }]),
+  );
+  buildBossSheet(
+    scene,
+    'boss_sizi',
+    Object.keys(SIZI_FRAMES),
+    SIZI_FRAMES,
+    [0.5, SIZI_PIVOT / SIZI_SIZE],
+    anims,
+  );
 }
 
 /** Dosyayı uzatma mesafesi (dünya px); çıkış biraz uzakta ki sınırda gidip gelmesin. */

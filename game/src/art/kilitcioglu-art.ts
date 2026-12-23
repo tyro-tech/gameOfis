@@ -1,3 +1,4 @@
+import { buildBossSheet } from './boss-sheet';
 import type Phaser from 'phaser';
 import { Cel, tones, toneOf, type Node, type Pt, type Tones } from './cel';
 import { pickPose, type BossPose } from './boss-pose';
@@ -1727,41 +1728,9 @@ export const KILIT_FRAMES: Record<string, () => Cel> = Object.fromEntries(
   ),
 );
 
-const TEX = 'boss_kilit',
-  COLS = 8;
-/** Boot: kareleri bir kez üretip `boss_kilit` dokusuna diz (köken karede), animasyonları kur (atlas `sp`'de varsa atla). */
+/** Boot: kareleri bir kez üretip `boss_kilit` dokusuna diz (köken karede), animasyonları kur. */
 export function buildKilit(scene: Phaser.Scene) {
-  const tex = scene.textures;
-  if (tex.exists(TEX) || tex.get('sp').has('kilit_0')) return;
-  const names = Object.keys(KILIT_FRAMES),
-    S = KILIT_SIZE,
-    cv = document.createElement('canvas');
-  cv.width = S * COLS;
-  cv.height = S * Math.ceil(names.length / COLS);
-  const cx = cv.getContext('2d')!,
-    img = cx.createImageData(cv.width, cv.height);
-  names.forEach((n, i) => {
-    const d = KILIT_FRAMES[n]().pixels(),
-      ox = (i % COLS) * S,
-      oy = Math.floor(i / COLS) * S;
-    for (let y = 0; y < S; y++)
-      img.data.set(d.subarray(y * S * 4, (y + 1) * S * 4), ((oy + y) * cv.width + ox) * 4);
-  });
-  cx.putImageData(img, 0, 0);
-  const t = tex.addCanvas(TEX, cv)!;
-  names.forEach((n, i) => {
-    const fr = t.add(n, 0, (i % COLS) * S, Math.floor(i / COLS) * S, S, S);
-    if (!fr) return;
-    fr.customPivot = true;
-    [fr.pivotX, fr.pivotY] = KILIT_PIVOT;
-  });
-  for (const [key, d] of Object.entries(KILIT_ANIMS))
-    scene.anims.create({
-      key,
-      frames: Array.from({ length: d.n }, (_, i) => ({ key: TEX, frame: d.name(i) })),
-      frameRate: d.fps,
-      repeat: d.repeat,
-    });
+  buildBossSheet(scene, 'boss_kilit', Object.keys(KILIT_FRAMES), KILIT_FRAMES, KILIT_PIVOT, KILIT_ANIMS);
 }
 
 /** Boss başına süren poz (Herkes Davetli kopyası olabilir). */

@@ -1,6 +1,6 @@
 /**
- * Saha boss'larının kodla çizilmiş görünümleri: tek kayıt (Cenk 2026-12-22, "Dördü de girsin"; BEDO AI aynı gün). Boss başına iki şey:
- * açılışta kare üretimi (`build`, doku `boss_<spr>`) ve sahadaki kare seçimi (`pose`). Yeni boss = `BUILD`'e ve
+ * Saha boss'larının görünümleri: tek kayıt (Cenk 2026-12-22, "Dördü de girsin"; BEDO AI aynı gün). Boss başına iki şey:
+ * açılışta doku ve animasyon (`build`, doku `boss_<spr>`; kareler PNG sayfadan, boss-pages.ts) ve sahadaki kare seçimi (`pose`). Yeni boss = `BUILD`'e ve
  * `POSE`'a birer satır; BootScene ve GameScene değişmez.
  *
  * Yalnız çizim: simülasyona, saldırı zamanlamasına ve RNG'ye dokunmaz. Uyarısı süren saldırılar (`live`: kimlik →
@@ -9,6 +9,7 @@
 import type Phaser from 'phaser';
 import type { Enemy } from '../scenes/GameScene';
 import { bedoLive, buildBedo, poseBedo } from './bedo-art';
+import { loadPage } from './boss-pages';
 import { buildCeo, ceoLive, CEO_SKINS, poseCeo } from './ceo-art';
 import { buildHayro, hayroLive, poseHayro } from './hayro-art';
 import { buildIk, ikLive, poseIk } from './ik-art';
@@ -40,11 +41,17 @@ const BUILD: ((scene: Phaser.Scene) => void)[] = [
   buildBedo,
 ];
 export const buildBosses = (scene: Phaser.Scene) => BUILD.forEach((f) => f(scene));
-/** Yönetim Kurulu kıyafetleri (`gmk1..3`): açılışı uzatmasın diye Fazla Mesai başlarken üretilir (bir kez). */
-export const buildBoard = (scene: Phaser.Scene) => buildCeo(scene, Object.keys(CEO_SKINS));
+/**
+ * Yönetim Kurulu kıyafetleri (`gmk1..3`): Fazla Mesai başlarken arka planda gelir (final saatler sonra). Gelmediyse kurul
+ * atlastaki eski karesiyle doğar.
+ */
+export const buildBoard = (scene: Phaser.Scene) => {
+  for (const id of Object.keys(CEO_SKINS))
+    if (id !== 'gm') loadPage(scene, `boss_${id}`, () => buildCeo(scene, [id]));
+};
 
-/** Sizi Ararız (18:00 finali): yalnız Mülakat Günü başlarken, sahne geçişinde üretilir (bir kez); atlastaki `sizi`nin yerine. */
-export const buildFinale = (scene: Phaser.Scene) => buildSizi(scene);
+/** Sizi Ararız (18:00 finali): Mülakat Günü başlarken arka planda gelir; atlastaki `sizi`nin yerine geçer. */
+export const buildFinale = (scene: Phaser.Scene) => loadPage(scene, 'boss_sizi', () => buildSizi(scene));
 
 const POSE: Record<string, (e: Armed, c: LookCtx) => void> = {
   kuyruk: (e, c) => poseHayro(e, hayroLive(e.atk, e.wind ?? 0, c.on('lead')), c.now),

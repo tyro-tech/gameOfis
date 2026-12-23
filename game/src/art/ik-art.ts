@@ -1,3 +1,4 @@
+import { buildBossSheet } from './boss-sheet';
 import type Phaser from 'phaser';
 import { Cel, tones, toneOf, type Pt } from './cel';
 import { pickPose, type BossPose } from './boss-pose';
@@ -1215,38 +1216,7 @@ export function ikLive(
 
 /** Boot: kareleri bir kez üretip `boss_ik` dokusuna diz, animasyonları kur. */
 export function buildIk(scene: Phaser.Scene) {
-  const tex = scene.textures,
-    key = 'boss_ik',
-    cols = 8;
-  if (tex.exists(key)) return;
-  const names = Object.keys(IK_FRAMES),
-    S = IK_SIZE,
-    cv = document.createElement('canvas');
-  cv.width = S * cols;
-  cv.height = S * Math.ceil(names.length / cols);
-  const cx = cv.getContext('2d')!,
-    img = cx.createImageData(cv.width, cv.height);
-  names.forEach((n, i) => {
-    const d = IK_FRAMES[n]().pixels(),
-      ox = (i % cols) * S,
-      oy = Math.floor(i / cols) * S;
-    for (let y = 0; y < S; y++)
-      img.data.set(d.subarray(y * S * 4, (y + 1) * S * 4), ((oy + y) * cv.width + ox) * 4);
-  });
-  cx.putImageData(img, 0, 0);
-  const t = tex.addCanvas(key, cv)!;
-  names.forEach((n, i) => {
-    const fr = t.add(n, 0, (i % cols) * S, Math.floor(i / cols) * S, S, S)!;
-    fr.customPivot = true;
-    [fr.pivotX, fr.pivotY] = IK_PIVOT;
-  });
-  for (const [k, d] of Object.entries(IK_ANIMS))
-    scene.anims.create({
-      key: k,
-      frames: Array.from({ length: d.n }, (_, i) => ({ key, frame: d.name(i) })),
-      frameRate: d.fps,
-      repeat: d.repeat,
-    });
+  buildBossSheet(scene, 'boss_ik', Object.keys(IK_FRAMES), IK_FRAMES, IK_PIVOT, IK_ANIMS);
 }
 
 /** Boss başına süren poz (kopya boss olabilir). */
