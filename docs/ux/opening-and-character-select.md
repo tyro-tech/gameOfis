@@ -2,10 +2,12 @@
 title: Açılış ve karakter seçimi
 owner: ux-designer
 status: approved
-updated: 2026-12-12
+updated: 2026-12-23
 ---
 
 # Açılış ve karakter seçimi: tasarım
+
+> **Güncel akış (2026-12-23):** yükleme (`#boot`, asansör 1 → 24. kat, kapı açılır, en az 5 sn) → plaza lobisinde mod seçimi (`Modes`) → Personel Dosyası (`Title`) → mesai. Açılış parkı ve kapak (`Cover`) Cenk'in isteğiyle kaldırıldı ("park sahnesini sil gerek yok"); Ayarlar'daki "Açılışı yeniden izle" de kalktı. Aşağıda kapak ve park geçen bölümler tarihsel kayıttır.
 
 Cenk, 2026-12-01: "Açılış ve karakter seçimi profesyonel bir mobil oyun gibi olsun. Sarı fonlu Pınar'lı görsel thumbnail ve mağaza görseli olarak güzel; içerideki açılış daha vurucu olsun. Kara, iğneleyici ofis mizahı ilk ekrandan belli olsun." Kapsam: uygulama açılışından **MESAİYE BAŞLA**'ya kadar.
 

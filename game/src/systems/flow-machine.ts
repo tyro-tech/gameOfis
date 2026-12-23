@@ -6,7 +6,7 @@ import type { LegacyRunData, RunConfig } from './run-config';
 /**
  * Oyun akışı durum makinesi (ADR 0016 §1). Saf: Phaser yok, `Save` yok. `next(state, event)` → yeni durum + oynanacak
  * adımlar; adımları yalnız `flow-director.ts` oynatır (sahne yöneticisine dokunan tek yer). Sahneler geçiş yapmaz,
- * olay yollar. Ana akış: boot → cover → menu → (hub) → prep → shift → result → (hub | prep | shop | menu).
+ * olay yollar. Ana akış: boot → menu → (hub) → prep → shift → result → (hub | prep | shop | menu).
  * - F3A çay ocağı bayrağı (`systems/hub-room.ts`): tutanak `next` olayına `hub: true` ekler → `hub`; ocaktan
  *   Özlük/Sicil `open`+`hub` verisiyle açılır, `back` ocağa döner; Devam `leaveHub` → sabah (hafta sonu: Özlük).
  * - F3C (ADR 0019 §7): ocaktan gelen sabah KISA (`short`): varış panelleri atlanır, doğrudan Mesai Kartı (merkez az
@@ -21,12 +21,10 @@ import type { LegacyRunData, RunConfig } from './run-config';
  *   yolu (kahraman cut-in'i → sabah), mesai sonu çay ocağı. Kapalıyken (`ctx` yok) her geçiş bugünküyle birebir.
  * - Geçersiz olay durumu değiştirmez, adım vermez (`invalid`); yönetmen uyarı yazar, oyun donmaz.
  */
-export type FlowState =
-  'boot' | 'cover' | 'menu' | 'hub' | 'prep' | 'shift' | 'result' | 'shop' | 'record' | 'ending';
+export type FlowState = 'boot' | 'menu' | 'hub' | 'prep' | 'shift' | 'result' | 'shop' | 'record' | 'ending';
 
 export type SceneKey =
   | 'Boot'
-  | 'Cover'
   | 'Title'
   | 'HeroIntro'
   | 'Game'
@@ -60,10 +58,8 @@ export interface HubEntry {
 export type GameData = RunConfig | LegacyRunData;
 
 export type FlowEvent =
-  | { type: 'bootDone'; cover: boolean }
-  | { type: 'coverDone' }
-  /** Ayarlar: "Açılışı yeniden izle" */
-  | { type: 'replayCover' }
+  /** yükleme ekranı bitti: doğrudan ana menü (açılış parkı yok, Cenk 2026-12-23) */
+  | { type: 'bootDone' }
   /** menüden mod seçildi (MESAİYE BAŞLA, Fazla Mesai, Vaka, eğitim); `hero`: kahraman cut-in'i oynar */
   | {
       type: 'pickMode';
@@ -149,7 +145,6 @@ export interface FlowOut {
 /** Sahne → kaba durum (yönetmenin uzlaştırması için). */
 const SCENE_STATE: Record<string, FlowState> = {
   Boot: 'boot',
-  Cover: 'cover',
   Title: 'menu',
   HeroIntro: 'prep',
   Cut: 'prep',
@@ -191,17 +186,14 @@ const morning = (persona: PersonaId, short?: boolean): FlowStep =>
 const toHub = (e: HubEntry): FlowOut => go('hub', { op: 'stopRun' }, start('Hub', e));
 
 /** ana menü sahnesi: mod menüsü açıkken mod ekranı, değilse Personel Dosyası (bugünkü) */
-const menuScene = (c: FlowCtx, data?: object) => start(c.modes ? 'Modes' : 'Title', data);
+const menuScene = (c: FlowCtx) => start(c.modes ? 'Modes' : 'Title');
 
 type Handler<E> = (s: FlowState, e: E, c: FlowCtx) => FlowOut | null;
 type Table = { [K in FlowEvent['type']]: Handler<Extract<FlowEvent, { type: K }>> };
 const ANY_RUN: FlowState[] = ['shift', 'result'];
 
 const TABLE: Table = {
-  bootDone: (s, e, c) =>
-    s !== 'boot' ? null : e.cover ? go('cover', start('Cover')) : go('menu', menuScene(c)),
-  coverDone: (s, _e, c) => (s === 'cover' ? go('menu', menuScene(c, { from: 'cover' })) : null),
-  replayCover: (s) => (s === 'menu' ? go('cover', start('Cover', { replay: true })) : null),
+  bootDone: (s, _e, c) => (s === 'boot' ? go('menu', menuScene(c)) : null),
   pickMode(s, e, c) {
     const m = MODES[e.mode];
     // F5A: Hikâye (kapalı mod) yalnız mod menüsünden; bugünkü sabah yolu, merkez mesai sonunda
@@ -235,8 +227,7 @@ const TABLE: Table = {
     s === 'prep' || s === 'shop' || s === 'hub' || s === 'menu'
       ? go('prep', morning(e.persona, e.short))
       : null,
-  step: (s, e) =>
-    s === 'boot' || s === 'cover' ? null : go(target(s, e.next.scene), start(e.next.scene, e.next.data)),
+  step: (s, e) => (s === 'boot' ? null : go(target(s, e.next.scene), start(e.next.scene, e.next.data))),
   startShift: (s, e) => (s === 'prep' || s === 'shift' ? go('shift', start('Game', e.data)) : null),
   shiftEnd: (s) => (s === 'shift' || s === 'result' ? go('result') : null),
   next(s, e) {
@@ -316,7 +307,6 @@ export function next(state: FlowState, ev: FlowEvent, ctx: FlowCtx = {}): FlowOu
 
 export const FLOW_STATES: readonly FlowState[] = [
   'boot',
-  'cover',
   'menu',
   'hub',
   'prep',

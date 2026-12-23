@@ -13,7 +13,7 @@ describe('açılış hunisi (of_funnel)', () => {
       f = createFunnel(st, () => now);
     f.begin();
     now = 1500;
-    f.mark('cover');
+    f.mark('menu');
     now = 2100;
     f.mark('touch');
     now = 2600;
@@ -23,7 +23,7 @@ describe('açılış hunisi (of_funnel)', () => {
     now = 9000;
     f.mark('game');
     expect(f.run).toMatchObject({
-      cover: 1500,
+      menu: 1500,
       touch: 2100,
       title: 5200,
       game: 9000,
@@ -31,15 +31,16 @@ describe('açılış hunisi (of_funnel)', () => {
     const saved = JSON.parse(st.m.get(FUNNEL_KEY)!);
     expect(saved.opens).toBe(1);
     expect(saved.runs[0].game).toBe(9000);
-    expect(f.run.skip).toBeUndefined();
   });
-  it('atlama bayrağı (FO5: park sekansı dokunuşla atlandı)', () => {
-    const st = mem(),
-      f = createFunnel(st, () => 1);
+  it('eski kayıt (açılış parkı dönemi, `cover` + `skip`) özete girer', () => {
+    const st = mem(
+        JSON.stringify({ opens: 4, runs: [{ cover: 5100, touch: 5900, skip: true, game: 14000 }] }),
+      ),
+      f = createFunnel(st, () => 9000);
     f.begin();
-    f.skipped();
-    expect(f.run.skip).toBe(true);
-    expect(JSON.parse(st.m.get(FUNNEL_KEY)!).runs[0].skip).toBe(true);
+    f.mark('menu');
+    f.mark('game');
+    expect(f.summary()).toMatchObject({ opens: 5, firstToGame: 14000, repeatToGame: 9000 });
   });
   it('özet: tutulan en eski ve son açılışın oyuna varışı; en çok 10 koşu; bozuk kayıt sıfırdan', () => {
     let now = 0;
@@ -47,14 +48,14 @@ describe('açılış hunisi (of_funnel)', () => {
     const f = createFunnel(st, () => now);
     f.begin();
     now = 1000;
-    f.mark('cover');
+    f.mark('menu');
     now = 20000;
     f.mark('game');
     for (let i = 0; i < 12; i++) {
       const g = createFunnel(st, () => now);
       g.begin();
       now = 1100;
-      g.mark('cover');
+      g.mark('menu');
       now = 4000 + i;
       g.mark('game');
       if (i === 11) {

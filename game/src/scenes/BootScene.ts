@@ -8,11 +8,14 @@ import { buildEnemies, EN_TEX } from '../art/enemy-look';
 import { buildLoot } from '../art/loot-art';
 import { buildS2 } from '../art/s2-weapon-art';
 import { bootDone, bootProgress } from '../platform/boot-progress';
-import { prepareParkFor } from '../ui/park-host';
 import { Flow } from '../systems/flow-director';
 import { buildPxfx, loadPxfx } from '../art/pxfx';
 import { buildBosses } from '../art/boss-look';
 import { preloadBosses } from '../art/boss-pages';
+
+/** açılışın gittiği ana menü: mod seçimi ya da (`?modes=0`) Personel Dosyası */
+const MENU = ['Modes', 'Title'];
+const UNVEIL_MS = 4000;
 
 // Atlası yükler ve karakter animasyonlarını üretir.
 // Kare adları: <karakter>_<anim>_<i> (FR) ve <sprite>_<i> (SP). Bkz. tools/export-from-prototype.mjs
@@ -62,24 +65,15 @@ export class BootScene extends Phaser.Scene {
     // Fontlar pakette (@fontsource, çevrimdışı da çalışır). Tarayıcı fontu ancak kullanılınca yükler;
     // metinler doğru ölçülsün diye kullandığımız ağırlıkları açıkça yükle, sonra başla (en çok 3 sn bekle).
     const fonts = (document as Document & { fonts?: FontFaceSet }).fonts;
-    const test = /[?&]test\b/.test(location.search),
-      cover = /[?&]cover\b/.test(location.search);
+    // ?test beklemeden menüye; ?test&cover yükleme ekranını tam oynatır (tests/opening.mjs, tools/boot-shots.mjs)
+    const direct = /[?&]test\b/.test(location.search) && !/[?&]cover\b/.test(location.search);
     const go = () => {
       bootProgress(1);
       // asansör gerçek ilerlemeyle 24. kata çıkar, kapı açılır; en az 5 sn, her açılışta (platform/boot-progress.ts; kart
-      // FO8: kayda göre kısaltma yok); ?test'te (kapaksız) bekleme yok. Sonra kendiliğinden parka geçer (kart FO4, Cenk 2026-12-03:
-      // "sonra otomatik devam etsin").
-      const direct = test && !cover;
+      // FO8: kayda göre kısaltma yok). Sonra kendiliğinden plaza lobisindeki mod seçimi (Cenk 2026-12-23: park yok).
       void (direct ? Promise.resolve() : bootDone()).then(() => {
-        // açılış parkı (art/opening-v3.ts) kapı açıldıktan sonra kurulur: kurulum iPhone'da birkaç yüz ms; kapakta takılma
-        // olmasın (ui/park-host.ts)
-        if (!direct) prepareParkFor(this.scale.width, this.scale.height);
-        // açılış ekranı yumuşakça söner (index.html #boot.out), sonra kaldırılır
-        const boot = document.getElementById('boot');
-        boot?.classList.add('out');
-        setTimeout(() => boot?.remove(), 350);
-        // açılış: kapak (park, fırtına, yıldırım makineye, koşu) → Personel Dosyası. Testler doğrudan Title'ı bekler (?cover ile kapak).
-        Flow.send(this, { type: 'bootDone', cover: !(test && !cover) });
+        this.unveil();
+        Flow.send(this, { type: 'bootDone' });
       });
     };
     if (!fonts) return go();
@@ -102,5 +96,28 @@ export class BootScene extends Phaser.Scene {
     ])
       .catch(() => {})
       .then(go);
+  }
+  /**
+   * Yükleme ekranı menünün İLK karesi çizilince söner (index.html #boot.out), sonra kalkar: lobinin kurulumu telefonda
+   * birkaç yüz ms, hemen sönse arada boş tuval görünürdü. `UNVEIL_MS` yalnız güvenlik: menü kurulamazsa ekran takılı
+   * kalmasın.
+   */
+  private unveil() {
+    const g = this.game,
+      post = Phaser.Core.Events.POST_RENDER;
+    let done = false;
+    const off = () => {
+      if (done) return;
+      done = true;
+      g.events.off(post, drawn);
+      const boot = document.getElementById('boot');
+      boot?.classList.add('out');
+      setTimeout(() => boot?.remove(), 350);
+    };
+    const drawn = () => {
+      if (MENU.some((k) => g.scene.isActive(k))) off();
+    };
+    g.events.on(post, drawn);
+    setTimeout(off, UNVEIL_MS);
   }
 }

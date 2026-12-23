@@ -10,7 +10,7 @@ import { COL, FONT_BODY, FONT_PIX } from '../ui/theme';
 import type { GameScene } from './GameScene';
 
 /** başlık dışındaki tam ekran sahneler: açıkken bildirim beklemede */
-const OTHER = ['Cover', 'HeroIntro', 'Cut', 'Agenda', 'Shop', 'Sicil'];
+const OTHER = ['HeroIntro', 'Cut', 'Agenda', 'Shop', 'Sicil'];
 const TICK_MS = 250;
 
 /**

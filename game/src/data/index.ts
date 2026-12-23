@@ -478,20 +478,9 @@ export interface Opening {
   boot: string[];
   ticker: string[];
   prompt: string;
-  promptSub: string;
   tickerHead: string;
   selectHead: string;
   lockedBtn: string;
-  /** vitrin (kapak, maske düşmeden): broşür satırları, sırayla */
-  brochure: string[];
-  /** park sekansında ilk şimşekte maske düşer: biri (ilk açılışta [0]) */
-  maskDrop: string[];
-  /** yaka kartı (sistem metni) */
-  badge: { top: string; time: string; name: string; title: string };
-  dragHint: string;
-  tapHint: string;
-  /** Ayarlar → Erişim: tek dokunuşla okut */
-  tapScan: { label: string; hint: string };
 }
 export const OPENING = OPENING_ as Opening;
 export const WD = WD_ as unknown as Record<string, Weapon>;

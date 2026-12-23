@@ -142,7 +142,7 @@ interface Page {
  * plakası, alıntı balonu, silah + etkiler + Can/Hız (kilitliyse koşul + ilerleme), kadro şeridi (10 yüz), MESAİYE
  * BAŞLA, Kısa/Tam, Özlük | Sicil | Ayarlar. Sürükle / fiske / komşuya ya da şeride dokun / ←→. Son seçim
  * hatırlanır (`prefs.persona`). Yeni açılan persona: carousel ona kayar, siluet renge döner, "İK ONAYLADI" çakılır.
- * Kapaktan (`from: 'cover'`) gelince kararmadan açılır. `?test`'te `start()` hemen sabaha geçer (akış `pickMode`).
+ * `?test`'te `start()` hemen sabaha geçer (akış `pickMode`).
  */
 export class TitleScene extends Phaser.Scene {
   private persona: PersonaId = 'pinar';
@@ -219,7 +219,7 @@ export class TitleScene extends Phaser.Scene {
     Flow.send(this, { type: 'pickMode', mode: 'daily', persona: plan.persona, plan });
   }
 
-  create(data?: { from?: 'cover'; mode?: ModeId }) {
+  create(data?: { mode?: ModeId }) {
     uiCamera(this);
     this.leaving = false;
     this.pages = [];
@@ -244,10 +244,7 @@ export class TitleScene extends Phaser.Scene {
       START_H = tight ? 44 : 50;
     this.cameras.main.setBackgroundColor(KIT.desk);
     desk(this, W, H); // arayüz v3: masa; dosya, kadro ve düğmeler üstünde
-    if (data?.from === 'cover') {
-      this.cameras.main.fadeIn(280, 0x22, 0x26, 0x2e);
-      Funnel.mark('title');
-    }
+    Funnel.mark('title');
     Audio.loadMusic(this); // efektler + müzik: açılış bittikten sonra yüklenir
     const menuMusic = this.time.addEvent({ delay: 500, loop: true, callback: () => Audio.loop('title') });
     this.events.once('shutdown', () => {
@@ -1039,7 +1036,7 @@ export class TitleScene extends Phaser.Scene {
         const pg = this.pages.find((p) => p.id === id);
         if (!pg) return;
         const t = thumbs[pg.i],
-          at = (data?.from === 'cover' ? 650 : 400) + k * 900;
+          at = 400 + k * 900;
         let revealed = false,
           tag: Phaser.GameObjects.Container | null = null,
           glow: Phaser.GameObjects.Rectangle | null = null;

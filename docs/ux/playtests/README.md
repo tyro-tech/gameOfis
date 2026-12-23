@@ -22,7 +22,7 @@ Her kayıt `YYYY-MM-DD-konu.md` (rapor) ve/veya aynı adlı `YYYY-MM-DD-konu/` k
 | [2026-12-02-faz3-daily/](2026-12-02-faz3-daily/) | R21 Günün Vakası kareleri | `npm run game:shots:daily` |
 | [2026-12-02-faz3-dark/](2026-12-02-faz3-dark/) | R22 Işıklar kapandı + boss renk kayması kareleri | `game/tools/dark-shots.mjs` |
 | [2026-12-02-mode-picker/](2026-12-02-mode-picker/) | Mod seçici önizlemesi (Kısa / Tam / Fazla Mesai) | elle (mock.html) |
-| [2026-12-02-opening/](2026-12-02-opening/) | Açılış: vitrin, yaka kartı, şimşek, gri gerçek, karanlık seçim | `npm run game:shots:opening` |
+| [2026-12-02-opening/](2026-12-02-opening/) | Açılış: vitrin, yaka kartı, şimşek, gri gerçek, karanlık seçim | araç kaldırıldı (2026-12-23) |
 | [2026-12-02-opening-park/](2026-12-02-opening-park/) | Açılış vitrini park sahnesinde, karakter ekranı yağmursuz | elle |
 | [2026-12-02-promo-stamp/](2026-12-02-promo-stamp/) | Terfi kartı ONAY mührü, taşan metin düzeltmesi önce/sonra | elle |
 | [2026-12-03-layout/](2026-12-03-layout/) | FB1 düzen sistemi önce/sonra önizleme (belge: `ux/layout-system.md`) | `game/tools/playtests/2026-12-03-layout-*.mjs` |

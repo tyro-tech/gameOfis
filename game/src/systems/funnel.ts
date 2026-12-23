@@ -1,18 +1,18 @@
 /**
- * Açılış hunisi: yerel ölçüm (`of_funnel`, hiçbir yere gönderilmez). Her uygulama açılışı bir koşu: kapak (park
- * sekansı) göründü, ilk dokunuş, sekans atlandı mı, Personel Dosyası, oyun başladı (kart FO5: kart okutma adımı yok).
- * Süreler uygulama açılışından (sayfa yüklenişi) beri ms. Son 10 koşu tutulur. Her açılış aynı tam sekans (kart FO8:
- * kısa açılış yok); kabul: açılış → oyun ≤ 30 sn × yük payı (`game/tests/opening.mjs`). `?test`'te `window.__funnel()`
+ * Açılış hunisi: yerel ölçüm (`of_funnel`, hiçbir yere gönderilmez). Her uygulama açılışı bir koşu: mod ekranı (plaza
+ * lobisi) göründü, orada ilk dokunuş, Personel Dosyası, oyun başladı. Süreler uygulama açılışından (sayfa yüklenişi)
+ * beri ms. Son 10 koşu tutulur; açılış parkı döneminin koşularında `menu` yerine `cover` durur (Cenk 2026-12-23:
+ * park kalktı). Her açılış aynı (kart FO8: kısa açılış yok); kabul: açılış → oyun ≤ 30 sn × yük payı (`game/tests/opening.mjs`). `?test`'te `window.__funnel()`
  * özet döner.
  */
-export type FunnelMark = 'cover' | 'touch' | 'title' | 'game';
+export type FunnelMark = 'menu' | 'touch' | 'title' | 'game';
 export interface FunnelRun {
-  cover?: number;
+  menu?: number;
   touch?: number;
   title?: number;
   game?: number;
-  /** park sekansı dokunuşla atlandı */
-  skip?: boolean;
+  /** eski kayıt: açılış parkı göründü (artık yazılmaz) */
+  cover?: number;
 }
 export interface FunnelData {
   opens: number;
@@ -61,11 +61,6 @@ export function createFunnel(store: KV, now: () => number) {
       run[k] = Math.round(now());
       save();
     },
-    /** park sekansı atlandı (dokunuş / tıklama / Enter / Space) */
-    skipped() {
-      run.skip = true;
-      save();
-    },
     get run(): Readonly<FunnelRun> {
       return run;
     },
@@ -74,7 +69,7 @@ export function createFunnel(store: KV, now: () => number) {
     },
     /** kısa özet: açılış sayısı, bu koşu, tutulan en eski ve en yeni (ondan sonraki) açılışın oyuna varış süresi */
     summary() {
-      const reached = data.runs.filter((r) => r.cover != null && r.game != null);
+      const reached = data.runs.filter((r) => (r.menu ?? r.cover ?? r.title) != null && r.game != null);
       return {
         opens: data.opens,
         run: { ...run },

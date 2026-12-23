@@ -19,7 +19,6 @@ import rakamExtUrl from '@fontsource/tiny5/files/tiny5-latin-ext-400-normal.woff
 import pixUrl from '@fontsource/pixelify-sans/files/pixelify-sans-latin-400-normal.woff2?url';
 import { BootScene } from './scenes/BootScene';
 import { TitleScene } from './scenes/TitleScene';
-import { CoverScene } from './scenes/CoverScene';
 import { GameScene } from './scenes/GameScene';
 import { UIScene } from './scenes/UIScene';
 import { CutScene } from './scenes/CutScene';
@@ -98,7 +97,7 @@ installPixelRounding(Phaser.GameObjects.GameObject.prototype as never);
 
 const isTest = new URLSearchParams(location.search).has('test');
 /** düzen değişince yeniden kurulan menü sahneleri (HUD ve oyun hariç) */
-const MENU_SCENES = ['Cover', 'Title', 'HeroIntro', 'Shop', 'Sicil', 'Cut', 'Agenda', 'Hub', 'Modes'];
+const MENU_SCENES = ['Title', 'HeroIntro', 'Shop', 'Sicil', 'Cut', 'Agenda', 'Hub', 'Modes'];
 // T21: sunucuda yeni sürüm var mı (platform/update.ts); kapalıysa ağ isteği de yok
 const updates = Update.start();
 
@@ -137,7 +136,6 @@ function boot(start: Size) {
     },
     scene: [
       BootScene,
-      CoverScene,
       TitleScene,
       HeroIntroScene,
       GameScene,

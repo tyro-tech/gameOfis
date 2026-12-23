@@ -14,7 +14,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import net from 'node:net';
 import { chromium } from 'playwright';
-import { gif } from './opening-v3-preview.mjs';
+import { gif } from './gif.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const gameDir = path.resolve(here, '..');
@@ -147,12 +147,12 @@ try {
     await ctx.close();
   }
   if (!before && !tag) {
-    // açılış → lobi: kapak sekansı biter, menüde beklemeden lobiye geçer (CSS 201×437 kare; kare süresi gerçek
+    // açılış → lobi: asansörün kapısı açılır, beklemeden lobiye geçer (CSS 201×437 kare; kare süresi gerçek
     // çekim aralığı, GIF gerçek hızda oynar)
     const { ctx, pg } = await page('phone', '&cover');
     const frames = [];
     const t0 = Date.now();
-    await pg.waitForFunction(() => window.__ofis?.scene.isActive('Cover'), null, {
+    await pg.waitForFunction(() => document.getElementById('boot')?.classList.contains('lift-open'), null, {
       timeout: 40000,
       polling: 50,
     });

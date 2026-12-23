@@ -341,13 +341,6 @@ export function titleSettings(scene: Phaser.Scene, W: number, H: number, persona
           }),
       },
       {
-        // açılış (fırtına → yıldırım makineye → koşu, kart FO5) yalnız ilk kez tam oynar; buradan tam sürüm yeniden
-        tab: 'Erişim',
-        icon: 'folder',
-        label: 'Açılışı yeniden izle',
-        onTap: () => Flow.send(scene, { type: 'replayCover' }),
-      },
-      {
         // kayıt yedeği: iOS'ta WebView temizliğinde kayıt silinebilir (docs/ux/playtests/2026-11-30-revision-v1.md K2)
         tab: 'Kayıt',
         icon: 'rapor',

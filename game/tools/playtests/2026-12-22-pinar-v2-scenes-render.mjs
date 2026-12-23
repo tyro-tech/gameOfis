@@ -1,4 +1,4 @@
-// Pınar v2 (Cenk 2026-12-22) sahne çizimleri, tarayıcısız: kovulma anı, sabah/akşam yatağı, açılış parkı.
+// Pınar v2 (Cenk 2026-12-22) sahne çizimleri, tarayıcısız: kovulma anı, sabah/akşam yatağı.
 //   node game/tools/playtests/2026-12-22-pinar-v2-scenes-render.mjs <src klasörü> <çıktı klasörü> [ek]
 //   → <çıktı>/<sahne>-<an><ek>.png (1×). Önce/sonra: eski ağacı `git archive` ile çıkar, iki kez koş.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -243,7 +243,7 @@ const frames = (p) =>
     .filter((k) => k.startsWith(p))
     .map(spr);
 
-const want = (process.env.ONLY ?? 'fired,home,park').split(',');
+const want = (process.env.ONLY ?? 'fired,home').split(',');
 if (want.includes('fired')) {
   const m = await load('art/fired-scene.ts'),
     env = {
@@ -275,15 +275,5 @@ if (want.includes('home')) {
     const c = new Canvas(160, 90);
     sc.home(c.getContext(), t, o);
     save(`home-${n}`, c);
-  }
-}
-if (want.includes('park')) {
-  const m = await load('art/opening-v3.ts'),
-    p = new m.OpeningV3(201, 437);
-  for (const ms of [200, 1400, 2700, 3400, 3560, 3800, 3900, 4000, 4120, 4220, 4320, 5000, 5800]) {
-    const o = p.compose({ t: 500, ...m.openingTimeline(ms) }, 2),
-      c = new Canvas(o.w, o.h);
-    c.d = o.d;
-    save(`park-${ms}`, c);
   }
 }

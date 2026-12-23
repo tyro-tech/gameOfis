@@ -129,7 +129,7 @@ export interface SaveData {
    * `to`). İsteğe bağlı ek alan, okuyucu bozuk değeri yok sayar (`iv` emsali): şema artışı gerekmez. Eski kayıtta yok.
    */
   evoHint?: string[];
-  /** açılış (kapak: vitrin → kart → maske düşer) bir kez tam izlendi; sonrakiler kısa (scenes/CoverScene.ts) */
+  /** açılış parkı izlendi (park 2026-12-23'te kaldırıldı): okunmaz, yazılmaz; eski kayıtlar bozulmasın diye durur */
   seenOpening?: boolean;
   /** Fazla Mesai modu: kilit, ipucu, rekorlar, haftalık prim (systems/overtime.ts); eski kayıtta yok */
   ot?: OtSave;

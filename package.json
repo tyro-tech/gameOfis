@@ -54,7 +54,6 @@
     "game:test:vs-drag": "node game/tests/vs-drag.mjs",
     "game:test:joy": "node game/tests/joy-pad.mjs",
     "game:test:bubble": "node game/tests/bubble-jitter.mjs",
-    "game:shots:opening": "node game/tools/opening-shots.mjs",
     "game:shots:goals": "node game/tools/goals-shots.mjs",
     "game:shots:daily": "node game/tools/daily-shots.mjs",
     "game:test:ot": "node game/tests/overtime.mjs",

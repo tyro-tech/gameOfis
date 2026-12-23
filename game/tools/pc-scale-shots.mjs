@@ -5,7 +5,7 @@ import path from 'node:path';
 const BASE = process.env.BASE ?? 'http://localhost:5191';
 const OUT = process.env.OUT;
 const TAG = process.env.TAG ?? 'shot';
-const ONLY = (process.env.SCREENS ?? 'cover,title,shop,sicil,game,cards,cards3,pause').split(',');
+const ONLY = (process.env.SCREENS ?? 'title,shop,sicil,game,cards,cards3,pause').split(',');
 mkdirSync(OUT, { recursive: true });
 const SAVE = {
   seenTut: true,
@@ -98,18 +98,6 @@ for (const [name, w, h, dsf, touch, sa] of SHOTS) {
     localStorage.setItem('of_mute', '1');
     localStorage.setItem('of_save_phaser_v1', JSON.stringify(sv));
   }, SAVE);
-  if (ONLY.includes('cover')) {
-    await pg.addInitScript(() => (window.__coverHold = 'end'));
-    await pg.goto(`${BASE}/?test&cover&sa=${sa}`);
-    // #boot her açılışta en az 5 sn sonra kendiliğinden parka geçer (kart FO4, FO8); dokunuş sekansı atlardı
-    await pg.waitForFunction(() => window.__ofis?.scene.isActive('Cover'), null, { timeout: 30000 });
-    await pg
-      .waitForFunction(() => window.__ofis?.scene.isPaused('Cover'), null, { timeout: 15000 })
-      .catch(() => errs.push(name + ' cover hold yok'));
-    await pg.waitForTimeout(200);
-    await shot('cover');
-    await pg.evaluate(() => (window.__coverHold = null));
-  }
   await pg.goto(`${BASE}/?test&sa=${sa}`);
   await active('Title');
   await pg.waitForTimeout(1500);

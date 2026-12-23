@@ -6,9 +6,7 @@ import { FLOW_STATES, next, reconcile, stateOfScene, type FlowEvent, type FlowSt
 
 const plan = dailyPlan('2026-12-04');
 const EVENTS: FlowEvent[] = [
-  { type: 'bootDone', cover: true },
-  { type: 'coverDone' },
-  { type: 'replayCover' },
+  { type: 'bootDone' },
   { type: 'pickMode', mode: 'survivor', persona: 'pinar', hero: true },
   { type: 'morning', persona: 'pinar' },
   { type: 'step', next: { scene: 'Game', data: { persona: 'pinar' } } },
@@ -27,8 +25,6 @@ const EVENTS: FlowEvent[] = [
 /** her olayın geçerli olduğu durumlar (tablonun beklenen hâli) */
 const VALID: Record<FlowEvent['type'], FlowState[]> = {
   bootDone: ['boot'],
-  coverDone: ['cover'],
-  replayCover: ['menu'],
   pickMode: ['menu'],
   morning: ['menu', 'hub', 'prep', 'shop'],
   step: ['menu', 'hub', 'prep', 'shift', 'result', 'shop', 'record', 'ending'],
@@ -39,7 +35,7 @@ const VALID: Record<FlowEvent['type'], FlowState[]> = {
   ending: ['shift', 'result'],
   open: ['menu'],
   leaveHub: ['hub'],
-  quit: ['cover', 'menu', 'hub', 'prep', 'shift', 'result', 'shop', 'record', 'ending'],
+  quit: ['menu', 'hub', 'prep', 'shift', 'result', 'shop', 'record', 'ending'],
   reload: ['menu'],
   back: ['shop', 'record'],
   /** F5A: yalnız mod menüsü bağlamında (aşağıda); bağlamsız hiçbir durumda geçerli değil */
@@ -60,12 +56,10 @@ describe('tablo: her durum × olay', () => {
 });
 
 describe('ana akış (bugünkü sahne sırası)', () => {
-  it('açılış: Boot → Kapak → Personel Dosyası; ?test kapaksız', () => {
-    expect(ops(next('boot', { type: 'bootDone', cover: true }))).toEqual(['start:Cover']);
-    expect(next('boot', { type: 'bootDone', cover: false })).toMatchObject({ state: 'menu' });
-    expect(next('cover', { type: 'coverDone' })).toEqual({
+  it('açılış: Boot → ana menü (mod menüsü kapalıyken Personel Dosyası)', () => {
+    expect(next('boot', { type: 'bootDone' })).toEqual({
       state: 'menu',
-      steps: [{ op: 'start', scene: 'Title', data: { from: 'cover' } }],
+      steps: [{ op: 'start', scene: 'Title' }],
     });
   });
   it('MESAİYE BAŞLA: kahraman cut-in → sabah planı → (Cut/Agenda zinciri) → mesai', () => {
@@ -163,12 +157,10 @@ describe('F5A mod menüsü (ctx.modes)', () => {
         expect(next(s, ev, { modes: false }), `${s} + ${ev.type}`).toEqual(next(s, ev));
       }
   });
-  it('açılış, kapak, Ana menü ve yeniden kur mod ekranına', () => {
-    expect(ops(next('boot', { type: 'bootDone', cover: false }, on))).toEqual(['start:Modes']);
-    expect(ops(next('boot', { type: 'bootDone', cover: true }, on))).toEqual(['start:Cover']);
-    expect(next('cover', { type: 'coverDone' }, on)).toEqual({
+  it('açılış, Ana menü ve yeniden kur mod ekranına', () => {
+    expect(next('boot', { type: 'bootDone' }, on)).toEqual({
       state: 'menu',
-      steps: [{ op: 'start', scene: 'Modes', data: { from: 'cover' } }],
+      steps: [{ op: 'start', scene: 'Modes' }],
     });
     expect(ops(next('shift', { type: 'quit' }, on))).toEqual(['quitRun', 'stopRun', 'start:Modes']);
     expect(ops(next('hub', { type: 'quit' }, on))).toEqual(['quitRun', 'stopRun', 'start:Modes']);

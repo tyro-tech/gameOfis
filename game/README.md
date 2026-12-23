@@ -21,7 +21,7 @@ game/
 ├─ index.html          açılış ekranı (#boot) + canvas
 ├─ src/
 │  ├─ main.ts          Phaser config, sahne sırası
-│  ├─ scenes/          Boot · Cover · Title · HeroIntro · Game + UI · Cut · Shop · ServiceRecord
+│  ├─ scenes/          Boot · Modes · Title · HeroIntro · Game + UI · Cut · Shop · ServiceRecord
 │  ├─ systems/         saf oyun sistemleri (loop, spawner, weapons, bosses, meta, speech…) + *.test.ts
 │  ├─ ui/              arayüz bileşenleri, pixelkit, tema, carousel
 │  ├─ art/             kodla çizilen sanat; cutscenes.js (ara sahne çizimleri, ADR 0011)

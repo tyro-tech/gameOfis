@@ -1,8 +1,8 @@
 /**
- * Yükleme ekranı (index.html #boot, "Asansör"; Cenk 2026-12-23 Y2) göstergesi: gerçek ilerleme kat 1 → 24. En hızlı
+ * Yükleme ekranı (index.html #boot, kapaktaki asansör; Cenk 2026-12-23) göstergesi: gerçek ilerleme kat 1 → 24. En hızlı
  * `LIFT_MS`'te 24'e varır; kapı açılır ve en az `BOOT_OPEN_MS` ekranda kalır (toplam en az `BOOT_MIN_MS`). index.html'deki
  * küçük betik modül gelene kadar aynı hızla ilk dilimi çıkar (`window.__lift`), sonrasını bu modül sürer (BootScene
- * `bootDone` bekler, sonra dokunuş beklemeden parka geçer).
+ * `bootDone` bekler, sonra dokunuş beklemeden plaza mod seçimine geçer).
  *
  * Her açılış aynı (kart FO8, Cenk 2026-12-03: "ya atlamasın kardeşim önbellekte var ise", "atlama hiçbirşeyi test
  * ediyom çünkü"): kayıt / önbellek / tekrar açılışa göre kısaltma yok. En az 5 sn (FO4: "5 saniye sürsün minimum"),
@@ -16,7 +16,7 @@ export const LIFT_MS = BOOT_MIN_MS - BOOT_OPEN_MS;
 export const BOOT_FLOORS = 24;
 /** kat başına en az süre: gerçek ilerleme sıçrasa da gösterge katları sayarak çıkar (yavaş bağlantı) */
 export const FLOOR_MS = 50;
-/** yükleme ekranının duvar rengi (index.html #boot zemini): park buradan açılır (CoverScene perdesi) */
+/** yükleme ekranının duvar rengi (index.html #boot zemini) */
 export const BOOT_WALL = 0x2a2f57;
 
 /** gösterilen ilerleme (0..1): gerçek kadar, süre kadar, kat hızı kadar; geri gitmez */
@@ -28,7 +28,7 @@ export function bootLift(prev: number, real: number, elapsedMs: number, dtMs: nu
 /** kat (1..24); 24 yalnız ilerleme tamken */
 export const bootFloor = (k: number) =>
   1 + Math.floor(Math.max(0, Math.min(1, k)) * (BOOT_FLOORS - 1) + 1e-6);
-/** parka geçiş: kapı `openAt` anında açıldı (null: henüz değil) */
+/** plaza mod seçimine geçiş: kapı `openAt` anında açıldı (null: henüz değil) */
 export const bootLeaves = (openAt: number | null, now: number) =>
   openAt !== null && now >= Math.max(BOOT_MIN_MS, openAt + BOOT_OPEN_MS);
 

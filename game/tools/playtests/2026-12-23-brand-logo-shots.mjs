@@ -80,31 +80,6 @@ for (const [name, view] of Object.entries(VIEWS)) {
     await pg.waitForTimeout(1300);
     await shot(`lobi-${name}-${p.mode}`);
   }
-  // --- park: güneş (1400 ms) ve yıldırım anı ---
-  await pg.goto('about:blank');
-  await pg.addInitScript(() => (window.__coverHold = 'strike'));
-  await pg.goto(`${home}&cover`);
-  await pg.waitForFunction(() => window.__ofis?.scene.isActive('Cover'), null, { timeout: 30000 });
-  await pg.evaluate(
-    () =>
-      new Promise((res) => {
-        const w = () => {
-          const g = window.__ofis;
-          if (g.scene.getScene('Cover').probe().tl >= 1400) {
-            g.scene.pause('Cover');
-            return res(true);
-          }
-          requestAnimationFrame(w);
-        };
-        requestAnimationFrame(w);
-      }),
-  );
-  await pg.waitForTimeout(200);
-  await shot(`park-${name}-gunes`);
-  await pg.evaluate(() => window.__ofis.scene.resume('Cover'));
-  await pg.waitForFunction(() => window.__ofis.scene.isPaused('Cover'), null, { timeout: 15000 });
-  await pg.waitForTimeout(200);
-  await shot(`park-${name}-firtina`);
   await ctx.close();
 }
 await b.close();

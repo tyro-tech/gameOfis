@@ -1,9 +1,10 @@
 import { contentPersonas } from './self-murat';
 import { describe, expect, it } from 'vitest';
-import { ED, PERSONA, QUIP } from '../data';
+import { DOSSIER, ED, OPENING, PERSONA, QUIP } from '../data';
 import { dossierOf, pickMood, replyChance } from './dossier';
 import { pickType } from './spawner';
 import { Rng } from './rng';
+import { ORDER } from './unlocks';
 
 const personas = contentPersonas(Object.keys(PERSONA)); // Murat: ruh hali satırları genel (FK2)
 const WAVE = [
@@ -74,5 +75,16 @@ describe('karakter dosyası', () => {
       return n;
     };
     expect(count('cal')).toBeGreaterThan(count() * 1.3);
+  });
+});
+
+describe('açılış metinleri (Personel Dosyası, yükleme ekranı)', () => {
+  it('her personanın dosya satırı var ve kısa; yükleme satırları tekrarsız ve kısa', () => {
+    for (const id of contentPersonas(ORDER)) {
+      expect(DOSSIER[id]?.file, id).toBeTruthy();
+      expect(DOSSIER[id].file.length, id).toBeLessThanOrEqual(42);
+    }
+    expect(new Set(OPENING.boot).size).toBe(OPENING.boot.length);
+    for (const l of OPENING.boot) expect(l.length, l).toBeLessThanOrEqual(42);
   });
 });

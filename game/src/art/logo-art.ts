@@ -1,10 +1,10 @@
 /**
  * OF!İŞ balon logosu, piksel hâli (Cenk 2026-12-23: L1 "Balon" seçildi). Boyalı balonun küçültmesi değil, iki boyda elle
- * piksel: `sign` lobideki ışıklı tabela (büyük harf 14 px), `park` açılıştaki gök logosu (büyük harf 19 px). Kimlik aynı:
+ * piksel: `sign` lobideki ışıklı tabela (büyük harf 14 px), `park` büyük boy (büyük harf 19 px; eski açılış parkı, bugün yalnız ikon şeridi). Kimlik aynı:
  * yuvarlak köşeli krem balon, sol altta kuyruk, kırmızı tok harfler, çatıyı kaldıran siyah ünlem ve İ noktası.
  *
  * Saf: Phaser ve DOM yok. Çıktı rol haritasıdır (`Role`), rengi kullanan verir (`art/lobby-art.ts` ışıklı kutu,
- * `ui/openingArt.ts openingLogo` güneş/fırtına). 1 px dış çizgi, ışık sol üst (harfin üst kenarı açık, sağ altı koyu).
+ * `ui/openingArt.ts openingLogo`). 1 px dış çizgi, ışık sol üst (harfin üst kenarı açık, sağ altı koyu).
  */
 export type LogoSize = 'sign' | 'park';
 /** `halo`: ünlemin bölmesi (balonun parçası; tabelada ampulü ayrı titrer), `rim`/`haloRim`: dış çizginin hemen içi */

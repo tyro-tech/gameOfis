@@ -316,8 +316,8 @@ class AudioEngine {
   }
 
   /**
-   * Açılış parkının prosedürel sesi için bağlam ve kanallar (systems/opening-audio.ts): rüzgâr/yağmur/gök gürültüsü
-   * efekt kanalından, güneşli parkın umut müziği müzik kanalından (Ayarlar düzeyleri geçerli). Test/sessiz kipte, ses kapalıyken ya
+   * Prosedürel ses için bağlam ve kanallar (systems/opening-bell.ts müzik, systems/cue.ts efekt; Ayarlar düzeyleri
+   * geçerli). Test/sessiz kipte, ses kapalıyken ya
    * da bağlam henüz çalışmıyorken (ilk dokunuştan önce) null: hiç düğüm kurulmaz.
    */
   ambient(): { ac: AudioContext; mus: AudioNode; sfx: AudioNode } | null {

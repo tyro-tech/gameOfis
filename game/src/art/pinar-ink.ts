@@ -1142,7 +1142,7 @@ export function inkPortrait(S: 1 | 2): InkFrame {
   return pad.frame(1, [S, S]);
 }
 
-/** Parktaki boy: oturan figür, 72×128, ayak tabanı y = 126 (`art/pinar-park.ts` ile aynı kadraj ve duruş). */
+/** Parktaki boy: oturan figür, 72×128, ayak tabanı y = 126 (kaldırılan açılış parkının kadrajı ve duruşu; oyunda kullanılmıyor). */
 export function inkSit(): InkFrame {
   const pad = new InkPad(72, 128, 0.04, [MID, 44], [32, 3], 1),
     /** piksel → kaynak birimi */

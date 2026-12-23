@@ -16,6 +16,7 @@ import { quitApp, type QuitResult } from '../platform/quit';
 import { heroTex } from '../art/hero-look';
 import { uiCamera, uiInsets as insets, uiK, view } from '../platform/screen';
 import { Audio } from '../systems/audio';
+import { Funnel } from '../systems/funnel';
 import { Flow } from '../systems/flow-director';
 import { deskHint, hintShown, type DeskItemId } from '../systems/lobby-desk';
 import {
@@ -175,7 +176,7 @@ export class ModeScene extends Phaser.Scene {
     super('Modes');
   }
 
-  create(data?: { from?: 'cover'; desk?: boolean }) {
+  create(data?: { desk?: boolean }) {
     uiCamera(this);
     this.leaving = false;
     this.farewellOn = false;
@@ -211,7 +212,8 @@ export class ModeScene extends Phaser.Scene {
       still = !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     ruler.destroy();
     this.cameras.main.setBackgroundColor(BG);
-    if (data?.from === 'cover') this.cameras.main.fadeIn(280, 0x22, 0x26, 0x2e);
+    Funnel.mark('menu');
+    this.input.once('pointerdown', () => Funnel.mark('touch'));
     Audio.loadMusic(this);
     const music = this.time.addEvent({ delay: 500, loop: true, callback: () => Audio.loop('title') });
     this.events.once('shutdown', () => {

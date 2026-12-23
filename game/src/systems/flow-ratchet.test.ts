@@ -15,7 +15,6 @@ const TRANSITIONS: Record<string, number> = {};
 /** doğrudan `Save.data` (okuma + yazma; `const sv = Save.data` bir sayılır) */
 const SAVE_DATA: Record<string, number> = {
   'src/scenes/AgendaScene.ts': 7,
-  'src/scenes/CoverScene.ts': 2,
   'src/scenes/CutScene.ts': 1,
   'src/scenes/GameScene.ts': 26,
   'src/scenes/HeroIntroScene.ts': 2,
@@ -122,6 +121,6 @@ describe('sayaç', () => {
   it('taban toplamı (rapor için)', () => {
     const sum = (o: Record<string, number>) => Object.values(o).reduce((a, b) => a + b, 0);
     expect(sum(TRANSITIONS)).toBe(0);
-    expect(sum(SAVE_DATA)).toBe(156);
+    expect(sum(SAVE_DATA)).toBe(154);
   });
 });
