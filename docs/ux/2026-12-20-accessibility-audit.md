@@ -2,7 +2,7 @@
 title: Erişilebilirlik denetimi (Game Accessibility Guidelines, Basic + Intermediate)
 owner: ux-designer
 status: living
-updated: 2026-12-20
+updated: 2026-12-23
 ---
 
 # Erişilebilirlik denetimi (T33)
@@ -13,11 +13,20 @@ Bu belge yaşar: bir madde kapanınca satırı güncelle, `updated` tarihini çe
 
 ## En önemli 5 eksik
 
-1. **Oyun hızı ve zorluk seçeneği yok** (GAG Basic: "oyun hızını ayarla", "geniş zorluk seçimi", Intermediate: "oyun sırasında zorluk değişsin"). Üç mod var ama mod içinde kolay/yardım ayarı yok; yalnız otomatik ulti ve otomatik saldırı yardım sayılır. Boyut L (denge kapısı gerekir, Game Designer).
-2. **Renk körü paleti ve yüksek kontrast seçeneği yok** (Basic "yalnız renkle bilgi verme", Intermediate "kontrast ayarı", "yazı rengi seçimi"). Kritik bilgiler şekil/hareket/yazıyla da gidiyor (aşağıda), ama düşman tipi ve hasar sayısı rengi tek taşıyıcı. Boyut M (palet tablosu) – L (tam seçenek).
-3. **Küçük yazılar ve "Büyük yazı"nın kapsamı** (Basic "okunur varsayılan yazı boyutu", Intermediate "arayüzü büyüt"). `fontSize` ≤ 12 px olan 116 yer var, en küçüğü 8 px (`ui/wave-warn.ts:52`); "Büyük yazı" yalnız balon, kart ve ara sahneyi ×1,25 yapıyor, HUD, Özlük ve Sicil dışında. Boyut M.
-4. **Tuş yeniden atama yok** (Basic "kontroller yeniden atanabilsin"). PC'de oklar + WASD, Esc/P mola, E ulti sabit (`GameScene.ts:1641`, `:1655`). Mobilde tek parmak sürükleme sabit; hassasiyet/ölü bölge ayarı da yok (`systems/joystick.ts:10`). Boyut M (hassasiyet S/M, remap L).
-5. **Mobilde "basılı tutarak sürükle" tek yol; alternatifi yok** (Intermediate "basılı tutmaya alternatif", "tek dokunuşlu yürüme"). Hareket sürekli sürükleme; kart seçimi ve ulti tek dokunuş ama bilgi balonu basılı tutmaya bağlı (`ui/hover-tip.ts`, F6I). Motor kısıtı olan oyuncu için "dokun-git" ya da sabit joystick kipi yok. Boyut L.
+İlk denetimin (2026-12-20) listesi ve bugünkü durumu:
+
+1. **Oyun hızı ve zorluk seçeneği**: hız (%100/%90/%80) kapandı (2229d7d); mod içi zorluk seçimi açık.
+2. **Renk körü yardımı ve yüksek kontrast**: kapandı (2229d7d); biçim ve desen (boss halkası, telgraf, kırılabilir, XP kristali).
+3. **Küçük yazılar ve "Büyük yazı"nın kapsamı**: kapandı (417d6fd); yazı tabanı 12 px, Büyük yazı HUD'da, balon süresi ayarı.
+4. **Tuş yeniden atama ve joystick hassasiyeti**: kapandı (07f5138).
+5. **Basılı tutarak sürüklemeye alternatif**: sabit joystick kapandı (07f5138); dokun-git yok.
+
+## Açık kalanlar
+
+- %90 ve %80 oyun hızının denge ölçümü yapılmadı (Game Designer).
+- 390 genişlikte Büyük yazı açıkken gün etiketi 12 px'e iniyor.
+- Terfi kartında son çare küçültme yazıyı 12 px'in altına itebiliyor.
+- Dokun-git bilerek yapılmadı (kaçışı bozuyor).
 
 Bu turda kapatılanlar (S): ekran sarsıntısı şiddeti (Tam/Hafif/Kapalı), Ayarlar sekme ve −/+ düğmelerinin dokunma alanı 44×44 (aşağıda "Yapılanlar"). Daha önce kapananlar (Hasar sayıları, Yanıp sönmeyi azalt, Efekt saydamlığı, Kahraman hep üstte): [2026-12-18-accessibility-settings.md](2026-12-18-accessibility-settings.md), burada "var" sayıldı.
 
@@ -27,16 +36,16 @@ Bu turda kapatılanlar (S): ekran sarsıntısı şiddeti (Tam/Hafif/Kapalı), Ay
 
 | Madde | Mobil | PC | Kanıt | Düzeltme |
 |---|---|---|---|---|
-| Oyun hızı ayarı (Basic) | yok | yok | Sabit adımlı simülasyon; hız çarpanı yok | L: Game Designer + Engineer (denge kapısı, `balance.json`) |
+| Oyun hızı ayarı (Basic) | var | var | `ui/a11y-look.ts` `SPEED_STEPS`, `speedRow` (Erişim); Günün Vakası'nda %100 | kapandı (2229d7d) |
 | Titreşim anahtarı/kaydırıcı (Basic) | var (anahtar) | bize uymaz | `ui/title-settings.ts` `soundRows` "Titreşim", `platform/haptics.ts` | Kaydırıcı istenirse S |
 | Dokunma hedefleri büyük ve aralıklı (Basic) | var (≥ 44 px, ayrıca düzeltildi) | var | `ui/layout.ts:42` `TOUCH_MIN = 44`; geri 44 (T31); seçici okları 44×44 (`settings-panel.ts` stepRow); Ayarlar sekmeleri 30 px ve düzey −/+ 30 px idi, 44×44'e çıktı (`settings-fit.ts touchRect`) | Kapandı. Kalan: sekme görünür yüksekliği 30 (yalnız dokunma alanı 44) |
-| Kontrol hassasiyeti ayarı (Basic) | yok | bize uymaz | `systems/joystick.ts:10` sabit `JOY` (ölü bölge 4, tam hız 22 px) | S/M: "Joystick hassasiyeti" Ayarlar adımı (yavaş/normal/hızlı), joystick testleri korunur |
+| Kontrol hassasiyeti ayarı (Basic) | var | bize uymaz | Ayarlar → Kontrol: Düşük/Normal/Yüksek (`ui/control-settings.ts`, `systems/controls.ts`) | kapandı (07f5138) |
 | Arayüz oyunla aynı girdiyle erişilir (Basic) | var | var | Menüler dokunuş + klavye (`ui/keys.ts`: oklar, Tab, Enter/Space, Esc, odak çerçevesi) | – |
 | Kontroller basit ya da basit alternatif (Basic) | var | var | Tek parmak sürükle, saldırı otomatik, ulti tek düğme, otomatik ulti seçeneği (`ui/access.ts:117`) | – |
-| Kontroller yeniden atanabilir (Basic) | yok | yok | `GameScene.ts:1641` sabit W,A,S,D + oklar; `:1655` Esc/P; E ulti | M: ulti ve mola için tek tuş seçimi; L: tam remap |
-| Arayüzü yeniden boyutlandır (Int.) | kısmen | kısmen | "Büyük yazı" ×1,25 (`access.ts:107`) yalnız balon/kart/ara sahne; masaüstünde arayüz ölçeği otomatik (`layout.ts` uiScale) | M: HUD'a da uygula; kullanıcı ölçeği L |
+| Kontroller yeniden atanabilir (Basic) | bize uymaz | var | PC'de 6 eylem tuşu atanır; Esc hep mola, oklar hep hareket (`systems/controls.ts`) | kapandı (07f5138) |
+| Arayüzü yeniden boyutlandır (Int.) | kısmen | kısmen | "Büyük yazı" ×1,25 balon/kart/ara sahne/HUD (`ui/access.ts readPx`); masaüstünde ölçek otomatik (`layout.ts` uiScale) | HUD Büyük yazı kapandı (417d6fd); kullanıcı ölçeği açık (L) |
 | Arayüzü yeniden düzenle (Int.) | kısmen | kısmen | Ulti düğmesi/joystick tarafı sol-sağ seçilir (`ui/ulti-place.ts`, `ultiSideRow`) | Yeterli; tam düzen L |
-| Basılı tutmaya alternatif (Int.) | kısmen | var | Hareket sürekli sürükleme (doğası gereği); kart ayrıntısı basılı tutma ama tek dokunuşla da seçilir; "tek dokunuşla okut" ayarı vardı (kart seçimi tek dokunuş) | L: dokun-git ya da kilitli joystick kipi |
+| Basılı tutmaya alternatif (Int.) | var | var | Dokunmatikte Sürükle/Sabit joystick seçilir (`ui/control-settings.ts`); kart tek dokunuşla seçilir | Sabit joystick kapandı (07f5138); dokun-git bilerek yapılmadı |
 | Tuş ezme / zamanlı kısa olay yok (Int.) | var | var | Seçimler zamansız (oyun donar), tuş ezme yok | – |
 | Aynı anda çoklu eylem gerekmez (Int.) | var | var | Yürüme tek parmak; saldırı otomatik; ulti ayrı dokunuş (ikinci parmak, ama zorunlu değil: otomatik ulti) | – |
 | Doğruluk gerektiren hedefler durağan (Int.) | var | var | Menü ve kartlar sabit; hareketli hedefe dokunma yok | – |
@@ -48,14 +57,14 @@ Bu turda kapatılanlar (S): ekran sarsıntısı şiddeti (Tam/Hafif/Kapalı), Ay
 | Madde | Mobil | PC | Kanıt | Düzeltme |
 |---|---|---|---|---|
 | Titreşen görüntü ve tekrarlı desen yok (Basic) | var | var | "Yanıp sönmeyi azalt" (`access.ts:155`, `visualRows`); atılan düşman uyarısı 4–11 Hz sabit tona iner; zaaf halkası 2 Hz (≤ 3 Hz): `GameScene.ts` zaaf penceresi; hasar flaşı %32 → %10 | Boss girişi şimşeği ve kapak flaşı varsayılanda açık (kapatma: Yanıp sönmeyi azalt); varsayılan akışın 3 flaş/sn altında olduğunun ölçümü yapılmadı: QA flaş ölçümü S |
-| Metin kendi hızında ilerler (Basic) | kısmen | kısmen | Ara sahne ve boss kartı dokununca geçer (`ui/vs-intro.ts`), terfi kartı zamansız; konuşma balonu süresi sabit (`systems/speech.ts:39`), oyuncu uzatamaz | M: "Balon süresi" ayarı (Normal/Uzun/Çok uzun). Bu turda yapılmadı: balon ömrü `GameScene`'de, Mute Bey çalışmasıyla çakışmamak için dokunulmadı; konuşma kuyruğunun zamanlamasıyla birlikte düşünülmeli |
+| Metin kendi hızında ilerler (Basic) | var | var | Balon süresi Normal/Uzun/Çok uzun (×1/1,5/2, `ui/access.ts`); ara sahne ve boss kartı dokununca geçer | Balon süresi kapandı (417d6fd) |
 | Etkileşimli öğretici (Basic) | var | var | Metrobüs eğitimi `systems/tutorial.ts:197`; Ayarlar → Erişim "Metrobüs eğitimi" ile yeniden | – |
 | Basit, açık dil (Basic) | var | var | Kısa Türkçe etiketler; terfi çipleri artı/eksi işaretli | – |
 | Oyun az menüyle başlar (Basic) | var | var | Kapak → Başlık → oyun; tek dokunuşla "Başla" | – |
 | Basit, açık yazı biçimi (Basic) | var | var | Piksel başlık + Rubik gövde, büyük/küçük harf karışık | – |
-| Okunur varsayılan yazı boyutu (Basic) | kısmen | kısmen | Gövde 13–15 px; 116 yerde ≤ 12 px, `wave-warn.ts:52` 8 px | M: ≤ 11 px'leri 12–13'e yükselt, ekran görüntüsüyle (3 sayfa) |
+| Okunur varsayılan yazı boyutu (Basic) | var | var | `MIN_READ_PX = 12` (`ui/access.ts`), `ui/font-floor.test.ts` tarar | kapandı (417d6fd); iki istisna "Açık kalanlar"da |
 | Önemli kelimeleri vurgula (Int.) | var | var | Vurgu işareti sistemi `systems/markup.ts` | – |
-| Yazı rengi / kontrast seçimi (Int.) | yok | yok | Tek tema (`ui/theme.ts`) | M: "Yüksek kontrast" anahtarı (paper/ink çifti) |
+| Yazı rengi / kontrast seçimi (Int.) | kısmen | kısmen | Yüksek kontrast halka ve uyarılarda (`ui/a11y-look.ts`); tema tek (`ui/theme.ts`) | Yüksek kontrast kapandı (2229d7d); yazı rengi seçimi yok |
 | Kayıtta ekran görüntüsü (Int.) | yok | yok | Kayıt tek yuva; Devam Et satırı gün ve mesaiyi yazar | S: gerek yok; kayıt slotu yok |
 | Önemli bilgi yalnız yazıyla verilmez (Int.) | var | var | Kart şekil + harf (`ui/choice-card.ts:211`), terfi çipi +/−; HUD ikonlar | – |
 | Anlatı özeti (Int.) | kısmen | kısmen | Sicil ve günlük akış, "prolog izle" (`Prologu izle`); uzun anlatı yok | – |
@@ -67,22 +76,22 @@ Bu turda kapatılanlar (S): ekran sarsıntısı şiddeti (Tam/Hafif/Kapalı), Ay
 | Arka plan hareketini kapat (Int.) | kısmen | kısmen | "Hareketi azalt" ve OS `prefers-reduced-motion` yalnız ulti nabzında (`ui/ulti-ready-view.ts:24`); zemin/kalabalık hareketi kapatılamaz | S: OS tercihini sarsıntı varsayılanına bağla; M: arka plan |
 | Ses/müzik her önemli olaya ayrı (Int.) | kısmen | kısmen | Efekt seti var, ayrıştırma ölçülmedi | QA dinleme S |
 | Ayrı ses düzeyleri: efekt / konuşma / müzik (Basic/Int.) | var | var | Müzik ve Efekt ayrı düzey, Ses anahtarı (`audio.ts:145,153`, `soundRows`); konuşma sesi yok (balon yazı) | Konuşma için **bize uymaz** |
-| Oyun hızı (Int.) | yok | yok | bkz. Motor | L |
+| Oyun hızı (Int.) | var | var | bkz. Motor | kapandı (2229d7d) |
 
 ### Görme
 
 | Madde | Mobil | PC | Kanıt | Düzeltme |
 |---|---|---|---|---|
-| Yazı/arayüz ile zemin arasında yüksek kontrast (Basic) | var | var | Koyu kâğıt/mürekkep çiftleri `ui/theme.ts`, çip 6,5:1 (`docs/ux/faz2-screens.md`); balonlar kâğıt zemin | Ölçüm tablosu (yazı × zemin) S, yüksek kontrast anahtarı M |
-| Renk tek başına bilgi taşımaz (Basic) | kısmen | kısmen | Boss: çift nabız halkası + büyük sprite + isim plakası + ekran dışı ok ve mesafe (`GameScene.ts` boss halkası, `ui/boss-bar.ts`); kırılabilir eşya: nabız halkası (`systems/loot-fx.ts:64`); kart: şekil+harf; terfi çipi +/−. Zayıf: öfke halkası renk (kırmızı) + nabız aynı, düşman tipi büyük ölçüde renk/sprite, hasar sayısı rengi | M: renk körü paleti; boss/öfke halkasına çizgi stili farkı S/M |
+| Yazı/arayüz ile zemin arasında yüksek kontrast (Basic) | var | var | Koyu kâğıt/mürekkep çiftleri `ui/theme.ts`, çip 6,5:1 (`docs/ux/faz2-screens.md`); balonlar kâğıt zemin | Yüksek kontrast kapandı (2229d7d); ölçüm tablosu açık (S) |
+| Renk tek başına bilgi taşımaz (Basic) | kısmen | kısmen | Boss: çift nabız halkası + büyük sprite + isim plakası + ekran dışı ok ve mesafe (`GameScene.ts` boss halkası, `ui/boss-bar.ts`); kırılabilir eşya: nabız halkası (`systems/loot-fx.ts:64`); kart: şekil+harf; terfi çipi +/−. Zayıf: öfke halkası renk (kırmızı) + nabız aynı, düşman tipi büyük ölçüde renk/sprite, hasar sayısı rengi | Boss/öfke halkası, telgraf, kırılabilir, XP kapandı (2229d7d); düşman tipi ve hasar sayısı açık |
 | Büyük, aralıklı dokunma hedefleri (Basic) | var | var | bkz. Motor | – |
 | Gözün dışındaki geçici bilgi (Int.) | kısmen | var | Boss ekran dışı ok + mesafe, balonlar karaktere yakın; telefonda üst HUD başparmak dışında, mola üstte, ulti alt köşede | Balonlar dünya içinde konuşanın başında; ekran görüntüsüyle başparmak altı denetimi yapılmadı (S) |
 | Kılavuz/site ekran okuyucu uyumlu (Int.) | yok | yok | Tuval tabanlı, DOM yok | Mağaza metni + ayrı erişilebilirlik sayfası S (Marketing) |
 | Ekran okuyucu (mobil) (Int.) | yok | yok | Phaser tuvali; erişilebilir ağaç yok | L (DOM ayna), gerçekçi değil; belgeye "desteklenmiyor" yaz |
-| Düşman/imleç rengi/tasarımı seçimi (Int.) | yok | yok | Kahraman altın halka, tek tasarım | M: renk körü paletiyle birlikte |
-| Kontrast ayarı (Int.) | yok | yok | bkz. Bilişsel | M |
+| Düşman/imleç rengi/tasarımı seçimi (Int.) | yok | yok | Kahraman altın halka, tek tasarım | Renk körü yardımı kapandı (2229d7d); tasarım seçimi açık |
+| Kontrast ayarı (Int.) | var | var | bkz. Bilişsel | kapandı (2229d7d) |
 | Arka plan hareketini gizle (Int.) | kısmen | kısmen | "Efekt saydamlığı" ve "Hasar sayıları" var (`visualRows`) | – |
-| Arayüzü büyüt (Int.) | kısmen | kısmen | bkz. Motor | M |
+| Arayüzü büyüt (Int.) | kısmen | kısmen | bkz. Motor | HUD Büyük yazı kapandı (417d6fd) |
 | Kamera/denetleyici hareketi farkı (Int.) | bize uymaz | bize uymaz | Üstten bakış 2D, kamera hareketi sabit takip | – |
 | FOV, VR (Basic/Int.) | bize uymaz | bize uymaz | 2D | – |
 | Sarsıntı azaltma (GAG Basic "mide bulantısı tetikleyicileri" mantığı) | var (bu tur) | var (bu tur) | Kapalı / Hafif / Tam (`ui/access.ts shakeLevel`, `platform/screen.ts shakeCss`); sarsıntı kuralı aynen (`systems/shake-policy.test.ts`) | Kapandı. OS reduced-motion varsayılanı S |
@@ -92,10 +101,10 @@ Bu turda kapatılanlar (S): ekran sarsıntısı şiddeti (Tam/Hafif/Kapalı), Ay
 | Madde | Mobil | PC | Kanıt | Düzeltme |
 |---|---|---|---|---|
 | Altyazı açık seçilir (Basic) | var | var | Tüm konuşma balon/kart olarak yazıyla; sesli konuşma yok | – |
-| Altyazı okunur, süre yeterli (Basic) | var | var | `systems/speech.ts:39` okuma normu (kelime 0,41 sn + 1,65, 2,5–5,5 sn; D1 ile %37 uzatıldı) | Uzatma ayarı yukarıdaki M madde |
+| Altyazı okunur, süre yeterli (Basic) | var | var | `systems/speech.ts:39` okuma normu (kelime 0,41 sn + 1,65, 2,5–5,5 sn; D1 ile %37 uzatıldı) | Balon süresi kapandı (417d6fd) |
 | Önemli bilgi yalnız sesle verilmez (Basic) | kısmen | kısmen | Boss girişi kartı, ulti hazır halkası, hasar kırmızı görsel; ses-only bilgi taraması yapılmadı | QA ses kapalı tur (tam gün, sessiz) S |
 | Ayrı ses düzeyi/kapatma (Basic) | var | var | bkz. Bilişsel | – |
-| Altyazıyı özelleştir (Int.) | kısmen | kısmen | Yalnız "Büyük yazı" | M: balon kontrastı/boyutu, balon süresi |
+| Altyazıyı özelleştir (Int.) | kısmen | kısmen | Yalnız "Büyük yazı" | Balon süresi kapandı (417d6fd); balon kontrastı/boyutu için ayrı ayar yok |
 | Kimin konuştuğu görünür (Int.) | var | var | Balon karakterin başında, stil rengi kahraman/NPC/boss; ad plakası | – |
 | Önemli arka plan sesine görsel (Int.) | kısmen | kısmen | Boss ekran dışı ok; düşman yaklaşma sesi yok; telegraph şeritleri görsel | QA doğrulama S |
 | Altyazı sesten önce açık (Int.) | var | var | Balon yazı varsayılan | – |
@@ -116,7 +125,7 @@ Bu turda kapatılanlar (S): ekran sarsıntısı şiddeti (Tam/Hafif/Kapalı), Ay
 | Ayarlar hatırlanır (Basic) | var | var | Tüm erişim ayarları `localStorage` (`ui/access.ts`); özel modda varsayılana düşer | – |
 | Erişilebilirlik özellikleri oyunda anlatılır (Basic) | kısmen | kısmen | Ayarlar → Erişim sekmesi var, açıklamalı; ilk açılışta yönlendirme yok | S: Başlık'ta Ayarlar hint |
 | Özellikler pakette/sitede (Basic) | yok | yok | Mağaza metni henüz yok | Marketing, S |
-| Geniş zorluk seçimi (Basic) | yok | yok | Mod seçimi var; her modda tek zorluk (hafta primi 🌶️ yalnız gösterge, `meta.ts`) | L: Game Designer |
+| Geniş zorluk seçimi (Basic) | yok | yok | Mod seçimi var; her modda tek zorluk (hafta primi 🌶️ yalnız gösterge, `meta.ts`) | Zorluk açık (L, Game Designer); oyun hızı kapandı (2229d7d) |
 | Oyun değişkenlerini aç (Int.) | kısmen | kısmen | Otomatik ulti, hasar sayıları, tuş ipuçları, ara sahneler, yolda oyna | – |
 | Otomatik kayıt (Int.) | var | var | Gün sonu ve mesai kaydı, "Devam Et" (`resumeLeave`) | – |
 | Elle kayıt (Int.) | kısmen | kısmen | Yedekle/geri yükle kodu (Kayıt sekmesi); kayıt yuvası yok | – |
@@ -140,8 +149,8 @@ Dokunulmayanlar: `shake-policy.test.ts`, denge ve diyalog dosyaları, `survivor.
 ## Önerilen sıra (CEO için)
 
 1. S: OS `prefers-reduced-motion` açıksa sarsıntı varsayılanı Hafif (Engineer, 1 satır + test).
-2. S: ≤ 11 px yazıları tara, 12–13 px'e çıkar; üç ekran görüntüsüyle (UX + Engineer).
-3. M: "Yüksek kontrast" + "Renk körü" paleti (UX tablo, Artist doğrular, Engineer tema).
-4. M: Joystick hassasiyeti + ulti/mola tuşu seçimi (Engineer).
-5. L: Zorluk ve oyun hızı (Game Designer, `balance:gate` ile).
-6. L: Sabit joystick ya da dokun-git kipi (Game Designer + UX).
+2. S: yazı tabanı, kapandı (417d6fd).
+3. M: Yüksek kontrast + renk körü yardımı, kapandı (2229d7d).
+4. M: joystick hassasiyeti + tuş atama, kapandı (07f5138).
+5. L: oyun hızı kapandı (2229d7d); zorluk seçimi açık (Game Designer, `balance:gate` ile).
+6. L: sabit joystick kapandı (07f5138); dokun-git bilerek yapılmadı.
