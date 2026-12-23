@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseSa } from './safearea';
+import { parseSa, topInset } from './safearea';
 
 describe('?sa= güvenli alan taklidi', () => {
   it('üst,alt (bugünkü biçim) yanlar 0', () => {
@@ -13,5 +13,13 @@ describe('?sa= güvenli alan taklidi', () => {
     expect(parseSa(null)).toBeNull();
     expect(parseSa('')).toBeNull();
     expect(parseSa('x,-5,,9')).toEqual({ top: 0, bottom: 0, left: 0, right: 9 });
+  });
+});
+
+describe('iOS ana ekran uygulaması: durum çubuğunun altındaki sistem bulanıklığı', () => {
+  it('üst paya eklenir; durum çubuğu yokken (yatay) eklenmez', () => {
+    expect(topInset(62, 32)).toBe(94);
+    expect(topInset(62, 0)).toBe(62);
+    expect(topInset(0, 32)).toBe(0);
   });
 });

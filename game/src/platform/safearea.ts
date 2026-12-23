@@ -1,6 +1,8 @@
 /**
  * Güvenli alan (çentik, Dynamic Island, home bar) — CSS env(safe-area-inset-*) değerleri.
  * index.html bunları --sat/--sab/--sal/--sar değişkenlerine yazar; burada piksel olarak okunur.
+ * iOS 26+ ana ekran uygulamasında sistem, durum çubuğunun altına bulanık bir geçiş çizer (kapatılamaz): üst pay
+ * `--sat-blur` kadar büyür (index.html açılış betiği yazar), yoksa üst satırdaki düğme ve yazılar bulanık kalır.
  * Test/önizleme için `?sa=47,34` (üst,alt) ya da `?sa=0,21,47,47` (üst,alt,sol,sağ: yatay çentik) ile taklit edilebilir.
  */
 export interface Insets {
@@ -21,5 +23,12 @@ export function insets(): Insets {
   if (fake) return fake;
   const cs = getComputedStyle(document.documentElement),
     px = (k: string) => parseFloat(cs.getPropertyValue(k)) || 0;
-  return { top: px('--sat'), bottom: px('--sab'), left: px('--sal'), right: px('--sar') };
+  return {
+    top: topInset(px('--sat'), px('--sat-blur')),
+    bottom: px('--sab'),
+    left: px('--sal'),
+    right: px('--sar'),
+  };
 }
+/** üst pay: durum çubuğu varsa altındaki sistem bulanıklığıyla birlikte (yatayda durum çubuğu yok → 0) */
+export const topInset = (sat: number, blur: number) => (sat > 0 ? sat + blur : 0);

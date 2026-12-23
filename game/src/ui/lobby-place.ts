@@ -116,6 +116,18 @@ export const CARD_FLOOR_GAP = 24;
  */
 export const PHONE_CARD_NEED = 80;
 
+/** telefonda güvenli alanın içinde en az bu kadar sanat satırı görünür (`phoneCap`) */
+export const PHONE_ROWS = 310;
+/**
+ * Telefon ölçek tavanı (Cenk 2026-12-23: ana ekrana eklenince "mod seçim ekranı da çok zoom oluyor, tarayıcıda daha
+ * güzel"): sahne, araç çubuklu tarayıcıdaki oranını tam ekranda da korur. Tarayıcıda 402×714 → 2, ana ekran
+ * uygulamasında 402×874 → 2,33 (eskiden 3). Tam sayı cihaz pikseli; 2'nin altına inmez. Tablet (≥ 600) sınırsız.
+ */
+export function phoneCap(W: number, H: number, k: number, sa: Insets): number {
+  if (W >= 600) return Infinity;
+  return Math.max(2, Math.floor(((H - sa.top - sa.bottom) / PHONE_ROWS) * k + 1e-6) / k);
+}
+
 /**
  * T28 (Cenk 2026-12-18 "mod seçim ana ekranı küçülmüş, etrafı siyah"): `menuFit` telefonda ölçeği boydan da sınırlar
  * (282 satır × ölçek ≤ H). Sanat aşağı uzadığı ve bandın fazlası ekran üstünden taşabildiği için bu gereksiz katı:
@@ -126,9 +138,12 @@ export const PHONE_CARD_NEED = 80;
 export function lobbyPlace(W: number, H: number, k: number, sa: Insets, opt: LobbyOpts = {}): LobbyPlace {
   const fit = menuFit(W, H);
   if (fit.kind === 'phone') {
-    const L0 = LOBBY_LAYOUT.phone;
+    const L0 = LOBBY_LAYOUT.phone,
+      cap = phoneCap(W, H, k, sa);
+    if (cap < fit.scale) return placeAt(W, H, k, sa, opt, 'phone', cap);
     // en çok bir adım (tablet bugünkü ölçeğinde kalır); kart içeriği verilmediyse varsayılanla (ilk yerleşim de tutar)
-    for (let s = Math.min(fit.scale + 1, Math.floor(W / L0.w + 1e-6)); s > fit.scale; s--) {
+    // tavan (`phoneCap`) bir üst adımı da sınırlar: 2 ile 3 arası cihaz pikseli adımı olabilir (DPR 3'te 2,33)
+    for (let s = Math.min(fit.scale + 1, Math.floor(W / L0.w + 1e-6), cap); s > fit.scale + 1e-6; s--) {
       const probe = placeAt(W, H, k, sa, { ...opt, cardNeed: PHONE_CARD_NEED }, 'phone', s);
       if (lobbyFits(probe, W, H).length === 0 && probe.card.h >= PHONE_CARD_NEED - 1e-6)
         return opt.cardNeed === undefined ? probe : placeAt(W, H, k, sa, opt, 'phone', s);

@@ -283,8 +283,9 @@ export function topRow(
     artRight = Math.min(gear.x + gear.w, W - sa.right - 4),
     artLeft = Math.max(sa.left + 4, strip.x + (strip.x + strip.w - artRight)),
     need = bI.w + qI.w + sI.w + 2 * TOP_GAP,
-    // telefon: sanattaki yerinde (sol pay = sağ pay) sığmıyorsa ekran kenarlarına yayıl
-    wide = kind === 'phone' && artRight - artLeft < need,
+    // telefon: sanattaki yerinde (sol pay = sağ pay) sığmıyorsa ya da sanat ekrandan belirgin darsa (lobi 2,33×)
+    // ekran kenarlarına yayıl; küme ortaya toplanmış durmasın
+    wide = kind === 'phone' && (artRight - artLeft < need || W - strip.w > 5 * TOP_EDGE),
     right = wide ? W - sa.right - TOP_EDGE : artRight,
     sx = down(right - sI.w),
     qx = down(sx - TOP_GAP - qI.w),

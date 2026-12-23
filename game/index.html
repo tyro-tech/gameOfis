@@ -34,6 +34,12 @@
     <link rel="preload" as="image" href="./icons/boot-press.webp" type="image/webp" />
     <link rel="preload" as="image" href="./icons/boot-head.webp" type="image/webp" />
     <link rel="preload" as="image" href="./icons/boot-latte.webp" type="image/webp" />
+    <script>
+      // iOS 26+ ana ekran uygulaması: durum çubuğunun altındaki sistem bulanıklığı (ölçü 2026-12-23, iOS 27.2: çentik payı
+      // 62 px, bulanıklık 98'de biter) sayfadan kapatılamaz; üst satır altına iner (platform/safearea.ts, #boot .head)
+      if (navigator.standalone === true && window.CSS && CSS.supports('animation-timeline: scroll()'))
+        document.documentElement.style.setProperty('--sat-blur', '32px');
+    </script>
     <style>
       /* güvenli alan: çentik / Dynamic Island / home bar (platform/safearea.ts okur) */
       :root {
@@ -41,6 +47,8 @@
         --sab: env(safe-area-inset-bottom, 0px);
         --sal: env(safe-area-inset-left, 0px);
         --sar: env(safe-area-inset-right, 0px);
+        /* iOS 26+ ana ekran uygulaması: sistem durum çubuğunun altına da ~36 px bulanık geçiş çizer (aşağıdaki betik) */
+        --sat-blur: 0px;
       }
       /* --app-h: iOS ana ekran uygulamasında yerleşim alanı ekrandan durum çubuğu kadar kısa kuruluyor (altta boş
          şerit). platform/viewport.ts gerçek yüksekliği (screen) buraya yazar; yoksa %100. */
@@ -277,7 +285,7 @@
       #boot .head {
         position: absolute;
         left: 50%;
-        top: calc(max(var(--sat), 16px) + 1 * var(--H));
+        top: calc(max(var(--sat) + 0.4 * var(--sat-blur), 16px) + 1 * var(--H));
         width: min(72 * var(--W), 37 * var(--H));
         transform: translateX(-50%);
         display: flex;

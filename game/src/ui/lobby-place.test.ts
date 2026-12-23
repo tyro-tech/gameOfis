@@ -286,11 +286,12 @@ describe('telefon ölçeği genişlikten (T28)', () => {
     ['iPhone 14 Safari 390×780', 390, 780],
   ];
   for (const [name, W, H] of SAFARI)
-    it(`${name}: 3×, sanat genişliği doldurur, yerleşim tutar`, () => {
+    it(`${name}: 2×'den büyük, dolgu ekranı kaplar, yerleşim tutar`, () => {
       for (const need of [undefined, 64, 71, PHONE_CARD_NEED]) {
         const p = lobbyPlace(W, H, 3, NO, need === undefined ? {} : { cardNeed: need });
-        expect(p.u, `need ${need}`).toBe(3);
-        expect(W - p.art.w).toBeLessThanOrEqual(12 + 1e-6);
+        expect(p.u, `need ${need}`).toBeCloseTo(7 / 3, 5);
+        const f = lobbyFill(p, W, H);
+        expect(p.art.w + (f.l + f.r) * p.u).toBeGreaterThanOrEqual(W - 1e-6);
         if (need !== undefined) {
           expect(lobbyFits(p, W, H)).toEqual([]);
           expect(p.card.h).toBeGreaterThanOrEqual(need - 1e-6);
@@ -301,7 +302,18 @@ describe('telefon ölçeği genişlikten (T28)', () => {
     const short = lobbyPlace(390, 664, 3, NO, { cardNeed: PHONE_CARD_NEED });
     expect(short.u).toBe(2);
     expect(lobbyFits(short, 390, 664)).toEqual([]);
-    expect(lobbyPlace(402, 874, 3, { top: 62, bottom: 34, left: 0, right: 0 }).u).toBe(3);
+    // ana ekran uygulaması (Cenk 2026-12-23 "çok zoom oluyor"): tarayıcıdaki oran, 3× değil
+    for (const [W, H, top] of [
+      [402, 874, 94],
+      [390, 844, 79],
+      [430, 932, 91],
+    ]) {
+      const p = lobbyPlace(W, H, 3, { top, bottom: 34, left: 0, right: 0 });
+      expect(p.u).toBeCloseTo(7 / 3, 5);
+      // üst küme tarayıcıdaki gibi ekran kenarlarında, ortaya toplanmaz
+      expect(p.top.badge.box.x).toBeLessThanOrEqual(9);
+      expect(W - p.top.settings.box.x - p.top.settings.box.w).toBeLessThanOrEqual(9);
+    }
     expect(lobbyPlace(375, 667, 2, NO).u).toBe(2);
     expect(lobbyPlace(320, 568, 2, NO).u).toBe(2);
     expect(lobbyPlace(1280, 800, 1, NO).u).toBe(lobbyPlace(1280, 800, 1, NO, { cardNeed: 64 }).u);
