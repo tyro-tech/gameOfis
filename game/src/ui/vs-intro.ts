@@ -712,7 +712,7 @@ export function buildVsIntro(scene: Phaser.Scene, m: VsIntroMsg, o: VsIntroOpts)
   const figRows = hFig
     ? Math.min(
         Math.ceil((hFig.box.y + hFig.box.h - hFig.y) / hFig.sc) + 4,
-        Math.max(1, Math.floor(((pcFig ? H : figLow(fit)) - hFig.y) / hFig.sc)),
+        Math.max(1, Math.floor(((pcFig ? Infinity : figLow(fit)) - hFig.y) / hFig.sc)),
       )
     : 0;
   // --- zaman çizelgesi ---
