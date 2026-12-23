@@ -62,7 +62,7 @@ describe('sarsıntı kuralı (F5S)', () => {
 
   it('oyuncu hasarı kısa: ≤ 3 CSS px', () => {
     const g = src('src/scenes/GameScene.ts'),
-      i = g.indexOf("Audio.sfx('hurt')");
+      i = g.indexOf("Sound.event('hurt')");
     expect(i).toBeGreaterThan(0);
     const m = g.slice(i, i + 400).match(/shakeCss\([^,]+,\s*(\d+),\s*(\d+(?:\.\d+)?)\)/);
     expect(m, 'hasar sarsıntısı').not.toBeNull();
