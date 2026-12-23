@@ -10,6 +10,9 @@
   "text": {
     "daily.menu": "Günün Vakası",
     "daily.rule": "Prim ×{pay} ilk denemede · hedef ilerlemez",
+    "daily.about": "Bugün herkes aynı vakayı oynar.",
+    "daily.go": "Vakayı oyna",
+    "daily.no": "Vazgeç",
     "daily.none": "henüz oynanmadı",
     "daily.today": "bugün {n} puan",
     "daily.streak": "Seri {n}",

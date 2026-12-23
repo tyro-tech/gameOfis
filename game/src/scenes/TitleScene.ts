@@ -2,8 +2,9 @@ import Phaser from 'phaser';
 import { resumeOffer } from '../ui/resume-panel';
 import { goalCtxOf, goalsOn, syncGoals, unseenGoals } from '../systems/goals';
 import { badge } from '../ui/goals-ui';
-import { horizontalFallback } from '../ui/keys';
-import { backButton } from '../ui/back-button';
+import { focusable, horizontalFallback } from '../ui/keys';
+import { backBoxOf, backButton } from '../ui/back-button';
+import { backRight } from '../ui/back-box';
 import { keyCap, keyHints } from '../ui/key-hints';
 import { keyHintsShown } from '../ui/key-hint-pref';
 import { Access } from '../ui/access';
@@ -14,7 +15,7 @@ import { uiK, uiCamera, view } from '../platform/screen';
 import { bustKey, framePortrait } from '../ui/bust-face';
 import { Haptic } from '../platform/haptics';
 import { uiInsets as insets } from '../platform/screen';
-import { CHOICES, OPENING, PERSONA, SURVIVOR, WD, rideOf, type PersonaId } from '../data';
+import { CHOICES, OPENING, PERSONA, SURVIVOR, rideOf, type PersonaId } from '../data';
 import { ivOn } from '../systems/interview';
 import { formRuleOf } from '../systems/form';
 import { formSheet, type FormProbe } from '../ui/form-sheet';
@@ -42,17 +43,15 @@ import { COL, FONT_BODY, FONT_PIX, button } from '../ui/theme';
 import { heroFigure, scaleTop } from '../art/hero-look';
 import { HERO_COL, HERO_H } from '../ui/heroArt';
 import { figureTexture } from '../ui/hero-figure';
-import { bars, effects, roleLine, toolLine } from '../ui/persona-info';
-import { ultiDesc } from '../systems/ulti';
-import { hasIcon } from '../ui/icons';
+import { roleLine } from '../ui/persona-info';
 import { rubber, snapTarget, startIndex, velocity } from '../ui/carousel';
 import { titleSettings } from '../ui/title-settings';
 import { atlasEnv } from './CutScene';
 import { introLine, motto } from '../systems/intro-line';
-import { dossierOf } from '../systems/dossier';
 import { Funnel } from '../systems/funnel';
 import { dailyPlan, dailyRow, dailyVisible, todayKey } from '../systems/daily';
-import { dailyTitleRow } from '../ui/daily-ui';
+import { dailySheet } from '../ui/daily-ui';
+import { DETAIL_LABEL, dossierRows, dossierSheet, type SheetProbe } from '../ui/dossier-rows';
 import { clipRect } from '../ui/clip';
 import { BACK_LABEL, menuOn } from '../systems/mode-menu';
 import type { ModeId } from '../systems/mode';
@@ -206,10 +205,28 @@ export class TitleScene extends Phaser.Scene {
     );
   }
   private nope?: () => void;
+  /** telefonda "Ayrıntı" sekmesi (kilitli personada gizli) */
+  private detailTab: (Phaser.GameObjects.GameObject & { setVisible(v: boolean): unknown })[] = [];
+  /** seçili personanın tam künyesi */
+  private details() {
+    if (this.leaving || this.sheetProbe.open || this.page.locked) return;
+    Haptic.select();
+    dossierSheet(this, this.page.id, this.sheetProbe);
+  }
   /** test/denetim (F5B): kadro şeridi, bilgi bloğu (lakap…Can/Hız, balon dahil) ve başlat düğmesi; mantıksal px */
-  probe: { W: number; H: number; strip: Rect; info: Rect; start: Rect } | null = null;
+  probe: {
+    W: number;
+    H: number;
+    strip: Rect;
+    info: Rect;
+    start: Rect;
+    thumb: number;
+    detail: Rect | null;
+  } | null = null;
   /** test (F6T): açılma töreni: yeni açılanlar, şeridi renge dönen, görünür "YENİ" rozeti, damgası çakılan sayısı */
   unlockProbe: { fresh: string[]; revealed: number; tags: number; stamped: number } | null = null;
+  /** test: açık kâğıt (Ayrıntı / Günün Vakası) ve kapatma düğmesi */
+  sheetProbe: SheetProbe = { open: null, close: null };
   /** R21 Günün Vakası: tarihten plan → doğrudan Game (sabah, gündem kartı, kahraman cut-in'i yok). */
   startDaily() {
     if (this.leaving) return;
@@ -255,7 +272,13 @@ export class TitleScene extends Phaser.Scene {
       N = ids.length,
       fresh = freshUnlocks(Save.data) as PersonaId[];
 
-    // --- üst şerit: logo | hafta · gün · ₺ ---
+    // Cenk 2026-12-23 "çok kalabalık": telefonda Ayarlar sağ üstte dişli (mod ekranıyla aynı yer), altta tek sıra küçük
+    // düğme; Günün Vakası büyük satır değil, açıklaması kendi kartında
+    const vaka = dailyVisible(Save.data, location.search),
+      openSettings = () => titleSettings(this, W, H, () => this.persona),
+      gearTop = !split || (cw - 24) / 4 < 104;
+    this.sheetProbe = { open: null, close: null };
+    // --- üst şerit: logo | hafta · gün · ₺ | dişli ---
     // iki sütun yatay telefonda da olabilir (F5B): üst/alt pay çentik ve ev çubuğunu da gözetir
     const top = split && LT.profile === 'DESKTOP' ? LT.m - 10 : sa.top + 8;
     const toModes = () => {
@@ -294,14 +317,26 @@ export class TitleScene extends Phaser.Scene {
       keyCap(this, W - M - fw - 8 - 20, top + 15 - 10, 'F', 20);
       weekR = W - M - fw - 8 - 20 - 12;
     }
-    this.add
-      .text(weekR, top + 5, `Hafta ${Save.weekNo()}${peppers} · ${Save.dayName()} · ₺${Save.data.gold}`, {
-        fontFamily: FONT_BODY,
-        fontSize: '13px',
-        fontStyle: '800',
-        color: COL.ink,
-      })
-      .setOrigin(1, 0);
+    const back = backBoxOf(BACK_LABEL),
+      dayGold = `${Save.dayName()} · ₺${Save.data.gold}`;
+    if (gearTop) {
+      // iki sütunda "Tam ekranda oyna" ile aynı orta çizgide; farede 32, dokunmada 44
+      const gh = split && LT.input !== 'touch' ? 32 : 44,
+        g = button(this, weekR - 22, split ? top + 15 : back.y + 22, 44, gh, '', openSettings, false);
+      g.setName('gearBtn');
+      g.add(this.add.image(-1, -2, 'ic_gear'));
+      weekR -= 44 + 10;
+    }
+    const week = this.add
+      .text(
+        weekR,
+        gearTop && !split ? back.y + 21 : top + 5,
+        `Hafta ${Save.weekNo()}${peppers} · ${dayGold}`,
+        { fontFamily: FONT_BODY, fontSize: '13px', fontStyle: '800', color: COL.ink },
+      )
+      .setOrigin(1, gearTop && !split ? 0.5 : 0);
+    // dar ekran: geri düğmesine değmesin
+    if (week.x - week.width < backRight(back)) week.setText(dayGold);
     // ADR 0022 ek A: Survivor Mülakat Günü açıkken aday etiketleri (Aday Dosyası, ADAY: <ad>, İÇ İLAN); öteki modlar aynen
     const aday = () => ivOn(location.search);
     const head = () => (aday() ? SURVIVOR.text.aday.title.toLocaleUpperCase('tr') : OPENING.selectHead);
@@ -315,39 +350,35 @@ export class TitleScene extends Phaser.Scene {
       .setOrigin(0.5, 0)
       .setLetterSpacing(split ? 2 : 1);
 
-    // --- alt blok (aşağıdan yukarı): Özlük | Sicil | Ayarlar, [Günün Vakası], mod seçici (44: etiket + süre), başlat ---
-    // R21: Vaka satırı yalnız madde açıkken ve ilk mesai bitince (UX karar 6); yoksa düzen bugünkü
-    const vaka = dailyVisible(Save.data, location.search);
-    // F6T: seçici çizilmez; yeri de kalmaz (başlat düğmesi Vaka/düğme satırına iner). 2026-12-18: seçici hiç yok
+    // --- alt blok (aşağıdan yukarı): tek sıra küçük düğme ([Vaka] | Özlük | Sicil | [Ayarlar]), başlat ---
     const ROWH = 44,
-      SEGH = 0,
-      SEGGAP = 0,
       keysH = TL.keys && !tight ? 20 + 12 : 0,
-      VAKAH = 44,
       rowY = split ? H - Math.max(LT.m, sa.bottom + 10) - keysH - ROWH / 2 : H - sa.bottom - 10 - ROWH / 2,
-      vakaY = rowY - ROWH / 2 - 8 - VAKAH / 2,
-      segY = (vaka ? vakaY - VAKAH / 2 : rowY - ROWH / 2) - SEGGAP - SEGH / 2,
-      btnY = segY - SEGH / 2 - 10 - START_H / 2;
+      btnY = rowY - ROWH / 2 - 10 - START_H / 2;
 
     // --- yerleşim: sahne (panel + taşan büst), plaka, balon, künye, şerit ---
     // arayüz v3 "klipsli dosya": lakap siyah şeritte (telefonda fotoğrafın altına biner: OVER), künye form satırları
     const small = !split && H - sa.top - sa.bottom < 640,
       OVER = split ? 0 : 20,
-      ROW = small ? 18 : 21,
-      PLATE = tight ? 44 : split ? 74 : (small ? 46 : 72) - OVER, // lakap + rol + dosya satırı
-      INFO = 4 * ROW, // silah + etkiler, ulti, araç, Can/Hız
-      /** kompakt iki sütunda Vaka satırı varsa ve başlıkla başlat arasına sığmıyorsa alıntı balonu düşer (yer yok) */
-      // 320×568: fotoğraf okunur kalsın diye alıntı ve dosya satırı düşer
-      noQuote = small || (tight && vaka && btnY - START_H / 2 - 12 - (top + 40) < PLATE + 8 + 54 + 8 + INFO),
+      tall = !split && H - sa.top - sa.bottom >= 780, // uzun telefon: künye satırı ve yazısı bir boy büyür
+      ROW = small ? 18 : tall ? 30 : 21,
+      PLATE = tight ? 44 : split ? 58 : (small ? 46 : 56) - OVER, // lakap + rol
+      /** iki sütunda künyenin altındaki Ayrıntı düğmesi (telefonda dosya sekmesi) */
+      DETAIL = split ? (LT.input === 'touch' ? 44 : 34) : 0,
+      INFO = 2 * ROW + (split ? 24 + DETAIL : 12), // silah, ulti (açıklaması alt satıra inebilir)
+      // 320×568: fotoğraf okunur kalsın diye alıntı düşer; kompakt iki sütunda başlıkla başlat arasına sığmıyorsa da
+      noQuote = small || (tight && btnY - START_H / 2 - 12 - (top + 40) < PLATE + 8 + 54 + 8 + INFO),
       BUBBLE = noQuote ? 0 : split ? 54 : 44,
-      // kadro yüzü: iki sütunda yer varsa 36 (portre kuralı Retina'da kafa + omuz: 36 × 3 = 108 → 54 büst satırı)
-      // F5B: dar sol sütunda (kompakt, 336) 32'lik şerit taşıyordu: sığan en büyük boy (en az 24)
-      THUMB =
-        split && TL.stage.w >= N * 36 + (N - 1) * 4
-          ? 36
-          : (split ? TL.stage.w : W - 10) >= N * 32 + (N - 1) * 2
-            ? 32
-            : Math.max(24, Math.floor(((split ? TL.stage.w : W - 10) - (N - 1) * 2) / N)),
+      // kadro yüzleri (Cenk 2026-12-23 "gözle rahat seçemiyorum"): telefonda iki sıra, yüz ≥ 44 pt; iki sütunda tek sıra
+      COLS = split ? N : Math.ceil(N / 2),
+      ROWS = Math.ceil(N / COLS),
+      GRIDW = split ? TL.stage.w : Math.min(W - 24, 420),
+      TGAP = split && tight ? 2 : W < 360 ? 4 : 6,
+      THUMB = Math.max(
+        24,
+        Math.min(split && tight ? 36 : 56, Math.floor((GRIDW - (COLS - 1) * TGAP) / COLS)),
+      ),
+      GRIDH = ROWS * THUMB + (ROWS - 1) * TGAP,
       // dosya: sekme (sayaç) + karton + kâğıt; iki sütunda sahne sütununun arkasında
       tabY = top + (menu && !split ? 41 : 31),
       fileY = split ? top + 34 : tabY + 24,
@@ -357,7 +388,7 @@ export class TitleScene extends Phaser.Scene {
       // F6T: menüde sayaç 6 px aşağıda (Modlar düğmesi); künye (12 px + 6) sayacın altına sığsın (375×667'de görüldü)
       CAP = 0,
       // masaüstü: kadro şeridi sol sütunun altında, düğme satırıyla aynı hizada biter
-      thumbY = split ? rowY + ROWH / 2 - THUMB : btnY - 25 - 14 - THUMB,
+      thumbY = split ? rowY + ROWH / 2 - GRIDH : btnY - 25 - 12 - GRIDH,
       budget = split
         ? thumbY - 22 - 12 - 28 - midTop // künye panelin altında, kâğıdın içinde: gölge payı 9 + yazı 14 + 5
         : thumbY - 20 - midTop - (PLATE + 6 + BUBBLE + 4 + INFO);
@@ -407,9 +438,27 @@ export class TitleScene extends Phaser.Scene {
       fileW = split ? Math.round(TL.stage.w + 16) : W - 10,
       fileTop = split ? Math.max(fileY, stageTop - 16) : fileY,
       fileB = split ? Math.min(thumbY - 26, Math.round(panelBot + 38)) : thumbY - 5;
+    let detailHit: Rect | null = null;
     if (!split) {
       panel(this, 'tab_off', fileX + 10, tabY, 212, 34);
       counter.setX(fileX + 10 + 106);
+      // dosyanın ikinci sekmesi: Ayrıntı (dokunma alanı sekmeden dosyanın üst kenarına taşar, 44 pt)
+      const dw = Math.min(100, fileW - 20 - 212 - 6),
+        dx = fileX + fileW - 14 - dw;
+      const face = panel(this, 'tab_off', dx, tabY, dw, 34),
+        label = this.add
+          .text(dx + dw / 2, counter.y, DETAIL_LABEL, {
+            fontFamily: FONT_BODY,
+            fontSize: '12px',
+            fontStyle: '800',
+            color: COL.paperInk,
+          })
+          .setOrigin(0.5, 0),
+        hit = this.add.zone(dx - 4, tabY - 4, dw + 8, 44).setOrigin(0);
+      detailHit = { x: dx - 4, y: tabY - 4, w: dw + 8, h: 44 };
+      hit.setInteractive({ useHandCursor: true }).on('pointerup', () => this.details());
+      focusable(this, hit, () => this.details(), { box: hit, id: 'btn:detail' });
+      this.detailTab = [face, label, hit];
     }
     panel(this, 'folder', fileX, fileTop, fileW, fileB - fileTop);
     panel(this, 'row', fileX + 7, fileTop + 7, fileW - 19, fileB - fileTop - 19);
@@ -541,7 +590,11 @@ export class TitleScene extends Phaser.Scene {
         glyph(this, 'next', cx + PW / 2 + 6 + am, ay, KIT.ink, 2);
       }
     }
-    clip(this, Math.round(cx - PW / 2 + (split ? 14 : PW - 34)), Math.round(panelTop - 14));
+    clip(
+      this,
+      Math.round(cx - PW / 2 + (split ? 14 : PW - 34)),
+      Math.round(split ? panelTop - 14 : Math.max(panelTop - 14, fileY + 9)),
+    );
 
     // --- alttaki ortak bilgi bloğu (sayfa değişince yeniden kurulur, hafifçe belirir) ---
     const info = this.add.container(0, 0);
@@ -567,6 +620,7 @@ export class TitleScene extends Phaser.Scene {
     const infoBot = split ? btnY - START_H / 2 - 16 : thumbY - 20;
     const buildInfo = () => {
       info.removeAll(true);
+      let detail: Rect | null = null; // Ayrıntı düğmesi / sekmesi (kilitlide yok)
       const pg = this.page,
         P = PERSONA[pg.id],
         col = HERO_COL[pg.id],
@@ -600,19 +654,7 @@ export class TitleScene extends Phaser.Scene {
           color: COL.paperInk,
         })
         .setOrigin(0.5, 0);
-      // Personel Dosyası satırı (ekip onaylı, data/dossier.json `file`)
-      const file = this.add
-        .text(ix, role.y + role.height + 1, hid ? '' : dossierOf(pg.id).file, {
-          fontFamily: FONT_BODY,
-          fontSize: '12px',
-          fontStyle: 'italic 700',
-          color: KIT.soft,
-          align: 'center',
-          wordWrap: { width: IW - 32 },
-        })
-        .setOrigin(0.5, 0)
-        .setVisible(!tight && !small);
-      info.add([plate, lak, role, file]);
+      info.add([plate, lak, role]);
       if (aday() && !hid) {
         // İÇ İLAN damgası: lakap plakasının sağ üstünde eğik kırmızı (mülakat kartıyla aynı dil)
         const st = this.add
@@ -715,96 +757,29 @@ export class TitleScene extends Phaser.Scene {
         };
       } else {
         this.nope = undefined;
-        // künye form satırları: solda simge/etiket, sağda değer; satırlar ince form çizgisiyle ayrılır
+        // künye: yalnız silah ve ulti; gerisi Ayrıntı kâğıdında (ui/dossier-rows.ts)
         const L0 = Math.round(split ? ix - cw / 2 + 12 : fileX + 18),
           R0 = Math.round(split ? ix + cw / 2 - 10 : fileX + fileW - 24),
-          rowW = R0 - L0;
-        const t12 = (x: number, y: number, str: string, color: string, size = 13, w = '800') =>
-          this.add
-            .text(x, y, str, { fontFamily: FONT_BODY, fontSize: `${size}px`, fontStyle: w, color })
-            .setOrigin(0, 0.5);
-        const LX = L0 + 46; // değer sütunu
-        let ly = iy;
-        const rule = (y: number) =>
-          info.add(this.add.rectangle(L0, Math.round(y), rowW, 1, num(KIT.line)).setOrigin(0));
-        /** satır sığıyor mu (iki sütunda başlat düğmesine, telefonda kâğıdın altına binmez) */
-        const room = (h: number) => ly + h <= infoBot;
-        // silah(lar) + etkiler (etkiler sağa yaslı; sığmazsa alt satır)
-        {
-          const cyr = ly + ROW / 2,
-            ws = [P.start, P.start2].filter((s): s is string => !!s);
-          let x = L0 + 14 - 9;
-          const objs: Phaser.GameObjects.GameObject[] = [];
-          ws.forEach((s, k) => {
-            if (hasIcon(this, s)) {
-              objs.push(this.add.image(x, cyr, `ic_${s}`).setOrigin(0, 0.5));
-              x += 24;
-            }
-            if (!k && ws.length === 1) x = LX;
-            const t = t12(x, cyr, WD[s].name, COL.paperInk);
-            objs.push(t);
-            x += t.width + 10;
+          rows = dossierRows(this, pg.id, {
+            L: L0,
+            R: R0,
+            y: iy,
+            bottom: infoBot - (split ? DETAIL + 8 : 0),
+            row: ROW,
+            full: false,
+            desc: true,
+            big: tall,
           });
-          const fx = t12(R0, cyr, effects(P).join('  '), KIT.good, 12).setOrigin(1, 0.5);
-          if (fx.x - fx.width < x && room(2 * ROW)) {
-            fx.setOrigin(0, 0.5).setPosition(LX, cyr + ROW - 4);
-            ly += ROW - 4;
-          } else if (fx.x - fx.width < x) fx.setVisible(false);
-          info.add([...objs, fx]);
-          ly += ROW;
-          rule(ly);
-        }
-        // ulti ve hayatta kalma aracı: etiket + ad (kalın) + ne yaptığı; tek satıra sığmazsa açıklama düşer ya da yer
-        // varsa alt satıra iner (onaylı metinler: data/ulti.json `desc`, data/survival.json)
-        const line = (name: string, desc: string, mk: (cy: number) => Phaser.GameObjects.GameObject[]) => {
-          if (!room(ROW)) return;
-          const cyr = ly + ROW / 2,
-            nt = t12(LX, cyr, name, COL.paperInk),
-            dt = t12(LX + nt.width + 6, cyr, desc, KIT.soft, 12, '600');
-          info.add([...mk(cyr), nt, dt]);
-          if (dt.x + dt.width > R0) {
-            if (!small && ly + 3 * ROW - 10 <= infoBot + 2) {
-              dt.setPosition(LX, cyr + ROW - 8);
-              if (dt.width > R0 - LX) dt.setWordWrapWidth(R0 - LX);
-              ly += ROW - 8 + Math.max(0, dt.height - 16);
-            } else dt.setVisible(false);
-          }
-          ly += ROW;
-          rule(ly);
-        };
-        const ud = ultiDesc(pg.id);
-        if (ud)
-          line(ud.name, tight ? '' : ud.desc, (cy) => [
-            tag(this, L0, Math.round(cy - 9), 40, 18, KIT.yellow),
-            t12(L0 + 20, cy, 'ULTİ', COL.paperInk, 12).setOrigin(0.5),
-          ]);
-        const tl = toolLine(pg.id);
-        if (tl)
-          line(tl.name, tight ? '' : tl.desc, (cy) => [
-            tag(this, L0, Math.round(cy - 9), 40, 18, tl.c),
-            glyph(this, 'shield', L0 + 20, cy),
-          ]);
-        // Can / Hız: beşer kutu, mürekkep konturlu
-        if (room(ROW - 2)) {
-          const b = bars(P),
-            g = this.add.graphics(),
-            cyr = Math.round(ly + ROW / 2 + 1),
-            half = Math.floor(rowW / 2),
-            sw = Math.min(20, Math.floor((half - 44) / 5));
-          for (const [x, n, lb, c] of [
-            [L0, b.hp, 'Can', KIT.red],
-            [L0 + half + 6, b.spd, 'Hız', KIT.blue],
-          ] as const) {
-            info.add(t12(x, cyr, lb, COL.paperInk, 13));
-            for (let i = 0; i < 5; i++) {
-              const bx0 = x + 32 + i * (sw + 1);
-              g.fillStyle(num(KIT.ink)).fillRect(bx0, cyr - 6, sw, 12);
-              g.fillStyle(i < n ? num(c) : num(KIT.paperSh)).fillRect(bx0 + 2, cyr - 4, sw - 3, 8);
-            }
-          }
-          info.add(g);
-        }
+        info.add(rows.objs);
+        if (split) {
+          const by0 = rows.y + 10;
+          info.add(
+            button(this, ix, by0 + DETAIL / 2, 132, DETAIL, DETAIL_LABEL, () => this.details(), false),
+          );
+          detail = { x: ix - 66, y: by0, w: 132, h: DETAIL };
+        } else detail = detailHit;
       }
+      for (const o of this.detailTab) o.setVisible(!pg.locked);
       // F5B denetimi: bilgi bloğunun kapladığı alan (Graphics hariç; balon dikdörtgeni ayrıca) şeritle kesişmemeli
       info.setY(0);
       const rs: Rect[] = noQuote ? [] : [{ x: ix - bw / 2, y: by - 7, w: bw, h: bh + 7 }];
@@ -820,9 +795,11 @@ export class TitleScene extends Phaser.Scene {
       this.probe = {
         W,
         H,
-        strip: { x: cx - tW / 2, y: thumbY, w: tW, h: THUMB },
+        strip: { x: cx - tW / 2, y: thumbY, w: tW, h: GRIDH },
         info: { x: x0, y: y0, w: x1 - x0, h: y1 - y0 },
         start: { x: ix - cw / 2, y: btnY - START_H / 2, w: cw, h: START_H },
+        thumb: THUMB,
+        detail,
       };
       info.setAlpha(0).setY(6);
       this.tweens.add({ targets: info, alpha: 1, y: 0, duration: 140, ease: 'Cubic.Out' });
@@ -832,18 +809,26 @@ export class TitleScene extends Phaser.Scene {
     // 2026-12-03 "yüzlere bu kadar zoom yapma"), seçili sarı çerçeve, kilitli siluet ---
     const thumbKey = (id: PersonaId, sil: boolean) => (sil ? `herosil_${id}` : `herobust_${id}`);
     if (split) counter.setY(thumbY - 22);
-    const tgap = Math.max(2, Math.min(8, ((split ? TL.stage.w + 24 : W) - 24 - N * THUMB) / (N - 1))),
-      tW = N * THUMB + (N - 1) * tgap,
+    /** ölçek basamağı kaba kalınca (320) büst karenin altına otursun, omuzun altında boşluk kalmasın */
+    const seat = (im: Phaser.GameObjects.Image, y: number) => {
+      const f = im.getData('pf') as { cy: number; ch: number; scale: number } | undefined,
+        low = f ? y + THUMB - (im.y + (f.cy + f.ch) * f.scale) : 0;
+      return low > 1 ? im.setY(im.y + low) : im;
+    };
+    const tW = COLS * THUMB + (COLS - 1) * TGAP,
       thumbs = ids.map((id, i) => {
-        const x = cx - tW / 2 + i * (THUMB + tgap),
+        const rw = Math.floor(i / COLS),
+          n = Math.min(COLS, N - rw * COLS), // eksik son sıra ortalanır
+          x = Math.round(cx - (n * THUMB + (n - 1) * TGAP) / 2 + (i % COLS) * (THUMB + TGAP)),
+          y = thumbY + rw * (THUMB + TGAP),
           locked = this.pages[i].locked || fresh.includes(id),
           key = thumbKey(id, locked);
         const bg = this.add
-          .rectangle(x, thumbY, THUMB, THUMB, num(locked ? '#8f87b8' : KIT.paper))
+          .rectangle(x, y, THUMB, THUMB, num(locked ? '#8f87b8' : KIT.paper))
           .setOrigin(0)
           .setInteractive({ useHandCursor: true });
-        const im = framePortrait(this.add.image(0, 0, key), x, thumbY, THUMB, THUMB);
-        const ring = this.add.rectangle(x - 1, thumbY - 1, THUMB + 2, THUMB + 2).setOrigin(0);
+        const im = seat(framePortrait(this.add.image(0, 0, key), x, y, THUMB, THUMB), y);
+        const ring = this.add.rectangle(x - 1, y - 1, THUMB + 2, THUMB + 2).setOrigin(0);
         bg.on('pointerup', () => goTo(i));
         return { bg, im, ring, id };
       });
@@ -867,53 +852,50 @@ export class TitleScene extends Phaser.Scene {
       btn.setVisible(!locked);
       lockBtn.setVisible(locked);
     };
-    if (vaka) {
-      const key = todayKey();
-      dailyTitleRow(this, ix, vakaY, cw, VAKAH, dailyRow(Save.data, key), key, () => this.startDaily());
-    }
-    const third = (cw - 16) / 3;
-    button(
-      this,
-      ix - third - 8,
-      rowY,
-      third,
-      ROWH,
-      'Özlük',
-      () => Flow.send(this, { type: 'open', screen: 'shop', persona: this.persona }),
-      false,
-      'kidem',
-    );
-    button(
-      this,
-      ix,
-      rowY,
-      third,
-      ROWH,
-      'Sicil',
-      () => Flow.send(this, { type: 'open', screen: 'record', persona: this.persona }),
-      false,
-      'folder',
-    );
-    // R16: görülmemiş biten hedef sayısı Sicil düğmesinde kırmızı rozet (oyuncu nereye bakacağını bilir)
-    {
-      const q = location.search;
-      if (goalsOn(q)) {
-        if (syncGoals(Save.data, goalCtxOf(q)).length) Save.write();
+    const key = todayKey(),
+      dr = dailyRow(Save.data, key),
+      cells: { label: string; icon: string; fn: () => void; name?: string }[] = [
+        ...(vaka
+          ? [
+              {
+                label: 'Vaka',
+                icon: 'takvim',
+                name: 'dailyRow',
+                fn: () => {
+                  if (this.leaving || this.sheetProbe.open) return;
+                  const persona = dailyPlan(key).persona as PersonaId;
+                  dailySheet(this, { key, row: dr, persona }, () => this.startDaily(), this.sheetProbe);
+                },
+              },
+            ]
+          : []),
+        {
+          label: 'Özlük',
+          icon: 'kidem',
+          fn: () => Flow.send(this, { type: 'open', screen: 'shop', persona: this.persona }),
+        },
+        {
+          label: 'Sicil',
+          icon: 'folder',
+          fn: () => Flow.send(this, { type: 'open', screen: 'record', persona: this.persona }),
+        },
+        ...(gearTop ? [] : [{ label: 'Ayarlar', icon: 'gear', fn: openSettings }]),
+      ],
+      cellW = (cw - 8 * (cells.length - 1)) / cells.length;
+    cells.forEach((c, i) => {
+      const x = ix - cw / 2 + cellW / 2 + i * (cellW + 8),
+        b = button(this, x, rowY, cellW, ROWH, c.label, c.fn, false, c.icon);
+      if (c.name) b.setName(c.name);
+      // bugünkü vaka oynanmadıysa kırmızı nokta (sayı yok)
+      if (c.label === 'Vaka' && !dr.played)
+        b.add(tag(this, Math.round(cellW / 2) - 13, -Math.round(ROWH / 2) - 3, 12, 12, KIT.red));
+      // R16: görülmemiş biten hedef sayısı Sicil düğmesinde kırmızı rozet (oyuncu nereye bakacağını bilir)
+      if (c.label === 'Sicil' && goalsOn(location.search)) {
+        if (syncGoals(Save.data, goalCtxOf(location.search)).length) Save.write();
         const n = unseenGoals(Save.data);
-        if (n) badge(this, ix + third / 2 - 4, rowY - ROWH / 2 + 2, n).setName('sicilBadge');
+        if (n) badge(this, x + cellW / 2 - 4, rowY - ROWH / 2 + 2, n).setName('sicilBadge');
       }
-    }
-    button(
-      this,
-      ix + third + 8,
-      rowY,
-      third,
-      ROWH,
-      'Ayarlar',
-      () => titleSettings(this, W, H, () => this.persona),
-      false,
-      'gear',
-    );
+    });
 
     if (TL.keys && !tight && keyHintsShown(Access.keyHints, 'menu', 0))
       keyHints(
@@ -1052,7 +1034,7 @@ export class TitleScene extends Phaser.Scene {
           revealed = true;
           if (this.unlockProbe) this.unlockProbe.revealed++;
           this.tweens.add({ targets: pg.sil, alpha: 0, duration: 600 });
-          framePortrait(t.im.setTexture(thumbKey(id, false)), t.bg.x, t.bg.y, THUMB, THUMB);
+          seat(framePortrait(t.im.setTexture(thumbKey(id, false)), t.bg.x, t.bg.y, THUMB, THUMB), t.bg.y);
           t.bg.setFillStyle(num(KIT.paper)); // siluet karesi (mor) renkli kareye (krem) döner
           // parlama: kısa beyaz örtü söner; altın çerçeve rozet kalkana dek nabız atar
           const fl = this.add.rectangle(t.bg.x, t.bg.y, THUMB, THUMB, 0xffffff, 0.9).setOrigin(0);

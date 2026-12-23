@@ -2,7 +2,7 @@
 title: Düzen sistemi (FB1): profiller, ölçek, HUD bölgeleri, terfi/Title yerleşimi, dünya zoom'u
 owner: ux-designer
 status: draft
-updated: 2026-12-09
+updated: 2026-12-23
 ---
 
 # Düzen sistemi (Faz B, madde 8)
@@ -240,6 +240,13 @@ Genel kurallar (tüm profiller):
 | Alt boşluk | alt yığın `H − safe.b − 16`'da biter | aynı | tuş ipucu satırı `H − m − 20`: `[←][→] Karakter · [Enter] Mesaiye başla · [Esc] Ayarlar` | aynı |
 
 Telefon Title değişmez (güvenli alan zaten doğru), yalnız ofsetleri token'a oturur. PC Title bugünkü "ortada tek kolon + yan kartlar" düzenini bırakır; sol sahne + sağ panel Steam kütüphanesi hissi verir. Kaydırma/komşu sayfa (carousel) PC'de yan oklarla (`←/→`), tıklama ve kadro şeridiyle; sürükleme dokunmatikte.
+
+**Sadeleşme (Cenk 2026-12-23: "karakter seçim ekranları çok kalabalık günün vakası..vb çok yoğun gözle rahat seçemiyorum").** Yukarıdaki tablonun yerine geçer:
+
+- **Kadro yüzleri:** telefonda iki sıra (6 + 5), yüz 44–56 pt (eskiden 32); iki sütunda tek sıra.
+- **Künye:** yalnız silah ve ulti. Etkiler, hayatta kalma aracı, Can/Hız ve dosya satırı "Ayrıntı" kâğıdında (`ui/dossier-rows.ts`): telefonda dosyanın ikinci sekmesi, iki sütunda künyenin altındaki düğme. Kilitli personada yok.
+- **Günün Vakası:** büyük satır yok; alt sırada "Vaka" düğmesi (oynanmadıysa kırmızı nokta), kural ve durum kendi kartında (`ui/daily-ui.ts dailySheet`).
+- **Ayarlar:** telefonda ve dar iki sütunda sağ üstte dişli (mod ekranıyla aynı yer), geniş PC'de alt sırada.
 
 ### 6.2 Özlük (Shop) ve Sicil
 

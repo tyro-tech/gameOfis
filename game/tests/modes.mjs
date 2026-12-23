@@ -144,6 +144,30 @@ for (const [name, vp] of [
   ok(!!p && !cut(p.strip, p.info), `${name}: kadro şeridi bilgi bloğuna binmez`);
   ok(!!p && !cut(p.info, p.start) && !cut(p.strip, p.start), `${name}: başlat düğmesi serbest`);
   ok(!!p && inside(p.strip) && inside(p.info), `${name}: şerit ve bilgi bloğu ekranda`);
+  // Cenk 2026-12-23 "karakter seçim ekranları çok kalabalık": telefonda yüz ≥ 44 pt; Ayrıntı kâğıdı gerçek dokunuşla
+  // açılır, ekrana sığar, düğmesiyle kapanır
+  if (name.startsWith('telefon')) ok(p.thumb >= 44, `${name}: kadro yüzü ≥ 44 pt (${p.thumb})`);
+  {
+    const s = await pg.evaluate(() => window.__layout.current.s),
+      tap = (r) => {
+        const x = (r.x + r.w / 2) * s,
+          y = (r.y + r.h / 2) * s;
+        return vp.hasTouch ? pg.touchscreen.tap(x, y) : pg.mouse.click(x, y);
+      },
+      opened = (v) =>
+        pg
+          .waitForFunction((v) => window.__ofis.scene.getScene('Title').sheetProbe.open === v, v, {
+            timeout: 8000,
+          })
+          .then(() => true)
+          .catch(() => false);
+    await tap(p.detail);
+    ok(await opened('detail'), `${name}: Ayrıntı kâğıdı açılır`);
+    const close = await pg.evaluate(() => window.__ofis.scene.getScene('Title').sheetProbe.close);
+    ok(!!close && inside(close), `${name}: Ayrıntı kâğıdı ekrana sığar`);
+    await tap(close);
+    ok(await opened(null), `${name}: Tamam kapatır`);
+  }
   if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `f5b-title-${name.split(' ').pop()}.png`) });
   await ctx.close();
 }

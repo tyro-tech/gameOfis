@@ -2,13 +2,16 @@ import Phaser from 'phaser';
 import { KIT, num } from './kit-ink';
 import { panel } from './kit-parts';
 import { earnBox, verdict } from './kit-sheet';
-import { PERSONA, DAYS, clockStr } from '../data';
+import { PERSONA, DAYS, clockStr, type PersonaId } from '../data';
 import { uiInsets as insets } from '../platform/screen';
 import { view } from '../platform/screen';
 import { dailyText, dateLabel, type DailyEnd, type DailyPlan } from '../systems/daily';
 import { Flow } from '../systems/flow-director';
 import { Save } from '../systems/save';
-import { focusScope, onBack } from './keys';
+import { bustKey, framePortrait } from './bust-face';
+import type { SheetProbe } from './dossier-rows';
+import { focusScope, markModal, onBack } from './keys';
+import { BTN_H, GAP, PAD, boxOf, escTo, sheet } from './lobby-desk';
 import { COL, FONT_BODY, FONT_PIX, button } from './theme';
 
 /** Vaka sonu mesajı (`GameScene` 'over' olayının `daily` alanı). */
@@ -160,55 +163,63 @@ export function dailyOver(scene: Phaser.Scene, d: DailyOverMsg, win: boolean, t:
 }
 
 /**
- * Başlık satırı (UX `docs/ux/faz3-goals-screens.md` §5, kare 11/12): 44 px ikincil düğme, mod seçicinin altında,
- * Özlük · Sicil · Ayarlar'ın üstünde. Sol: takvim + "Günün Vakası" + kısa tarih; altında kural satırı (prim ×0,5
- * ilk denemede · hedef ilerlemez). Sağ: oynanmadıysa "henüz oynanmadı" (sarı), oynandıysa "✓ bugün N puan" (yeşil);
- * altında seri. Dokununca (Enter) Vaka başlar; tekrar dokunuş yeniden dener.
+ * Başlıktaki "Vaka" düğmesinin açtığı kart (Cenk 2026-12-23: seçim ekranı kalabalıktı; kural satırı ekrandan buraya
+ * indi): bugünün personeli, kural, durum + seri; "Vakayı oyna" ya da "Vazgeç" (Esc).
  */
-export function dailyTitleRow(
+export function dailySheet(
   scene: Phaser.Scene,
-  x: number,
-  y: number,
-  w: number,
-  h: number,
-  row: { played: boolean; best: number; streak: number },
-  key: string,
-  onTap: () => void,
+  o: { key: string; row: { played: boolean; best: number; streak: number }; persona: PersonaId },
+  go: () => void,
+  probe: SheetProbe,
 ) {
-  const c = button(scene, x, y, w, h, '', onTap, false).setName('dailyRow');
-  const L = -w / 2 + 12,
-    R = w / 2 - 16;
-  const t = (s: string, px: number, color: string, ox: number, oy: number, style = '800') =>
-    scene.add
-      .text(0, oy, s, { fontFamily: FONT_BODY, fontSize: `${px}px`, fontStyle: style, color })
-      .setOrigin(ox, 0.5);
-  let x0 = L;
-  if (scene.textures.exists('ic_takvim')) {
-    const im = scene.add.image(L, -2, 'ic_takvim').setOrigin(0, 0.5);
-    c.add(im);
-    x0 = L + im.width + 8;
-  }
-  const name = t(dailyText('daily.menu'), 15, COL.paperInk, 0, -11).setX(x0),
-    date = t(dateLabel(key), 12, KIT.soft, 0, -10, '600').setX(x0 + name.width + 6),
-    rule = t(dailyText('daily.rule'), 12, KIT.soft, 0, 5, '700').setX(x0),
-    state = row.played
-      ? t(`✓ ${dailyText('daily.today', { n: row.best })}`, 13, KIT.good, 1, -11).setX(R)
-      : t(dailyText('daily.none'), 12, '#7a5a10', 1, -10).setX(R),
-    streak = t(
-      row.streak ? dailyText('daily.streak', { n: row.streak }) : '',
-      12,
-      KIT.soft,
-      1,
-      5,
-      '700',
-    ).setX(R);
-  state.setName('dailyState');
-  c.add([name, date, rule, state, streak]);
-  // dar ekran: önce tarih, sonra seri düşer (kural satırı ve durum kalır)
-  if (date.x + date.width > R - state.width - 8) date.setVisible(false);
-  if (rule.x + rule.width > R - streak.width - 8) streak.setVisible(false);
-  // T34A: okunurluk tabanı 12; küçültmek yerine sona "…"
-  for (let s = rule.text; s.length > 1 && rule.x + rule.width > R;)
-    rule.setText((s = s.slice(0, -1)).trimEnd() + '…');
-  return c;
+  const { width: W, height: H } = view(scene),
+    w = Math.min(W - 32, 360),
+    inner = w - PAD * 2,
+    FACE = 64,
+    objs: Phaser.GameObjects.GameObject[] = [];
+  const t = (x: number, y: number, s: string, px: number, color: string, style = '800', font = FONT_BODY) => {
+    const T = scene.add.text(x, y, s, {
+      fontFamily: font,
+      fontSize: `${px}px`,
+      fontStyle: style,
+      color,
+      wordWrap: { width: inner - x },
+    });
+    objs.push(T);
+    return T;
+  };
+  const face = scene.add.rectangle(0, 0, FACE, FACE, num(KIT.paperSh)).setOrigin(0);
+  face.setStrokeStyle(2, num(KIT.ink));
+  const im = scene.add.image(0, 0, bustKey(scene, o.persona)),
+    X = FACE + 12,
+    head = t(X, -2, dailyText('daily.menu'), 24, COL.paperInk, '700', FONT_PIX),
+    who = t(X, head.y + head.height, `${dateLabel(o.key)} · ${PERSONA[o.persona].lakap}`, 13, COL.paperInk),
+    about = t(0, Math.max(FACE, who.y + who.height) + 12, dailyText('daily.about'), 14, COL.paperInk),
+    rule = t(0, about.y + about.height + 2, dailyText('daily.rule'), 13, KIT.soft, '700'),
+    st = [
+      o.row.played ? `✓ ${dailyText('daily.today', { n: o.row.best })}` : dailyText('daily.none'),
+      ...(o.row.streak ? [dailyText('daily.streak', { n: o.row.streak })] : []),
+    ].join(' · '),
+    state = t(0, rule.y + rule.height + 8, st, 13, o.row.played ? KIT.good : '#7a5a10');
+  const h = PAD + state.y + state.height + GAP * 2 + BTN_H * 2 + GAP + PAD,
+    sh = sheet(scene, W, H, w, h, 'paper'),
+    x0 = sh.x + PAD,
+    y0 = sh.y + PAD,
+    close = () => {
+      sh.root.destroy();
+      probe.open = probe.close = null;
+    },
+    bx = sh.x + w / 2,
+    by = sh.y + h - PAD - BTN_H / 2,
+    play = button(scene, bx, by - BTN_H - GAP, inner, BTN_H, dailyText('daily.go'), () => (close(), go())),
+    no = button(scene, bx, by, inner, BTN_H, dailyText('daily.no'), close, false);
+  for (const q of objs as Phaser.GameObjects.Text[]) q.setPosition(q.x + x0, q.y + y0);
+  face.setPosition(x0, y0);
+  framePortrait(im, x0, y0, FACE, FACE);
+  sh.root.add([face, im, ...objs, play, no]);
+  probe.open = 'daily';
+  probe.close = boxOf(no, inner, BTN_H);
+  markModal(scene, sh.root, play.list[0] as Phaser.GameObjects.GameObject);
+  escTo(scene, sh.root, close);
+  return sh.root;
 }
