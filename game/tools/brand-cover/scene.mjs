@@ -6,10 +6,10 @@ import * as Zo from './zombies.mjs';
 import * as It from './items.mjs';
 
 const { part, INK } = K;
-const BASE_DEFS = K.getDefs();
-const TILT = -3;
+export const BASE_DEFS = K.getDefs();
+export const TILT = -3;
 // küme uzayı: kümeler dik telefon kapağında ölçüldü (sol kapı kenarı 306, sağ 956)
-const [KL, KR] = [306, 956];
+export const [KL, KR] = [306, 956];
 const LEFT = { suit: '#b26a34', suitD: '#874a24' };
 const RIGHT = { suit: '#96493a', suitD: '#6e3230' };
 const MID = { suit: '#d39a3c', suitD: '#ab7424' };
@@ -18,7 +18,7 @@ const MID = { suit: '#d39a3c', suitD: '#ab7424' };
 const rough = (id, k, freq, scale, seed) =>
   `<filter id="${id}" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="${freq / k}" numOctaves="2" seed="${seed}" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="${scale * k}"/></filter>`;
 
-const defs = ({ W, H, gap, girl }) => `
+export const defs = ({ W, H, gap, girl }) => `
 ${rough('rough', girl.S / 1.18, 0.03, 6, 3)}${rough('rough2', gap.k, 0.022, 7, 11)}
 <radialGradient id="hall" gradientUnits="userSpaceOnUse" cx="${gap.cx}" cy="${gap.cy}" r="${gap.r}"><stop offset="0" stop-color="#ffe98f"/><stop offset="0.45" stop-color="#fbd24a"/><stop offset="1" stop-color="#eda92a"/></radialGradient>
 <pattern id="dots" width="30" height="30" patternUnits="userSpaceOnUse" patternTransform="scale(${gap.k}) rotate(28)"><circle cx="15" cy="15" r="7" fill="#d98f1c"/></pattern>
@@ -28,14 +28,14 @@ ${rough('rough', girl.S / 1.18, 0.03, 6, 3)}${rough('rough2', gap.k, 0.022, 7, 1
 <mask id="mTop" maskUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${H}"><rect width="${W}" height="${H * 0.31}" fill="url(#dn)"/></mask>
 <mask id="mBot" maskUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${H}"><rect y="${H * 0.66}" width="${W}" height="${H * 0.34}" fill="url(#up)"/></mask>`;
 
-const silhouette = ([x, y, s, r]) =>
+export const silhouette = ([x, y, s, r]) =>
   `<g transform="translate(${x} ${y}) rotate(${r}) scale(${s})"><path d="M -86 20 Q -104 -120 0 -126 L 18 -146 L 26 -122 Q 100 -110 86 20 Q 80 112 0 114 Q -80 112 -86 20 Z M -82 -10 Q -116 -26 -112 8 Q -106 36 -80 26 Z M 82 -10 Q 116 -26 112 8 Q 106 36 80 26 Z M -46 90 H 46 V 130 Q 130 150 160 210 L 180 700 H -180 L -160 210 Q -130 150 -46 130 Z" fill="#d98f1c"/><ellipse cx="-32" cy="-4" rx="22" ry="17" fill="#fff0a4"/><ellipse cx="36" cy="0" rx="17" ry="20" fill="#fff0a4"/><circle cx="-28" cy="2" r="6" fill="#8a4a12"/><circle cx="40" cy="-6" r="5" fill="#8a4a12"/></g>`;
 
 // kapı kenarındaki iki zombi: gövde koridorda (kapı önünü keser), kollar ve kavrayan parmaklar kapının önünde.
 // Ceket rengi gövdede ve kolda aynıdır (aynı kişi olduğu buradan okunur).
-const crewL = {
+export const crewL = {
   body: () => Zo.zombie({ id: 'zb', x: 398, y: 1296, r: -12, s: 1.06, hair: 'mess', mouth: 'oh', ...LEFT }),
-  arms: () =>
+  reach: () =>
     Zo.reach({
       id: 'a3',
       x1: 338,
@@ -63,10 +63,10 @@ const crewL = {
       r: -13,
       g: [34, -62],
       ...LEFT,
-    }) +
-    Zo.grip(KL - 8, 1656, -1, 0.9, -3),
+    }),
+  grip: () => Zo.grip(KL - 8, 1656, -1, 0.9, -3),
 };
-const crewR = {
+export const crewR = {
   body: () =>
     Zo.zombie({
       id: 'zc',
@@ -84,7 +84,7 @@ const crewR = {
       tie: '#f6c63e',
       ...RIGHT,
     }),
-  arms: () =>
+  reach: () =>
     Zo.reach({
       id: 'a4',
       x1: 924,
@@ -114,10 +114,10 @@ const crewR = {
       r: 8,
       g: [-66, -62],
       ...RIGHT,
-    }) +
-    Zo.grip(KR + 8, 1652, 1, 0.9, 3),
+    }),
+  grip: () => Zo.grip(KR + 8, 1652, 1, 0.9, 3),
 };
-const extra = (e, i) =>
+export const extra = (e, i) =>
   Zo.zombie({
     id: `ze${i}x`,
     hair: 'bob',
@@ -154,15 +154,19 @@ const display = ({ x, y, k }) =>
   `<g transform="translate(${x} ${y}) scale(${k}) translate(-632 -862)">${part('disp', 'M 492 800 Q 492 786 506 786 L 756 782 Q 770 782 770 796 L 772 926 Q 772 940 758 940 L 508 942 Q 494 942 494 928 Z', '#12141c', { sw: 9, off: [5, 7], extra: `<g fill="none" stroke="#ff5a4d" stroke-width="17" stroke-linejoin="round" stroke-linecap="round"><path d="M 578 822 H 630 V 862 H 578 V 904 H 630"/><path d="M 654 822 V 862 H 706 M 706 822 V 904"/></g><path d="M 522 850 L 556 850 L 539 880 Z" fill="#ff5a4d"/><path d="M 494 786 L 600 784 L 540 942 L 494 942 Z" fill="#fff" opacity="0.07"/>` })}</g>`;
 
 // düğme paneli (dik kapak uzayı); basılan düğme (1254, PY)
-const PY = 2300;
+export const PY = 2300;
 const button = (x, y) =>
   `<g transform="translate(${x} ${y}) skewY(9)"><ellipse cx="-7" rx="27" ry="37" fill="#59658f" stroke="${INK}" stroke-width="7"/><ellipse rx="25" ry="35" fill="#e9ecf5" stroke="${INK}" stroke-width="6"/><ellipse cx="-3" cy="-6" rx="11" ry="16" fill="#fff"/></g>`;
-const PLATE = 'M 1186 1690 L 1330 1738 V 2660 L 1186 2490 Z';
-const panel = `<path d="${PLATE}" fill="${INK}" transform="translate(-5 8)" stroke="${INK}" stroke-width="10"/><path d="${PLATE}" fill="#c9a24a" stroke="${INK}" stroke-width="9" stroke-linejoin="round"/><path d="M 1186 1690 L 1206 1697 V 2512 L 1186 2490 Z" fill="#f2d487"/>
-${[0, 1, 2, 3].map((i) => button(1250, 1836 + i * 96)).join('')}
-<clipPath id="pnC"><path d="${PLATE}"/></clipPath><g clip-path="url(#pnC)"><g transform="translate(1246 ${PY})"><circle r="120" fill="#ff5a4d" opacity="0.28"/><circle r="84" fill="#ff8d66" opacity="0.4"/></g></g>
-<g transform="translate(1254 ${PY}) skewY(9)"><ellipse cx="-7" rx="44" ry="62" fill="#7a1626" stroke="${INK}" stroke-width="8"/><ellipse rx="41" ry="58" fill="#ff3f45" stroke="${INK}" stroke-width="7"/><g fill="#fff" transform="translate(5 0)"><path d="M -25 -19 L -6 0 L -25 19 Z M 25 -19 L 6 0 L 25 19 Z"/><rect x="-2.8" y="-27" width="5.6" height="54"/></g></g>`;
-const ticks = `<g stroke="#ffe45c" stroke-width="11" stroke-linecap="round"><path d="M 1190 ${PY - 88} L 1172 ${PY - 126} M 1240 ${PY - 96} L 1236 ${PY - 140} M 1168 ${PY - 46} L 1130 ${PY - 66}"/></g>`;
+export const PLATE = 'M 1186 1690 L 1330 1738 V 2660 L 1186 2490 Z';
+export const lamp = `<clipPath id="pnC"><path d="${PLATE}"/></clipPath><g clip-path="url(#pnC)"><g transform="translate(1246 ${PY})"><circle r="120" fill="#ff5a4d" opacity="0.28"/><circle r="84" fill="#ff8d66" opacity="0.4"/></g></g>`;
+export const plate = `<path d="${PLATE}" fill="${INK}" transform="translate(-5 8)" stroke="${INK}" stroke-width="10"/><path d="${PLATE}" fill="#c9a24a" stroke="${INK}" stroke-width="9" stroke-linejoin="round"/><path d="M 1186 1690 L 1206 1697 V 2512 L 1186 2490 Z" fill="#f2d487"/>
+${[0, 1, 2, 3].map((i) => button(1250, 1836 + i * 96)).join('')}`;
+/** basılan düğme (kapıyı kapat) */
+export const push = `<g transform="translate(1254 ${PY}) skewY(9)"><ellipse cx="-7" rx="44" ry="62" fill="#7a1626" stroke="${INK}" stroke-width="8"/><ellipse rx="41" ry="58" fill="#ff3f45" stroke="${INK}" stroke-width="7"/><g fill="#fff" transform="translate(5 0)"><path d="M -25 -19 L -6 0 L -25 19 Z M 25 -19 L 6 0 L 25 19 Z"/><rect x="-2.8" y="-27" width="5.6" height="54"/></g></g>`;
+const panel = `${plate}
+${lamp}
+${push}`;
+export const ticks = `<g stroke="#ffe45c" stroke-width="11" stroke-linecap="round"><path d="M 1190 ${PY - 88} L 1172 ${PY - 126} M 1240 ${PY - 96} L 1236 ${PY - 140} M 1168 ${PY - 46} L 1130 ${PY - 66}"/></g>`;
 
 // yan duvardaki tutunma çubuğu ve levha derzleri (yatay kadrajda boş duvarı böler)
 const rail = ({ H, corner, rail: [y0, y1] }) =>
@@ -193,7 +197,7 @@ export function cover(o, logo) {
   const frame = `<path d="M ${open.x0} ${H + e} V ${open.y} H ${open.x1} V ${H + e}" fill="none" stroke="${INK}" stroke-width="${14 * gap.k}"/>`;
   const figure = `<g transform="translate(${girl.cx - 522 * girl.S} ${girl.y}) scale(${girl.S})">${Girl.hairBackG(TILT)}${Girl.torso()}${Girl.pressArm({ wx: 922, wy: 930, rot: -8 })}${Girl.headGroup(TILT)}${Girl.latteArm()}${Girl.latte}${Girl.latteFingers}</g>`;
   const body = `<clipPath id="gap"><rect x="${open.x0}" y="${open.y}" width="${open.x1 - open.x0}" height="${H - open.y + e}"/></clipPath>
-<g filter="url(#rough2)">${room}<rect width="${W}" height="${H * 0.31}" fill="url(#dotsN)" mask="url(#mTop)" opacity="0.35"/>${hall}${door(false, o)}${door(true, o)}${frame}${o.disp ? display(o.disp) : ''}${wall(false)}${wall(true)}${o.rail ? rail(o) : ''}<g transform="${pn}">${panel}</g>${speed(o.speed, gap.k)}<g transform="${cl}">${crewL.arms()}</g><g transform="${cr}">${crewR.arms()}</g></g>
+<g filter="url(#rough2)">${room}<rect width="${W}" height="${H * 0.31}" fill="url(#dotsN)" mask="url(#mTop)" opacity="0.35"/>${hall}${door(false, o)}${door(true, o)}${frame}${o.disp ? display(o.disp) : ''}${wall(false)}${wall(true)}${o.rail ? rail(o) : ''}<g transform="${pn}">${panel}</g>${speed(o.speed, gap.k)}<g transform="${cl}">${crewL.reach()}${crewL.grip()}</g><g transform="${cr}">${crewR.reach()}${crewR.grip()}</g></g>
 <g filter="url(#rough)">${figure}</g><g transform="${pn}">${ticks}</g>
 <g transform="translate(${o.logo.x} ${o.logo.y}) scale(${o.logo.s}) translate(0 22)">${logo}</g>`;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><defs>${K.getDefs()}</defs>${body}<rect width="${W}" height="${H}" filter="url(#grain)" style="mix-blend-mode:multiply" opacity="${Math.min(0.45, 0.2 + 0.25 * gap.k)}"/></svg>`;

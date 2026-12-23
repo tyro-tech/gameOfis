@@ -3,7 +3,9 @@
 export const BOOT_VIEWS = [
   [320, 568, 20],
   [390, 844, 47],
+  [390, 664, 0],
   [430, 932, 59],
+  [768, 1024, 24],
   [844, 390, 0],
   [1024, 768, 0],
   [1440, 900, 0],
@@ -14,18 +16,19 @@ export const bootOverlaps = (pg) =>
   pg.evaluate(() => {
     const box = document.getElementById('boot').getBoundingClientRect();
     const fig = document.querySelector('#boot .fig').getBoundingClientRect();
-    const u = fig.height / 904;
-    // figür birimiyle (kaynak loading.html): gösterge, kasa, uzanan telefon ve dosya, topuz + gövde
+    const u = fig.height / 1860;
+    // kapak birimiyle (tools/brand-cover/boot.mjs FIG: üst 780): gösterge, kapı + uzanan eller, düğme paneli
     const unit = (x0, y0, x1, y1) => ({
       left: fig.left + x0 * u,
-      top: fig.top + y0 * u,
+      top: fig.top + (y0 - 780) * u,
       right: fig.left + x1 * u,
-      bottom: fig.top + y1 * u,
+      bottom: fig.top + (y1 - 780) * u,
     });
     const art = {
-      gösterge: unit(224, -22, 558, 144),
-      kasa: unit(61, 135, 722, 904),
-      kollar: unit(0, 400, 780, 904),
+      gösterge: unit(494, 798, 776, 964),
+      kapı: unit(103, 959, 1157, 2640),
+      eller: unit(24, 1050, 1290, 2640),
+      panel: unit(1180, 1684, 1336, 2640),
     };
     const text = {
       logo: document.querySelector('#boot .title svg').getBoundingClientRect(),

@@ -1,21 +1,21 @@
 ---
-title: Yükleme ekranı "Asansör" (Y2) ve logo L1
+title: Yükleme ekranı "Kapanan asansör" (kapak sahnesi) ve logo L1
 owner: artist
 status: approved
 updated: 2026-12-23
 ---
 
-# Yükleme ekranı: Asansör (Y2)
+# Yükleme ekranı: kapaktaki asansör
 
-**Karar:** Cenk 2026-12-23, "K1, L1, Y2". Sarı kapaklı yükleme ekranının (`2026-12-03-opening-v3/loading.html`, arşiv) yerine geçer.
+**Karar:** Cenk 2026-12-23, kapak görseliyle: "bunu loadingede uyarlayamazmıyız". Aynı gün seçilen Y2'nin (Pınar arkadan, "K1, L1, Y2") yerine geçer; Y2 alternatiflerde durur.
 
-**Fikir:** Kat göstergesi 1'den 24'e çıkar, kapı camlarından katlar geçer. 24'te kapı açılır: mesai arkadaşları telefon ve dosya uzatıyordur. Sonra dokunuş beklemeden park.
+**Fikir:** Kapağın bir an öncesi. Kapı kapalı, Pınar kulaklığıyla müziğe sallanır, gösterge 1'den 24'e çıkar, kapının üstünden kat ışıkları süzülür. 24'te kapı aralanır, mesai arkadaşları telefon, not, takvim ve dosya uzatır, Pınar ısrarla "kapat"a basar. Son kare kapağın kendisi. Sonra dokunuş beklemeden plaza.
 
-**Kaynak:** `2026-12-23-brand/loading/`
+**Kaynak:** kapakla ortak, ayrı çizim yok.
 
-- `loading.html`: bütün çizim (SVG, süzgeçli) + örnek akış. Tarayıcıda `?p=60` sabit kare, `?p=100&ready` bitiş, `?ms=5000` akış. `data-layer` işaretli gruplar oyuna giden parçalardır.
-- `wall-tile.svg`: duvarın dikişsiz karosu (312×312 birim).
+- `game/tools/brand-cover/boot.mjs`: kapağın parçalarını (`scene.mjs`, `girl.mjs`) telefon kapağının ölçüsünde katmanlara ayırır; kapalı kapı, kat rakamları, oklar ve yanlara uzayan oda burada.
+- Logo: `2026-12-23-brand/logo/logo-survivors-dark-bg.svg` (kapaktaki sarı şeritli).
 
-**Oyuna geçiş:** çizim değişince `node game/tools/sync-boot.mjs`. Parçaları `game/public/icons/boot-*.webp` katmanlarına basar, `game/index.html` içindeki bloğu yazar. Canlı süzgeç oyuna girmez (iPhone'da kare hızı 2'ye düşüyordu).
+**Oyuna geçiş:** kapak ya da logo çizimi değişince `node game/tools/sync-boot.mjs`. Parçaları `game/public/icons/boot-*.webp` katmanlarına basar, `game/index.html` içindeki bloğu yazar. Canlı süzgeç oyuna girmez (iPhone'da kare hızı 2'ye düşüyordu). Hareketin CSS'i `index.html`'de elle tutulur.
 
-**Örnekten farkı:** "Devam için dokun" yok (ekran kendisi geçer, onaylı sistem satırları döner); PC'de asansör biraz küçük, logo biraz sağda (dosya logoya değmesin); duvar noktaları dikişsiz döngü için çok az sıklaştı.
+**Kapaktan farkı:** ad biraz küçük (altında slogan ve sistem satırı var), çanta ve kot ekranın altında kalır, yatayda asansör solda, ad sağ duvarda.

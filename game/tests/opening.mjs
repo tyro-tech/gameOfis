@@ -269,7 +269,7 @@ try {
   await clean();
   ok(
     await pg.evaluate(
-      () => !!(document.querySelector('#boot .girl img') && document.querySelector('#boot .floor path.on')),
+      () => !!(document.querySelector('#boot img.nod') && document.querySelector('#boot .floor path.on')),
     ),
     '#boot görünür (asansör + kat göstergesi)',
   );
@@ -581,7 +581,7 @@ try {
   const calm = await sp.evaluate(() => {
     const css = (q) => getComputedStyle(document.querySelector(q));
     return {
-      still: ['.win i', '.girl', '.floor'].every((q) => css(`#boot ${q}`).animationName === 'none'),
+      still: ['.open i', '.nod', '.press', '.floor'].every((q) => css(`#boot ${q}`).animationName === 'none'),
       door: css('#boot .dl').transform === 'none' && css('#boot .dl').transitionProperty === 'opacity',
     };
   });

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Yükleme ekranı (#boot, asansör) kareleri, yerleşim denetimi ve kare hızı. Önce: npm run game:build. Sessiz.
+// Yükleme ekranı (#boot, asansör) kareleri, yerleşim denetimi ve kare hızı (--fps için önce: npm run game:build). Sessiz.
 // Kullanım (repo kökünden):
 //   node game/tools/boot-shots.mjs [klasör=docs/generated/boot-lift]          → tablo.png + ekran başına üst üste binme
 //   node game/tools/boot-shots.mjs --fps [dist klasörü ...=game/dist]         → WebKit ve Chromium kare hızı (390×844 @3x)
@@ -19,16 +19,14 @@ const TYPES = {
   '.css': 'text/css',
   '.json': 'application/json',
 };
-const serve = (dir) =>
+/** klasörler sırayla denenir (kareler derlemesiz: game/index.html + game/public) */
+const serve = (...dirs) =>
   new Promise((res) => {
     const srv = createServer(async (q, r) => {
-      const p = path.join(
-        dir,
-        decodeURIComponent(new URL(q.url, 'http://x').pathname).replace(/\/$/, '/index.html'),
-      );
+      const rel = decodeURIComponent(new URL(q.url, 'http://x').pathname).replace(/\/$/, '/index.html');
       try {
-        const body = await readFile(p);
-        const ext = path.extname(p);
+        const body = await Promise.any(dirs.map((d) => readFile(path.join(d, rel))));
+        const ext = path.extname(rel);
         r.writeHead(200, { 'content-type': TYPES[ext] ?? (ext ? `image/${ext.slice(1)}` : 'text/plain') });
         r.end(body);
       } catch {
@@ -105,14 +103,14 @@ if (args[0] === '--fps') {
 
 const out = path.resolve(args[0] ?? path.join(root, 'docs/generated/boot-lift'));
 mkdirSync(out, { recursive: true });
-const s = await serve(path.join(root, 'game/dist'));
+const s = await serve(path.join(root, 'game'), path.join(root, 'game/public'));
 const b = await chromium.launch({ args: ['--mute-audio'] });
 const shots = [];
 let bad = 0;
 /** kat `f`; `ms`: kapı açılalı geçen süre (kare o anda kilitlenir), yoksa kapalı */
 const shoot = async (label, w, h, dpr, f, ms = null, o = {}) => {
   const pg = await newPage(b, w, h, dpr, o);
-  await pg.route('**/assets/index-*.js', (r) => r.abort());
+  await pg.route('**/src/main.ts', (r) => r.abort());
   await pg.goto(s.url);
   if (o.safe) await pg.addStyleTag({ content: `:root{--sat:${o.safe}px!important}` });
   await pg.waitForSelector('#boot.in');
@@ -125,7 +123,7 @@ const shoot = async (label, w, h, dpr, f, ms = null, o = {}) => {
       document.getElementById('boot').getBoundingClientRect(); // geçişler başlasın
       for (const a of document.getAnimations()) {
         a.pause();
-        a.currentTime = ms ?? 700;
+        a.currentTime = ms ?? 480;
       }
     },
     [f, ms],
@@ -140,7 +138,7 @@ await shoot('Telefon 390×844, kat 1', 390, 844, 2, 1, null, { safe: 47 });
 await shoot('kat 14', 390, 844, 2, 14, null, { safe: 47 });
 await shoot('kat 24, kapı açılırken', 390, 844, 2, 24, 190, { safe: 47 });
 await shoot('kapı açık', 390, 844, 2, 24, 900, { safe: 47 });
-for (const [w, h, safe] of BOOT_VIEWS.filter(([w]) => w !== 390))
+for (const [w, h, safe] of BOOT_VIEWS.filter(([, h]) => h !== 844))
   for (const f of [w === 1440 || w === 320 ? 14 : 0, 24])
     if (f)
       await shoot(`${w}×${h}, ${f === 24 ? 'kapı açık' : `kat ${f}`}`, w, h, 1.5, f, f === 24 ? 900 : null, {
