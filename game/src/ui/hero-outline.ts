@@ -25,19 +25,18 @@ export function heroOutline(
   const tex = scene.textures.get(from),
     names = tex.getFrameNames().filter((n) => re.test(n));
   if (!names.length) return null;
-  const src = tex.getSourceImage() as CanvasImageSource,
-    cells = names.map((n) => {
-      const f = tex.get(n);
-      return {
-        n,
-        f,
-        w: f.realWidth + 2,
-        h: f.realHeight + 2,
-        // kırpılmış karede çizim ofseti (spriteSourceSize)
-        tx: f.trimmed ? f.x : 0,
-        ty: f.trimmed ? f.y : 0,
-      };
-    });
+  const cells = names.map((n) => {
+    const f = tex.get(n);
+    return {
+      n,
+      f,
+      w: f.realWidth + 2,
+      h: f.realHeight + 2,
+      // kırpılmış karede çizim ofseti (spriteSourceSize)
+      tx: f.trimmed ? f.x : 0,
+      ty: f.trimmed ? f.y : 0,
+    };
+  });
   const W = cells.reduce((a, c) => a + c.w, 0),
     H = Math.max(...cells.map((c) => c.h)),
     cv = document.createElement('canvas');
@@ -50,7 +49,9 @@ export function heroOutline(
   for (const c of cells) {
     pos.push(ox);
     g.drawImage(
-      src,
+      // karenin kendi sayfası: kahraman atlası çok sayfalı, `tex.getSourceImage()` hep ilkini verir (başka çizimin
+      // kenarı kahramanın çevresinde renkli ip gibi görünüyordu)
+      c.f.source.image as CanvasImageSource,
       c.f.cutX,
       c.f.cutY,
       c.f.cutWidth,
