@@ -11,7 +11,7 @@ import {
   type ZarfSrc,
 } from '../systems/evo-zarf';
 import { openDist, spawnDist } from '../systems/spawn-ring';
-import { CAMERAS, cameraFor, modeWorld, ringEdge, type CameraDef } from '../ui/camera-mode';
+import { CAMERAS, camTrial, cameraFor, modeWorld, ringEdge, type CameraDef } from '../ui/camera-mode';
 import { bindDoors, makeWaves, openDoors, wavesFeed, wavesFill, wavesStep } from '../systems/waves-fx';
 import type { WaveDirector } from '../systems/waves';
 import { densStep, makeDens, type DensRun } from '../systems/boss-density-fx';
@@ -1230,7 +1230,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
   init(d: RunConfig | LegacyRunData) {
     const cfg = runConfig(d); // akış yönetmeni RunConfig yollar; testler/bot eski veriyi (adaptör)
     this.cfg = cfg;
-    this.cam = cameraFor(cfg);
+    this.cam = cameraFor(cfg, typeof location !== 'undefined' && camTrial(location.search));
     this.ringEdge = ringEdge(this.cam);
     const dbg = cfg.debug;
     this.otIn = cfg.mode === 'overtime' ? 'title' : null;

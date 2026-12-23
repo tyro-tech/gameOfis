@@ -18,6 +18,8 @@ export interface CameraDef {
   minCharPx?: number;
   charH?: number;
   halfView?: number;
+  /** deneme: telefonda yarım basamak daha uzak (`camTrial`) */
+  half?: boolean;
 }
 
 export const CAMERAS = MODES_.cameras as Record<CameraId, CameraDef>;
@@ -52,7 +54,9 @@ export function modeWorld(L: Layout, c: CameraDef): WorldView {
   if (c.zoom !== 'char' || L.profile === 'DESKTOP') return L.world;
   const wd = L.world.viewW * L.world.zoom,
     hd = L.world.viewH * L.world.zoom,
-    zoom = charZoom(wd, hd, L.dpr, c);
+    z = charZoom(wd, hd, L.dpr, c),
+    // yarım basamak yalnız yoğun ekranda (DPR ≥ 2,5) ve karakter ≥ 26 css px kalıyorsa; SE/320 aynen
+    zoom = c.half && L.dpr >= 2.5 && ((z - 0.5) * c.charH!) / L.dpr >= 26 ? z - 0.5 : z;
   if (zoom === L.world.zoom) return L.world;
   return { zoom, viewW: wd / zoom, viewH: hd / zoom, followOffsetY: L.world.followOffsetY };
 }
@@ -65,5 +69,13 @@ export const ringEdge = (c: CameraDef) => c.ring === 'edge';
  * oynanan eski takvimli gündür (ADR 0022: Hikâye'nin motoru; `day.mjs`, bot ve kapının gün satırları bunu ölçer), o
  * yüzden Hikâye'nin kamerasını alır. Mülakat Günü `survivor`'unkini.
  */
-export const cameraFor = (cfg: { mode: ModeId; iv?: boolean }): CameraDef =>
-  cameraOf(cfg.mode === 'survivor' && !cfg.iv ? 'story' : cfg.mode);
+export const cameraFor = (cfg: { mode: ModeId; iv?: boolean }, half = false): CameraDef => {
+  const c = cameraOf(cfg.mode === 'survivor' && !cfg.iv ? 'story' : cfg.mode);
+  return half && c.zoom === 'char' ? { ...c, half } : c;
+};
+
+/**
+ * Deneme (Cenk 2026-12-23: Pınar "bir tık büyük gibi", bir basamak uzak "çok uzak gibi biraz azaltalım"): `?cam=mid`
+ * ile telefonda ara uzaklık. Yalnız bağlantıyla; karar gelince ya `modes.json`'a taşınır ya silinir.
+ */
+export const camTrial = (search: string) => new URLSearchParams(search).get('cam') === 'mid';

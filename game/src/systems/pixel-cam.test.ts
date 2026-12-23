@@ -69,6 +69,8 @@ describe('cihaz pikseli kamera', () => {
     expect(roundsVertices(true, 3, 3, false, true)).toBe(false); // dönen mermi/damga
     expect(roundsVertices(true, 1, 1, true, true)).toBe(true); // yalnız öteleme: Phaser'ın kendi kuralı
     expect(roundsVertices(true, 2.5, 2.5, false, false)).toBe(false); // tam sayı olmayan arayüz ölçeği
+    expect(roundsVertices(true, 2.5, 2.5, false, false, true)).toBe(true); // dünya kamerası: yarım basamak ızgarada
+    expect(roundsVertices(true, 2.3, 2.3, false, false, true)).toBe(false);
     expect(roundsVertices(true, 4, 3, false, false)).toBe(false);
     expect(roundsVertices(false, 4, 4, true, false)).toBe(false);
     expect(isRotated({ vertexRoundMode: 'safeAuto', rotation: 0 })).toBe(false);
@@ -106,7 +108,8 @@ describe('FB7 bir basamak iri (stepUp, upScale)', () => {
     }
     expect(upScale(4)).toBe(1.25); // telefon
     expect(upScale(1)).toBe(1);
-    expect(upScale(2.5)).toBe(1.25);
+    expect(upScale(2.5)).toBe(1.2); // yarım basamak: vurgu bir üst tam piksele (3)
+    expect(upScale(2.3)).toBe(1.25);
     expect(upScale(0)).toBe(1);
     expect(upScale(NaN)).toBe(1);
   });

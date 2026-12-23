@@ -2,7 +2,7 @@
 title: Survivor kamera, zoom ve ölçek (cihaz ölçümü, hedefler, zoom tablosu)
 owner: ux-designer
 status: draft
-updated: 2026-12-17
+updated: 2026-12-23
 ---
 
 # Survivor kamera, zoom ve ölçek
@@ -204,3 +204,11 @@ B adımı (halka) kabul: dikeyde de `spawnDist` görüş kutusu + 56; yan/üst e
 - **Research**: rakip ulaşma süresi hâlâ ölçülmedi (video karesi).
 - **Cenk'e**: (1) iPhone'da karakter %25 küçülür, görüş %78 büyür: onay? (2) A ile B birlikte mi?
 - Ölçülmedi: geç gün kalabalığı, boss'lu an, Android ve diğer iPhone'lar (yalnız hesap), gerçek cihazda parmak deneyimi, `fxUp` ve balon yazısı z3 kareleri, dfx.espd zorluk çarpanı (1 varsayıldı).
+
+## Ek: ara uzaklık denemesi (2026-12-23)
+
+Cenk: "pınar sprite küçülmeli mi … sanki bir tık büyük gibi", bir basamak uzak kareye (z2) "kamera çok uzak gibi biraz azaltalım". Deneme: `?cam=mid`, yoğun ekranlı telefonda z3 → z2,5 (karakter 34 → 28 css px, yatay görüş ±5,9 → ±7,1 karakter). Yalnız bağlantıyla; kimsenin oyunu değişmez.
+
+- **Yarım basamak kuralı:** sanat pikseli sırayla 2 ve 3 cihaz pikseli çizilir. Dünya kamerası cihaz piksel ızgarasında kaldığı için dizi nesneyle kayar: boş zeminde 1 piksellik adımlarda fark 0 (titreme yok). Boss ve mermi 3 piksele yuvarlanır. "Tam sayı ölçek" kuralına istisna olur; kalıcı olması Cenk'in onayına bağlı.
+- **Küçük telefon (DPR 2: SE, 320), iPad 2× ve PC:** aynı kalır.
+- **Kabul edilirse:** `modes.json cameras.wide`'a taşınır, bağlantı silinir, denge kapısı yeniden ölçülür (düşman daha erken görünür, halka uzaklaşır). Edilmezse `camTrial` silinir.

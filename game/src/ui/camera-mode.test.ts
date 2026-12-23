@@ -2,7 +2,16 @@ import { describe, expect, it } from 'vitest';
 import MODES_JSON from '../data/modes.json';
 import { MODE_IDS, MODES } from '../systems/mode';
 import { EDGE_PAD, RING_PAD, spawnDist } from '../systems/spawn-ring';
-import { CAMERAS, cameraFor, cameraOf, charZoom, modeWorld, ringEdge, validateCameras } from './camera-mode';
+import {
+  CAMERAS,
+  camTrial,
+  cameraFor,
+  cameraOf,
+  charZoom,
+  modeWorld,
+  ringEdge,
+  validateCameras,
+} from './camera-mode';
 import { computeLayout, type InputMode } from './layout';
 
 /**
@@ -113,5 +122,21 @@ describe('doğuş halkası (spawnDist edge)', () => {
     const side = spawnDist(vw, vh, 0, true) - vw / 2,
       top = spawnDist(vw, vh, Math.PI / 2, true) - vh / 2;
     expect(side / top).toBeCloseTo(1, 9);
+  });
+});
+
+describe('?cam=mid denemesi (Cenk 2026-12-23)', () => {
+  const mid = cameraFor({ mode: 'survivor', iv: true }, true);
+  it('yalnız bağlantıyla açılır; bağlantısız kamera aynı nesne', () => {
+    expect([camTrial('?cam=mid'), camTrial('?cam=far'), camTrial('')]).toEqual([true, false, false]);
+    expect(cameraFor({ mode: 'survivor', iv: true })).toBe(CAMERAS.wide);
+  });
+  it('yoğun telefonda yarım basamak uzak; küçük telefon ve PC aynen', () => {
+    for (const d of DEVS) {
+      const L = lay(d),
+        z = modeWorld(L, CAMERAS.wide).zoom,
+        phone = d[3] >= 2.5 && L.profile !== 'DESKTOP';
+      expect(modeWorld(L, mid).zoom, d[0]).toBe(phone ? z - 0.5 : z);
+    }
   });
 });

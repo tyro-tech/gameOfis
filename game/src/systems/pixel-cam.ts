@@ -9,8 +9,14 @@ import type Phaser from 'phaser';
  * - her sprite dörtgeni yine bütün cihaz pikseline oturur (`installPixelRounding`, Phaser 4 nesne başına köşe
  *   yuvarlaması): tam sayı ölçek, yumuşatma yok, yarım piksel bulanıklığı yok.
  *
- * Zoom tam sayı değilse Phaser'ın kendi davranışı (yuvarlama yok) sürer.
+ * Zoom tam ya da yarım basamak (2,5: ara kamera) değilse Phaser'ın kendi davranışı (yuvarlama yok) sürer.
  */
+
+/**
+ * Izgaraya oturan zoom: tam sayı ya da yarım basamak. Yarımda sanat pikseli 2 ve 3 cihaz pikseli sırayla çizilir; konum
+ * cihaz pikselinde kaldığı için bu dizi nesneyle birlikte kayar, yürürken titremez.
+ */
+export const onGrid = (z: number) => z > 0 && Number.isInteger(z * 2);
 
 /** v'yi 1/zoom ızgarasına yuvarla (cihaz pikseli). Zoom geçersizse ya da v sonlu değilse dokunmaz. */
 export function snapDev(v: number, zoom: number) {
@@ -54,10 +60,12 @@ export function roundsVertices(
   zoomY: number,
   onlyTranslated: boolean,
   rotated: boolean,
+  /** dünya kamerası (`devicePixelCamera`): yarım basamak da ızgarada; arayüz ölçeği yalnız tam sayıda */
+  half = false,
 ) {
   if (!roundPixels) return false;
   if (onlyTranslated) return true;
-  return !rotated && zoomX === zoomY && Number.isInteger(zoomX) && zoomX > 0;
+  return !rotated && zoomX === zoomY && zoomX > 0 && (half ? onGrid(zoomX) : Number.isInteger(zoomX));
 }
 
 type RoundObj = {
@@ -86,8 +94,9 @@ export function installPixelRounding(proto: { willRoundVertices: (c: never, t: b
   ) {
     if (this.vertexRoundMode !== 'safeAuto') return orig.call(this, camera as never, onlyTranslated);
     // cihaz pikseli kamerası (startFollow roundPixels'i false yapar) her zaman kurala girer
-    const rp = camera.roundPixels || !!(camera as Cam).__devSnap;
-    return roundsVertices(rp, camera.zoomX, camera.zoomY, onlyTranslated, isRotated(this));
+    const dev = !!(camera as Cam).__devSnap,
+      rp = camera.roundPixels || dev;
+    return roundsVertices(rp, camera.zoomX, camera.zoomY, onlyTranslated, isRotated(this), dev);
   };
 }
 
@@ -104,7 +113,7 @@ export function devicePixelCamera(cam: Phaser.Cameras.Scene2D.Camera) {
   c.preRender = function (this: Cam) {
     pre.call(this);
     const z = this.zoomX;
-    if (!(Number.isInteger(z) && z === this.zoomY)) return;
+    if (!(onGrid(z) && z === this.zoomY)) return;
     const ox = this.width * this.originX,
       oy = this.height * this.originY,
       sx = snapScroll(this.scrollX, ox, z),
@@ -151,12 +160,12 @@ export const UP_MAX = 1.5;
 /**
  * Dünya üstü vurgu ölçeği (boss sprite'ı, silah mermisi, kıvılcım, efekt pikseli): `stepUp(zoom) / zoom`. Böylece
  * büyütülmüş sanat pikseli yine bütün cihaz pikseline oturur (zoom 4 → 1,25; 3 → 1,33; 2 → 1,5). Zoom 1'de tam sayı
- * adım 2× olur, büyütme yok (1). Zoom tam sayı değilse ızgara zaten yok: STEP_UP. Yalnız çizim; çarpışma, menzil ve
+ * adım 2× olur, büyütme yok (1). Yarım basamakta bir üst tam sayı (2,5 → 3: vurgu temiz piksel); başka kesirde STEP_UP. Yalnız çizim; çarpışma, menzil ve
  * hasar alanı bu ölçeği kullanmaz (simülasyon cihazdan bağımsız kalır).
  */
 export function upScale(zoom: number) {
   if (!(zoom > 0) || !Number.isFinite(zoom)) return 1;
-  if (!Number.isInteger(zoom)) return STEP_UP;
+  if (!Number.isInteger(zoom)) return onGrid(zoom) ? Math.ceil(zoom) / zoom : STEP_UP;
   const s = stepUp(zoom) / zoom;
   return s > UP_MAX + 1e-9 ? 1 : s;
 }
