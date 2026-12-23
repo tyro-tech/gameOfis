@@ -62,6 +62,7 @@ Harita ve adlandırma kuralları: [repo-structure.md](repo-structure.md). Roller
 | [2026-12-09-bust-pilot.md](art/2026-12-09-bust-pilot.md) | VS girişi büst pilotu: ücretsiz kodlu hat, ölçü 64×72 (telefon ×4, PC ×6), Pınar + Hayro, telefon A/B ve PC maketi | artist | draft |
 | [2026-12-23-brand-loading.md](art/2026-12-23-brand-loading.md) | Yükleme ekranı "Asansör" (Y2) ve logo L1: karar, çizim kaynağı, oyuna geçiş adımı | artist | approved |
 | [2026-12-23-brand.md](art/2026-12-23-brand.md) | Marka: kapak "Kapanan asansör" (dört kadraj), logo L1 "Balon", link paylaşım görseli | artist | approved |
+| [2026-12-23-brand/alternatives/](art/2026-12-23-brand/alternatives/README.md) | Saklanan kapak, logo ve yükleme ekranı alternatifleri (K3, K4, L2, Y3, Y4) | artist | living |
 | **Oyuncu deneyimi** — `ux/` | | | |
 | [opening-and-character-select.md](ux/opening-and-character-select.md) | Açılış, kapak, karakter seçimi | ux-designer | approved |
 | [ulti-and-choices.md](ux/ulti-and-choices.md) | Ulti düğmesi/çubuğu, otomatik ulti, diyalog seçimi, kart damgası | ux-designer | draft |
