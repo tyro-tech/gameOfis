@@ -23,7 +23,7 @@ import {
   type OpeningMaps,
   type Rgba,
 } from '../art/opening';
-import { ptext } from '../art/cutscenes.js';
+import { logoArt } from '../art/logo-art';
 import {
   HAIR,
   NAIL,
@@ -590,31 +590,25 @@ export function readerArrow() {
   return p.render();
 }
 
-/** OF!İŞ pixel logosu (72×38): 4× harf, 1 px dış çizgi, 3 px koyu gölge, her harf pikselinin üst satırı ışık. */
-export const LOGO_W = 72,
-  LOGO_H = 38;
-export function openingLogo(t = 0, text = 'OF!İŞ') {
-  const { c, g } = canvas(LOGO_W, LOGO_H),
-    s = 4,
-    x = 3,
-    y = 9;
-  const fill = t > 0.5 ? '#ecc84e' : '#ffd84d',
-    hi = t > 0.5 ? '#f6e6a0' : '#fff1a8';
-  // gölge + dış çizgi: metni çizgi renginde kaydırarak bas
-  for (let dy = -1; dy <= 4; dy++) for (let dx = -1; dx <= 1; dx++) ptext(g, text, x + dx, y + dy, OUT, s);
-  ptext(g, text, x, y, fill, s);
-  // ışık: her dolu bloğun en üst satırı (sol üstten)
-  const img = g.getImageData(0, 0, LOGO_W, LOGO_H),
-    d = img.data,
-    at = (xx: number, yy: number) => (yy * LOGO_W + xx) * 4;
-  const isFill = (xx: number, yy: number) =>
-    yy >= 0 && d[at(xx, yy)] === parseInt(fill.slice(1, 3), 16) && d[at(xx, yy) + 3] > 0;
-  const hiRgb = [1, 3, 5].map((o) => parseInt(hi.slice(o, o + 2), 16));
-  const mark: number[] = [];
-  for (let yy = 0; yy < LOGO_H; yy++)
-    for (let xx = 0; xx < LOGO_W; xx++) if (isFill(xx, yy) && !isFill(xx, yy - 1)) mark.push(at(xx, yy));
-  for (const k of mark) [d[k], d[k + 1], d[k + 2]] = hiRgb;
-  g.putImageData(img, 0, 0);
+/** OF!İŞ balon logosu (88×50, Cenk 2026-12-23 L1; piksel haritası `art/logo-art.ts`). `t` > 0,5: fırtınada soluk. */
+export const LOGO_W = 88,
+  LOGO_H = 50;
+/** ROLE sırası: boş, çizgi, kalın kenar, iç, iç kenar, ünlem bölmesi, yüz, ışık, gölge, ünlem, bölme kenarı */
+const LOGO_COL = {
+  sun: ['', OUT, OUT, '#fffdf6', '#fff1c9', '#fffdf6', '#e3233d', '#ff6a6f', '#8f1027', OUT, '#fff1c9'],
+  storm: ['', OUT, OUT, '#d5d9dd', '#bcc3cb', '#d5d9dd', '#b83a4c', '#d4707a', '#6b1a2b', OUT, '#bcc3cb'],
+} as const;
+export function openingLogo(t = 0, text: 'OF!İŞ' | 'OF!' = 'OF!İŞ') {
+  const a = logoArt('park', text),
+    col = LOGO_COL[t > 0.5 ? 'storm' : 'sun'],
+    { c, g } = canvas(LOGO_W, LOGO_H);
+  for (let y = 0; y < a.h; y++)
+    for (let x = 0; x < a.w; x++) {
+      const r = a.role[y * a.w + x];
+      if (!r) continue;
+      g.fillStyle = col[r];
+      g.fillRect(x, y, 1, 1);
+    }
   return c;
 }
 

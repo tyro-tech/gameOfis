@@ -11,7 +11,7 @@
  * canlı parça (metrobüs, kat göstergesi, kapı aralığı, danışman, turnike). `front` yalnız turnike bloğudur: arkasından
  * geçen figür önce, önünde bekleyen sonra çizilir. Aynı (kind, state, h, pad, row) → aynı kare.
  */
-import { logoCells, menuLoops, type SkyMode, type SkyState } from '../ui/menu-art';
+import { menuLoops, type SkyMode, type SkyState } from '../ui/menu-art';
 import type { MenuMode } from '../systems/mode-menu';
 import { MODE_COL } from '../ui/menu-art';
 import {
@@ -40,6 +40,7 @@ import {
   sofa,
 } from './lobby-people';
 import { thicken, type Img } from './lobby-ink';
+import { logoArt, ROLE } from './logo-art';
 
 const hex = (s: string) => parseInt(s.slice(1), 16);
 const OUT = 0x15171c;
@@ -475,53 +476,82 @@ function glazing(b: Px, K: LobbyCfg, m: SkyMode, p: LobbyPad, zone: Uint8Array) 
 }
 
 // ---------------------------------------------------------------- iç mekân
-const LOGO = logoCells();
-/** pano: koyu cam kutu, içeriden yanan dolu harfler (üstten alta sıcaklaşan ton) */
-function sign(b: Px, K: LobbyCfg, bang: boolean, halo: boolean, p: LobbyPad) {
+const LOGO = logoArt('sign');
+/** balonun panodaki yeri: gövde `K.sign` kutusunun tabanına oturur, çatı çıkıntısı üstüne, kuyruk altına taşar */
+export const signAt = (K: LobbyCfg) => ({
+  x: K.sign.x,
+  y: K.sign.y + K.sign.h - LOGO.body.h - LOGO.body.y,
+});
+/** ışıklı balonun renkleri (ROLE sırası): içeriden yanan krem yüz, sıcak kenar, çelik yan yüz */
+const SIGN_ON: readonly number[] = [
+  0,
+  OUT,
+  STEEL[0],
+  WARM[3],
+  WARM[2],
+  WARM[3],
+  0xe3233d,
+  0xff6a6f,
+  0x8f1027,
+  OUT,
+  WARM[2],
+];
+/** ünlemin ampulü sönükken yalnız kendi bölmesi (ve kenarı) kararır; siyah ünlem okunur kalır */
+const SIGN_OFF: Readonly<Record<number, number>> = { [ROLE.halo]: 0x8b7f74, [ROLE.haloRim]: 0x5d4c48 };
+/** balonun siluetini saran ışık halkası: 1. ve 2. pikselin karışım payı */
+const SIGN_GLOW = [0.42, 0.18];
+/**
+ * Pano: ışıklı kutu tabela olarak balon logosu (Cenk 2026-12-23, L1; `art/logo-art.ts`). `halo`: durağan bütün;
+ * değilse yalnız ünlemin sönen bölmesi.
+ */
+function sign(b: Px, K: LobbyCfg, bang: boolean, halo: boolean, p: LobbyPad, zone?: Uint8Array) {
   const g = K.sign,
-    x0 = g.x + ((g.w - LOGO.cols * 2) >> 1),
-    y0 = g.y + 3;
+    { x: x0, y: y0 } = signAt(K),
+    B = { x: x0 + LOGO.body.x, y: y0 + LOGO.body.y, w: LOGO.body.w, h: LOGO.body.h },
+    role = (i: number, j: number) =>
+      i >= 0 && j >= 0 && i < LOGO.w && j < LOGO.h ? LOGO.role[j * LOGO.w + i] : 0;
   if (halo) {
     for (const rx of [g.x + 9, g.x + g.w - 11]) {
-      b.v1(rx, -p.t, g.y - 1, BRONZE[2]);
-      b.v1(rx + 1, -p.t, g.y - 1, BRONZE[0]);
+      b.v1(rx, -p.t, B.y - 1, BRONZE[2]);
+      b.v1(rx + 1, -p.t, B.y - 1, BRONZE[0]);
     }
     // panonun duvara vuran ışığı
-    for (let y = g.y - 5; y < g.y + g.h + 7; y++)
-      for (let x = g.x - 7; x < g.x + g.w + 7; x++) {
-        const dx = Math.max(g.x - x, x - g.x - g.w + 1, 0),
-          dy = Math.max(g.y - y, y - g.y - g.h + 1, 0),
+    for (let y = B.y - 6; y < B.y + B.h + 7; y++)
+      for (let x = B.x - 7; x < B.x + B.w + 7; x++) {
+        const dx = Math.max(B.x - x, x - B.x - B.w + 1, 0),
+          dy = Math.max(B.y - y, y - B.y - B.h + 1, 0),
           d = Math.hypot(dx, dy);
         if (x >= K.core.x && x < K.core.x + K.core.w && d < 7) b.mix(x, y, WARM[0], d < 3 ? 0.3 : 0.14);
       }
-    b.rect(g.x, g.y, g.w, g.h, GLASSY[0]);
-    b.frame(g.x, g.y, g.w, g.h, OUT);
-    b.h1(g.x + 1, g.x + g.w - 2, g.y + 1, STEEL[2]);
-    b.v1(g.x + 1, g.y + 1, g.y + g.h - 2, STEEL[1]);
-    b.h1(g.x + 1, g.x + g.w - 2, g.y + g.h - 2, GLASSY[2]);
-    b.v1(g.x + g.w - 2, g.y + 2, g.y + g.h - 2, GLASSY[2]);
+    // siluetin çevresinde ince ışık halkası (camın önünde de)
+    for (let j = -2; j < LOGO.h + 2; j++)
+      for (let i = -2; i < LOGO.w + 2; i++) {
+        if (role(i, j)) continue;
+        const d1 = role(i - 1, j) || role(i + 1, j) || role(i, j - 1) || role(i, j + 1),
+          d2 =
+            role(i - 2, j) ||
+            role(i + 2, j) ||
+            role(i, j - 2) ||
+            role(i, j + 2) ||
+            role(i - 1, j - 1) ||
+            role(i + 1, j - 1) ||
+            role(i - 1, j + 1) ||
+            role(i + 1, j + 1);
+        if (d1 || d2) b.mix(x0 + i, y0 + j, WARM[1], SIGN_GLOW[d1 ? 0 : 1]);
+      }
   }
-  for (const { k, r, ch } of LOGO.cells) {
-    const red = ch === '!',
-      x = x0 + k * 2,
-      y = y0 + r * 2,
-      on = !red || bang;
-    if (!halo && !red) continue;
-    if (halo)
-      for (let j = -1; j <= 2; j++)
-        for (let i = -1; i <= 2; i++)
-          if (b.get(x + i, y + j) === GLASSY[0]) b.dot(x + i, y + j, red ? 0x3a1420 : 0x3a2618);
-    for (let j = 0; j < 2; j++) {
-      const t = (r * 2 + j) / 21,
-        c = red
-          ? on
-            ? lerp(0xff8a7a, 0xe8203c, t)
-            : 0x5a1a26
-          : lerp(0xffeba6, 0xff9c34, Math.round(Math.max(0, t - 0.12) * 7) / 6.2);
-      b.dot(x, y + j, c);
-      b.dot(x + 1, y + j, c);
+  for (let j = 0; j < LOGO.h; j++)
+    for (let i = 0; i < LOGO.w; i++) {
+      const r = role(i, j),
+        off = SIGN_OFF[r];
+      if (!r || (!halo && off === undefined)) continue;
+      const x = x0 + i,
+        y = y0 + j,
+        q = b.i(x, y);
+      b.dot(x, y, bang || off === undefined ? SIGN_ON[r] : off);
+      // kuyruk ve çıkıntı da metrobüsün önünde
+      if (zone && q >= 0) zone[q >> 2] = 0;
     }
-  }
 }
 
 /** 3×5 rakamlar (satır başına 3 bit) */
@@ -1209,7 +1239,7 @@ export class LobbyPainter {
     core(b, K, m, p, zone);
     door(b, K, 1, m);
     liftSign(b, K, 24, 0, false);
-    sign(b, K, true, true, p);
+    sign(b, K, true, true, p, zone);
     tubes(b, K, m, p);
     // pano ve tüpler de metrobüsün önünde
     for (let y = -p.t; y < K.wallY; y++)
