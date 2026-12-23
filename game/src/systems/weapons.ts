@@ -12,6 +12,7 @@ import { heroTex } from '../art/hero-look';
 import { S2_TEX } from '../art/s2-weapon-art';
 import { aimFire, coneOn } from './aim-fire';
 import { bounceFire, charmFire, counterFire, traySwing } from './sig-fire';
+import { brushHit, brushRing, MARK_CAP } from './brush-view';
 import { banRange } from './mode-ban';
 import { foldFx } from './tiers';
 import {
@@ -671,15 +672,18 @@ export const WEAPONS: Record<string, WeaponFn> = {
   sessiz(s, id, i) {
     const W = WD[id],
       p = s.p,
-      M = modFx(s, id);
+      M = modFx(s, id),
+      R = num(W.r, i) * p.areaMul * (M?.rMul ?? 1);
+    s.brush?.want(id, R);
     if (s.wt[id] > 0) return;
     // Faz D m1 Ruhen Yokum (aura): sık ve zayıf, dar halka (sayılar cdMul/dmgMul/rMul) · m2 bildirimleri dondurur ·
     // m3 değdiği düşman mermisini siler (boss dahil)
-    const R = num(W.r, i) * p.areaMul * (M?.rMul ?? 1),
-      dmg = num(W.dmg, i) * (M?.dmgMul ?? 1);
+    const dmg = num(W.dmg, i) * (M?.dmgMul ?? 1),
+      hush: Enemy[] = []; // "susturuldu" işareti (yalnız çizim)
     let any = false;
     s.query(p.x, p.y - 8, R, (e) => {
       any = true;
+      if (hush.length < MARK_CAP && !e.boss) hush.push(e);
       s.hit(e, dmg, e.x - p.x, e.y - p.y, id, true);
       if (!e.boss) e.slow = Math.max(e.slow, 1.4);
       if (M?.notifyStun && !e.boss && NOTIFY.has(e.type)) e.stun = Math.max(e.stun || 0, M.notifyStun);
@@ -687,7 +691,8 @@ export const WEAPONS: Record<string, WeaponFn> = {
     if (M?.clearBul)
       for (const b of s.ebul)
         if (!b.dead && (b.x - p.x) ** 2 + (b.y - (p.y - 8)) ** 2 <= R * R) b.dead = true;
-    s.addFx({ k: 'ring', x: p.x, y: p.y - 6, R, T: M?.aura ? 0.2 : 0.45, c: 0xb48cff });
+    // fırça halkası (art/brush-table.ts): dış kenarı hasar yarıçapı; aura kipinde sade, işaretsiz
+    brushRing(s, id, p.x, p.y - 8, R, !!M?.aura, M?.aura ? undefined : hush);
     if (any && !M?.aura) Sound.weapon(id, s.persona);
     if (!M?.aura) s.attackAnim();
     s.wt[id] = num(W.cd, i) * p.cdMul * (M?.cdMul ?? 1);
@@ -905,6 +910,7 @@ export const WEAPONS: Record<string, WeaponFn> = {
     const W = WD[id],
       p = s.p,
       M = modFx(s, id);
+    s.brush?.want(id, num(W.r, i) * p.areaMul);
     if (counterFire(s, id, i, dt, M)) return; // imza: Mülakat'ta karşı darbe (modes.json aims), diğer modlarda eski
     if (s.wt[id] > 0) return;
     const ts = s.nearest(p.x, p.y, nOf(s, W.n, i) + (s.perks.ustalik ?? 0), 130);
@@ -943,9 +949,9 @@ export const WEAPONS: Record<string, WeaponFn> = {
         s.query(x, y, R2, (e) => {
           if (e !== t) s.hit(e, dmg * (M.standMul ?? 0.5), e.x - x, e.y - y, id, true);
         });
-        s.addFx({ k: 'ring', x, y, R: R2, T: 0.3, c: 0xffd84d });
+        brushRing(s, id, x, y, R2, true);
       }
-      s.addFx({ k: 'ring', x, y, R, T: 0.3, c: 0xe8d8a8 });
+      brushHit(s, id, x, y, R, t.x - p.x, t.y - p.y);
     }
     Sound.weapon(id, s.persona);
     s.attackAnim();

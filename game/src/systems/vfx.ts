@@ -281,4 +281,8 @@ export class VfxImgPool {
   get used() {
     return this.n;
   }
+  /** Doku silinmeden önce: onu gösteren görüntüler yedek dokuya geçer (fırça takımları, systems/brush-view.ts). */
+  release(tex: string, to: string, frame: string) {
+    for (const m of this.imgs) if (m.texture.key === tex) m.setTexture(to, frame).setVisible(false);
+  }
 }

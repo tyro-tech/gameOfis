@@ -276,14 +276,14 @@ describe('Avuç İçi karşı darbe (Mülakat Günü)', () => {
     run(s, 'tekders', 0, 30);
     expect(a.x).toBeGreaterThan(80); // kendisi de uçtu
   });
-  it('diğer modlarda bugünkü Avuç İçi: fırlatma yok, menzil 130, sıçrama halkası', () => {
+  it('diğer modlarda bugünkü Avuç İçi: fırlatma yok, menzil 130, fırça vuruşu sıçrama yarıçapında', () => {
     for (const cfg of OTHERS) {
       const t = foe(100, 0);
       const s = scene(cfg as never, [t]);
       run(s, 'avuc', 0, 30);
       expect(t.x, JSON.stringify(cfg)).toBe(100);
       expect(s.hits[0].e).toBe(t);
-      expect(s.fx[0].k).toBe('ring');
+      expect(s.fx[0]).toMatchObject({ k: 'brush', R: lvOf(WD.avuc.r as number[], 0), br: { kind: 'hit' } });
     }
   });
 });

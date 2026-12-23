@@ -6,6 +6,7 @@ import { bounceStep, flingStep, launchVel, reflectOff, viewBox, type Flight, typ
 import { SHOT_GROUND, reach } from './room-solid';
 import { addShot, convAllies } from './projectiles';
 import { S2_TEX } from '../art/s2-weapon-art';
+import { brushHit, brushMini, brushRing, brushTrail } from './brush-view';
 
 /**
  * İmza silahı ilk dalga, sahne tarafı (Cenk 2026-12-18 "Önce Timur + Murat"; `docs/design/2026-12-18-signature-weapons.md`).
@@ -93,9 +94,11 @@ function flyStep(s: GameScene, list: Fling[], A: AimCounter, areaMul: number, dt
         l.hit.add(o);
         l.left--;
         s.hit(o, l.dmg * A.ratio, l.f.vx, l.f.vy, l.id, true);
-        s.addFx({ k: 'ring', x: o.x, y: o.y - 8, R: 8, T: 0.2, c: 0xe8d8a8 });
-        if (A.chain > l.gen && flingable(o))
+        brushMini(s, l.id, o.x, o.y - 10);
+        if (A.chain > l.gen && flingable(o)) {
           launch(list, o, l.f.vx, l.f.vy, A, { gen: l.gen + 1, dmg: l.dmg, id: l.id, land: l.land });
+          brushTrail(s, l.id, o, l.f.vx, l.f.vy, A.fly);
+        }
       });
     if (st.done || wall) {
       if (l.land > 0 && !e.dead) e.stun = Math.max(e.stun, l.land);
@@ -139,15 +142,18 @@ export function counterFire(s: GameScene, id: string, i: number, dt: number, M: 
         s.hit(e, dmg * A.splash, e.x - t.x, e.y - t.y, id, true);
         if (!e.boss) e.stun = Math.max(e.stun, 0.3);
       });
-    if (flingable(t)) launch(list, t, dx, dy, A, { gen: 0, dmg, id, land: M?.shove ? (M.stunT ?? 0.8) : 0 });
+    if (flingable(t)) {
+      launch(list, t, dx, dy, A, { gen: 0, dmg, id, land: M?.shove ? (M.stunT ?? 0.8) : 0 });
+      brushTrail(s, id, t, dx, dy, A.fly);
+    }
     if (M?.stand && !p.moving) {
       const R2 = R * M.stand;
       s.query(t.x, t.y - 8, R2, (e) => {
         if (e !== t) s.hit(e, dmg * (M.standMul ?? 0.5), e.x - t.x, e.y - t.y, id, true);
       });
-      s.addFx({ k: 'ring', x: t.x, y: t.y - 8, R: R2, T: 0.3, c: 0xffd84d });
+      brushRing(s, id, t.x, t.y - 8, R2, true);
     }
-    s.addFx({ k: 'ring', x: t.x, y: t.y - 8, R, T: 0.25, c: 0xe8d8a8 });
+    brushHit(s, id, t.x, t.y - 8, R, dx, dy);
   }
   Sound.weapon(id, s.persona);
   s.attackAnim();

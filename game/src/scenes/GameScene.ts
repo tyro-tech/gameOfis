@@ -337,6 +337,7 @@ import type { DailyPlan } from '../systems/daily';
 import { ptAttach, ptEnd } from '../systems/playtest-fx';
 import type { PtRecorder } from '../systems/playtest-log';
 import { addVfxTexture } from '../art/vfx-art';
+import { BrushView, type BrushFx } from '../systems/brush-view';
 import { gemCanvas, ovfGemCanvas } from '../art/pickup-art';
 import { buildFinale, hasLook, poseBoss } from '../art/boss-look';
 import { CEO_PIVOT } from '../art/ceo-art';
@@ -646,7 +647,7 @@ export interface Player {
   luck?: number;
 }
 export interface Fx {
-  k: 'ring' | 'stamp' | 'lash' | 'chain' | 'fring' | 'pop' | 'burst' | 'px';
+  k: 'ring' | 'stamp' | 'lash' | 'chain' | 'fring' | 'pop' | 'burst' | 'px' | 'brush';
   x: number;
   y: number;
   R?: number;
@@ -671,6 +672,8 @@ export interface Fx {
   rot?: number;
   /** `px` kareleri bu boss dokusunun `G` artgörüntüsünden (`boss_<kıyafet>`; CEO atılması, art/ceo-art.ts) */
   ghost?: string;
+  /** `brush`: fırça efekti (systems/brush-view.ts); dış kenar `R` */
+  br?: BrushFx;
 }
 /** Konuşma balonu taşıyabilen her şey (düşman, Murat Bey). */
 export interface Speaker {
@@ -1214,6 +1217,8 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
   /** T9b Legacy/Monolit birikintisi (zemin; Monolit levhası y sırasında) ve Tepsi Turu izi */
   private pxGround?: VfxImgPool;
   private pxTrail?: VfxImgPool;
+  /** fırça efektleri (Hale, Timur; art/brush-table.ts) */
+  brush?: BrushView;
   /** ölüm efekti seçimi: aynı adımdaki ölüm sayısı ve oynayan efekt sayısı (`systems/death-fx.ts`) */
   private deathRt = -1;
   private deathN = 0;
@@ -1635,6 +1640,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     this.pxHitImg = new VfxImgPool(this, 1e5 + 1, PX_HIT_CAP, PXFX_TEX);
     this.pxGround = new VfxImgPool(this, -8e5 + 2, 40, PXFX_TEX); // birikinti tavanı (projectiles.ts) 40
     this.pxTrail = new VfxImgPool(this, 1e5 - 0.5, 40, PXFX_TEX);
+    this.brush = new BrushView(this);
     this.glow = new GlowPool(this, GLOW_D);
     this.glowUnder = new GlowPool(this, 0, 4);
     this.darkOn = OVERTIME_HOOK;
@@ -4123,6 +4129,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
       H.end();
     }
     this.drawPx();
+    this.brush?.draw();
   }
 
   /**

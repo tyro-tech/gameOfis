@@ -577,6 +577,11 @@ export const HERO_HIT: Record<string, { px: PxfxName; dy: number } | null> = {
   cayocagi: { px: 'cay_splash', dy: 6 },
   lodos: null,
   poyraz: null,
+  // fırça vuruşu kendi yıldızını taşır (art/brush-table.ts): üstüne sarı kıvılcım binmesin
+  avuc: null,
+  tekders: null,
+  sessiz: null,
+  dnd: null,
 };
 export const heroHit = (wid?: string) => (wid && wid in HERO_HIT ? HERO_HIT[wid] : undefined);
 
