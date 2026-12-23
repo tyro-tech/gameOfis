@@ -1,11 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { signAt } from './lobby-art';
 import { LOBBY_CFG } from './lobby-layout';
-import { LOGO_H, LOGO_W } from '../ui/openingArt';
 import { lobbyPlace } from '../ui/lobby-place';
 import { ROLE, logoArt, type LogoSize } from './logo-art';
 
-const SIZES: LogoSize[] = ['sign', 'park'];
+const SIZES: LogoSize[] = ['sign'];
 /** verilen rollerdeki bağlı parçalar (4 komşu), büyükten küçüğe: [piksel, x0, y0, x1, y1] */
 function parts(size: LogoSize, roles: number[], text: 'OF!İŞ' | 'OF!' = 'OF!İŞ') {
   const { w, h, role } = logoArt(size, text),
@@ -87,10 +86,8 @@ describe('balon logosu', () => {
       expect(logoArt(size, 'OF!').body.w).toBeLessThan(logoArt(size).body.w - 15);
     });
   }
-  it('ölçüler: tabela pano kutusuna, park logosu LOGO_W×LOGO_H tuvaline sığar', () => {
-    const s = logoArt('sign'),
-      p = logoArt('park');
-    expect([p.w, p.h]).toEqual([LOGO_W, LOGO_H]);
+  it('ölçüler: tabela pano kutusuna sığar', () => {
+    const s = logoArt('sign');
     for (const K of Object.values(LOBBY_CFG)) {
       expect(s.w).toBeLessThanOrEqual(K.sign.w);
       expect(s.body.h).toBeLessThanOrEqual(K.sign.h);

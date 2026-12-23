@@ -942,12 +942,17 @@ try {
         await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: cx, y: cy }] });
         await pg.waitForTimeout(150);
         const early = await tipNow();
-        await pg.waitForTimeout(550);
+        // koşul bekleme: balon eşiği oyun saatiyle ~400 ms; yüklü makinede sabit 550 ms yetmiyordu
+        await pg
+          .waitForFunction(() => window.__ofis.scene.getScene('UI').tips.probe, null, { timeout: 5000 })
+          .catch(() => {});
         const held = await tipNow();
         if (SHOTS && F6I[name])
           await pg.screenshot({ path: path.join(SHOTS, `f6i-sonra-${F6I[name]}-hold.png`) });
         await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-        await pg.waitForTimeout(120);
+        await pg
+          .waitForFunction(() => !window.__ofis.scene.getScene('UI').tips.probe, null, { timeout: 5000 })
+          .catch(() => {});
         const after = await tipNow();
         ok(!early, `${name}: kısa basışta balon yok`);
         ok(

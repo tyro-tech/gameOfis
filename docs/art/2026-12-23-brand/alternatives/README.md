@@ -12,7 +12,8 @@ Seçilen: K1 (kapanan asansör), L1 (balon), yüklemede K1'in sahnesi (Y2 kısa 
 | Kod | Ne | Dosya | Geçmeden önce |
 | --- | --- | --- | --- |
 | K3 | Kapak: "Bir dakikan var mı?" | `cover-k3.svg` / `.webp`, `icon-k3.svg` | İkon 60 px'te kalabalık |
-| K4 | Kapak: "Ayın Elemanı" | `cover-k4.svg` / `.webp`, `icon-k4.svg` | Başka karaktere benzerlik ikinci gözle bakılır |
+| K4 | Kapak: "Ayın Elemanı" | `cover-k4.svg` / `.webp` | Başka karaktere benzerlik ikinci gözle bakılır. İkonu 2026-12-23'ten beri uygulama ikonu (`../icon/icon-k4.svg`) |
+| İkon B | Uygulama ikonu: Pınar ve bağıran tek zombi (2026-12-23'te kısa süre canlıydı) | `icon-b.svg`, `icon-b-maskable.svg` | `make-icons.mjs` ana görselini değiştir |
 | İkon A | Uygulama ikonu: "Asansör", iki zombi | `icon-a.svg` | 40 px'te zombiler lekeye iner |
 | L2 | Yazı: kravat ünlem | `logo-l2.svg` + koyu zemin, tek renk, SURVIVORS'lı | 48 px'te kravat lekeye döner |
 | Y2 | Yükleme: asansör, Pınar arkadan | `loading-y2-back-view.html`, `loading-y2-wall-tile.svg` | Basılmış katmanları ve betiği git geçmişinde (c5b6db3b) |

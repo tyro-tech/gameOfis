@@ -2,7 +2,6 @@
   "_": "İkinci dalga (ADR 0015): paralel dalların dokunduğu dosyalar. Dal birleşince yeniden adlandır, satırı sil. Yeni dosya buraya eklenmez.",
   "game/src/ui/bossArt.ts": "→ boss-art.ts; içe aktaran heroArt.ts (artist/opening-v3 değiştiriyor)",
   "game/src/ui/heroArt.ts": "→ hero-art.ts; artist/opening-v3 değiştiriyor, içe aktaranlar 8 sahne + promo",
-  "game/src/ui/openingArt.ts": "→ opening-art.ts; içe aktaran tools/make-icons.mjs, art/logo-art.test.ts",
   "game/src/ui/rosterArt.ts": "→ roster-art.ts; içe aktaran heroArt.ts (artist/opening-v3)",
   "game/src/data/evening_fri.json": "→ evening-friday.json; veri JSON adları toplu geçişte (design/persona-spread birleşince, data/index.ts)",
   "docs/art/2026-12-03-painted-icon/build.mjs": "→ game/tools/make-painted-icon.mjs; ikon kıyafet denemesi sürüyor (izlenmeyen outfits/*.png)"

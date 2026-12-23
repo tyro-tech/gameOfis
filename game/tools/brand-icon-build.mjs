@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// Uygulama ikonu "B, tek zombi" (Cenk 2026-12-23), seçilen kapakla akraba → docs/art/2026-12-23-brand/icon/ (SVG + PNG;
-// ayrıca Android maskable ve sekme ikonu türevleri). Elenen A yalnız SVG olarak alternatives/ içinde.
-// Çizim parçaları kapağınkiler (brand-cover/): Pınar'ın yüzü yeniden çizilmez, ikonda yazı yoktur.
+// Uygulama ikonu "Ayın Elemanı" zombisi (Cenk 2026-12-23) → docs/art/2026-12-23-brand/icon/ (PNG'ler ve Android maskable;
+// kaynak çizim icon/icon-k4.svg, elle düzenlenir). Sekme ikonu da burada basılır. Eski A ve B (kapakla akraba; parçaları
+// brand-cover/) yalnız SVG olarak alternatives/ içinde durur.
 // Kullanım (repo kökünden): node game/tools/brand-icon-build.mjs [ad parçası]   (ses yok; oyuna dokunmaz)
 // Oyuna bağlayan make-icons.mjs'tir (npm run game:icons), bu betik değil.
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -121,12 +121,24 @@ const PAGE = '<style>html,body{margin:0;overflow:hidden;background:transparent}s
 for (const [name, o] of Object.entries(ICONS)) {
   if (!name.includes(only)) continue;
   const svg = icon(o);
-  const spare = name === 'icon-a';
-  writeFileSync(path.join(brand, spare ? 'alternatives' : 'icon', `${name}.svg`), svg);
-  if (spare) continue;
-  await page.setContent(PAGE + svg);
-  await page.screenshot({ path: path.join(brand, 'icon', `${name}-1024.png`) }); // RGB, alfasız (App Store şartı)
+  writeFileSync(path.join(brand, 'alternatives', `${name}.svg`), svg);
   console.log(name);
+}
+if ('icon-k4'.includes(only)) {
+  const src = readFileSync(path.join(brand, 'icon/icon-k4.svg'), 'utf8');
+  const AT = /<g id="figur" transform="[^"]+">/;
+  // maskable: saç, kalem, kulak ve çene r = %40 dairenin içinde; zemin ve ceket kenara kadar
+  const mask = src.replace(AT, '<g id="figur" transform="translate(90 117) scale(0.81)">');
+  if (mask === src) throw new Error('icon-k4.svg: figür kümesi bulunamadı');
+  writeFileSync(path.join(brand, 'icon/icon-k4-maskable.svg'), mask);
+  for (const [name, svg] of [
+    ['icon-k4', src],
+    ['icon-k4-maskable', mask],
+  ]) {
+    await page.setContent(PAGE + svg);
+    await page.screenshot({ path: path.join(brand, 'icon', `${name}-1024.png`) }); // RGB, alfasız (App Store şartı)
+    console.log(name);
+  }
 }
 if ('favicon'.includes(only)) {
   const svg = favicon();

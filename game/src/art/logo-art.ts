@@ -1,12 +1,11 @@
 /**
- * OF!İŞ balon logosu, piksel hâli (Cenk 2026-12-23: L1 "Balon" seçildi). Boyalı balonun küçültmesi değil, iki boyda elle
- * piksel: `sign` lobideki ışıklı tabela (büyük harf 14 px), `park` büyük boy (büyük harf 19 px; eski açılış parkı, bugün yalnız ikon şeridi). Kimlik aynı:
+ * OF!İŞ balon logosu, piksel hâli (Cenk 2026-12-23: L1 "Balon" seçildi). Boyalı balonun küçültmesi değil, elle piksel:
+ * `sign` lobideki ışıklı tabela (büyük harf 14 px). Kimlik aynı:
  * yuvarlak köşeli krem balon, sol altta kuyruk, kırmızı tok harfler, çatıyı kaldıran siyah ünlem ve İ noktası.
  *
- * Saf: Phaser ve DOM yok. Çıktı rol haritasıdır (`Role`), rengi kullanan verir (`art/lobby-art.ts` ışıklı kutu,
- * `ui/openingArt.ts openingLogo`). 1 px dış çizgi, ışık sol üst (harfin üst kenarı açık, sağ altı koyu).
+ * Saf: Phaser ve DOM yok. Çıktı rol haritasıdır (`Role`), rengi kullanan verir (`art/lobby-art.ts` ışıklı kutu). 1 px dış çizgi, ışık sol üst (harfin üst kenarı açık, sağ altı koyu).
  */
-export type LogoSize = 'sign' | 'park';
+export type LogoSize = 'sign';
 /** `halo`: ünlemin bölmesi (balonun parçası; tabelada ampulü ayrı titrer), `rim`/`haloRim`: dış çizginin hemen içi */
 export const ROLE = {
   none: 0,
@@ -148,108 +147,6 @@ const SPEC: Readonly<Record<LogoSize, Spec>> = {
       x: 56,
       y: 14,
       rows: ['..###....', '..######.', '.....###.', '#######..'],
-    },
-  },
-  park: {
-    w: 88,
-    h: 50,
-    body: { x: 1, y: 8, w: 83, h: 32 },
-    round: [6, 4, 2, 1, 1],
-    shortW: 50,
-    tail: [
-      [11, 11],
-      [11, 10],
-      [11, 8],
-      [11, 6],
-      [10, 5],
-      [9, 4],
-      [7, 4],
-    ],
-    cap: 12,
-    shade: 2,
-    side: 2,
-    air: 2,
-    roof: 2,
-    O: {
-      x: 4,
-      y: 0,
-      rows: [
-        '....#########....',
-        '..#############..',
-        '.###############.',
-        '.###############.',
-        '#######...#######',
-        '######.....######',
-        ...bar(7, '######.....######'),
-        '######.....######',
-        '#######...#######',
-        '.###############.',
-        '.###############.',
-        '..#############..',
-        '....#########....',
-      ],
-    },
-    F: {
-      x: 24,
-      y: 0,
-      rows: [
-        ...bar(5, '#############'),
-        ...bar(4, '######.......'),
-        ...bar(4, '###########..'),
-        ...bar(6, '######.......'),
-      ],
-    },
-    bang: {
-      x: 41,
-      y: -9,
-      rows: [
-        '.#######.',
-        ...bar(6, '#########'),
-        ...bar(5, '.#######.'),
-        ...bar(4, '.######..'),
-        ...bar(3, '..#####..'),
-        '.........',
-        '.........',
-        '.........',
-        '..####...',
-        '.######..',
-        '.######..',
-        '.######..',
-        '.######..',
-        '..####...',
-      ],
-    },
-    dot: { x: 54, y: -8, rows: ['.####.', '######', '######', '######', '.####.'] },
-    I: { x: 54, y: 0, rows: bar(19, '######') },
-    S: {
-      x: 64,
-      y: 0,
-      rows: [
-        '...##########...',
-        '.##############.',
-        '################',
-        '################',
-        '######....######',
-        '#####......#####',
-        '#####......#####',
-        '######..........',
-        '##########......',
-        '.#############..',
-        '...#############',
-        '.......#########',
-        '#####......#####',
-        '#####......#####',
-        '######....######',
-        '################',
-        '################',
-        '.##############.',
-        '...##########...',
-      ],
-    },
-    ced: {
-      x: 68,
-      y: 19,
-      rows: ['..####.....', '..####.....', '..#######..', '......####.', '#########..', '.######....'],
     },
   },
 };
