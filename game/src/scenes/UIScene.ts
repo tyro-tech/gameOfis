@@ -1180,7 +1180,8 @@ export class UIScene extends Phaser.Scene {
     tag(this, lf.x, lf.y, lf.w, lf.h, KIT.paper);
     this.add.rectangle(lf.x + 2, lf.y + 2, lf.w - 4, 3, num(KIT.red)).setOrigin(0);
     this.clock = this.add
-      .text(B.x + B.w / 2 - (band ? 0 : 2), B.y + (band ? 2 : 4), '09:00', {
+      // piksel yazının sağında 4 px harf boşluğu var: bantta 2 px sağa, rakamlar yaprağın ortasında
+      .text(B.x + B.w / 2 + (band ? 2 : 0), B.y + (band ? 2 : 4), '09:00', {
         fontFamily: FONT_PIX,
         // kısa küme (kısa pencere 48): saat ile gün·kat satırı çakışmasın; Büyük yazıda sığarsa bir basamak iri
         fontSize: clockPx(B, Access.big),
@@ -1928,59 +1929,59 @@ export class UIScene extends Phaser.Scene {
     this.shiftBusy = true;
     this.cards?.destroy();
     const dim = this.add.rectangle(0, 0, W, H, 0x0c0914, 0).setOrigin(0).setInteractive();
+    // takvim yaprağı (HUD saatinin büyüğü): kırmızı cilt, büyük saat, kaşe, altında günün dökümü
+    const cw = Math.min(340, W - 40),
+      x0 = Math.round(W / 2 - cw / 2),
+      top = Math.round(H * 0.3) - 84,
+      mid = Math.round(W / 2);
     const clock = this.add
-      .text(W / 2, H * 0.3, '18:00', {
+      .text(mid, top + 20, '18:00', {
         fontFamily: FONT_PIX,
         fontSize: '72px',
         fontStyle: '700',
-        color: '#ffd84d',
-        stroke: '#000000',
-        strokeThickness: 10,
+        color: KIT.ink,
       })
-      .setOrigin(0.5)
-      .setScale(0.6)
+      .setOrigin(0.5, 0);
+    const stamp = stampImg(this, 'MESAİ BİTTİ')
+      .setPosition(mid, top + 140)
       .setAlpha(0);
-    const stampT = this.add
-      .text(0, 0, 'MESAİ BİTTİ', {
-        fontFamily: FONT_PIX,
-        fontSize: '32px',
-        fontStyle: '700',
-        color: '#ffffff',
-      })
-      .setOrigin(0.5);
-    const sw = stampT.width + 28,
-      sh = stampT.height + 14,
-      stampBg = this.add.rectangle(0, 0, sw, sh, 0xd63a52, 1).setStrokeStyle(4, 0xffffff),
-      stamp = this.add
-        .container(W / 2, H * 0.3 + 74, [stampBg, stampT])
-        .setRotation(-0.1)
-        .setScale(2.2)
-        .setAlpha(0);
     const sub = this.add
-      .text(W / 2, H * 0.3 + 128, 'Zombiler monitörlerine döndü. Sen kapıya.', {
+      .text(mid, top + 194, 'Zombiler monitörlerine döndü. Sen kapıya.', {
         fontFamily: FONT_BODY,
         fontSize: '16px',
-        color: '#e9e3f5',
+        color: KIT.soft,
         align: 'center',
-        wordWrap: { width: W - 48 },
+        // iki cümle iki satır (tek kelime alta düşmesin)
+        wordWrap: { width: Math.min(256, cw - 24) },
       })
       .setOrigin(0.5, 0)
       .setAlpha(0);
     const stats = this.add
-      .text(W / 2, H * 0.3 + 128 + sub.height + 14, `${m.kills} ticket kapatıldı · SV ${m.level}`, {
+      .text(mid, sub.y + sub.height + 14, `${m.kills} ticket kapatıldı · SV ${m.level}`, {
         fontFamily: FONT_PIX,
         fontSize: '24px',
-        color: '#ffd98a',
+        color: KIT.ink,
+        align: 'center',
+        wordWrap: { width: cw - 24 },
       })
       .setOrigin(0.5, 0)
       .setAlpha(0);
-    const c = this.add.container(0, 0, [dim, clock, stamp, sub, stats]).setDepth(100);
+    const ch = Math.round(stats.y + stats.height + 20 - top),
+      leaf = this.add
+        .container(0, 12, [
+          panel(this, 'paper', x0, top, cw + CARD_DROP, ch + CARD_DROP),
+          this.add.rectangle(x0 + 3, top + 3, cw - 6, 9, num(KIT.red)).setOrigin(0),
+          this.add.rectangle(x0 + 2, top + 12, cw - 4, 2, num(KIT.ink)).setOrigin(0),
+          clock,
+        ])
+        .setAlpha(0);
+    const c = this.add.container(0, 0, [dim, leaf, stamp, sub, stats]).setDepth(100);
     this.tweens.add({ targets: dim, fillAlpha: 0.82, duration: 260 });
-    this.tweens.add({ targets: clock, alpha: 1, scale: 1, duration: 300, ease: 'Back.Out' });
+    this.tweens.add({ targets: leaf, alpha: 1, y: 0, duration: 300, ease: 'Back.Out' });
     this.tweens.add({
       targets: stamp,
       alpha: 1,
-      scale: 1,
+      scale: { from: 4, to: 2 },
       duration: 180,
       delay: 420,
       ease: 'Quad.In',
@@ -2077,32 +2078,34 @@ export class UIScene extends Phaser.Scene {
   /** Gündem maddesi plakası: sol üst köşe orijinli container (genişlik `w`, yükseklik içeriğe göre, en az 58). */
   private modPlate(mod: { name: string; line: string }, _cx: number, w: number, col: number) {
     const c = this.add.container(0, 0),
-      x0 = 14,
+      x0 = 16,
       lab = this.add
-        .text(x0, 8, 'GÜNDEM MADDESİ', {
+        .text(x0, 9, 'GÜNDEM MADDESİ', {
           fontFamily: FONT_BODY,
           fontSize: '12px',
           fontStyle: '800',
-          color: '#6b6480',
+          color: KIT.soft,
         })
         .setLetterSpacing(1),
-      nm = this.add.text(x0, 20, mod.name, {
+      nm = this.add.text(x0, 23, mod.name, {
         fontFamily: FONT_BODY,
         fontSize: Access.fs(17),
         fontStyle: '800',
-        color: COL.paperInk,
-        wordWrap: { width: w - x0 - 10 },
+        color: KIT.ink,
+        wordWrap: { width: w - x0 - 12 },
       }),
       ln = this.add.text(x0, nm.y + nm.height + 1, mod.line, {
         fontFamily: FONT_BODY,
         fontSize: Access.fs(13),
-        color: '#3c3650',
-        wordWrap: { width: w - x0 - 10 },
+        color: KIT.soft,
+        wordWrap: { width: w - x0 - 12 },
       }),
-      h = Math.max(58, Math.ceil(ln.y + ln.height + 8));
+      h = Math.max(58, Math.ceil(ln.y + ln.height + 10));
+    // arayüz v3: evrak kâğıdı (kontur + sert gölge kit parçasında), solda boss renginde şerit
     c.add([
-      this.add.rectangle(0, 0, w, h, 0xf4f0e6).setOrigin(0).setStrokeStyle(2, 0x15171c),
-      this.add.rectangle(0, 0, 4, h, col).setOrigin(0),
+      panel(this, 'paper', 0, 0, w + CARD_DROP, h + CARD_DROP),
+      this.add.rectangle(2, 2, 6, h - 4, col).setOrigin(0),
+      this.add.rectangle(8, 2, 2, h - 4, num(KIT.ink)).setOrigin(0),
       lab,
       nm,
       ln,
@@ -5843,6 +5846,56 @@ export class UIScene extends Phaser.Scene {
       if (k === 'Ticket') this.countUp(val, g.p.kills, (n) => String(n), 250);
     });
     y += 42;
+    // sonraki hedef (R4.1): tek hedef, nötr veri satırı (ad + sayı); kaynak sırası systems/goals.ts nextGoal
+    // (R16 açıkken en yakın yıllık hedef, `kind: 'goal'`)
+    // Kısa ekranda (320×568) uzun rapor kayar: hedef o zaman sayıların hemen altında, kaydırmadan görünür.
+    const goalBlock = () => {
+      const goal = nextGoal(
+        Save.data,
+        { persona: g.persona, w: g.w, pas: g.pas, kills: g.p.kills, ...(g.ban ? { ban: g.ban.w } : {}) },
+        goalsOn(search()) ? goalCtxOf(search()) : null,
+      );
+      // "sıradaki adım": sarı hücre, metin + ilerleme (başlık "HEDEF" ve sayaç aynı)
+      const nx = nextRow(
+          this,
+          left,
+          y + 18,
+          inner,
+          faz1Text().goal(goal.kind, goal.label) ?? goal.label,
+          14,
+          16,
+          3,
+        ),
+        cap = (s: string, x: number, ox: number) =>
+          this.add
+            .text(x, y, s, {
+              fontFamily: FONT_BODY,
+              fontSize: '12px',
+              fontStyle: '800',
+              color: KIT.soft,
+            })
+            .setOrigin(ox, 0);
+      nx.text.setName('goal'); // test: tutanak hedef satırı
+      const gb = bar(
+        this,
+        left + 32,
+        y + 18 + nx.h - 18,
+        inner - 46,
+        10,
+        goal.kind === 'evo' ? 0xff8a2b : num(KIT.blue),
+      );
+      gb.fill.width = Math.max(2, ((inner - 48) * Math.min(goal.have, goal.need)) / Math.max(1, goal.need));
+      gb.sync();
+      parts.push(
+        cap('HEDEF', left, 0).setLetterSpacing(1),
+        cap(goal.count, left + inner, 1),
+        ...nx.objs,
+        ...gb.parts,
+      );
+      y += 18 + nx.h + 8;
+    };
+    const goalUp = !r.finale && H < 640;
+    if (goalUp) goalBlock();
     if (r.pay.why.length)
       put(
         this.add.text(left, 0, `${r.pay.why.join(' · ')} (${mulText(r.pay.mult)})`, {
@@ -5961,52 +6014,8 @@ export class UIScene extends Phaser.Scene {
       parts.push(...band.objs);
       y += band.h + 10;
     }
-    // sonraki hedef (R4.1): tek hedef, nötr veri satırı (ad + sayı); kaynak sırası systems/goals.ts nextGoal
-    // (R16 açıkken en yakın yıllık hedef, `kind: 'goal'`)
     if (!r.finale) {
-      const goal = nextGoal(
-        Save.data,
-        { persona: g.persona, w: g.w, pas: g.pas, kills: g.p.kills, ...(g.ban ? { ban: g.ban.w } : {}) },
-        gOn ? goalCtxOf(search()) : null,
-      );
-      // "sıradaki adım": sarı hücre, metin + ilerleme (başlık "HEDEF" ve sayaç aynı)
-      const nx = nextRow(
-          this,
-          left,
-          y + 18,
-          inner,
-          faz1Text().goal(goal.kind, goal.label) ?? goal.label,
-          14,
-          16,
-          3,
-        ),
-        cap = (s: string, x: number, ox: number) =>
-          this.add
-            .text(x, y, s, {
-              fontFamily: FONT_BODY,
-              fontSize: '12px',
-              fontStyle: '800',
-              color: KIT.soft,
-            })
-            .setOrigin(ox, 0);
-      nx.text.setName('goal'); // test: tutanak hedef satırı
-      const gb = bar(
-        this,
-        left + 32,
-        y + 18 + nx.h - 18,
-        inner - 46,
-        10,
-        goal.kind === 'evo' ? 0xff8a2b : num(KIT.blue),
-      );
-      gb.fill.width = Math.max(2, ((inner - 48) * Math.min(goal.have, goal.need)) / Math.max(1, goal.need));
-      gb.sync();
-      parts.push(
-        cap('HEDEF', left, 0).setLetterSpacing(1),
-        cap(goal.count, left + inner, 1),
-        ...nx.objs,
-        ...gb.parts,
-      );
-      y += 18 + nx.h + 8;
+      if (!goalUp) goalBlock();
     } else if (faz3On(search()) && !r.storyEnd) {
       // R20: Survivor finali Performans Notu'nu açar (Hikâye finalinde açılmaz, F4F) (öğrenme yeri: tutanakta tek satır, ekip onaylı `grade.open`)
       parts.push(this.add.rectangle(left, y, inner, 1, num(KIT.line)).setOrigin(0));

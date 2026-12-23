@@ -71,6 +71,8 @@ import { HUB_LAYOUT, HUB_ROOM_TEX, addHubRoomTexture, hubFloorDepth, hubRoomTexM
 import { backButton } from '../ui/back-button';
 import { focusScope, focusable } from '../ui/keys';
 import { TapGuard } from '../ui/tap-guard';
+import { KIT, num } from '../ui/kit-ink';
+import { desk, panel, tag } from '../ui/kit-parts';
 import { COL, FONT_BODY, FONT_PIX, button } from '../ui/theme';
 import { balancedWidth } from '../ui/vs-layout';
 
@@ -128,8 +130,10 @@ const PADX = 14,
   PADY = 10,
   BUB_FONT = 15,
   BUB_MAX_PC = 400,
-  CHAT_INK = 0x15171c,
-  CHAT_PAPER = 0xfbf8f2;
+  CHAT_INK = num(KIT.ink),
+  CHAT_PAPER = num(KIT.paper);
+/** Ad sekmesi yazısı: balon gövdesiyle aynı aile (piksel yazı 13 px'te ızgaraya oturmuyordu, "B" ile "G" karışıyordu) */
+const NAME_FONT = { fontFamily: FONT_BODY, fontSize: '13px', fontStyle: '800' };
 /** Konuşanın rengi (balonun şeridi + ad sekmesi): persona rengi; Bedo camgöbeği, defter sarı. */
 const speakerCol = (who: string) =>
   HERO_COL[who as PersonaId] ?? (who === 'bedo' ? '#2fd0ff' : who === DEFTER ? '#e3bf55' : '#c9d1de');
@@ -215,6 +219,16 @@ export class HubScene extends Phaser.Scene {
     this.cameras.main.setBackgroundColor(COL.bg);
     addHubRoomTexture(this);
     const P = (p: Pt) => artPt(L, p);
+    // arayüz v3: oda, masanın üstünde duran konturlu bir fotoğraf (sert gölge sağ altta)
+    desk(this, W, H).setDepth(-3);
+    for (const [d, z] of [
+      [6, -2],
+      [0, -1],
+    ])
+      this.add
+        .rectangle(L.art.x - 3 + d, L.art.y - 3 + d, L.art.w + 6, L.art.h + 6, num(KIT.ink))
+        .setOrigin(0)
+        .setDepth(z);
 
     // --- sanat: katmanlar (arka plan, cam, saat, tezgâh, buhar) + istasyonlar, derinlik sırasıyla ---
     for (const l of A.layers) {
@@ -278,17 +292,27 @@ export class HubScene extends Phaser.Scene {
     if (visitOn && this.visitor && !timurVisits) this.person(this.visitor, A.visitor, true);
 
     // --- başlık + Ana menü (Esc) ---
-    root.add(
-      this.add
-        .text(L.title.x, L.title.y, 'Çay ocağı', {
+    // kapı tabelası: siyah şerit, krem yazı (camın ve duvarın üstünde okunur)
+    const tp = L.title.right ? 8 : 12,
+      sign = this.add
+        .text(L.title.x + (L.title.right ? -tp : tp), L.title.y, 'Çay ocağı', {
           fontFamily: FONT_PIX,
           fontSize: L.title.right ? '16px' : '24px', // telefon: sağ üstte, asansörün yanındaki cama sığar
-          color: COL.ink,
-          stroke: '#15171c',
-          strokeThickness: 4,
+          color: KIT.paper,
         })
         .setOrigin(L.title.right ? 1 : 0, 0),
-    );
+      sb = sign.getBounds();
+    root.add([
+      panel(
+        this,
+        'strip',
+        Math.round(sb.x - tp),
+        Math.round(sb.y - 4),
+        Math.ceil(sb.width + 2 * tp),
+        Math.ceil(sb.height + 8),
+      ),
+      sign,
+    ]);
     // sol üst ortak Geri düğmesi (ui/back-button.ts; hedef adı "Ana menü") + Esc; konum L.menu (hub-room.ts) ile aynı hesap
     root.add(backButton(this, () => Flow.send(this, { type: 'quit' }), 'Ana menü').c);
 
@@ -336,7 +360,7 @@ export class HubScene extends Phaser.Scene {
           this.kbd(o.id);
         },
       });
-      if (o.act !== 'leave') root.add(this.tag(o));
+      if (o.act !== 'leave') root.add(this.label(o));
       objs.push({ id: o.id, act: o.act, hit: hb });
     }
     // klavye odağı istasyondan çıkınca (oklar/Tab başka öğeye: Devam, Ana menü) hover söner; dokunuş/fare çerçeveyi gizler
@@ -576,19 +600,20 @@ export class HubScene extends Phaser.Scene {
     return s;
   }
 
-  /** Nesne etiketi: koyu pixel şerit, beyaz yazı; nesnenin `tag` noktasında (taşarsa başın üstünde, `tagBox`). */
-  private tag(o: RoomObj) {
+  /** Nesne etiketi: krem etiket, mürekkep yazı (sarı yalnız Devam'da); nesnenin `tag` noktasında (taşarsa başın üstünde, `tagBox`). */
+  private label(o: RoomObj) {
     const t = this.add
         .text(0, 0, this.tagText(o), {
           fontFamily: FONT_BODY,
           fontSize: '13px',
           fontStyle: '800',
-          color: COL.ink,
+          color: KIT.ink,
         })
         .setOrigin(0.5),
       b = tagBox(o, this.L, Math.ceil(t.width) + 14, 22, this.visitor);
-    const bg = this.add.rectangle(0, 0, b.w, b.h, 0x15171c, 0.88).setStrokeStyle(1, 0x5a5270);
-    return this.add.container(b.x + b.w / 2, b.y + b.h / 2, [bg, t]);
+    // tam sayı köşe: 9 parçalı zemin yarım piksele düşmesin
+    t.setPosition(Math.round(b.w / 2), b.h / 2);
+    return this.add.container(b.x, b.y, [tag(this, 0, 0, b.w, b.h, KIT.paper), t]);
   }
 
   /** Etiket: ziyaretçinin adı, Murat yokken tezgâh "Defter", yoksa düz işlev adı. */
@@ -644,9 +669,7 @@ export class HubScene extends Phaser.Scene {
       maxW = Math.min(lane.w, L.form === 'pc' ? BUB_MAX_PC : lane.w);
     const name = this.add
         .text(0, 0, speakerName(who), {
-          fontFamily: FONT_PIX,
-          fontSize: '13px',
-          fontStyle: '700',
+          ...NAME_FONT,
           color: chatTagInk(col) ? '#15171c' : '#ffffff',
         })
         .setOrigin(0.5),
@@ -689,22 +712,12 @@ export class HubScene extends Phaser.Scene {
       paint = (p: ChatPaint, c: number, fill: number) =>
         p === 'ink' || p === 'shadow' ? CHAT_INK : p === 'strip' ? c : fill;
     for (const r of chatRuns(card))
-      g.fillStyle(paint(r.paint, col, CHAT_PAPER), r.paint === 'shadow' ? 0.6 : 1).fillRect(
-        x + r.x * PX,
-        y + r.y * PX,
-        r.w * PX,
-        PX,
-      );
+      g.fillStyle(paint(r.paint, col, CHAT_PAPER), 1).fillRect(x + r.x * PX, y + r.y * PX, r.w * PX, PX);
     const tg = this.add.graphics(),
       tx = x + 4 * PX,
       ty = y - over;
     for (const r of chatRuns({ w: tw, h: th, tail: null, at: 0, strip: false }))
-      tg.fillStyle(paint(r.paint, col, col), r.paint === 'shadow' ? 0.6 : 1).fillRect(
-        tx + r.x * PX,
-        ty + r.y * PX,
-        r.w * PX,
-        PX,
-      );
+      tg.fillStyle(paint(r.paint, col, col), 1).fillRect(tx + r.x * PX, ty + r.y * PX, r.w * PX, PX);
     name.setPosition(tx + Math.round((tw * PX) / 2), ty + Math.round((th * PX) / 2));
     body.setPosition(x + STRIP_W + PADX, y + Math.round((h - body.height) / 2 + over / 4));
     const c = this.add.container(0, 0, [g, body, tg, name]).setAlpha(0);
@@ -807,19 +820,19 @@ export class HubScene extends Phaser.Scene {
       tagText = (wh: string, c: number) =>
         this.add
           .text(0, 0, speakerName(wh), {
-            fontFamily: FONT_PIX,
-            fontSize: '13px',
-            fontStyle: '700',
+            ...NAME_FONT,
             color: chatTagInk(c) ? '#15171c' : '#ffffff',
           })
           .setOrigin(0.5),
       chip = (t: Phaser.GameObjects.Text, c: number, cx: number, cy: number, cw: number, ch: number) => {
         const g = this.add.graphics();
         for (const r of chatRuns({ w: cw, h: ch, tail: null, at: 0, strip: false }))
-          g.fillStyle(
-            r.paint === 'ink' || r.paint === 'shadow' ? CHAT_INK : c,
-            r.paint === 'shadow' ? 0.6 : 1,
-          ).fillRect(cx + r.x * PX, cy + r.y * PX, r.w * PX, PX);
+          g.fillStyle(r.paint === 'ink' || r.paint === 'shadow' ? CHAT_INK : c, 1).fillRect(
+            cx + r.x * PX,
+            cy + r.y * PX,
+            r.w * PX,
+            PX,
+          );
         t.setPosition(cx + Math.round((cw * PX) / 2), cy + Math.round((ch * PX) / 2));
         return g;
       };
@@ -854,7 +867,7 @@ export class HubScene extends Phaser.Scene {
     for (const r of chatRuns(card))
       g.fillStyle(
         r.paint === 'ink' || r.paint === 'shadow' ? CHAT_INK : r.paint === 'strip' ? col : CHAT_PAPER,
-        r.paint === 'shadow' ? 0.6 : 1,
+        1,
       ).fillRect(x + r.x * PX, y + r.y * PX, r.w * PX, PX);
     // ad sekmesi kuyruğun yanında (kuyruk soldaysa sağında, sağdaysa solunda)
     const tailX = card.at + Math.floor(CHAT_TAIL / 2),

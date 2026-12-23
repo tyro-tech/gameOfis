@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import type { Rect } from './layout';
 import { BOSS_BAR_H, BOSS_PAD } from './hud-v2';
+import { KIT, num } from './kit-ink';
 import { tile } from './kit-parts';
 import { FONT_BODY, FONT_PIX } from './theme';
 import { Access } from './access';
@@ -37,6 +38,10 @@ import { reducedMotion } from './ulti-ready-view';
  * isim plakası artık dolgusuz: koyu hücre, ad boss renginde yazı. Renkli dolgu yalnız candır. Dikeyde çubuk kendi
  * mürekkep çerçeveli kuyusunda, plakadan 2 px koyu aralıkla ve üst/alt `WELL_INSET` payla ayrı (ad hücresi tam boy,
  * çubuk ince tüp); PC'de ad üst satırda, çubuk altında.
+ *
+ * Arayüz v3 (2026-12-23): ad hücresi krem kâğıt + mürekkep yazı (masa isimliği; can dolgusu değil), solda boss renginde
+ * şerit + ince çerçeve (öfkede ikisi nabız atar), sağ alta sert gölge; evre kareleri mürekkep konturlu, dolu çubuğun
+ * üstünde de seçilir.
  */
 export interface BossBarState {
   /** tam ad (sığmazsa kısa ad) */
@@ -63,14 +68,12 @@ const PIP = 6,
   WELL_MIN = 0.38,
   /** boş evre karesi ve boşluktaki çentik */
   DIM = 0x4a4260,
-  /** T10 tur 2: dolgusuz ad hücresi (panelden koyu) */
-  PLATE_BG = 0x06050b,
+  /** soldaki boss şeridi dahil çerçeve payı (kontur 2 + şerit 4) */
+  LEFT = 6,
   /** T10 tur 2 dikey: çubuk kuyusunun panel içindeki üst/alt payı (ad hücresi tam boy kalır) */
   WELL_INSET = 2,
   /** dikey: ad hücresi ile çubuk arası koyu aralık */
   PLATE_GAP = 2;
-
-const hex = (c: number) => `#${c.toString(16).padStart(6, '0')}`;
 
 type Rc = Phaser.GameObjects.Rectangle;
 
@@ -79,6 +82,8 @@ export class BossBar {
   /** boss renginde iç çizgi (öfkede nabız) */
   private accent: Rc;
   private plate: Rc;
+  /** ad hücresinin alt gölge çizgisi (kit kâğıdı gibi) */
+  private plateSh: Rc;
   /** çubuğun mürekkep çerçevesi (dikeyde plakaya göre kayar) */
   private frame: Rc;
   private name: Phaser.GameObjects.Text;
@@ -116,14 +121,15 @@ export class BossBar {
     const { x, y, w, h } = r,
       add = (rx: number, ry: number, rw: number, rh: number, col: number, a = 1) =>
         scene.add.rectangle(rx, ry, rw, rh, col, a).setOrigin(0);
-    // kalın mürekkep konturu (2 px) + boss renginde 1 px iç çizgi + koyu panel
-    const ink = add(x, y, w, h, INK, 0.96);
+    // sert gölge + mürekkep kontur (2 px) + boss renginde şerit (solda 4 px) ve 1 px iç çizgi + yüz: PC kâğıt, bant mürekkep
+    const drop = add(x + 2, y + 2, w, h, INK),
+      ink = add(x, y, w, h, INK);
     this.accent = add(x + 2, y + 2, w - 4, h - 4, this.color);
-    const panel = add(x + 3, y + 3, w - 6, h - 6, 0x0e0c16, 0.94);
+    const panel = add(x + LEFT, y + 3, w - LEFT - 3, h - 6, inline ? INK : num(KIT.paper));
     // çubuğun kuyusu: dikeyde panelin içi (plaka solda, `layoutName` daraltır), PC'de ad satırının altı
     this.well = inline
       ? { x: x + 3, y: y + 3 + WELL_INSET, w: w - 6, h: h - 6 - 2 * WELL_INSET }
-      : { x: x + 9, y: y + pad + font + 5, w: w - 18, h: barH - 2 };
+      : { x: x + LEFT + 5, y: y + pad + font + 5, w: w - LEFT - 13, h: barH - 2 };
     const W = this.well;
     // çubuğun kendi mürekkep çerçevesi (1 px); dikeyde kuyu `layoutName`'de plakanın sağına kayar
     this.frame = add(W.x - 1, W.y - 1, W.w + 2, W.h + 2, INK);
@@ -138,39 +144,48 @@ export class BossBar {
     this.hi = add(W.x, W.y, 0, band, 0xffffff, 0.6);
     this.sh = add(W.x, W.y + W.h - band, 0, band, 0x000000, 0.3);
     this.notches = [0, 1].map(() => add(W.x, W.y, 1, W.h, INK));
-    // isim plakası (T10 tur 2): dolgusuz koyu hücre, ad boss renginde (renkli dolgu yalnız can)
+    // isim plakası: krem hücre, mürekkep yazı (renkli dolgu yalnız can)
     const pix = !inline && !big && font % 8 === 0,
       plateH = inline ? h - 6 : font + 4,
       plateY = inline ? y + 3 : y + pad - 2;
-    this.plate = add(inline ? x + 3 : x + 8, plateY, 10, plateH, PLATE_BG, inline ? 1 : 0);
+    this.plate = add(inline ? x + LEFT : x + LEFT - 1, plateY, 10, plateH, num(KIT.paper), inline ? 1 : 0);
+    this.plateSh = add(this.plate.x, plateY + plateH - 2, 10, 2, num(KIT.paperSh), inline ? 1 : 0);
     this.name = scene.add
       .text(this.plate.x + PLATE_PAD, plateY + plateH / 2, '', {
         // pixel yazı yalnız tam sayı ızgarada (8'in katı); F6O kompakt çubuk 11–16 px Rubik
         fontFamily: pix ? FONT_PIX : FONT_BODY,
         fontSize: `${font}px`,
         fontStyle: pix ? '700' : '800',
-        color: hex(this.color),
+        color: KIT.ink,
       })
       .setOrigin(0, 0.5);
     // süre (BL1): sağda, beyaz + mürekkep kontur (dolgunun ve boşluğun üstünde okunur)
     const pipsW = 2 * PIP + PIP_GAP,
       rowY = inline ? y + h / 2 : plateY + plateH / 2,
       right = inline ? W.x + W.w - 5 : x + w - 9;
-    this.pips = [0, 1].map((k) =>
-      add(right - pipsW + k * (PIP + PIP_GAP), Math.round(rowY - PIP / 2), PIP, PIP, DIM),
-    );
+    const pipAt = (k: number, o: number, col: number) =>
+        add(
+          right - pipsW + k * (PIP + PIP_GAP) - o,
+          Math.round(rowY - PIP / 2) - o,
+          PIP + 2 * o,
+          PIP + 2 * o,
+          col,
+        ),
+      pipInk = [0, 1].map((k) => pipAt(k, 2, INK));
+    this.pips = [0, 1].map((k) => pipAt(k, 0, DIM));
     this.tag = scene.add
       .text(right - pipsW - 6, rowY, '', {
         // F6O: süre ad yazısıyla aynı boyda (kompakt çubukta 16 px pixel yazı adın yerini yiyordu)
         fontFamily: pix ? FONT_PIX : FONT_BODY,
         fontSize: pix ? '16px' : `${font}px`,
         fontStyle: pix ? '' : '800',
-        color: '#ffffff',
-        stroke: '#15171c',
-        strokeThickness: pix ? 4 : 3,
+        // bantta çubuğun üstünde (beyaz + kontur), PC'de kâğıtta (mürekkep)
+        ...(inline
+          ? { color: '#ffffff', stroke: KIT.ink, strokeThickness: pix ? 4 : 3 }
+          : { color: KIT.ink }),
       })
       .setOrigin(1, 0.5);
-    const parts: Phaser.GameObjects.GameObject[] = [ink, this.accent, panel, this.frame];
+    const parts: Phaser.GameObjects.GameObject[] = [drop, ink, this.accent, panel, this.frame];
     parts.push(
       wellR,
       this.ghost,
@@ -182,7 +197,7 @@ export class BossBar {
       this.end,
       ...this.notches,
     );
-    parts.push(this.plate, this.name, this.tag, ...this.pips);
+    parts.push(this.plate, this.plateSh, this.name, this.tag, ...pipInk, ...this.pips);
     this.c = scene.add.container(0, 0, parts).setDepth(BOSS_BAR_DEPTH).setVisible(false);
   }
   /** ad plakası: tam ad sığmazsa kısa ad; dikeyde çubuk plakanın sağından başlar */
@@ -193,8 +208,11 @@ export class BossBar {
     const pipsW = 2 * PIP + PIP_GAP,
       tagW = tg ? Math.ceil(this.tag.width) + 6 : 0,
       maxPlate = this.inline
-        ? Math.min(Math.floor(this.r.w * (1 - WELL_MIN)), this.r.w - 7 - PLATE_GAP - (5 + pipsW + tagW + 4))
-        : this.r.w - 8 - 9 - pipsW - tagW - 6;
+        ? Math.min(
+            Math.floor(this.r.w * (1 - WELL_MIN)),
+            this.r.w - LEFT - 4 - PLATE_GAP - (5 + pipsW + tagW + 4),
+          )
+        : this.r.w - LEFT - 1 - 9 - pipsW - tagW - 6;
     this.name.setText(s.name);
     if (this.name.width + 2 * PLATE_PAD > maxPlate) this.name.setText(s.short);
     // yine sığmıyorsa harf harf "…" (plaka hiçbir ölçüde çubuğu yutmaz)
@@ -202,9 +220,10 @@ export class BossBar {
       this.name.setText((n = n.slice(0, -1)).trimEnd() + '…');
     const pw = Math.ceil(this.name.width) + 2 * PLATE_PAD;
     this.plate.width = pw;
+    this.plateSh.width = pw;
     if (this.inline) {
       // T10 tur 2: plaka ile çubuk arasında koyu aralık + çubuğun 1 px mürekkep çerçevesi
-      const x0 = this.r.x + 3 + pw + PLATE_GAP + 1;
+      const x0 = this.r.x + LEFT + pw + PLATE_GAP + 1;
       this.well = { ...this.well, x: x0, w: this.r.x + this.r.w - 3 - 1 - x0 };
       for (const o of [this.ghost, this.flash, this.fill, this.stripe, this.hi, this.sh]) o.setX(x0);
       this.wellBg.setX(x0).setSize(this.well.w, this.well.h);
@@ -217,7 +236,6 @@ export class BossBar {
     const col = s.color,
       hot = lit ? mix(col, 0xffffff, 0.45) : col;
     this.accent.setFillStyle(hot);
-    this.name.setColor(hex(hot));
     this.fill.setFillStyle(col);
     this.pips.forEach((p, i) => p.setFillStyle(i < s.phase ? 0xffffff : DIM));
   }

@@ -131,7 +131,8 @@ export function bar(
 
 /**
  * Lastik kaşe dokusu: kelime, çift çerçeve, −8° eğim ve mürekkep boşluğu düşük çözünürlükte bir kez çizilir (yarı
- * saydam piksel yok), tam sayı ×2 büyür: dururken döndürme olmadığından piksel ızgarada kalır.
+ * saydam piksel yok), tam sayı ×2 büyür: dururken döndürme olmadığından piksel ızgarada kalır. İ'nin noktası ayrı
+ * çizilir ve üstünde pay bırakılır (yoksa nokta çerçeveye yapışır, kelime noktasız okunur).
  */
 export function stampKey(scene: Phaser.Scene, label: string, col: string = KIT.red, px = 20) {
   const k = `kit_stamp_${label}_${col}_${px}`;
@@ -139,11 +140,14 @@ export function stampKey(scene: Phaser.Scene, label: string, col: string = KIT.r
   const cv = document.createElement('canvas'),
     m = cv.getContext('2d')!,
     small = px < 16,
+    dot = Math.max(2, Math.round(px * 0.15)),
+    gap = small ? 1 : 2,
+    tall = /[İÖÜĞ]/.test(label) ? Math.max(0, dot + gap + 1 - (small ? 3 : 2)) : 0,
     font = `800 ${px}px Rubik, system-ui, sans-serif`;
   m.font = font;
   const tw = Math.ceil(m.measureText(label).width) + label.length,
     bw = tw + (small ? 10 : 16),
-    bh = px + (small ? 7 : 8),
+    bh = px + (small ? 7 : 8) + tall,
     a = (-8 * Math.PI) / 180,
     W = Math.ceil(bw * Math.cos(a) + bh * Math.abs(Math.sin(a))) + 2,
     H = Math.ceil(bw * Math.abs(Math.sin(a)) + bh * Math.cos(a)) + 2;
@@ -160,9 +164,15 @@ export function stampKey(scene: Phaser.Scene, label: string, col: string = KIT.r
   g.font = font;
   g.textBaseline = 'middle';
   let x = -tw / 2 + 0.5;
+  const by = 1.5 + tall / 2;
   for (const ch of label) {
-    g.fillText(ch, x, 1.5);
-    x += g.measureText(ch).width + 1;
+    const M = g.measureText(ch === 'İ' ? 'I' : ch);
+    g.fillText(ch === 'İ' ? 'I' : ch, x, by);
+    if (ch === 'İ') {
+      const w = M.actualBoundingBoxRight + M.actualBoundingBoxLeft;
+      g.fillRect(x - M.actualBoundingBoxLeft, by - M.actualBoundingBoxAscent - gap - dot, w, dot);
+    }
+    x += M.width + 1;
   }
   const im = g.getImageData(0, 0, W, H),
     n = num(col);
