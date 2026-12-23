@@ -66,22 +66,18 @@ export function zombie({
   flip = false,
   neckTilt = 0,
   hairC,
+  body = 'M -56 128 Q -150 150 -186 210 Q -190 420 -120 640 L -96 1500 L 96 1500 L 120 640 Q 190 420 186 210 Q 150 150 56 128 Z',
 }) {
   const [hd, ...own] = HAIRS[hair];
   const [hf, hh] = hairC ?? own;
   const bodyG =
     `<g transform="rotate(${-r + neckTilt})">` +
-    part(
-      `${id}bd`,
-      'M -56 128 Q -150 150 -186 210 Q -190 420 -120 640 L -96 1500 L 96 1500 L 120 640 Q 190 420 186 210 Q 150 150 56 128 Z',
-      suit,
-      {
-        sw: 9,
-        off: [4, 6],
-        shade: [['M 60 120 L 240 160 L 240 1500 L 40 1500 Z', suitD]],
-        extra: `<path d="M -46 120 L 0 250 L 46 120 Z" fill="#f4f3ee" stroke="${INK}" stroke-width="7"/><path d="M -46 124 L -86 200 L -20 300 L 0 250 Z M 46 124 L 86 200 L 20 300 L 0 250 Z" fill="${suitD}" stroke="${INK}" stroke-width="6" stroke-linejoin="round"/><path d="M -12 168 L 16 166 L 12 194 L 34 300 L 6 330 L -16 300 L -4 194 Z" fill="${tie}" stroke="${INK}" stroke-width="6" stroke-linejoin="round" transform="rotate(9 0 180)"/>`,
-      },
-    ) +
+    part(`${id}bd`, body, suit, {
+      sw: 9,
+      off: [4, 6],
+      shade: [['M 60 120 L 240 160 L 240 1500 L 40 1500 Z', suitD]],
+      extra: `<path d="M -46 120 L 0 250 L 46 120 Z" fill="#f4f3ee" stroke="${INK}" stroke-width="7"/><path d="M -46 124 L -86 200 L -20 300 L 0 250 Z M 46 124 L 86 200 L 20 300 L 0 250 Z" fill="${suitD}" stroke="${INK}" stroke-width="6" stroke-linejoin="round"/><path d="M -12 168 L 16 166 L 12 194 L 34 300 L 6 330 L -16 300 L -4 194 Z" fill="${tie}" stroke="${INK}" stroke-width="6" stroke-linejoin="round" transform="rotate(9 0 180)"/>`,
+    }) +
     part(`${id}nk`, 'M -40 80 L -42 136 Q 0 176 42 136 L 40 80 Z', ZS, {
       sw: 7,
       off: [0, 0],

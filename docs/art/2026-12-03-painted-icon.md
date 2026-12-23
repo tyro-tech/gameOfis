@@ -1,11 +1,13 @@
 ---
 title: Çizim tarzı uygulama ikonu (Pınar, kıyafet B)
 owner: artist
-status: approved
-updated: 2026-12-03
+status: superseded
+updated: 2026-12-23
 ---
 
 # Çizim tarzı uygulama ikonu
+
+> Yerine geçen: `2026-12-23-brand.md` ("B, tek zombi"). Pınar'ın yüzü ve parçaları buradaki çizimden gelir, klasör silinmez.
 
 **Karar (Cenk, 2026-12-03):** uygulama ikonu pixel değil, çizim (boyalı) tarzında Ice Latte Pınar. Kıyafet **B: açık mavi
 çizgili oversize gömlek**, kulaklık, topuz, elinde ice latte, sağ üstte "OF !" balonu. Pixel Pınar kıyafet güncellemesiyle

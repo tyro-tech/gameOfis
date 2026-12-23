@@ -1,8 +1,9 @@
 // Uygulama / PWA / sekme ikonları + açılış katmanları: public/icons/*.png + iOS AppIcon/Splash.
 // Kullanım: node tools/make-icons.mjs (npm run game:icons)
-// Uygulama ikonu (Cenk 2026-12-03): çizim tarzı Pınar, kıyafet B. Ana görsel docs/art/2026-12-03-painted-icon/icon-1024.png
-// (kaynağı build.mjs); PWA/apple-touch ondan yüksek kaliteli küçültmeyle, iOS AppIcon bayt bayt kopya. build.mjs'in iki
-// türevi: icon-maskable-1024.png (maskable) ve favicon-380.png (yalnız "OF !" balonu: 16–32 px'te yüz seçilmez).
+// Uygulama ikonu (Cenk 2026-12-23): "B, tek zombi". Ana görsel docs/art/2026-12-23-brand/icon/icon-b-1024.png (kaynağı
+// brand-icon-build.mjs); PWA/apple-touch ondan yüksek kaliteli küçültmeyle, iOS AppIcon bayt bayt kopya. Türevleri:
+// icon-b-maskable-1024.png (maskable) ve favicon-512.png (yalnız "OF!" balonu: 16–32 px'te yüz seçilmez).
+// iOS açılış görseli: yükleme ekranının laciverti + logo L1 (#boot'a dikişsiz geçiş).
 // Açılış (boot) ve kapak katmanları PIXEL kalır (stil kararı): Post-it sarısı zemin + Pınar büstü (ui/heroArt.ts) +
 // "OF!" balonu; tam sayı ölçek, yumuşatma yok.
 import { chromium } from 'playwright';
@@ -24,8 +25,9 @@ const { outputFiles } = await build({
   globalName: 'ART',
   write: false,
 });
-const ICON_DIR = resolve('../docs/art/2026-12-03-painted-icon');
-const MASTER = resolve(ICON_DIR, 'icon-1024.png');
+const BRAND = resolve('../docs/art/2026-12-23-brand');
+const ICON_DIR = resolve(BRAND, 'icon');
+const MASTER = resolve(ICON_DIR, 'icon-b-1024.png');
 /** PNG başlığından boyut ve renk tipi (alfa var mı?) */
 const pngInfo = (buf) => ({ w: buf.readUInt32BE(16), h: buf.readUInt32BE(20), colorType: buf[25] });
 const master = readFileSync(MASTER),
@@ -75,8 +77,6 @@ const res = await pg.evaluate(() => {
     }
     return c;
   };
-  const full = art(true);
-  bubble(full.getContext('2d'), 52, 2);
   // Açılış kapağı katmanları (index.html #boot .cover, Cenk 2026-12-02): arkada balonsuz latte içme şeridi
   // (6 kare), önde iki saydam balon katmanı: önce "OF!", sonda yumuşak geçişle "OF!İŞ".
   const K = Math.floor(512 / N),
@@ -160,36 +160,19 @@ const res = await pg.evaluate(() => {
       });
       return sheet.toDataURL('image/png');
     })(),
-    // iOS açılış görseli (Capacitor Splash, 2732²): oyunun koyu zemini, ortada ikon ×6 + koyu gölge
-    splash: (() => {
-      const S = 2732,
-        K = 6,
-        c = document.createElement('canvas');
-      c.width = c.height = S;
-      const g = c.getContext('2d');
-      g.imageSmoothingEnabled = false;
-      g.fillStyle = '#29233a';
-      g.fillRect(0, 0, S, S);
-      const s = N * K,
-        o = Math.floor((S - s) / 2);
-      g.fillStyle = '#15171c';
-      g.fillRect(o + K * 2, o + K * 2, s, s); // pixel gölge
-      g.drawImage(full, o, o, s, s);
-      return c.toDataURL('image/png');
-    })(),
   };
 });
 // Çizim ikonu: yüksek kaliteli küçültme (yarıya yarıya, her adım imageSmoothingQuality 'high'; tek adım 1024→32 dişli olur)
 const dataUrl = (p) => 'data:image/png;base64,' + readFileSync(p).toString('base64');
 const painted = await pg.evaluate(
-  async ([iconSrc, maskSrc, favSrc]) => {
+  async ([iconSrc, maskSrc, favSrc, logoSrc]) => {
     const load = async (src) => {
       const img = new Image();
       img.src = src;
       await img.decode();
       return img;
     };
-    const [icon, mask, fav] = await Promise.all([iconSrc, maskSrc, favSrc].map(load));
+    const [icon, mask, fav, logo] = await Promise.all([iconSrc, maskSrc, favSrc, logoSrc].map(load));
     const canvasOf = (w) => {
       const c = document.createElement('canvas');
       c.width = c.height = w;
@@ -219,12 +202,26 @@ const painted = await pg.evaluate(
       fav32: down(fav, 32), // favicon: build.mjs türevi, yalnız "OF !" balonu
       fav16: down(fav, 16),
       preview: down(icon, 640),
+      // iOS açılış görseli (Capacitor Splash, 2732²): dik telefonda yalnız ortadaki ~1260 px görünür, logo ona sığar
+      splash: (() => {
+        const S = 2732,
+          w = 900,
+          h = Math.round((w * logo.height) / logo.width),
+          c = canvasOf(S),
+          g = c.getContext('2d', { alpha: false });
+        g.fillStyle = '#2a2f57';
+        g.fillRect(0, 0, S, S);
+        g.imageSmoothingQuality = 'high';
+        g.drawImage(logo, (S - w) / 2, (S - h) / 2, w, h);
+        return c.toDataURL('image/png');
+      })(),
     };
   },
   [
     dataUrl(MASTER),
-    dataUrl(resolve(ICON_DIR, 'icon-maskable-1024.png')),
-    dataUrl(resolve(ICON_DIR, 'favicon-380.png')),
+    dataUrl(resolve(ICON_DIR, 'icon-b-maskable-1024.png')),
+    dataUrl(resolve(ICON_DIR, 'favicon-512.png')),
+    dataUrl(resolve(BRAND, 'logo/logo-dark-bg.png')),
   ],
 );
 await b.close();
@@ -258,10 +255,10 @@ writeFileSync(
     2,
   ) + '\n',
 );
-// iOS açılış görseli (Capacitor varsayılanı beyazdı); pixel kalır (açılış/kapak gibi)
+// iOS açılış görseli (Capacitor varsayılanı beyazdı)
 const splashSet = resolve('ios/App/App/Assets.xcassets/Splash.imageset');
 for (const f of ['splash-2732x2732.png', 'splash-2732x2732-1.png', 'splash-2732x2732-2.png'])
-  writeFileSync(resolve(splashSet, f), Buffer.from(res.splash.split(',')[1], 'base64'));
+  writeFileSync(resolve(splashSet, f), Buffer.from(painted.splash.split(',')[1], 'base64'));
 if (process.env.PREVIEW)
   writeFileSync(process.env.PREVIEW, Buffer.from(painted.preview.split(',')[1], 'base64'));
 console.log(
