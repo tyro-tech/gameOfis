@@ -70,6 +70,7 @@ import { isSelfMurat, selfMod, selfMuratEvents } from '../systems/self-murat';
 import { KUS, dayTags, teaMod } from '../systems/lines/day-log';
 import { pickType } from '../systems/spawner';
 import { dossierOf, moodOf, pickMood } from '../systems/dossier';
+import { holdFire } from '../systems/weapon-hold';
 import { inkMul, kopyaLure, modFx, weaponFn } from '../systems/weapons';
 import { Rng } from '../systems/rng';
 import { GEM_COLOR, emptyDrop, gemTier, rollGem, type DropState, type GemTier } from '../systems/gem-drop';
@@ -3107,7 +3108,9 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
         (this.wt[id] || 0) -
         (this.bug.moraleT > 0 ? dt / BED.fitne.lafCd!.cdMul : dt) /
           (banCd(id, this.ban) * tierCd(this.w[id], this.tier)); // S3 kademe 4–5 daha sık
-      fn(this, id, Math.min(this.w[id], WD[id].dmg.length) - 1, dt);
+      const i = Math.min(this.w[id], WD[id].dmg.length) - 1;
+      if (this.wt[id] <= 0 && holdFire(this, id, i)) this.wt[id] = 1e-3; // etrafta kimse yok: hazır bekler
+      fn(this, id, i, dt);
     }
     this.room?.step(p.x, p.y, this.rt); // oda fiziği: akış alanı (oyuncu hücre değiştirince)
     updateShots(this, dt);

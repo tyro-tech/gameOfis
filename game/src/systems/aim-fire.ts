@@ -18,8 +18,8 @@ import {
  * Nişan profilinin sahne tarafı (Survivor "A — Nişan"; saf hesap `aim-modes.ts`). `weapons.ts` üç silahın başında
  * tek satırla çağırır: run'ın profilinde (`modes.json aims`, `aimFor(s.cfg)`) bu silah kimliği varsa yeni yörüngeyle
  * atar, bekleme süresini kurar ve `true` döner; yoksa `false` ve silah bugünkü yoluyla (bayt bayt aynı) devam eder.
- * Hasar, delme, bekleme, sayı ve Tadil çarpanları silahınkiyle aynı; yalnız yön ve yörünge değişir. Hedef aramaz: boş
- * sahada da atar (bıçak/haç/balta gibi). RNG tüketmez (buz birikintisinin nokta çizimi hariç: `addPuddle`).
+ * Hasar, delme, bekleme, sayı ve Tadil çarpanları silahınkiyle aynı; yalnız yön ve yörünge değişir. Hedef aramaz
+ * (bıçak/haç/balta gibi); etrafta hiç kimse yoksa çağıran bekletir (`weapon-hold.ts`). RNG tüketmez (buz birikintisinin nokta çizimi hariç: `addPuddle`).
  */
 const lv = (v: unknown, i: number): number =>
   Array.isArray(v) ? (v as number[])[Math.min(i, v.length - 1)] : ((v as number | undefined) ?? 0);

@@ -2,12 +2,12 @@
 // T25/T26 Lodos/Poyraz yön testi (headless). Önce: npm run game:build. Sessiz (?test, --mute-audio, of_mute=1). Dünya
 // `manual: true`, tohum 7; süre eşiği yok (adım sayılı, makine yükünden bağımsız). PC 1920×1080.
 // Kural (T26, Cenk 2026-12-17 "Baktığı yönde koni"): rüzgâr Erhan'ın baktığı yöndeki konide (`wd.json coneDeg`) en
-// yakın düşmana eser; konide düşman yoksa baktığı yöne düz (boşa da), kaçarken arkaya esmez (weapons.ts `lodos`,
+// yakın düşmana eser; konide düşman yoksa baktığı yöne düz (etrafta hiç kimse yoksa bekler), kaçarken arkaya esmez (weapons.ts `lodos`,
 // `systems/aim.ts`). Hasar hattı, çizilen şerit ve isabet efektleri aynı tarafta olmalı. Hata (T9b): şerit sol çapalı (ax 8 / 136) ve Phaser 4 flipX görüntüyü çapa etrafında değil kendi
 // kutusunda aynalar → sola esen rüzgâr kahramanın SAĞINDA, geriye doğru çiziliyordu (hasar doğru tarafta).
 // Senaryolar (Erhan, Lodos 3 ve Poyraz 1): klavyeyle sağa yürü (düşman önde), sola yürü (düşman önde), dur (son yön
 // korunur), joystick'le (fare) sağa sürükle + bırak (son yön korunur); T26 koni: sağa kaçarken düşman arkada
-// (rüzgâr önde, hasar yok), sola dönüp dur + düşman arkada, konide düşman yok (yanda / hiç yok: rüzgâr yine eser). Her rüzgârda ölçülür: hız vektörü (ux), fx pozu (flip/rot), çizilen görüntünün kutusu ve çapa
+// (rüzgâr önde, hasar yok), sola dönüp dur + düşman arkada, konide düşman yok (yanda: yine eser; hiç yok: esmez). Her rüzgârda ölçülür: hız vektörü (ux), fx pozu (flip/rot), çizilen görüntünün kutusu ve çapa
 // pikselinin ekrandaki yeri, hasar alan düşmanın tarafı, kahramanın face/flipX'i. Tur 2 (CEO 2026-12-18): nişan son
 // hareket vektörü (`p.dx/dy`, 8 yön / analog); şerit hedef açısına döner (aynalı + döndürülmüş çapa ve uç ölçülür):
 // yukarı / aşağı / çapraz yürü, üstte/altta/çaprazda düşman, yukarı yürürken yandaki düşmana esmez.
@@ -194,7 +194,7 @@ async function scenario(pg, name, w, opts) {
     if (opts.joy) await pg.mouse.up();
   }
   console.log(`▶ ${name}`, JSON.stringify(m));
-  if (opts.none) return ok(!m, `${name}: hedef yok, rüzgâr esmedi (Survivor dışı eski kural)`);
+  if (opts.none) return ok(!m, `${name}: hedef yok, rüzgâr esmedi`);
   if (!m) return ok(false, `${name}: rüzgâr esmedi`);
   const L0 = opts.dir ? Math.hypot(opts.dir[0], opts.dir[1]) : 1,
     [ux, uy] = opts.dir ? [opts.dir[0] / L0, opts.dir[1] / L0] : [opts.want, 0],
@@ -349,7 +349,8 @@ try {
       face: -1,
       noHit: true,
     });
-    // konide düşman yok: yanda (koni dışı, şerit genişliği dışı) ya da hiç yok → baktığı yöne düz eser
+    // konide düşman yok ama yanda biri var (koni dışı, şerit genişliği dışı) → baktığı yöne düz eser; etrafta hiç
+    // kimse yok → esmez, bekler (systems/weapon-hold.ts, Cenk 2026-12-23)
     await scenario(pg, `${tag} sağa yürü, düşman yanda`, w, {
       walk: 'ArrowRight',
       foe: [0, 70],
@@ -357,12 +358,10 @@ try {
       face: 1,
       noHit: true,
     });
-    await scenario(pg, `${tag} sola yürü, düşman yok`, w, {
+    await scenario(pg, `${tag} sola yürü, düşman yok: esmez`, w, {
       walk: 'ArrowLeft',
       foe: null,
-      want: -1,
-      face: -1,
-      noHit: true,
+      none: true,
     });
     // konide çapraz düşman (±45° içinde): ona eser, hasar o tarafta
     await scenario(pg, `${tag} sağa bak, düşman konide çapraz`, w, {
@@ -399,10 +398,10 @@ try {
       face: 1,
       aim: [Math.SQRT1_2, -Math.SQRT1_2],
     });
-    await scenario(pg, `${tag} sol-aşağı çapraz yürü, dur, düşman yok`, w, {
+    await scenario(pg, `${tag} sol-aşağı çapraz yürü, dur, düşman uzakta arkada`, w, {
       walk: ['ArrowLeft', 'ArrowDown'],
       release: true,
-      foe: null,
+      foe: [110, -110],
       dir: [-1, 1],
       face: -1,
       noHit: true,

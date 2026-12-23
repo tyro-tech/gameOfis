@@ -738,7 +738,7 @@ export const WEAPONS: Record<string, WeaponFn> = {
   // vurur, savurur; hedef yoksa esmez. (İlk sürüm baktığı yöne esiyordu; kaçarken rüzgâr hep boşa gidiyordu.)
   // Survivor (T26d, Cenk 2026-12-18 "alan saldırılar lodos belki yöne doğru olabilir"; nişan profili `modes.json aims`
   // `by: 'cone'`, `coneOn`): baktığı (son hareket ettiği; 8 yön / analog, dururken korunur) yöndeki konide
-  // (`wd.json coneDeg`) en yakına (konide boss varsa ona); konide kimse yoksa düz baktığı yöne (boşa da olsa görünür),
+  // (`wd.json coneDeg`) en yakına (konide boss varsa ona); konide kimse yoksa düz baktığı yöne (etraf bomboşsa hiç: `weapon-hold.ts`),
   // kaçarken arkaya esmez. Saf kural `systems/aim.ts` (`facingDir` + `coneAim`); şerit hedef açısında (`gustPoseCone`).
   lodos(s, id, i) {
     const W = WD[id],
