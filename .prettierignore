@@ -16,3 +16,5 @@ game/ios/
 # tanıtım videosu: üretilen varlıklar ve çıktı (tools/sync-assets.mjs, tools/capture.mjs, render)
 promo/public/
 promo/out/
+# tek satır SVG çizim kaynağı; game/tools/sync-boot.mjs metin olarak ayrıştırır
+docs/art/2026-12-23-brand/loading/loading.html
