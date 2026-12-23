@@ -90,6 +90,12 @@ export function stageFit(a: EntranceSpec, inp: VsIn, hold?: readonly [number, nu
     whole = (k: number) => vsFrame(inp, k).kDev % px === 0;
   let k = 2;
   for (let n = 3; n <= 14 && fits(vsFrame(inp, n).sc); n++) if (whole(n)) k = n;
+  // PC: bölünen basamak figürü kesitin üstünde bırakıyorsa (ayakları VS'te havada görünür) ve başı sığıyorsa bir üstü
+  if (!phone && px > 1) {
+    const tall = (n: number, top: number) => (a.foot - top) * vsFrame(inp, n).sc,
+      n = [k + 1, k + 2].find(whole);
+    if (n && tall(k, 12) < inp.H * 0.62 && tall(n, a.main[1]) <= inp.H * 0.95) k = n;
+  }
   let sc = vsFrame(inp, k).sc,
     up = vsFrame(inp, k + 1).sc;
   if (px > 1) {
@@ -108,7 +114,7 @@ export function stageFit(a: EntranceSpec, inp: VsIn, hold?: readonly [number, nu
       [mx, , mw] = a.main,
       mLo = EDGE - X(mx + HOLD_DRIFT[0]),
       mHi = inp.W - EDGE - X(mx + mw + HOLD_DRIFT[1]),
-      want = lo <= hi ? Math.min(hi, Math.max(lo, 0)) : (lo + hi) / 2;
+      want = lo <= hi ? Math.min(hi, Math.max(lo, 0)) : a.lean ? lo : (lo + hi) / 2;
     x += Math.round(mLo <= mHi ? Math.min(mHi, Math.max(mLo, want)) : (mLo + mHi) / 2);
   }
   return { k, sc, x, foot, y: Math.round(foot - (a.foot - a.h / 2) * sc), up };

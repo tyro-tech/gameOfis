@@ -1,6 +1,5 @@
 import Phaser from 'phaser';
-import { ENTRANCES } from '../art/boss-entrances';
-import { dropPage, loadPage, pageInfo } from '../art/boss-pages';
+import { entrancePage, ENTRANCES, pageOf } from '../art/boss-entrances';
 import { moveFrame } from '../art/entrance-art';
 import { playCue } from '../systems/cue';
 import { ENT } from '../systems/entrance-plan';
@@ -18,33 +17,6 @@ import { lcg, vsFrame, type Pt, type VsIn } from './vs-layout';
  */
 /** dokudaki rim payı (kare pikseli; tools/boss-atlas.mjs ENT_PAD): 1 px tam renk + 1 px yarı saydam */
 const PAD = 2;
-export const entrancePage = (type: string) => `ent_${type}`;
-/** Bu boss'un sahnesi, sayfası yüklüyse. Yüklü değilse null: VS kartı büstle açılır, oyun beklemez. */
-export const entranceOf = (scene: Phaser.Scene, type: string) =>
-  ENTRANCES[type] && scene.textures.exists(entrancePage(type)) ? ENTRANCES[type] : null;
-export const pageOf = (scene: Phaser.Scene, type: string) => pageInfo(scene, entrancePage(type));
-
-/** sahnesi oynamış, bırakılacak sayfalar */
-const used = new Set<string>();
-/**
- * Sırası gelen boss'ların sayfasını arka planda getirir (UIScene kart açılmadan önce çağırır: açılışta iş yok, boss
- * gelince takılma yok); oynamış ve yakında yeniden gelmeyecek sahnenin dokusunu (3,4–6 MB) bırakır.
- */
-export function warmEntrance(scene: Phaser.Scene, types: readonly string[]) {
-  for (const t of types) if (ENTRANCES[t]) loadPage(scene, entrancePage(t));
-  for (const t of used) {
-    used.delete(t);
-    if (!types.includes(t)) dropPage(scene, entrancePage(t));
-  }
-}
-/** Kart kapandı: bir sonraki `warmEntrance` sayfayı bırakabilir. */
-export const entranceDone = (type: string) => void used.add(type);
-/** Gün bitti, sahne kapanıyor: hepsi bırakılır. */
-export function dropEntrances(scene: Phaser.Scene) {
-  used.clear();
-  for (const t in ENTRANCES) dropPage(scene, entrancePage(t));
-}
-
 /** saçılan nesnelerin durduğu yerler (ekran oranı): yüz, ad ve geçme etiketi boş kalır; son üçü ön planda */
 const SPOTS: readonly (readonly [number, number])[] = [
   [0.36, 0.05],

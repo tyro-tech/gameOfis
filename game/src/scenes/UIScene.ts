@@ -92,7 +92,7 @@ import {
 import { hasMarkup } from '../systems/markup';
 import { BUBBLE_MAX_FRAC, KEEP_R, placeBubble, splitTwo } from '../ui/bubble-place';
 import { entrancesAhead, WARM_AHEAD } from '../systems/entrance-plan';
-import { dropEntrances, warmEntrance } from '../ui/boss-entrance';
+import { dropEntrances, warmEntrance } from '../art/boss-entrances';
 import { buildVsIntro } from '../ui/vs-intro';
 import { frame, vignetteTexture } from '../ui/frames';
 import { BTN_DROP, BTN_SINK, CARD_DROP, KIT, num } from '../ui/kit-ink';

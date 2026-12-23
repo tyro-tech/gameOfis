@@ -30,6 +30,8 @@ export interface EntranceSpec {
    * taşırmaz, öndeki saçılan nesne örtmez (ui/entrance-layout.ts `punchFit`, `hidesMain`)
    */
   main: readonly [number, number, number, number];
+  /** telefonda ekrandan geniş donan poz: korunan kenar (yoksa taşma iki kenara paylaşılır; ui/entrance-layout.ts) */
+  lean?: 'left';
   /** VS duruşu: 64×72 büst kutusunun kare içindeki sol üst köşesi; konuşma, dinleme, göz kırpma kareleri */
   vs: {
     at: Pt;

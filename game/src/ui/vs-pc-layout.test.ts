@@ -103,6 +103,19 @@ describe.each(SCREENS)('PC boss sahnesi %i×%i @%i', (W, H, dpr) => {
   });
 });
 
+describe('PC boss sahnesi: ince piksel basamağı', () => {
+  it('bossun ayakları kesitin altında kalır (1280×720 ve üstü)', () => {
+    for (const [W, H, dpr] of SCREENS.filter((s) => s[1] >= 720))
+      for (const { n, a, reach } of BOSSES) {
+        const i = base(W, H, dpr, heroFigure('pinar')!),
+          { sc } = vsFrame(i, stageFit(a, i).k);
+        expect(((a.foot - a.vs.at[1] - reach.y0) * sc) / i.H, `${n} ${W}`).toBeGreaterThanOrEqual(0.605);
+        // başı da ekranda: yüz kutusunun üstü sahnenin içinde
+        expect(0.965 * i.H - (a.foot - a.main[1]) * sc, `${n} ${W}`).toBeGreaterThanOrEqual(0);
+      }
+  });
+});
+
 describe('PC boss sahnesi: geçme etiketi', () => {
   it.each(SCREENS)('%i×%i @%i: "Geç ▸ Enter" balonun altında kalmaz', (W, H, dpr) => {
     for (const { n, a, reach } of BOSSES)

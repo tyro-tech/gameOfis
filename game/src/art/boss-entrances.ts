@@ -1,4 +1,6 @@
+import type Phaser from 'phaser';
 import { BEDO_ENTRANCE } from './bedo-entrance';
+import { dropPage, loadPage, pageInfo } from './boss-pages';
 import { CEO_ENTRANCE } from './ceo-entrance';
 import type { EntranceArt, EntranceSpec } from './entrance-art';
 import { HAYRO_ENTRANCE } from './hayro-entrance';
@@ -22,7 +24,34 @@ export const ENTRANCES: Readonly<Record<string, EntranceSpec>> = {
   kuyruk: ink(HAYRO_ENTRANCE),
   can: ink(IK_ENTRANCE),
   bedo: ink(BEDO_ENTRANCE),
-  gm: ink(CEO_ENTRANCE), // Fazla Mesai finali (Yönetim Kurulu) da bununla girer
+  gm: { ...ink(CEO_ENTRANCE), lean: 'left' }, // telefonun halkası solda; Fazla Mesai finali (Yönetim Kurulu) da bununla girer
   m55: ink(KILIT_ENTRANCE),
   sizi: ink(SIZI_ENTRANCE), // Mülakat Günü 18:00 finali (systems/interview-fx.ts)
 };
+
+export const entrancePage = (type: string) => `ent_${type}`;
+/** Bu boss'un sahnesi, sayfası yüklüyse. Yüklü değilse null: VS kartı büstle açılır, oyun beklemez. */
+export const entranceOf = (scene: Phaser.Scene, type: string) =>
+  ENTRANCES[type] && scene.textures.exists(entrancePage(type)) ? ENTRANCES[type] : null;
+export const pageOf = (scene: Phaser.Scene, type: string) => pageInfo(scene, entrancePage(type));
+
+/** sahnesi oynamış, bırakılacak sayfalar */
+const used = new Set<string>();
+/**
+ * Sırası gelen boss'ların sayfasını arka planda getirir (UIScene kart açılmadan önce çağırır: açılışta iş yok, boss
+ * gelince takılma yok); oynamış ve yakında yeniden gelmeyecek sahnenin dokusunu (3,4–6 MB) bırakır.
+ */
+export function warmEntrance(scene: Phaser.Scene, types: readonly string[]) {
+  for (const t of types) if (ENTRANCES[t]) loadPage(scene, entrancePage(t));
+  for (const t of used) {
+    used.delete(t);
+    if (!types.includes(t)) dropPage(scene, entrancePage(t));
+  }
+}
+/** Kart kapandı: bir sonraki `warmEntrance` sayfayı bırakabilir. */
+export const entranceDone = (type: string) => void used.add(type);
+/** Gün bitti, sahne kapanıyor: hepsi bırakılır. */
+export function dropEntrances(scene: Phaser.Scene) {
+  used.clear();
+  for (const t in ENTRANCES) dropPage(scene, entrancePage(t));
+}

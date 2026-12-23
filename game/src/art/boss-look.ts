@@ -9,7 +9,7 @@
 import type Phaser from 'phaser';
 import type { Enemy } from '../scenes/GameScene';
 import { bedoLive, buildBedo, poseBedo } from './bedo-art';
-import { loadPage } from './boss-pages';
+import { BUST_PAGE, loadPage, slicePage } from './boss-pages';
 import { buildCeo, ceoLive, CEO_SKINS, poseCeo } from './ceo-art';
 import { buildHayro, hayroLive, poseHayro } from './hayro-art';
 import { buildIk, ikLive, poseIk } from './ik-art';
@@ -40,7 +40,10 @@ const BUILD: ((scene: Phaser.Scene) => void)[] = [
   (s) => buildCeo(s, ['gm']),
   buildBedo,
 ];
-export const buildBosses = (scene: Phaser.Scene) => BUILD.forEach((f) => f(scene));
+export const buildBosses = (scene: Phaser.Scene) => {
+  slicePage(scene, BUST_PAGE); // büstler (ui/bossArt.ts bossBustCanvas)
+  BUILD.forEach((f) => f(scene));
+};
 /**
  * Yönetim Kurulu kıyafetleri (`gmk1..3`): Fazla Mesai başlarken arka planda gelir (final saatler sonra). Gelmediyse kurul
  * atlastaki eski karesiyle doğar.

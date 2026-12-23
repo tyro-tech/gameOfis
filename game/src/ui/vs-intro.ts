@@ -13,7 +13,8 @@ import { figLow, heroBox, heroPlateY, introFit, skipHintBox } from '../systems/i
 import { vsSay } from '../systems/vs-lines';
 import { Access } from './access';
 import { bossBustCanvas } from './bossArt';
-import { entranceDone, entranceOf, entrancePage, entranceStage, pageOf } from './boss-entrance';
+import { entranceDone, entranceOf, entrancePage, pageOf } from '../art/boss-entrances';
+import { entranceStage } from './boss-entrance';
 import { bustKey } from './bust-face';
 import { CHAT_STRIP, chatRuns, chatTagInk, chatTailAt, type ChatPaint, type ChatRun } from './chat-bubble';
 import { clipShape } from './clip';
@@ -707,11 +708,11 @@ export function buildVsIntro(scene: Phaser.Scene, m: VsIntroMsg, o: VsIntroOpts)
       : null;
   // vuruş karesine kadar geçen süre (kısa sürümde de aynı kareler)
   const figHit = hFig ? moveHit(fig) : 0;
-  // rim payı dahil çizilen satır sayısı: figürün altı balonun arkasında biter
+  // rim payı dahil çizilen satır sayısı: figürün altı balonun arkasında biter (PC'de hiç kesilmez: yazılar yanında)
   const figRows = hFig
     ? Math.min(
         Math.ceil((hFig.box.y + hFig.box.h - hFig.y) / hFig.sc) + 4,
-        Math.max(1, Math.floor((figLow(fit) - hFig.y) / hFig.sc)),
+        Math.max(1, Math.floor(((pcFig ? H : figLow(fit)) - hFig.y) / hFig.sc)),
       )
     : 0;
   // --- zaman çizelgesi ---

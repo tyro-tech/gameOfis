@@ -1,8 +1,9 @@
 import { existsSync, readdirSync } from 'node:fs';
 import path from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import INDEX_ from '../../public/assets/bosses.json';
-import { ENTRANCES } from './boss-entrances';
+import { entranceDone, entranceOf, ENTRANCES, warmEntrance } from './boss-entrances';
+import { buildBoard, buildBosses, buildFinale } from './boss-look';
 import { BOOT_PAGES, loadPage, pageUrl, slicePage } from './boss-pages';
 import { BEDO_INK_ENTRANCE } from './bedo-ink-figure';
 import { CEO_INK_ENTRANCE } from './ceo-ink-figure';
@@ -73,7 +74,7 @@ describe('ince piksel boss sayfaları (npm run game:bosses)', () => {
     const a = ENTRANCES[type],
       { frames: _, prop, ...rest } = ink,
       page = INDEX[`ent_${type}`].frames;
-    expect(a).toEqual({ ...rest, prop: { n: prop.n, px: prop.px } });
+    expect({ ...a, lean: undefined }).toEqual({ ...rest, prop: { n: prop.n, px: prop.px } });
     for (const f of [
       ...a.move.map((m) => m.f),
       ...a.hold,
@@ -90,19 +91,41 @@ describe('ince piksel boss sayfaları (npm run game:bosses)', () => {
 });
 
 describe('sayfa yükleme', () => {
+  afterEach(() => vi.unstubAllGlobals());
+  const image = (ok = true) =>
+    vi.stubGlobal(
+      'Image',
+      class {
+        src = '';
+        decode = () => (ok ? Promise.resolve() : Promise.reject(new Error('ağ yok')));
+      },
+    );
   const scene = (keys: string[], json: unknown = INDEX) => {
+    // eski atlasın aynı adlı animasyonları
+    const A = new Map(['gmk1', 'gmk2', 'gmk3', 'sizi'].map((k) => [k, 'sp']));
     const T = new Map(keys.map((k) => [k, new Map<string, { pivotX?: number }>()]));
     return {
       cache: { json: { get: () => json } },
       textures: {
         exists: (k: string) => T.has(k),
+        addImage: (k: string) => void T.set(k, new Map()),
+        remove: (k: string) => void T.delete(k),
         get: (k: string) => ({
           has: (n: string) => T.get(k)!.has(n),
           add: (n: string) => (T.get(k)!.set(n, {}), T.get(k)!.get(n)),
         }),
       },
+      anims: {
+        exists: (k: string) => A.has(k),
+        remove: (k: string) => void A.delete(k),
+        create: (d: { key: string; frames: { key: string }[] }) => void A.set(d.key, d.frames[0].key),
+      },
       T,
-    } as unknown as Parameters<typeof loadPage>[0] & { T: typeof T };
+      A,
+    } as unknown as Parameters<typeof loadPage>[0] & {
+      T: typeof T;
+      A: typeof A;
+    };
   };
   it('kareler çapayla bir kez eklenir; sayfa ya da dizin yoksa çökmez', () => {
     const s = scene(['boss_mute']);
@@ -117,5 +140,41 @@ describe('sayfa yükleme', () => {
     expect(slicePage(s, 'boss_ik')).toBe(false);
     expect(slicePage(scene(['boss_mute'], null), 'boss_mute')).toBe(false);
     expect(() => loadPage(scene([], null), 'ent_mute')).not.toThrow();
+  });
+
+  it('açılış: yüklenen her sayfa karelere bölünür (büst dahil; bölünmezse eski çizime düşer)', () => {
+    const s = scene(BOOT_PAGES);
+    buildBosses(s);
+    for (const k of BOOT_PAGES) expect([...s.T.get(k)!.keys()], k).toEqual(Object.keys(INDEX[k].frames));
+  });
+
+  it('kurul ve Sizi arka planda gelir: kareler çapalı, animasyonlar yeni dokudan (atlastaki eskisi değil)', async () => {
+    image();
+    const s = scene([]);
+    buildBoard(s);
+    buildFinale(s);
+    await vi.waitFor(() => expect(s.T.size).toBe(4));
+    for (const k of ['gmk1', 'gmk2', 'gmk3', 'sizi']) {
+      expect(s.A.get(k), k).toBe(`boss_${k}`);
+      expect([...s.T.get(`boss_${k}`)!.values()][0], k).toMatchObject({ customPivot: true });
+    }
+  });
+
+  it('boss sahnesi: yaklaşınca gelir, oynayınca bırakılır; ağ yoksa hata fırlamaz', async () => {
+    image();
+    const s = scene([]);
+    expect(entranceOf(s, 'mute')).toBeNull();
+    warmEntrance(s, ['mute']);
+    await vi.waitFor(() => expect(entranceOf(s, 'mute')).not.toBeNull());
+    expect(s.T.get('ent_mute')!.size).toBe(Object.keys(INDEX.ent_mute.frames).length);
+    warmEntrance(s, []); // kart henüz açılmadı: kalır
+    expect(entranceOf(s, 'mute')).not.toBeNull();
+    entranceDone('mute');
+    warmEntrance(s, []);
+    expect(s.T.has('ent_mute')).toBe(false);
+    image(false);
+    warmEntrance(s, ['can']);
+    await new Promise((r) => setTimeout(r, 0));
+    expect(entranceOf(s, 'can')).toBeNull();
   });
 });

@@ -4,7 +4,7 @@
  *
  * - `BOOT_PAGES` açılışta: sahadaki altı boss + büstler (Phaser yükleyicisi, BootScene).
  * - Kurul kıyafetleri ve Sizi Ararız kendi modu başlarken (`boss-look.ts`), boss sahnesi (`ent_<tür>`, 3,4–6 MB doku)
- *   boss yaklaşırken arka planda (`loadPage`) gelir; sahne bitince `dropPage` bırakır (ui/boss-entrance.ts).
+ *   boss yaklaşırken arka planda (`loadPage`) gelir; sahne bitince `dropPage` bırakır (`boss-entrances.ts`).
  *
  * Yükleme sözü beklenmez, oyun durmaz: sayfa yoksa çağıran yedeğine düşer (sahne → büstlü VS kartı).
  */
@@ -50,10 +50,15 @@ export function slicePage(scene: Scene, key: string, pivot?: readonly [number, n
 const wait = new Map<string, number>();
 const RETRY_MS = 4000;
 /**
- * Sayfayı arka planda getirir (görsel ana iş parçacığı dışında açılır), dokuyu ve karelerini kurar, `then` çağırır.
+ * Sayfayı arka planda getirir (görsel ana iş parçacığı dışında açılır) ve dokuyu kurar; kareleri `then` ekler (saha
+ * boss'unda çapa ve animasyonla birlikte: `buildBossSheet`).
  * Süren istekte ve yüklü sayfada iş yapmaz.
  */
-export function loadPage(scene: Phaser.Scene, key: string, then?: () => void) {
+export function loadPage(
+  scene: Phaser.Scene,
+  key: string,
+  then: () => void = () => void slicePage(scene, key),
+) {
   const { textures } = scene,
     now = Date.now();
   if (!pageInfo(scene, key) || textures.exists(key) || (wait.get(key) ?? 0) > now) return;
@@ -66,8 +71,7 @@ export function loadPage(scene: Phaser.Scene, key: string, then?: () => void) {
       wait.delete(key);
       if (textures.exists(key)) return;
       textures.addImage(key, img);
-      slicePage(scene, key);
-      then?.();
+      then();
     })
     .catch(() => void wait.set(key, Date.now() + RETRY_MS));
 }

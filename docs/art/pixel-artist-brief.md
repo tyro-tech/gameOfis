@@ -113,7 +113,7 @@ Motor ortak (`game/src/ui/boss-entrance.ts`), boss başına yalnız çizim ve po
    - VS'te elde nesne varsa `vs.keep` (x, y, w, h): VS damgası ondan kaçar. Nesne kare sütunu 91'i geçmesin (telefonda ekranın sağ kenarı), alt ucu y≈66'nın üstünde kalsın (altı şimşek ve damga).
    - Donan pozda nesne ve el kare sütunu 12–103 arasında kalsın (motor pozu 3–5 px sağa kaydırır).
    - İsterse `sound`: `glint` (parıltı), `draw` (savuruş, `hitAt`'e kadar biter), `hit` (donan poz). Notalar veri olarak yazılır, dosya yok (`game/src/systems/cue.ts`: osilatör ya da süzülmüş gürültü); toplam ≤ 0,6 sn; tepe ve gürlük her anda Mute Bey'inkini aşmaz (`cue.test.ts` ölçer, `LEVELS=1` yazdırır). Ses kapalıyken ve testte kurulmaz; hareketi azaltta yalnız `hit`, yarı düzeyde. Bilinen bir efekt ya da şarkı taklit edilmez.
-4. `ENTRANCES` tablosuna tek satır. İmza hareketi 1,05 sn'de biter (`systems/entrance-plan.ts`); hareketi azalt modunda yalnız ilk ve donan poz görünür, ikisi tek başına da okunmalı.
+4. `game/src/art/boss-entrances.ts ENTRANCES`'a tek satır. İnce piksel sürüm (240×280, birim başına 2 piksel) `art/<boss>-ink-*.ts`'te çizilir, `npm run game:bosses` ile PNG sayfaya gömülür; ölçüler aynı birimde kalır. İmza hareketi 1,05 sn'de biter (`systems/entrance-plan.ts`); hareketi azalt modunda yalnız ilk ve donan poz görünür, ikisi tek başına da okunmalı.
 
 Kareler: `node game/tools/playtests/2026-12-22-boss-entrance-shots.mjs <klasör> phone,small,pc,phone-short,phone-calm`.
 
