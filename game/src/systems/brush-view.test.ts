@@ -22,7 +22,7 @@ import {
   type BrushSpec,
 } from '../art/brush-table';
 import { WD } from '../data';
-import { HOT_GAP, KEEP, LOW_CAP, MARK_CAP, TOP_CAP, hotOk, shelf } from './brush-view';
+import { HOT_GAP, KEEP, LOW_CAP, MARK_CAP, TOP_CAP, hitDepth, hotOk, shelf } from './brush-view';
 
 /** çapadan en uzak dolu piksel (px) */
 const reach = (c: Cell) => {
@@ -173,6 +173,13 @@ describe('fırça efektleri: bütçe', () => {
     }
     expect(TOP_CAP + LOW_CAP + MARK_CAP).toBeLessThanOrEqual(64);
     expect(BITS_N * 0.05).toBeLessThan(0.62);
+  });
+  it('derinlik: iz kahramanın arkasında; boss kahramanın önündeyse iz boss’un önünde', () => {
+    expect(hitDepth(false, 100, 120, true)).toBeUndefined();
+    expect(hitDepth(true, 100, 120, false)).toBeLessThan(100);
+    expect(hitDepth(true, 100, 120, true)).toBeGreaterThan(120);
+    expect(hitDepth(true, 100, 80, true)).toBeGreaterThan(80);
+    expect(hitDepth(true, 100, 80, true)).toBeLessThan(100);
   });
   it('tohumlu karma oyunun RNG’sinden ayrı ve sabit', () => {
     expect(hsh(1, 2, 3)).toBe(hsh(1, 2, 3));

@@ -951,7 +951,7 @@ export const WEAPONS: Record<string, WeaponFn> = {
         });
         brushRing(s, id, x, y, R2, true);
       }
-      brushHit(s, id, x, y, R, t.x - p.x, t.y - p.y);
+      brushHit(s, id, x, y, R, t.x - p.x, t.y - p.y, !!t.boss);
     }
     Sound.weapon(id, s.persona);
     s.attackAnim();

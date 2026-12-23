@@ -63,6 +63,8 @@ export interface BrushFx {
   n: number;
   /** sade sürüm: patlama ve parçacık yok */
   calm: boolean;
+  /** hedef boss: iz boss'un arkasında kaybolmaz */
+  boss?: boolean;
   /** izlenen düşman (uçan düşmanın izi) */
   on?: Enemy;
   /** halkanın yakaladıkları ("susturuldu" işareti) */
@@ -87,7 +89,24 @@ export function hotOk(s: { p: object; rt: number }): boolean {
 }
 
 /** Hedefe darbe: hat + hilal (dış kenar `R`) + damla + leke. `(x, y)` hilalin merkezi, `(dx, dy)` darbe yönü. */
-export function brushHit(s: GameScene, id: string, x: number, y: number, R: number, dx: number, dy: number) {
+/**
+ * Vuruş izinin derinliği: kahramana değiyorsa onun arkasında (silüet hep okunur), değilse en üstte. Boss kahramanı
+ * zaten örter; iz onun da arkasında kalırsa vuruş hiç görünmez, o yüzden boss'un hemen önüne alınır.
+ */
+export function hitDepth(near: boolean, heroY: number, feet: number, boss: boolean): number | undefined {
+  if (!near) return undefined;
+  return boss && feet > heroY ? feet + 0.02 : heroY - 0.02;
+}
+export function brushHit(
+  s: GameScene,
+  id: string,
+  x: number,
+  y: number,
+  R: number,
+  dx: number,
+  dy: number,
+  boss = false,
+) {
   s.addFx({
     k: 'brush',
     x,
@@ -102,6 +121,7 @@ export function brushHit(s: GameScene, id: string, x: number, y: number, R: numb
       feet: y + 8,
       n: next(s),
       calm: Access.calm,
+      boss,
     },
   });
 }
@@ -336,7 +356,7 @@ export class BrushView {
       { i: di, flip } = dirOf(b.dir),
       // kahramana değiyorsa onun arkasında: silüet hep okunur
       near = Math.abs(f.x - p.x) < R + 9 && Math.abs(f.y - (p.y - 14)) < R + 15,
-      d = near ? p.y - 0.02 : undefined;
+      d = hitDepth(near, p.y, b.feet, !!b.boss);
     // sakin kip: patlama ve hazırlık atlanır, renkli kareden başlar
     const t = b.calm ? f.t + PALM_T[1] : f.t,
       k = frameAt(PALM_T, t);
@@ -346,7 +366,16 @@ export class BrushView {
         this.put(this.top, fix, `bits_${Math.round(di / 3)}_${b.n & 1}_${n}`, f.x, f.y, flip, a, d);
       const l = dashLen(b.dist);
       if (l >= 0 && k >= 0 && k < DASH_N)
-        this.put(this.top, fix, `dash_${l}_${di}_${b.n & 1}_${k}`, f.x, f.y, flip, a, p.y - 0.02);
+        this.put(
+          this.top,
+          fix,
+          `dash_${l}_${di}_${b.n & 1}_${k}`,
+          f.x,
+          f.y,
+          flip,
+          a,
+          hitDepth(true, p.y, b.feet, !!b.boss),
+        );
     }
     if (k >= 0) this.put(this.top, rad, `blade_${di}_${b.n % spec.variants}_${k}`, f.x, f.y, flip, a, d);
     const g = f.t < BITS_T0 ? -1 : frameAt(BLOT_T, f.t - BITS_T0);

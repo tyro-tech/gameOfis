@@ -153,7 +153,7 @@ export function counterFire(s: GameScene, id: string, i: number, dt: number, M: 
       });
       brushRing(s, id, t.x, t.y - 8, R2, true);
     }
-    brushHit(s, id, t.x, t.y - 8, R, dx, dy);
+    brushHit(s, id, t.x, t.y - 8, R, dx, dy, !!t.boss);
   }
   Sound.weapon(id, s.persona);
   s.attackAnim();
