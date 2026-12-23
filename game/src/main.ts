@@ -157,7 +157,8 @@ function boot(start: Size) {
   layout.subscribe((l, prev) => {
     if (!needsRebuild(prev, l)) return;
     for (const k of MENU_SCENES)
-      if (game.scene.isActive(k)) {
+      // bekleyen: yükleme ekranının altında hazır duran menü (BootScene.openMenu)
+      if (game.scene.isActive(k) || game.scene.isPaused(k)) {
         const sc = game.scene.getScene(k);
         Flow.refresh(sc, sc.sys.settings.data as object | undefined);
       }

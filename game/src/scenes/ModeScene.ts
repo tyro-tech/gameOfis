@@ -212,7 +212,6 @@ export class ModeScene extends Phaser.Scene {
       still = !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     ruler.destroy();
     this.cameras.main.setBackgroundColor(BG);
-    Funnel.mark('menu');
     this.input.once('pointerdown', () => Funnel.mark('touch'));
     Audio.loadMusic(this);
     const music = this.time.addEvent({ delay: 500, loop: true, callback: () => Audio.loop('title') });

@@ -9,13 +9,14 @@ import { buildLoot } from '../art/loot-art';
 import { buildS2 } from '../art/s2-weapon-art';
 import { bootDone, bootProgress } from '../platform/boot-progress';
 import { Flow } from '../systems/flow-director';
+import { Funnel } from '../systems/funnel';
 import { buildPxfx, loadPxfx } from '../art/pxfx';
 import { buildBosses } from '../art/boss-look';
 import { preloadBosses } from '../art/boss-pages';
 
 /** açılışın gittiği ana menü: mod seçimi ya da (`?modes=0`) Personel Dosyası */
 const MENU = ['Modes', 'Title'];
-const UNVEIL_MS = 4000;
+const READY_MS = 4000;
 
 // Atlası yükler ve karakter animasyonlarını üretir.
 // Kare adları: <karakter>_<anim>_<i> (FR) ve <sprite>_<i> (SP). Bkz. tools/export-from-prototype.mjs
@@ -67,15 +68,7 @@ export class BootScene extends Phaser.Scene {
     const fonts = (document as Document & { fonts?: FontFaceSet }).fonts;
     // ?test beklemeden menüye; ?test&cover yükleme ekranını tam oynatır (tests/opening.mjs, tools/boot-shots.mjs)
     const direct = /[?&]test\b/.test(location.search) && !/[?&]cover\b/.test(location.search);
-    const go = () => {
-      bootProgress(1);
-      // asansör gerçek ilerlemeyle 24. kata çıkar, kapı açılır; en az 5 sn, her açılışta (platform/boot-progress.ts; kart
-      // FO8: kayda göre kısaltma yok). Sonra kendiliğinden plaza lobisindeki mod seçimi (Cenk 2026-12-23: park yok).
-      void (direct ? Promise.resolve() : bootDone()).then(() => {
-        this.unveil();
-        Flow.send(this, { type: 'bootDone' });
-      });
-    };
+    const go = () => this.openMenu(!direct);
     if (!fonts) return go();
     const want = [
       '400 16px "Pixelify Sans"',
@@ -98,26 +91,43 @@ export class BootScene extends Phaser.Scene {
       .then(go);
   }
   /**
-   * Yükleme ekranı menünün İLK karesi çizilince söner (index.html #boot.out), sonra kalkar: lobinin kurulumu telefonda
-   * birkaç yüz ms, hemen sönse arada boş tuval görünürdü. `UNVEIL_MS` yalnız güvenlik: menü kurulamazsa ekran takılı
-   * kalmasın.
+   * Plaza asansör çıkarken kurulur (Cenk 2026-12-23: "plazayı asansör çıkarken hazırlat"): menü #boot'un altında tek kare
+   * çizilir ve bekletilir (saat, müzik ve girdi durur; #boot dokunuşu geçirdiği için şart). Gerçek ilerleme ancak o
+   * kareyle tamamlanır, yani kapı açıldığında plaza hazırdır ve açık kalma süresi cihazın hızına bağlı değildir
+   * (platform/boot-progress.ts: 24'e en erken 4 sn, kapı 1 sn; en az 5 sn, kart FO8: kayda göre kısaltma yok). Sonra
+   * menü sürer, #boot söner (index.html .out). `?test` (lift: false): bekletme yok, ilk kareyle söner. `READY_MS`
+   * yalnız güvenlik: menü çizilemezse (hata, arka plan sekmesi) ekran takılı kalmasın.
    */
-  private unveil() {
+  private openMenu(lift: boolean) {
     const g = this.game,
       post = Phaser.Core.Events.POST_RENDER;
-    let done = false;
-    const off = () => {
-      if (done) return;
-      done = true;
-      g.events.off(post, drawn);
+    let hold = lift,
+      drawn = false;
+    const reveal = () => {
+      hold = false;
+      g.events.off(post, frame);
+      for (const k of MENU) if (g.scene.isPaused(k)) g.scene.resume(k);
+      if (g.scene.isActive('Modes')) Funnel.mark('menu');
       const boot = document.getElementById('boot');
       boot?.classList.add('out');
       setTimeout(() => boot?.remove(), 350);
     };
-    const drawn = () => {
-      if (MENU.some((k) => g.scene.isActive(k))) off();
+    const ready = () => {
+      if (drawn) return;
+      drawn = true;
+      bootProgress(1);
+      if (!lift) reveal();
     };
-    g.events.on(post, drawn);
-    setTimeout(off, UNVEIL_MS);
+    // düzen değişince menü #boot altında yeniden kurulabilir (main.ts): açılana dek her yeni kurulum bekletilir
+    const frame = () => {
+      const k = MENU.find((m) => g.scene.isActive(m));
+      if (!k) return;
+      if (hold) g.scene.pause(k);
+      ready();
+    };
+    g.events.on(post, frame);
+    setTimeout(ready, READY_MS);
+    if (lift) void bootDone().then(reveal);
+    Flow.send(this, { type: 'bootDone' });
   }
 }

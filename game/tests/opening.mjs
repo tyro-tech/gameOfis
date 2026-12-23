@@ -86,6 +86,7 @@ try {
       outColors: null,
       outDark: null,
       partsReady: null,
+      menuBuilt: null,
     });
     new MutationObserver(() => {
       const el = document.getElementById('boot');
@@ -95,6 +96,9 @@ try {
       if (L.openAt === null && el.classList.contains('lift-open')) {
         L.openAt = performance.now();
         L.openFloor = n;
+        // plaza asansör çıkarken kurulur, kapı açılırken hazır bekler (BootScene.openMenu)
+        const m = window.__ofis?.scene;
+        L.menuBuilt = !!m?.isPaused('Modes') && m.getScene('Modes').children.length > 0;
       }
       if (L.outAt === null && el.classList.contains('out')) {
         // geçiş anı: #boot bu karede sönmeye başlar; altındaki tuval lobiyi çizmiş olmalı
@@ -143,6 +147,7 @@ try {
       menuAt - L.openAt >= 900,
       `${label}: kapı açıkken ${Math.round(menuAt - L.openAt)} ms görünür (≥ 900)`,
     );
+    ok(L.menuBuilt === true, `${label}: kapı açılırken plaza kurulu, bekliyor`);
     ok(
       L.partsReady === true && L.inAt < L.openAt,
       `${label}: asansör bütün parçaları hazırken belirir (${Math.round(L.inAt)} ms)`,
@@ -166,6 +171,10 @@ try {
       await pg.evaluate(() => !!document.getElementById('boot') && !window.__ofis?.scene.isActive('Modes')),
       `${label}: #boot 3. sn'de hâlâ yükleniyor (en az 5 sn, dokunuş beklemez)`,
     );
+    // plaza #boot'un altında hazır bekler: yükleme ekranına dokunuş ve Enter (BAŞLA'nın yeri) onu tetiklemez; aşağıda
+    // `opening` mod seçiminin açık kaldığını ve akış izini denetler
+    await pg.mouse.click(201, 820);
+    await pg.keyboard.press('Enter');
     await pg.waitForFunction(() => window.__menuAt != null, null, { timeout: HANG, polling: 50 });
     return pg.evaluate(() => window.__menuAt);
   };
