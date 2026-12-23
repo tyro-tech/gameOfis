@@ -429,14 +429,14 @@ const EYES: Record<'calm' | 'shut' | 'down' | 'open', string[]> = {
     ],
     talk2: ['.llllllllllll.', '..lttttttttl..', '...llllllll...', '....rrrrrr....', '.....BBBB.....'],
   };
-interface Face {
+export interface Face {
   look?: number;
   eyes?: keyof typeof EYES;
   mouth?: keyof typeof MOUTHS | null;
   /** kaşların satır kayması [sol, sağ] (− yukarı) */
   brow?: Pt;
 }
-function face(pad: InkPad, X: number, row: (y: number) => number, o: Face) {
+export function face(pad: InkPad, X: number, row: (y: number) => number, o: Face) {
   const e = row(645) - 5,
     kind = o.eyes ?? 'calm',
     g = (q: string[]) => (kind === 'calm' || kind === 'open' ? gaze(q, o.look ?? 0) : q),
@@ -565,7 +565,7 @@ function ribbon(pad: InkPad, lift = 0) {
 
 // ---------- fincan, tabak, telefon, balon
 /** porselen fincan: (0, 0) gövde ortası, kulp sağda, petrol çizgi */
-function cup(pad: InkPad, f: Loc, coffee = true) {
+export function cup(pad: InkPad, f: Loc, coffee = true) {
   pad.shape(
     loc(f, (x, y) => {
       const r = Math.hypot((x - 92) / 58, (y + 6) / 48);
@@ -595,7 +595,7 @@ function cup(pad: InkPad, f: Loc, coffee = true) {
     1,
   );
 }
-function dish(pad: InkPad, [u, y]: Pt, rx = 146) {
+export function dish(pad: InkPad, [u, y]: Pt, rx = 146) {
   const m = inOval(MID + u, y, rx, rx * 0.17);
   pad.shape(m, P.cup, [
     [P.cupSh, (x, v) => m(x, v) && !m(x, v + 11)],

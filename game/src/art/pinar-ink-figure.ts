@@ -48,7 +48,7 @@ const at = (p: Pt[]): Pt[] => p.map(([u, y]) => [u + MID, y]),
   limb = (r: number, ...p: Pt[]) => inLimb(at(p), r);
 
 /** yerel çerçeve: `o` (u, y) merkezli, `a` radyan dönmüş, `k` ölçekli parça */
-interface Loc {
+export interface Loc {
   o: Pt;
   a: number;
 }
@@ -92,7 +92,7 @@ const SIDE: Pt[] = [
   band: Mask = (x) => (((x - 5) % 47) + 47) % 47 < 17;
 
 /** kol: konik kumaş, boyuna çizgili; gölge sağ altta */
-function sleeve(pad: InkPad, a: Pt, b: Pt, ra: number, rb: number, rim = false, cuff = true) {
+export function sleeve(pad: InkPad, a: Pt, b: Pt, ra: number, rb: number, rim = false, cuff = true) {
   const [A, B] = at([a, b]),
     ex = B[0] - A[0],
     ey = B[1] - A[1],
@@ -197,7 +197,7 @@ const CUP: Pt[] = [
   [-88, 372],
   [-103, 352],
 ];
-interface CupLook {
+export interface CupLook {
   /** içeceğin üst sınırı (0 dolu, 1 boş) */
   level?: number;
   /** kapak yok, içi görünür */
@@ -251,7 +251,7 @@ function drawStraw(pad: InkPad, f: Loc, p: Pt[]) {
     ],
   ]);
 }
-function cup(pad: InkPad, f: Loc, o: CupLook = {}) {
+export function cup(pad: InkPad, f: Loc, o: CupLook = {}) {
   const { level = 0, open, straw } = o,
     m = loc(f, inPoly(CUP)),
     top = 44 + level * 320,
@@ -301,12 +301,12 @@ const FINGERS = [
   /** bileğin dünya yeri (manşet buraya iner) */
   wrist = (f: Loc, half: number, y0: number, s: 1 | -1 = 1): Pt => out(f, [(-half - 34) * s, y0 + 214]);
 /** Elin sırtı ve ince bilek: eşyanın ve manşetin arkasında. `s` = −1: sağdan sarar. */
-function palm(pad: InkPad, f: Loc, half: number, y0: number, s: 1 | -1 = 1) {
+export function palm(pad: InkPad, f: Loc, half: number, y0: number, s: 1 | -1 = 1) {
   const m = loc(f, cone([(-half + 22) * s, y0 + 72], [(-half - 34) * s, y0 + 214], 60, 44));
   pad.shape(m, P.skin, [[P.skinSh, lee(m, 20, 14)]]);
 }
 /** Dört parmak eşyanın önünde; dış kontur kalın, parmak araları ince. */
-function grip(pad: InkPad, f: Loc, half: number, y0: number, s: 1 | -1 = 1, reach = 1) {
+export function grip(pad: InkPad, f: Loc, half: number, y0: number, s: 1 | -1 = 1, reach = 1) {
   const all = FINGERS.map(([tip, y, v, ra, rb]) => {
     const x = -half + tip * reach;
     return { x, v: y0 + v, m: loc(f, cone([(-half - 12) * s, y0 + y], [x * s, y0 + v], ra, rb)) };
@@ -436,13 +436,13 @@ const MKEY = { ...KEY, M: '#5a1a22', t: '#d9566b' },
       '.....ssssss.....',
     ],
   };
-interface Face {
+export interface Face {
   look?: number;
   lids?: boolean;
   brow?: [keyof typeof BROWS, number][];
   mouth?: keyof typeof MOUTHS;
 }
-function face(pad: InkPad, X: number, row: (y: number) => number, o: Face) {
+export function face(pad: InkPad, X: number, row: (y: number) => number, o: Face) {
   const eye = (m: string[]) => gaze(o.lids ? lower(m) : m, o.look ?? 0),
     e = row(645) - 4,
     [bl, br] = o.brow ?? [
@@ -477,7 +477,7 @@ function armCup(pad: InkPad, f: Loc, elbow: Pt, o: CupLook = {}, y0 = 112) {
   cup(pad, f, o);
   grip(pad, f, 116, y0);
 }
-const STRAW: Pt[] = [
+export const STRAW: Pt[] = [
     [-127, -180],
     [-47, -154],
     [-5, -48],
