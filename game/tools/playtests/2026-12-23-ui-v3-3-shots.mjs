@@ -15,7 +15,7 @@ const OUT = path.resolve(process.env.OUT ?? path.join(gameDir, 'tests/shots-ui-v
 mkdirSync(OUT, { recursive: true });
 const phone = (width, height) => ({
   viewport: { width, height },
-  deviceScaleFactor: 2,
+  deviceScaleFactor: +(process.env.DPR ?? 2),
   hasTouch: true,
   isMobile: true,
 });
@@ -129,7 +129,7 @@ for (const name of sizes.length ? sizes : ['390', '320', 'pc']) {
       await touch('touchStart', 195, 420);
       await touch('touchEnd');
     }
-    await pg.waitForFunction(() => window.__ofis.scene.getScene('Game').rt > 0.4);
+    if (!d.manual) await pg.waitForFunction(() => window.__ofis.scene.getScene('Game').rt > 0.4);
     await pg.evaluate(() => {
       const G = window.__ofis.scene.getScene('Game');
       G.spawnT = 1e9;
@@ -233,6 +233,7 @@ for (const name of sizes.length ? sizes : ['390', '320', 'pc']) {
   const reset = () =>
     pg.evaluate(() => {
       const U = window.__ofis.scene.getScene('UI');
+      U.tweens.killAll(); // sayaç tween'i yok edilen yazıya yazmasın
       U.children.list.filter((o) => o.depth >= 30 && o.type === 'Container').forEach((o) => o.destroy());
     });
   if (want('boss')) {

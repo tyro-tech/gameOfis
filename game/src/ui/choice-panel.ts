@@ -9,6 +9,10 @@ import type { TapGuard } from './tap-guard';
 import { Save } from '../systems/save';
 import { flagOf, hintSeen, hintText } from '../systems/hints';
 
+/** yan yana dizilim: en az ekran genişliği, sıranın en geniş hâli (mantıksal px) */
+const ROW_MIN = 620,
+  ROW_MAX = 1040;
+
 /**
  * Diyalog seçimi paneli (Kart T10; UX docs/ux/ulti-and-choices.md §5): alttan yığın, yer sabit. B en altta, üstünde
  * A (h 52, aralık 10), en üstte ikincil "Lafı kes" (h 44); A/B görününce Lafı kes'in yerinde 370×6 süre çubuğu
@@ -18,6 +22,9 @@ import { flagOf, hintSeen, hintText } from '../systems/hints';
  * T14 (Cenk 2026-12-12: "akıcı açılsın, iç metinler anlaşılır olsun"): seçenekler yukarıdan aşağı `openStepMs` arayla
  * `openRise` px aşağıdan kayıp solarak girer (toplam `openMs` ≤ 400; süre çubuğu ondan sonra boşalır). Faz E
  * düğmesinde cevap 16 px, etki satırı 14 px; ikisi de satır sarar, kesilmez; düğme yüksekliği metne göre (≥ 56).
+ *
+ * Yatay ekran (PC, 2026-12-23): düğmeler yan yana, tek sırada (Dinle/Lafı kes, A, B; dikey yığının sırası). Üst üste
+ * dizilince alçak pencerede yığın konuşma satırının üstüne çıkıyordu.
  */
 export class ChoicePanel {
   readonly a: Phaser.GameObjects.Container;
@@ -40,9 +47,14 @@ export class ChoicePanel {
   ) {
     const { width: W, height: H } = view(scene),
       bottom = H - insets().bottom - 20,
-      w = Math.min(380, W - 32),
+      row = W > H && W >= ROW_MIN,
+      gapX = 12,
+      full = row ? Math.min(ROW_MAX, W - 48) : Math.min(380, W - 32),
+      w = row ? Math.floor((full - 2 * gapX) / 3) : full,
+      // sütun merkezi: 0 sol (Dinle / Lafı kes), 1 orta (A), 2 sağ (B); dikeyde hepsi ortada
+      X = (i: number) => (row ? Math.round(W / 2 - full / 2 + w / 2 + i * (w + gapX)) : W / 2),
       v2 = !!lines.show;
-    this.bw = w;
+    this.bw = full;
     const caps: [Phaser.GameObjects.Container, string, number][] = [];
     const kbd = !scene.sys.game.device.input.touch;
     if (v2) {
@@ -52,45 +64,39 @@ export class ChoicePanel {
       const inner = w - (kbd ? 72 : 28),
         body = (['b', 'a', 'listen', 'cut'] as const).map((ch) => this.body(lines, ch, inner)),
         [mb, ma, ml, mc] = body,
-        hB = mb.h,
-        hA = ma.h,
-        hT = Math.max(ml.h, mc.h),
+        most = Math.max(...body.map((m) => m.h)),
+        hB = row ? most : mb.h,
+        hA = row ? most : ma.h,
+        hT = row ? most : Math.max(ml.h, mc.h),
         gap = 8,
         yB = bottom - 14 - hB / 2,
-        yA = yB - hB / 2 - gap - hA / 2,
-        yT = yA - hA / 2 - gap - hT / 2,
-        mk = (y: number, h: number, m: (typeof body)[number], ch: Choice) =>
+        yA = row ? yB : yB - hB / 2 - gap - hA / 2,
+        yT = row ? yB : yA - hA / 2 - gap - hT / 2,
+        mk = (x: number, y: number, h: number, m: (typeof body)[number], ch: Choice) =>
           this.two(
-            button(scene, W / 2, y, w, h, m.label, () => on(ch), false, undefined, guard),
+            button(scene, x, y, w, h, m.label, () => on(ch), false, undefined, guard),
             h,
             inner,
             m,
           );
-      this.b = mk(yB, hB, mb, 'b');
-      this.a = mk(yA, hA, ma, 'a');
-      this.listen = mk(yT, hT, ml, 'listen');
-      this.cut = mk(yT, hT, mc, 'cut');
+      this.b = mk(X(2), yB, hB, mb, 'b');
+      this.a = mk(X(1), yA, hA, ma, 'a');
+      this.listen = mk(X(0), yT, hT, ml, 'listen');
+      this.cut = mk(X(0), yT, hT, mc, 'cut');
       this.top = yT - hT / 2;
       this.barY = bottom - 6;
       caps.push([this.a, '1', hA], [this.b, '2', hB], [this.listen, 'D', hT], [this.cut, 'K', hT]);
     } else {
-      this.b = button(scene, W / 2, bottom - 26, w, 52, lines.b, () => on('b'), false, undefined, guard);
-      this.a = button(scene, W / 2, bottom - 62 - 26, w, 52, lines.a, () => on('a'), false, undefined, guard);
-      this.cut = button(
-        scene,
-        W / 2,
-        bottom - 124 - 22,
-        w,
-        44,
-        lines.cut,
-        () => on('cut'),
-        false,
-        undefined,
-        guard,
-      );
-      this.top = bottom - 124 - 44;
-      this.barY = bottom - 144; // 402×874: y 676–682
-      caps.push([this.a, '1', 52], [this.b, '2', 52], [this.cut, 'K', 44]);
+      const yB = bottom - (row ? 14 : 0) - 26,
+        yA = row ? yB : yB - 62,
+        yT = row ? yB : bottom - 124 - 22,
+        hT = row ? 52 : 44;
+      this.b = button(scene, X(2), yB, w, 52, lines.b, () => on('b'), false, undefined, guard);
+      this.a = button(scene, X(1), yA, w, 52, lines.a, () => on('a'), false, undefined, guard);
+      this.cut = button(scene, X(0), yT, w, hT, lines.cut, () => on('cut'), false, undefined, guard);
+      this.top = yT - hT / 2;
+      this.barY = row ? bottom - 6 : bottom - 144; // 402×874: y 676–682
+      caps.push([this.a, '1', 52], [this.b, '2', 52], [this.cut, 'K', hT]);
     }
     this.bar = scene.add.graphics();
     if (kbd)
@@ -120,7 +126,7 @@ export class ChoicePanel {
           fontStyle: '800',
           color: '#c9c1f5',
           align: 'center',
-          wordWrap: { width: w },
+          wordWrap: { width: full },
         })
         .setOrigin(0.5, 1);
     }

@@ -59,15 +59,18 @@ export function dailyOver(scene: Phaser.Scene, d: DailyOverMsg, win: boolean, t:
       muted,
     ).setLetterSpacing(1),
   );
-  put(
-    scene.add.text(left, 0, win ? 'Mesai bitti!' : 'Yaka paça uğurlandınız', {
-      fontFamily: FONT_PIX,
-      fontSize: '24px',
-      color: ink,
-      wordWrap: { width: inner - 90 },
-    }),
-    4,
-  );
+  // sonuç kaşesi başlığın yanında: üstteki tarih satırına değmez (320 px), başlık kaşeye göre kırılır
+  const stamp = verdict(scene, 0, 0, win ? 'ONAYLANDI' : 'REDDEDİLDİ', win, Math.min(150, inner * 0.44)),
+    head = put(
+      scene.add.text(left, 0, win ? 'Mesai bitti!' : 'Yaka paça uğurlandınız', {
+        fontFamily: FONT_PIX,
+        fontSize: '24px',
+        color: ink,
+        wordWrap: { width: inner - stamp.width - 4 },
+      }),
+      4,
+    ),
+    stampY = Math.round(Math.max(head.y + head.height / 2, head.y + stamp.height / 2 - 2));
   put(txt(`${PERSONA[d.plan.persona].lakap} · ${DAYS[d.plan.dayIdx]}`, 13, '#3c3650', '700'), 12);
   // puan (büyük) + prim; altında devir · çıkış · seviye
   const e = earnBox(
@@ -127,9 +130,8 @@ export function dailyOver(scene: Phaser.Scene, d: DailyOverMsg, win: boolean, t:
   );
   const bh = y + 132,
     top = Math.max(12 + insets().top, (H - bh) / 2);
-  const paper = panel(scene, 'paper', -cw / 2, top, cw + 3, bh + 4),
-    stamp = verdict(scene, 0, top + 36, win ? 'ONAYLANDI' : 'REDDEDİLDİ', win, Math.min(150, inner * 0.44));
-  c.add([paper, stamp.setX(Math.round(cw / 2 - 12 - stamp.width / 2))]);
+  c.add(panel(scene, 'paper', -cw / 2, top, cw + 3, bh + 4));
+  c.add(stamp.setPosition(Math.round(cw / 2 - 12 - stamp.width / 2), top + stampY));
   for (const o of parts) (o as Phaser.GameObjects.Text).setY((o as Phaser.GameObjects.Text).y + top);
   c.add(parts);
   // tek dokunuşla yeniden deneme (aynı vaka; prim artık 0)

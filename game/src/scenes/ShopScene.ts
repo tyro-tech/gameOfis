@@ -56,6 +56,8 @@ export class ShopScene extends Phaser.Scene {
   private cdMin = 0;
   /** masaüstü iki sütun ızgarası (docs/ux/layout-system.md §6.2); telefon/tablette null: bugünkü tek kolon */
   private grid: SheetGrid | null = null;
+  /** masaüstü: yaprağı içerik yüksekliğine kıs (satırlar her çizildiğinde) */
+  private fitPaper?: (contentH: number) => void;
 
   constructor() {
     super('Shop');
@@ -78,6 +80,7 @@ export class ShopScene extends Phaser.Scene {
     uiCamera(this); // CSS piksel yerleşim, cihaz çözünürlüğünde çizim
     const sg = layout.current.sheet;
     this.grid = sg && sg.cols === 2 ? sg : null;
+    this.fitPaper = undefined;
     if (this.grid) return this.createDesk(this.grid);
     const { width: W, height: H } = view(this),
       cw = Math.min(400, W - 24),
@@ -244,15 +247,28 @@ export class ShopScene extends Phaser.Scene {
     const areaTop = Math.ceil(Math.max(leftBottom, rightBottom)) + 16,
       areaBottom = G.btn.y - 24,
       areaH = Math.max(60, areaBottom - areaTop);
-    this.under(n0, left, top - 10, cw, areaTop, areaH);
+    // yaprak hak satırlarının bittiği yerde biter (uzun pencerede altta boş kâğıt kalmaz); kayan listede alan kadar
+    let back: Phaser.GameObjects.GameObject[] = [],
+      last = -1;
+    const foot: { o: { setY(y: number): unknown }; y: number }[] = []; // düğme + tuş ipuçları kâğıdın hemen altında
+    const footUp = () => foot.forEach((f) => f.o.setY(f.y - (areaH - last)));
+    this.fitPaper = (contentH) => {
+      const h = Math.min(areaH, contentH + 12);
+      if (h === last) return;
+      last = h;
+      footUp();
+      back.forEach((o) => o.destroy());
+      back = this.under(n0, left, top - 10, cw, areaTop, h);
+    };
     this.area = new ScrollArea(this, left - 1, areaTop, cw + 2, areaH).fades(num(KIT.paper));
     this.rows = this.area.content;
     this.render();
     const close = () => this.close(),
       label = this.weekend ? "Pazartesi'ye dön" : 'Kapat';
-    button(this, G.btn.x + G.btn.w / 2, G.btn.y + G.btn.h / 2, G.btn.w, G.btn.h, label, close);
-    if (G.keys && keyHintsShown(Access.keyHints, 'menu', Save.data.runs ?? 0))
-      keyHints(
+    const by = G.btn.y + G.btn.h / 2;
+    foot.push({ o: button(this, G.btn.x + G.btn.w / 2, by, G.btn.w, G.btn.h, label, close), y: by });
+    if (G.keys && keyHintsShown(Access.keyHints, 'menu', Save.data.runs ?? 0)) {
+      const kh = keyHints(
         this,
         [
           [['↑', '↓', '←', '→'], 'Gez'],
@@ -263,6 +279,9 @@ export class ShopScene extends Phaser.Scene {
         G.keys.y,
         'left',
       );
+      foot.push({ o: kh, y: kh.y });
+    }
+    footUp();
     this.back(close);
   }
 
@@ -272,6 +291,7 @@ export class ShopScene extends Phaser.Scene {
       w = cw + 19, // satırların sağı yaprağın konturuna binmesin
       parts = [dossier(this, x, y, w, top + h + 14 - y), leaf(this, x, top, w, top + h, 5)];
     parts.forEach((o, i) => this.children.moveTo(o, from + i));
+    return parts;
   }
 
   /** Sol üst ortak Geri düğmesi + Esc (ui/back-button.ts). Hafta sonunda düğme yok, Esc "Pazartesi'ye dön". */
@@ -515,6 +535,8 @@ export class ShopScene extends Phaser.Scene {
       if (G) ci++;
       else yy += RH;
     }
-    area.setContentHeight(G ? secY + Math.ceil(ci / 2) * STEP - 8 : yy);
+    const contentH = G ? secY + Math.ceil(ci / 2) * STEP - 8 : yy;
+    area.setContentHeight(contentH);
+    this.fitPaper?.(contentH);
   }
 }
