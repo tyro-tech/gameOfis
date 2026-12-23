@@ -3,7 +3,14 @@
   "menu": { "on": true, "lanes": ["story", "survivor"] },
   "cameras": {
     "classic": { "zoom": "area", "ring": "classic" },
-    "wide": { "zoom": "char", "minCharPx": 30, "charH": 34, "halfView": 190, "ring": "edge" }
+    "wide": {
+      "zoom": "char",
+      "minCharPx": 30,
+      "charH": 34,
+      "halfView": 190,
+      "halfStepPx": 26,
+      "ring": "edge"
+    }
   },
   "_lineRules": "Satır kapısı profilleri (Cenk 2026-12-19: survivor hikâyeden bağımsız; ortak kalan yalnız karakterler, plaza/ofis konusu ve mizah tonu; systems/line-rule.ts lineRuleOf, satır defteri lines/book.ts setLineRule). Mod `lines` alanı birini seçer. none: bütün satırlar (bugünkü). iv: yalnız Mülakat Günü run'ında (ivOnly; takvimli gün ?iv=0 Hikâye motorudur, bugünkü gibi kalır). Satır defterinden (QUIP, REPLY, SAY, dialog.json, bossq, Murat, boss maiyeti, motto) düşenler: groups (grup adı öneki: dialog.json callback'leri, Hikâye seçim/ara sahne/çay ocağı metni), cond (bu koşullardan birini taşıyan satır: gün, hafta, tur, deneme, Fesih geçmişi, ilişki, bayrak, Gün Defteri), tags (bu bağlam etiketlerinden birini isteyen satır; ':' ile biten önek: gün adı, dünkü twist), words (metninde bu sözcükle başlayan bir sözcük geçen satır, Türkçe küçük harf; except ile başlayanlar sayılmaz: gün ve hafta atfı). Uygun satır kalmayan yuva susar (yeni satır yok). mid false: gün içi ara sahne (mid.json; Murat ve boss sahneleri, seçim sahnesi ve ilişki etkisi) oynamaz, olay doğrudan işler. fired false: kovulma sahnesi (fired.json) ve fesih metni (lose.json + kapanış satırları) yok; karne kendi sözünü gösterir. variant: profilin metin varyantı (data/lines/variants.json; ölüm metni, motto, Murat varış balonu), varyantı olan yuvanın eski satırları düşer.",
   "lineRules": {

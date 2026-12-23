@@ -393,7 +393,7 @@
     "survivor": {
       "_phone": "Mülakat satırları telefon görünümünde koşar (2026-12-17, Bedo): bot PHONE=1 = 402×874 CSS, DPR 3 (iPhone 16 Pro); geniş kamera orada z3, oyuncunun gördüğü yoğunluk budur. DPR 1'de iki kamera da z1 (yalnız doğuş halkası farkı) ve zayıf ulaşma %63 / orta %100 gösteriyordu, telefonda %56 / %94: kapı oyuncunun ekranını ölçsün. phoneZoom: satırın beklenen kamera zoom'u, sapan satır KIRMIZI (görünüm yanlışsa ölçü boşa). DPR 1 karşılaştırması: GATE_PHONE=0",
       "phone": true,
-      "phoneZoom": 3,
+      "phoneZoom": 2.5,
       "_yh": "Yan Haklar tam dolu satır grubu (Bedo 2026-12-18; Cenk hedefi orta %75–85): her Mülakat profili ikinci kez 'Mülakat <profil> +YH' adıyla, bot UP=max (offer.json her kalem max rütbe, kayıt şeması 12) ile koşar; etki oyunun kendi offerRun yolundan gelir (benzetim değil, offer.json tavanı neyse o). env: satıra eklenen bot ortamı; metrics: bu satırlarda targets.survivor.metrics yerine geçen bantlar (olmayan ölçü ana banttan). Kapatmak: GATE_YH=0.",
       "yh": {
         "env": { "UP": "max" },

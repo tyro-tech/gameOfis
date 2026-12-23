@@ -18,7 +18,7 @@
 // balance.mjs sınırı; başka oturumun botları da sayılır, boş yer açılana kadar bekler) · GATE_ROWS=<süzgeç> (satır adı
 // içerir, ör. "kısa Pzt") · GATE_OUT=<klasör> (rapor; varsayılan docs/generated/) · GATE_S0=<tohum> (gün satırlarının
 // ilk tohumu; önce/sonra karşılaştırmasında aynı tohum, ör. 1 ve 101) · GATE_PHONE=1|0 (Mülakat satırları telefon
-// görünümünde: 402×874 DPR 3, geniş kamera z3; varsayılan balance.json targets.survivor.phone; açıkken zoom ≠
+// görünümünde: 402×874 DPR 3, geniş kamera z2,5; varsayılan balance.json targets.survivor.phone; açıkken zoom ≠
 // phoneZoom satırı KIRMIZI yapar, DPR 1 karşılaştırması için GATE_PHONE=0) · GATE_YH=0 (Mülakat "+YH" satırlarını,
 // Yan Haklar tam dolu benzetimini, atla; varsayılan targets.survivor.yh varsa koşar) · GATE_SKILL=0 (Mülakat "güçlü usta"
 // bilgi satırlarını, SKILL=1 usta bot, atla; varsayılan koşar. Yargılı "Mülakat güçlü" satırı HEP eski botla, Cenk
@@ -63,13 +63,13 @@ const inSentinel = (dk, pk) => SENTINEL.rows.some(([p, d]) => p === pk && d === 
 // ADR 0022: Survivor = Mülakat Günü (takvimsiz, IV=1): hızlı ve tam kapının Survivor satırları "Mülakat <profil>". Eski
 // gün satırları takvim motorunu (Hikâye, ?iv=0) ölçer: nöbetçi onları koşar, hızlı/tam kapıya GATE_DAYS=1 ile girer.
 const SV = TG.survivor;
-// Mülakat satırları telefon görünümünde (balance.mjs PHONE=1: 402×874 DPR 3 → geniş kamera z3, oyuncunun gördüğü);
+// Mülakat satırları telefon görünümünde (balance.mjs PHONE=1: 402×874 DPR 3 → geniş kamera z2,5, oyuncunun gördüğü);
 // GATE_PHONE=0 eski 393×852 DPR 1 (zoom 1; yalnız doğuş halkası farkı). Varsayılan `targets.survivor.phone`.
 // GATE_XENV='{"*":{"OVR":"…"},"zayif":{"DMGX":"1"}}': Mülakat satırlarına ek bot ortamı (profil başına ya da hepsi; ör.
 // Yan Haklar tavan benzetimi survivor-mode §7.2). Ezer; yalnız deneme, kapı yargısı aynı bantla.
 const IV_XENV = process.env.GATE_XENV ? JSON.parse(process.env.GATE_XENV) : {};
 const IV_PHONE = process.env.GATE_PHONE ?? (SV.phone === false ? '0' : '1');
-const IV_ZOOM = SV.phoneZoom ?? 3; // telefon görünümünde beklenen zoom (survivor-mode §13: 402 → z3)
+const IV_ZOOM = SV.phoneZoom ?? 2.5; // telefon görünümünde beklenen zoom (survivor-mode §13: 402 → z2,5)
 // Yan Haklar tam dolu satırları ("Mülakat <profil> +YH"; survivor-mode §7.2): `targets.survivor.yh.env` (UP=max: offer.json
 // kalem tavanları kayıtta, etki oyunun offerRun'ından, `cap` dahil); bant `yh.metrics` (yoksa Mülakat bandı).
 const YH = SV.yh && process.env.GATE_YH !== '0' ? SV.yh : null;

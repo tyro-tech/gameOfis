@@ -892,7 +892,7 @@ Spor Salonu → Esenlik Programı; ALTIN KARTVİZİT metni değişti (c8f834e: "
 `docs/generated/survivor-zoom/`, araç `game/tools/survivor-zoom-shots.mjs`). Öneri: (A) iPhone 390/402'de dünya zoom'u
 4 → 3 (yatay görüş ±4,3 → ±5,7 karakter, karakter 45 → 34 css px); SE, 320, yatay telefon, PC değişmez; kural
 `z = max(⌈30·DPR/34⌉, ⌊kısa kenar cihaz px/380⌋, 1)`. (B) doğuş halkası dikeyde de görüş kutusu + 56 (yan/üst ekran dışı
-yürüyüş farkı 4 kat). Dinamik zoom yok. **Cenk onayladı (2026-12-17): A + B birlikte, yalnız Survivor**; beğenince 2026-12-23'te ("hikaye modunda da survivor uzaklığı kullanalım") Hikâye, Fazla Mesai, Vaka ve eğitim de aynı kameraya geçti. Uygulama 1. aşamanın üstüne ayrı adım (1b), `balance:gate` ile.
+yürüyüş farkı 4 kat). Dinamik zoom yok. **Cenk onayladı (2026-12-17): A + B birlikte, yalnız Survivor**; beğenince 2026-12-23'te ("hikaye modunda da survivor uzaklığı kullanalım") Hikâye, Fazla Mesai, Vaka ve eğitim de aynı kameraya geçti. Aynı gün yoğun ekranlı telefonda ara uzaklık (z2,5) varsayılan oldu ("Evet, aç"; ölçüm aynı belgenin ekinde, denge değişmedi). Uygulama 1. aşamanın üstüne ayrı adım (1b), `balance:gate` ile.
 
 Ölçümleri ve kareleri UX (Lodos Erhan) üretir, rakip ölçümleri Research §2.8'e eklenir. Zoom kararı UX'in. Burada yalnız
 tasarım hedefleri var. Bugünkü durum: telefonda dünya görüşü ≈ 200 bin birim² (`VIEW_AREA`), dikeyde ≈ 300 × 660 birim;

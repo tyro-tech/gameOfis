@@ -9,8 +9,8 @@ import type { Layout, WorldView } from './layout';
  * - `classic` (`zoom: "area"`, `ring: "classic"`): bugünkü davranış bayt bayt aynı; `layout.world` olduğu gibi döner.
  * - `wide` (`zoom: "char"`, `ring: "edge"`): telefon/tablette zoom iki ölçütle seçilir (UX §4):
  *   `z = max(⌈minCharPx·DPR / charH⌉, ⌊kısa kenar cihaz px / (2·halfView)⌋, 1)`; karakter ≥ minCharPx css px kalır,
- *   kısa eksen yarı görüşü olabildiğince ≥ halfView (çakışırsa karakter kazanır). Masaüstü `deskK` değişmez (PC zaten
- *   bantta). Doğuş halkası dikeyde de görüş kutusu + EDGE_PAD (`spawnDist(…, edge)`).
+ *   kısa eksen yarı görüşü olabildiğince ≥ halfView (çakışırsa karakter kazanır); yoğun ekranda `halfStepPx` ile yarım
+ *   basamak daha uzak (iPhone 3 → 2,5). Masaüstü `deskK` değişmez (PC zaten bantta). Doğuş halkası dikeyde de görüş kutusu + EDGE_PAD (`spawnDist(…, edge)`).
  */
 export interface CameraDef {
   zoom: 'area' | 'char';
@@ -18,8 +18,8 @@ export interface CameraDef {
   minCharPx?: number;
   charH?: number;
   halfView?: number;
-  /** deneme: telefonda yarım basamak daha uzak (`camTrial`) */
-  half?: boolean;
+  /** yoğun ekranlı telefonda yarım basamak daha uzak; karakter bu css px'in altına inecekse atlanır. Yoksa hep tam basamak */
+  halfStepPx?: number;
 }
 
 export const CAMERAS = MODES_.cameras as Record<CameraId, CameraDef>;
@@ -55,8 +55,9 @@ export function modeWorld(L: Layout, c: CameraDef): WorldView {
   const wd = L.world.viewW * L.world.zoom,
     hd = L.world.viewH * L.world.zoom,
     z = charZoom(wd, hd, L.dpr, c),
-    // yarım basamak yalnız yoğun ekranda (DPR ≥ 2,5) ve karakter ≥ 26 css px kalıyorsa; SE/320 aynen
-    zoom = c.half && L.dpr >= 2.5 && ((z - 0.5) * c.charH!) / L.dpr >= 26 ? z - 0.5 : z;
+    // Cenk 2026-12-23 ("bir tık büyük gibi" → bir basamak uzak "çok uzak gibi biraz azaltalım" → "Evet, aç"): ara
+    // uzaklık. Yalnız DPR ≥ 2,5: 1× ve 2× ekranda (SE, 320, iPad) yarım basamağın dizisi göze batar, onlar aynen kalır.
+    zoom = c.halfStepPx && L.dpr >= 2.5 && ((z - 0.5) * c.charH!) / L.dpr >= c.halfStepPx ? z - 0.5 : z;
   if (zoom === L.world.zoom) return L.world;
   return { zoom, viewW: wd / zoom, viewH: hd / zoom, followOffsetY: L.world.followOffsetY };
 }
@@ -69,13 +70,5 @@ export const ringEdge = (c: CameraDef) => c.ring === 'edge';
  * oynanan eski takvimli gündür (ADR 0022: Hikâye'nin motoru; `day.mjs`, bot ve kapının gün satırları bunu ölçer), o
  * yüzden Hikâye'nin kamerasını alır. Mülakat Günü `survivor`'unkini.
  */
-export const cameraFor = (cfg: { mode: ModeId; iv?: boolean }, half = false): CameraDef => {
-  const c = cameraOf(cfg.mode === 'survivor' && !cfg.iv ? 'story' : cfg.mode);
-  return half && c.zoom === 'char' ? { ...c, half } : c;
-};
-
-/**
- * Deneme (Cenk 2026-12-23: Pınar "bir tık büyük gibi", bir basamak uzak "çok uzak gibi biraz azaltalım"): `?cam=mid`
- * ile telefonda ara uzaklık. Yalnız bağlantıyla; karar gelince ya `modes.json`'a taşınır ya silinir.
- */
-export const camTrial = (search: string) => new URLSearchParams(search).get('cam') === 'mid';
+export const cameraFor = (cfg: { mode: ModeId; iv?: boolean }): CameraDef =>
+  cameraOf(cfg.mode === 'survivor' && !cfg.iv ? 'story' : cfg.mode);

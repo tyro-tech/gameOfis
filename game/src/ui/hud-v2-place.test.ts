@@ -207,7 +207,7 @@ describe('T20 "Yolu geç / Eğitimi geç" yuvası', () => {
 
 /**
  * 1b (Cenk 2026-12-17 "survivorda deneyelim"): Survivor `wide` kamerası (`ui/camera-mode.ts`) iPhone'da dünya zoom'unu
- * 4 → 3 yapar. HUD mantıksal px'te, zoom'dan bağımsız; değişen yalnız kahramanın ekrandaki boyu. Kahraman kutusu
+ * 4 → 2,5 yapar (2026-12-23'e dek 3). HUD mantıksal px'te, zoom'dan bağımsız; değişen yalnız kahramanın ekrandaki boyu. Kahraman kutusu
  * (40×34 dünya birimi, kamera ofsetiyle ekrandaki yeri) en dolu yığına, bildirim yuvasına, ulti, joystick ve
  * "Yolu/Eğitimi geç" düğmesine binmez, başparmak bölgesinin üstünde kalır.
  */
@@ -224,12 +224,11 @@ describe('1b Survivor geniş kamera: HUD × kahraman', () => {
           ph = (SPR_H * W.zoom) / k,
           py = L.H / 2 - W.followOffsetY,
           hero: Rect = { x: L.W / 2 - pw / 2, y: py - ph / 2, w: pw, h: ph };
-        // iPhone dikey: zoom 3 (UX §5), gerisi bugünkü
-        if (c[0].startsWith('iPhone')) expect(W.zoom).toBe(3);
+        // yoğun ekranlı telefon: ara uzaklık 2,5 (Cenk 2026-12-23), gerisi bugünkü
+        if (L.dpr >= 2.5 && L.profile !== 'DESKTOP') expect(W.zoom).toBe(2.5);
         else expect(W).toBe(L.world);
-        expect(Number.isInteger(W.zoom)).toBe(true);
-        // karakter ≥ 30 css px (UX §4)
-        expect((SPR_H * W.zoom) / L.dpr).toBeGreaterThanOrEqual(30);
+        // karakter ≥ 26 css px (`halfStepPx`)
+        expect((SPR_H * W.zoom) / L.dpr).toBeGreaterThanOrEqual(26);
         const h = L.hud,
           v = h.v2!,
           hit = (side: 'L' | 'R'): Rect => {

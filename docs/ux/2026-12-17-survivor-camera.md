@@ -205,10 +205,10 @@ B adımı (halka) kabul: dikeyde de `spawnDist` görüş kutusu + 56; yan/üst e
 - **Cenk'e**: (1) iPhone'da karakter %25 küçülür, görüş %78 büyür: onay? (2) A ile B birlikte mi?
 - Ölçülmedi: geç gün kalabalığı, boss'lu an, Android ve diğer iPhone'lar (yalnız hesap), gerçek cihazda parmak deneyimi, `fxUp` ve balon yazısı z3 kareleri, dfx.espd zorluk çarpanı (1 varsayıldı).
 
-## Ek: ara uzaklık denemesi (2026-12-23)
+## Ek: ara uzaklık (2026-12-23, varsayılan)
 
-Cenk: "pınar sprite küçülmeli mi … sanki bir tık büyük gibi", bir basamak uzak kareye (z2) "kamera çok uzak gibi biraz azaltalım". Deneme: `?cam=mid`, yoğun ekranlı telefonda z3 → z2,5 (karakter 34 → 28 css px, yatay görüş ±5,9 → ±7,1 karakter). Yalnız bağlantıyla; kimsenin oyunu değişmez.
+Cenk: "pınar sprite küçülmeli mi … sanki bir tık büyük gibi", bir basamak uzak kareye (z2) "kamera çok uzak gibi biraz azaltalım", ara uzaklık önerisine "Evet, aç". Yoğun ekranlı telefonda (DPR ≥ 2,5) z3 → z2,5: karakter 34 → 28 css px, yatay görüş ±5,9 → ±7,1 karakter. Bütün modlarda aynı; kural `modes.json cameras.wide.halfStepPx` (yarım basamakta karakter en az 26 px).
 
-- **Yarım basamak kuralı:** sanat pikseli sırayla 2 ve 3 cihaz pikseli çizilir. Dünya kamerası cihaz piksel ızgarasında kaldığı için dizi nesneyle kayar: boş zeminde 1 piksellik adımlarda fark 0 (titreme yok). Boss ve mermi 3 piksele yuvarlanır. "Tam sayı ölçek" kuralına istisna olur; kalıcı olması Cenk'in onayına bağlı.
+- **Yarım basamak kuralı:** sanat pikseli sırayla 2 ve 3 cihaz pikseli çizilir. Dünya kamerası cihaz piksel ızgarasında kaldığı için dizi nesneyle kayar: boş zeminde 1 piksellik adımlarda fark 0 (titreme yok). Boss ve mermi 3 piksele yuvarlanır. "Tam sayı ölçek" kuralının tek istisnası.
 - **Küçük telefon (DPR 2: SE, 320), iPad 2× ve PC:** aynı kalır.
-- **Kabul edilirse:** `modes.json cameras.wide`'a taşınır, bağlantı silinir, denge kapısı yeniden ölçülür (düşman daha erken görünür, halka uzaklaşır). Edilmezse `camTrial` silinir.
+- **Zorluk (denge kapısı, 64 koşu, 18:00'e ulaşma, eski → yeni kamera):** zayıf %0 → %2, orta %44 → %42, güçlü %70 → %67; Yan Haklar doluyken %22 → %33, %81 → %89, %95 → %98. Yan Haklar'sız fark ölçüm hatasının (± 12 puan) içinde: düşman ayarı değişmedi.

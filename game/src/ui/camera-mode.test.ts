@@ -1,17 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import MODES_JSON from '../data/modes.json';
 import { MODE_IDS, MODES } from '../systems/mode';
+import { onGrid } from '../systems/pixel-cam';
 import { EDGE_PAD, RING_PAD, spawnDist } from '../systems/spawn-ring';
-import {
-  CAMERAS,
-  camTrial,
-  cameraFor,
-  cameraOf,
-  charZoom,
-  modeWorld,
-  ringEdge,
-  validateCameras,
-} from './camera-mode';
+import { CAMERAS, cameraFor, cameraOf, charZoom, modeWorld, ringEdge, validateCameras } from './camera-mode';
 import { computeLayout, type InputMode } from './layout';
 
 /**
@@ -22,11 +14,11 @@ import { computeLayout, type InputMode } from './layout';
 type Dev = [name: string, w: number, h: number, dpr: number, input: InputMode, classic: number, wide: number];
 // UX §5 tablosu (bugün → önerilen). PC'de deskK, ikisi aynı.
 const DEVS: Dev[] = [
-  ['iPhone 390×844', 390, 844, 3, 'touch', 4, 3],
-  ['iPhone 17 402×874', 402, 874, 3, 'touch', 4, 3],
+  ['iPhone 390×844', 390, 844, 3, 'touch', 4, 2.5],
+  ['iPhone 17 402×874', 402, 874, 3, 'touch', 4, 2.5],
   ['SE 375×667', 375, 667, 2, 'touch', 2, 2],
   ['320×568', 320, 568, 2, 'touch', 2, 2],
-  ['telefon yatay 844×390', 844, 390, 3, 'touch', 3, 3],
+  ['telefon yatay 844×390', 844, 390, 3, 'touch', 3, 2.5],
   ['iPad 820×1180', 820, 1180, 2, 'touch', 4, 4],
   ['PC 1920×1080', 1920, 1080, 1, 'mouse', 2, 2],
   ['PC 1366×768', 1366, 768, 1, 'mouse', 1, 1],
@@ -51,7 +43,14 @@ describe('modes.json kamera', () => {
   });
   it('sayılar veride (kural UX §4)', () => {
     const w = CAMERAS.wide;
-    expect([w.zoom, w.ring, w.minCharPx, w.charH, w.halfView]).toEqual(['char', 'edge', 30, 34, 190]);
+    expect([w.zoom, w.ring, w.minCharPx, w.charH, w.halfView, w.halfStepPx]).toEqual([
+      'char',
+      'edge',
+      30,
+      34,
+      190,
+      26,
+    ]);
     expect(ringEdge(CAMERAS.classic)).toBe(false);
     expect(ringEdge(CAMERAS.wide)).toBe(true);
   });
@@ -67,7 +66,7 @@ describe('mod başına zoom', () => {
       const W = modeWorld(L, CAMERAS.wide);
       for (const id of MODE_IDS) expect(modeWorld(L, cameraOf(id)).zoom, id).toBe(d[6]);
       expect(W.zoom).toBe(d[6]);
-      expect(Number.isInteger(W.zoom)).toBe(true);
+      expect(onGrid(W.zoom)).toBe(true); // tam ya da yarım basamak: cihaz piksel ızgarası (systems/pixel-cam.ts)
       // cihaz pikseli aynı ekran: görüş = cihaz px / zoom; takip ofseti (mantıksal px) değişmez
       expect(W.viewW * W.zoom).toBeCloseTo(L.world.viewW * L.world.zoom, 6);
       expect(W.viewH * W.zoom).toBeCloseTo(L.world.viewH * L.world.zoom, 6);
@@ -75,11 +74,11 @@ describe('mod başına zoom', () => {
       // masaüstü (DPR/PC eşlemesi) değişmez
       if (L.profile === 'DESKTOP') expect(W).toBe(L.world);
     });
-  it('iPhone z3: kısa eksen yarı görüşü ≥ 190, karakter ≥ 30 css px', () => {
+  it('iPhone z2,5: kısa eksen yarı görüşü ≥ 190, karakter ≥ 26 css px (Cenk 2026-12-23 ara uzaklık)', () => {
     for (const d of DEVS.filter(([n]) => n.startsWith('iPhone'))) {
       const W = modeWorld(lay(d), CAMERAS.wide);
       expect(Math.min(W.viewW, W.viewH) / 2).toBeGreaterThanOrEqual(190);
-      expect((34 * W.zoom) / d[3]).toBeGreaterThanOrEqual(30);
+      expect((34 * W.zoom) / d[3]).toBeGreaterThanOrEqual(26);
     }
   });
   it('kural hesabı (ölçülmeyen cihazlar, UX §5 son paragraf)', () => {
@@ -122,21 +121,5 @@ describe('doğuş halkası (spawnDist edge)', () => {
     const side = spawnDist(vw, vh, 0, true) - vw / 2,
       top = spawnDist(vw, vh, Math.PI / 2, true) - vh / 2;
     expect(side / top).toBeCloseTo(1, 9);
-  });
-});
-
-describe('?cam=mid denemesi (Cenk 2026-12-23)', () => {
-  const mid = cameraFor({ mode: 'survivor', iv: true }, true);
-  it('yalnız bağlantıyla açılır; bağlantısız kamera aynı nesne', () => {
-    expect([camTrial('?cam=mid'), camTrial('?cam=far'), camTrial('')]).toEqual([true, false, false]);
-    expect(cameraFor({ mode: 'survivor', iv: true })).toBe(CAMERAS.wide);
-  });
-  it('yoğun telefonda yarım basamak uzak; küçük telefon ve PC aynen', () => {
-    for (const d of DEVS) {
-      const L = lay(d),
-        z = modeWorld(L, CAMERAS.wide).zoom,
-        phone = d[3] >= 2.5 && L.profile !== 'DESKTOP';
-      expect(modeWorld(L, mid).zoom, d[0]).toBe(phone ? z - 0.5 : z);
-    }
   });
 });
