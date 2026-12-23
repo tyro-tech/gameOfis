@@ -1,8 +1,8 @@
 // Uygulama / PWA / sekme ikonları: public/icons/*.png + iOS AppIcon/Splash. (Yükleme ekranının katmanları: sync-boot.mjs)
 // Kullanım: node tools/make-icons.mjs (npm run game:icons)
-// Uygulama ikonu (Cenk 2026-12-23): "Ayın Elemanı" zombisi. Ana görsel docs/art/2026-12-23-brand/icon/icon-k4-1024.png
+// Uygulama ikonu (Cenk 2026-12-23): yarı insan yarı zombi Pınar. Ana görsel docs/art/2026-12-23-brand/icon/icon-p2-1024.png
 // (brand-icon-build.mjs); PWA/apple-touch ondan yüksek kaliteli küçültmeyle, iOS AppIcon bayt bayt kopya. Türevleri:
-// icon-k4-maskable-1024.png (maskable) ve favicon-512.png (yalnız "OF!" balonu: 16–32 px'te yüz seçilmez).
+// icon-p2-maskable-1024.png (maskable) ve favicon-512.png (yalnız "OF!" balonu: 16–32 px'te yüz seçilmez).
 // iOS açılış görseli: yükleme ekranının laciverti + logo L1 (#boot'a dikişsiz geçiş).
 import { chromium } from 'playwright';
 import { writeFileSync, mkdirSync, readFileSync, copyFileSync } from 'node:fs';
@@ -10,7 +10,7 @@ import { resolve } from 'node:path';
 
 const BRAND = resolve('../docs/art/2026-12-23-brand');
 const ICON_DIR = resolve(BRAND, 'icon');
-const MASTER = resolve(ICON_DIR, 'icon-k4-1024.png');
+const MASTER = resolve(ICON_DIR, 'icon-p2-1024.png');
 /** PNG başlığından boyut ve renk tipi (alfa var mı?) */
 const pngInfo = (buf) => ({ w: buf.readUInt32BE(16), h: buf.readUInt32BE(20), colorType: buf[25] });
 const master = readFileSync(MASTER),
@@ -79,7 +79,7 @@ const painted = await pg.evaluate(
   },
   [
     dataUrl(MASTER),
-    dataUrl(resolve(ICON_DIR, 'icon-k4-maskable-1024.png')),
+    dataUrl(resolve(ICON_DIR, 'icon-p2-maskable-1024.png')),
     dataUrl(resolve(ICON_DIR, 'favicon-512.png')),
     dataUrl(resolve(BRAND, 'logo/logo-dark-bg.png')),
   ],

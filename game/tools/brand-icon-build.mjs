@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// Uygulama ikonu "Ayın Elemanı" zombisi (Cenk 2026-12-23) → docs/art/2026-12-23-brand/icon/ (PNG'ler ve Android maskable;
-// kaynak çizim icon/icon-k4.svg, elle düzenlenir). Sekme ikonu da burada basılır. Eski A ve B (kapakla akraba; parçaları
-// brand-cover/) yalnız SVG olarak alternatives/ içinde durur.
+// Uygulama ikonu "yarı yarıya" Pınar (Cenk 2026-12-23: "P2, yarı yarıya") → docs/art/2026-12-23-brand/icon/ (PNG'ler ve
+// Android maskable; kaynak çizim icon/icon-p2.svg, elle düzenlenir). Sekme ikonu da burada basılır. Eski A ve B (kapakla
+// akraba; parçaları brand-cover/), K4 ve P1 yalnız SVG olarak alternatives/ içinde durur.
 // Kullanım (repo kökünden): node game/tools/brand-icon-build.mjs [ad parçası]   (ses yok; oyuna dokunmaz)
 // Oyuna bağlayan make-icons.mjs'tir (npm run game:icons), bu betik değil.
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -124,16 +124,26 @@ for (const [name, o] of Object.entries(ICONS)) {
   writeFileSync(path.join(brand, 'alternatives', `${name}.svg`), svg);
   console.log(name);
 }
-if ('icon-k4'.includes(only)) {
-  const src = readFileSync(path.join(brand, 'icon/icon-k4.svg'), 'utf8');
-  const AT = /<g id="figur" transform="[^"]+">/;
-  // maskable: saç, kalem, kulak ve çene r = %40 dairenin içinde; zemin ve ceket kenara kadar
-  const mask = src.replace(AT, '<g id="figur" transform="translate(90 117) scale(0.81)">');
-  if (mask === src) throw new Error('icon-k4.svg: figür kümesi bulunamadı');
-  writeFileSync(path.join(brand, 'icon/icon-k4-maskable.svg'), mask);
+if ('icon-p2'.includes(only)) {
+  const src = readFileSync(path.join(brand, 'icon/icon-p2.svg'), 'utf8');
+  // maskable: topuz, kulaklık ve çene r = %40 dairenin içinde; iki zemin ve ayrım çizgisi kenara kadar. Çizgi başın
+  // ekseninde kalır (baş 748'de -3° eğik): figür küçülünce çizgi ve iki kırpma yeniden hesaplanır.
+  const S = 1.36,
+    TX = 514 - 522 * S,
+    TY = 116 - 188 * S;
+  const ax = (y) => TX + S * (522 + ((y - TY) / S - 748) * Math.sin(Math.PI / 60)) + 2;
+  const line = `${ax(-60).toFixed(1)} -60 L ${ax(1084).toFixed(1)} 1084`;
+  const old = src.match(/<clipPath id="hL"><path d="M -60 -60 L ([-\d. L]+) L -60 1084 Z"/)?.[1];
+  const FIG = /(<g data-figur="1" transform=")[^"]+"/g;
+  if (!old || src.match(FIG)?.length !== 2)
+    throw new Error('icon-p2.svg: ayrım çizgisi ya da iki figür bulunamadı');
+  const mask = src
+    .replaceAll(old, line)
+    .replace(FIG, `$1translate(${TX.toFixed(1)} ${TY.toFixed(1)}) scale(${S})"`);
+  writeFileSync(path.join(brand, 'icon/icon-p2-maskable.svg'), mask);
   for (const [name, svg] of [
-    ['icon-k4', src],
-    ['icon-k4-maskable', mask],
+    ['icon-p2', src],
+    ['icon-p2-maskable', mask],
   ]) {
     await page.setContent(PAGE + svg);
     await page.screenshot({ path: path.join(brand, 'icon', `${name}-1024.png`) }); // RGB, alfasız (App Store şartı)
