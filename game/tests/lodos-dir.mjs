@@ -16,6 +16,7 @@
 // en yakın düşmana (kaçarken arkaya da) eser, düşman yoksa esmez.
 // Kullanım: node game/tests/lodos-dir.mjs [--dist <dist>]
 import { spawn } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import net from 'node:net';
@@ -47,6 +48,7 @@ await new Promise((res, rej) => {
 
 const SAVE = { seenTut: true, seenProlog: true, seenOpening: true, day: 2, gold: 640, runs: 4, wins: 2 };
 const b = await chromium.launch({ args: ['--mute-audio'] });
+const WDJ = JSON.parse(readFileSync(new URL('../src/data/wd.json', import.meta.url), 'utf8'));
 const errs = [];
 const fails = [];
 const ok = (cond, msg) => {
@@ -103,7 +105,7 @@ const HELPERS = () => {
     /** son rüzgârın ölçümü: fx pozu, çizilen görüntü kutusu, çapa pikseli, hasar alanların tarafı */
     gust() {
       const p = G.p,
-        f = [...G.fx].reverse().find((x) => x.k === 'px' && /_gust$/.test(x.px));
+        f = [...G.fx].reverse().find((x) => x.k === 'px' && /_gust(_\d+)?$/.test(x.px));
       if (!f) return null;
       const img = G.pxTop.imgs.find((m) => m.visible && m.frame.name.startsWith(f.px + '_'));
       let anchor = null,
@@ -119,7 +121,7 @@ const HELPERS = () => {
             const lx = (img.flipX ? W - c : c) - ox * W;
             return [img.x + lx * cs - p.x, img.y + lx * sn - (p.y - 8)];
           };
-        anchor = at(window.__t25.def[f.px]);
+        anchor = at(window.__t25.ax);
         tip = at(W - 1);
       }
       const hit = [...mine]
@@ -137,6 +139,7 @@ const HELPERS = () => {
         // ateş anındaki kahraman y'si = fx y + 8 - uy * 18 (GUST_HAND; kahraman yürürken sonraki adımda ilerler)
         feet: f.feet ?? null,
         fxY: f.y,
+        area: p.areaMul,
         imgFlip: img ? img.flipX : null,
         imgRot: img ? img.rotation : null,
         anchor,
@@ -147,7 +150,7 @@ const HELPERS = () => {
         aim: [p.dx, p.dy],
       };
     },
-    def: { lodos_gust: 8, poyraz_gust: 8 },
+    ax: 8, // çapa sütunu, bütün boylarda aynı (art/pxfx.ts)
   };
 };
 
@@ -179,7 +182,7 @@ async function scenario(pg, name, w, opts) {
   await pg.evaluate((d) => {
     // T26: rüzgâr konide hedef yokken de eser; yürürken esmiş eski şerit ölçülen şeridin yerine sayılmasın
     const G = window.__t25.G;
-    G.fx = G.fx.filter((x) => !(x.k === 'px' && /_gust$/.test(x.px)));
+    G.fx = G.fx.filter((x) => !(x.k === 'px' && /_gust(_\d+)?$/.test(x.px)));
     if (d) window.__t25.foe(d[0], d[1]);
     window.__t25.ready();
     window.__t25.steps(2);
@@ -211,6 +214,11 @@ async function scenario(pg, name, w, opts) {
     !!m.tip && dot(m.tip) / Math.hypot(m.tip[0], m.tip[1]) > 0.98 && Math.hypot(m.tip[0], m.tip[1]) > 60,
     `${name}: çizilen şeridin ucu rüzgâr yönünde (uç ${JSON.stringify(m.tip?.map((v) => +v.toFixed(1)))})`,
   );
+  // uç hasar alanında biter (wd.json len × alan çarpanı): en çok 8 px taşar, 1 px'ten çok geride kalmaz
+  const [id, lv] = Object.entries(w)[0],
+    L = WDJ[id].len[Math.min(lv, WDJ[id].len.length) - 1] * m.area,
+    over = m.tip ? Math.hypot(m.tip[0], m.tip[1]) - L : NaN;
+  ok(over <= 8 && over >= -1, `${name}: şeridin ucu hasar alanında (alan ${L}, taşma ${over.toFixed(1)} px)`);
   // çapa kahramanın önünde (weapons.ts GUST_HAND), hasar hattının üstünde: yüzü örtmez, hattan kaymaz
   ok(
     !!m.anchor && Math.hypot(m.anchor[0] - ux * 18, m.anchor[1] - uy * 18) <= 1.5,
@@ -275,6 +283,19 @@ try {
   };
   // Survivor (Mülakat Günü): koni
   await start({ persona: 'erhan', seed: 7, manual: true, iv: true }, { mode: 'survivor', iv: true });
+  // kısa kademeler (3. kademe ve Poyraz aşağıda, bütün yönlerde)
+  for (const lv of [1, 2])
+    await scenario(
+      pg,
+      `lodos kademe ${lv} sağa yürü`,
+      { lodos: lv },
+      {
+        walk: 'ArrowRight',
+        foe: [60, 0],
+        want: 1,
+        face: 1,
+      },
+    );
   for (const [w, tag] of [
     [{ lodos: 3 }, 'lodos'],
     [{ poyraz: 1 }, 'poyraz'],

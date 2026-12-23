@@ -8,6 +8,9 @@ import {
   faksRingPx,
   gustPose,
   gustPoseCone,
+  gustPx,
+  gustTip,
+  GUST_OVER,
   GUST_HITS,
   HERO_HIT,
   heroHit,
@@ -388,6 +391,23 @@ describe('T9b kahraman silah şeritleri (PixelLab dalga 2 + el çizimi)', () => 
   it('şekil süresi: halka eski 0,3 sn halka kadar, rüzgâr menzili şerit boyunda (uç en çok ~20 px taşar)', () => {
     for (const n of ['faks_ring_l1', 'faks_ring_l2', 'faks_ring_l3', 'telgraf_ring'] as const)
       expect(Math.abs(pxDur(n) - 0.3), n).toBeLessThan(0.02);
+    // çizimin ucu hasar alanında biter: her kademede en çok GUST_OVER taşar, geride de kalmaz
+    for (const id of ['lodos', 'poyraz'] as const) {
+      for (const L of WD[id].len as number[]) {
+        const d = gustTip(gustPx(id, L)) - L;
+        expect(d, `${id} ${L}`).toBeLessThanOrEqual(GUST_OVER);
+        expect(d, `${id} ${L}`).toBeGreaterThanOrEqual(0);
+      }
+      // alan çarpanı (0,7 lanet … büyük alan): hiç taşmaz, büyüdükçe kısalmaz
+      let prev = 0;
+      for (let k = 0.7; k <= 2.5; k += 0.05) {
+        const L = (WD[id].len as number[])[0] * k,
+          tip = gustTip(gustPx(id, L));
+        expect(tip - L, `${id} ×${k.toFixed(2)}`).toBeLessThanOrEqual(GUST_OVER);
+        expect(tip).toBeGreaterThanOrEqual(prev);
+        prev = tip;
+      }
+    }
     const reach = (n: 'lodos_gust' | 'poyraz_gust') => pxDef(n).w - pxDef(n).ax;
     const len = WD.lodos.len as number[],
       plen = (WD.poyraz.len as number[])[0];

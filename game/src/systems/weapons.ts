@@ -16,8 +16,10 @@ import { foldFx } from './tiers';
 import {
   faksRingPx,
   GUST_BEHIND_UY,
+  GUST_HAND,
   gustPose,
   gustPoseCone,
+  gustPx,
   GUST_HITS,
   pxDur,
   type PxfxName,
@@ -77,8 +79,6 @@ const TAU = Math.PI * 2;
 const AIM_FAN = 0.16;
 /** Çay Tadil B: alan tiki (0,5 sn) arasında yavaşlatma sürsün diye biraz uzun (sn) */
 const CAY_SLOW_T = 0.6;
-/** Lodos şeridinin kahramana uzaklığı (px, yalnız çizim) */
-const GUST_HAND = 18;
 /** Mehmet'in kopyası: takım ahşap zeminde de siyah okunsun (0,65'te kahverengiye kayıyordu) */
 const CLONE_ALPHA = 0.8;
 
@@ -809,7 +809,7 @@ export const WEAPONS: Record<string, WeaponFn> = {
     // T9b: PixelLab rüzgâr şeridi kahramandan öne (eski beyaz `arc` yayı kalktı); en yakın ana yöne aynala / ±90°.
     // Survivor konisi (T26): hedef açısına döner (sol yarıda aynalı + açı − π; `gustPoseCone`), hasar hattıyla aynı açı.
     // İsabet efekti rüzgârdaki ilk GUST_HITS düşmana, rüzgâr yönünde aynalı (kıvılcım/kritik yıldızı yok: hitFeel).
-    const gust: PxfxName = W.evo ? 'poyraz_gust' : 'lodos_gust',
+    const gust = gustPx(W.evo ? 'poyraz' : 'lodos', L), // ucu hasar alanında biten boy
       hitPx: PxfxName = W.evo ? 'poyraz_hit' : 'lodos_hit',
       pose = cone ? gustPoseCone(ux, uy) : gustPose(ux, uy);
     // yukarı esen rüzgâr kahramanın arkasında (başının üstünden geçer, yüzünü örtmez); diğer yönler üstte

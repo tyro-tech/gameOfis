@@ -342,6 +342,60 @@ export const PXFX = {
   tepsi_trail: { file: 'tepsi-trail.png', w: 4, h: 4, frames: 1, fps: 1, ax: 1, ay: 1, loop: false },
   lodos_gust: { file: 'lodos-gust.png', w: 136, h: 64, frames: 10, fps: 24, ax: 8, ay: 32, loop: false },
   poyraz_gust: { file: 'poyraz-gust.png', w: 172, h: 80, frames: 10, fps: 24, ax: 8, ay: 40, loop: false },
+  // kısa boylar (tools/gust-trim.mjs; seçim `gustPx`)
+  lodos_gust_52: { file: 'lodos-gust-52.png', w: 52, h: 64, frames: 10, fps: 24, ax: 8, ay: 32, loop: false },
+  lodos_gust_76: { file: 'lodos-gust-76.png', w: 76, h: 64, frames: 10, fps: 24, ax: 8, ay: 32, loop: false },
+  lodos_gust_92: { file: 'lodos-gust-92.png', w: 92, h: 64, frames: 10, fps: 24, ax: 8, ay: 32, loop: false },
+  lodos_gust_110: {
+    file: 'lodos-gust-110.png',
+    w: 110,
+    h: 64,
+    frames: 10,
+    fps: 24,
+    ax: 8,
+    ay: 32,
+    loop: false,
+  },
+  lodos_gust_124: {
+    file: 'lodos-gust-124.png',
+    w: 124,
+    h: 64,
+    frames: 10,
+    fps: 24,
+    ax: 8,
+    ay: 32,
+    loop: false,
+  },
+  poyraz_gust_100: {
+    file: 'poyraz-gust-100.png',
+    w: 100,
+    h: 80,
+    frames: 10,
+    fps: 24,
+    ax: 8,
+    ay: 40,
+    loop: false,
+  },
+  poyraz_gust_146: {
+    file: 'poyraz-gust-146.png',
+    w: 146,
+    h: 80,
+    frames: 10,
+    fps: 24,
+    ax: 8,
+    ay: 40,
+    loop: false,
+  },
+  poyraz_gust_160: {
+    file: 'poyraz-gust-160.png',
+    w: 160,
+    h: 80,
+    frames: 10,
+    fps: 24,
+    ax: 8,
+    ay: 40,
+    loop: false,
+  },
   lodos_hit: { file: 'lodos-hit.png', w: 32, h: 26, frames: 7, fps: 20, ax: 10, ay: 14, loop: false },
   poyraz_hit: { file: 'poyraz-hit.png', w: 32, h: 30, frames: 7, fps: 20, ax: 14, ay: 15, loop: false },
   cay_splash: { file: 'cay-splash.png', w: 28, h: 26, frames: 5, fps: 20, ax: 14, ay: 16, loop: false },
@@ -530,6 +584,31 @@ export const heroHit = (wid?: string) => (wid && wid in HERO_HIT ? HERO_HIT[wid]
 export function faksRingPx(id: string, R: number): PxfxName {
   if (id === 'telgraf') return 'telgraf_ring';
   return R < 44 ? 'faks_ring_l1' : R < 53 ? 'faks_ring_l2' : 'faks_ring_l3';
+}
+
+/** Rüzgâr şeridi kahramanın bu kadar önünden başlar (px, yalnız çizim): yüzü örtmez */
+export const GUST_HAND = 18;
+/** Çizimin ucu hasar alanını en çok bu kadar aşar (px) */
+export const GUST_OVER = 6;
+const GUSTS: Record<'lodos' | 'poyraz', readonly PxfxName[]> = {
+  lodos: [
+    'lodos_gust_52',
+    'lodos_gust_76',
+    'lodos_gust_92',
+    'lodos_gust_110',
+    'lodos_gust_124',
+    'lodos_gust',
+  ],
+  poyraz: ['poyraz_gust_100', 'poyraz_gust_146', 'poyraz_gust_160', 'poyraz_gust'],
+};
+/** Şeridin ucunun kahramana uzaklığı (px). */
+export const gustTip = (n: PxfxName) => GUST_HAND + def(n).w - def(n).ax;
+/** Hasar alanı `L` px iken çizilecek boy: ucu alanı en çok `GUST_OVER` aşan en uzun şerit (hiçbiri sığmazsa en kısa). */
+export function gustPx(id: 'lodos' | 'poyraz', L: number): PxfxName {
+  const g = GUSTS[id];
+  let n = g[0];
+  for (const k of g) if (gustTip(k) <= L + GUST_OVER) n = k;
+  return n;
 }
 
 /**
