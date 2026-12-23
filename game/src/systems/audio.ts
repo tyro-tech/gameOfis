@@ -9,6 +9,7 @@ import {
   type CtxState,
   type WakeAction,
 } from './audio-wake';
+import { Score } from './score';
 
 /**
  * Ses — prototipteki tone()/sfx()/musTick() birebir: dosya yok, her şey Web Audio osilatörü.
@@ -52,9 +53,12 @@ export interface MusicState {
   choosing: boolean;
   /** Kilitçioğlu saati durduruyor: tik sesi */
   hold: boolean;
-  /** oyun saati (sn): 150'den sonra hi-hat girer */
+  /** oyun saati (sn): 150'den sonra hi-hat girer (yedek osilatör müziği) */
   t: number;
   tutorial: boolean;
+  /** can oranı 0–1 ve yaşayan düşman sayısı: katmanlı müzik (systems/score.ts) */
+  hp?: number;
+  foes?: number;
 }
 
 const LIMIT: Partial<Record<Sfx, number>> = {
@@ -71,14 +75,18 @@ const LIMIT: Partial<Record<Sfx, number>> = {
 };
 /**
  * Ses dosyaları: `src/assets/audio/<ad>.{wav,mp3,m4a,ogg}` varsa o çalınır, yoksa aşağıdaki osilatör sesi.
- * Dosya adı = Sfx adı; müzik `mus_shift`, `mus_boss`, `mus_title` (boss efektiyle çakışmasın). Kaynak ve lisanslar: assets/audio/SOURCES.md;
+ * Dosya adı = Sfx adı; menü müziği `mus_title`. Mesai müziği dosya değil (systems/score.ts): eski `mus_shift` ve
+ * `mus_boss` yalnız promo/ için repoda durur, oyun paketine girmez. Kaynak ve lisanslar: assets/audio/SOURCES.md;
  * ElevenLabs ile üretilecekler için istemler: tools/audio-prompts.json.
  */
-const FILES = import.meta.glob('../assets/audio/*.{mp3,m4a,ogg,wav}', {
-  eager: true,
-  query: '?url',
-  import: 'default',
-}) as Record<string, string>;
+const FILES = import.meta.glob(
+  ['../assets/audio/*.{mp3,m4a,ogg,wav}', '!../assets/audio/mus_{shift,boss}.mp3'],
+  {
+    eager: true,
+    query: '?url',
+    import: 'default',
+  },
+) as Record<string, string>;
 export const AUDIO_FILES: Record<string, string> = Object.fromEntries(
   Object.entries(FILES).map(([k, url]) => [k.replace(/^.*\/|\.\w+$/g, ''), url]),
 );
@@ -110,7 +118,7 @@ const writeVol = (k: string, v: number) => {
     /* özel mod */
   }
 };
-type Track = 'shift' | 'boss' | 'title';
+type Track = 'title';
 
 const NOTE = (n: number) => 440 * Math.pow(2, (n - 69) / 12);
 const BASS = [45, 45, 52, 45, 41, 41, 48, 41, 43, 43, 50, 43, 40, 40, 47, 40];
@@ -125,6 +133,10 @@ class AudioEngine {
   /** müzik ve efekt kanalları (ikisi de master'a bağlı; ses düzeyi ayarları buradan) */
   private musBus: GainNode | null = null;
   private sfxBus: GainNode | null = null;
+  /** oyun içi ses masası (systems/sound.ts, score.ts): iki kanal + hafif sıkıştırıcı, kalabalıkta patlamaz */
+  private deskMus: GainNode | null = null;
+  private deskSfx: GainNode | null = null;
+  private score = new Score();
   /** osilatör sesinin gideceği kanal: music() çalarken müzik, yoksa efekt */
   private bus: GainNode | null = null;
   private musQ = 1;
@@ -139,7 +151,7 @@ class AudioEngine {
   private next = 0;
   private step = 0;
   /** çalınan efekt sayıları (test/istatistik) */
-  played: Partial<Record<Sfx | 'note', number>> = {};
+  played: Record<string, number> = {};
 
   /** Müzik düzeyi 0–1 (Ayarlar: 5 adım), `of_vol_mus`; varsayılan 0,8. */
   get musicVol(): number {
@@ -171,6 +183,8 @@ class AudioEngine {
   private applyVol() {
     if (this.musBus) this.musBus.gain.value = this.musG;
     if (this.sfxBus) this.sfxBus.gain.value = this.sfxG;
+    if (this.deskMus) this.deskMus.gain.value = this.musG;
+    if (this.deskSfx) this.deskSfx.gain.value = this.sfxG;
     if (this.track)
       (this.track.snd as Phaser.Sound.WebAudioSound).setVolume(MUSIC_VOL * this.musQ * this.musG);
   }
@@ -221,6 +235,8 @@ class AudioEngine {
         n++;
       }
     if (n) scene.load.start();
+    // mesai müziğinin katmanları menüde, arkada basılır (bir kez); test/sessiz kipte hiç
+    if (this.ac && !this.silent) void this.score.prepare(this.ac);
   }
   private has(name: string) {
     return !!this.game?.cache.audio.exists(`au_${name}`);
@@ -240,6 +256,17 @@ class AudioEngine {
       this.sfxBus = this.ac.createGain();
       this.musBus.connect(this.master);
       this.sfxBus.connect(this.master);
+      const desk = this.ac.createGain(),
+        comp = this.ac.createDynamicsCompressor();
+      desk.gain.value = 1.5;
+      comp.threshold.value = -14;
+      comp.ratio.value = 4;
+      desk.connect(comp);
+      comp.connect(this.master);
+      this.deskMus = this.ac.createGain();
+      this.deskSfx = this.ac.createGain();
+      this.deskMus.connect(desk);
+      this.deskSfx.connect(desk);
       this.applyVol();
     }
     this.applySession();
@@ -324,6 +351,20 @@ class AudioEngine {
     if (this.silent || !this.ready() || !this.ac) return null;
     const out = this.master ?? this.ac.destination;
     return { ac: this.ac, mus: this.musBus ?? out, sfx: this.sfxBus ?? out };
+  }
+
+  /** Ses masası (sound.ts): `ambient` ile aynı kural, kanallar sıkıştırıcıdan geçer. */
+  desk(): { ac: AudioContext; mus: AudioNode; sfx: AudioNode } | null {
+    if (!this.deskMus || !this.deskSfx) return null;
+    return this.ambient() && { ac: this.ac!, mus: this.deskMus, sfx: this.deskSfx };
+  }
+  /** Bağlam saati (sn); ses kapalı ya da bağlam uykudaysa null. Sessiz kipte yürür (karışım kuralı testte sayılır). */
+  clock(): number | null {
+    return this.ready() ? this.ac!.currentTime : null;
+  }
+  /** Mesai müziği kısa süre geri çekilsin (`k` düzeyi, `sec` sn). */
+  duck(k: number, sec: number) {
+    this.score.duck(k, sec);
   }
 
   private tone(f: number, t0: number, d: number, type: OscillatorType, v: number, f2?: number) {
@@ -450,21 +491,29 @@ class AudioEngine {
   }
 
   /**
-   * Prosedürel chiptune ("asansör müziği, bozulmuş"): 16 adımlık bas + melodi, 4 ölçüde bir değişir.
-   * Boss varken hızlanır (adım 0,268 → 0,2 sn), kare dalga ve bas davul; kartlar açıkken %40 ses;
-   * 10:30'dan sonra hi-hat; 17:55'te saat dururken tik. 0,3 sn ileriyi planlar.
+   * Mesai müziği (systems/score.ts): sahneye göre katman biner. Katmanlar hazır değilken susar; basılamadıysa (çok eski
+   * tarayıcı) aşağıdaki osilatör chiptune'una düşer. 17:55'te saat dururken tik.
    */
   music(st: MusicState) {
     if (!st.playing || !this.ready()) {
       this.next = 0;
       this.track?.snd.pause();
+      this.score.pause();
       return;
     }
-    const want: Track = st.boss ? 'boss' : 'shift';
-    if (this.has(`mus_${want}`) || this.has('mus_shift')) {
-      this.loop(this.has(`mus_${want}`) ? want : 'shift', st.choosing ? 0.4 : 1);
-      // Kilitçioğlu: saat dururken tik, dosyalı müzikte de
-      if (st.hold) this.tick();
+    if (!this.score.failed) {
+      this.played.note = (this.played.note ?? 0) + 1;
+      const d = this.desk();
+      if (d) {
+        if (!this.score.ready) void this.score.prepare(d.ac);
+        this.score.tick(d.ac, d.mus, {
+          boss: st.boss,
+          choosing: st.choosing,
+          hp: st.hp ?? 1,
+          foes: st.foes ?? 0,
+        });
+      }
+      if (st.hold) this.tick(); // Kilitçioğlu: saat dururken tik
       return;
     }
     const ac = this.ac!,
@@ -538,6 +587,7 @@ class AudioEngine {
     cache.add(key, out);
   }
   stopMusic() {
+    this.score.stop();
     this.track?.snd.destroy();
     this.track = null;
   }

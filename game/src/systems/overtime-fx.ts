@@ -2,6 +2,7 @@ import { BOSSC, ED, PERSONA } from '../data';
 import { buildBoard } from '../art/boss-look';
 import type { Enemy, GameScene } from '../scenes/GameScene';
 import { Audio } from './audio';
+import { Sound } from './sound';
 import { curseOf } from './agenda';
 import { spawnBoss } from './bosses';
 import { spawnBug } from './bugs';
@@ -389,7 +390,7 @@ function boardIn(g: GameScene, time: string) {
   g.flash(BOSSC.gm ?? '#ff5d73');
   const name = OT.approved ? (OT.lines['ot.final.name']?.[0] ?? ED.gm.name!) : ED.gm.name!;
   g.events.emit('bossintro', { type: 'gm', name, time, quote: line(g, 'ot.final.intro') ?? '', fixed: true });
-  Audio.sfx('boss');
+  Sound.boss('gm');
 }
 
 function bossDown(g: GameScene) {

@@ -2,6 +2,7 @@ import { WD, type ModFx } from '../data';
 import type { GameScene } from '../scenes/GameScene';
 import { addShot } from './projectiles';
 import { facingDir } from './aim';
+import { Sound } from './sound';
 import {
   aimDef,
   aimFor,
@@ -61,6 +62,7 @@ export function aimFire(s: GameScene, id: string, i: number, M: ModFx | undefine
         bounce: M?.bounce,
       });
     }
+    Sound.weapon(id, s.persona);
     s.wt[id] = lv(W.cd, i) * p.cdMul;
     return true;
   }
@@ -89,6 +91,7 @@ export function aimFire(s: GameScene, id: string, i: number, M: ModFx | undefine
         bo,
       });
     }
+    Sound.weapon(id, s.persona);
     s.wt[id] = lv(W.cd, i) * p.cdMul * (M?.cdMul ?? 1);
     return true;
   }
@@ -120,6 +123,7 @@ export function aimFire(s: GameScene, id: string, i: number, M: ModFx | undefine
       hop: M?.hopR ? { R: M.hopR, dmg: M.hopDmg ?? 1 } : undefined,
     });
   }
+  Sound.weapon(id, s.persona);
   s.attackAnim();
   s.wt[id] = lv(W.cd, i) * p.cdMul;
   return true;

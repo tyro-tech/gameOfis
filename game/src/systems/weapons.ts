@@ -3,6 +3,7 @@ import { reach } from './room-solid';
 import { mergedFx } from './kits';
 import { NOTIFY } from './notify';
 import { Audio } from './audio';
+import { Sound } from './sound';
 import type Phaser from 'phaser';
 import type { GameScene, Enemy } from '../scenes/GameScene';
 import { addPost, addPuddle, addShot } from './projectiles';
@@ -193,6 +194,7 @@ export const WEAPONS: Record<string, WeaponFn> = {
         hop: M?.hopR ? { R: M.hopR, dmg: M.hopDmg ?? 1 } : undefined,
       });
     }
+    Sound.weapon(id, s.persona);
     s.attackAnim();
     s.wt[id] = num(W.cd, i) * p.cdMul;
   },
@@ -273,6 +275,7 @@ export const WEAPONS: Record<string, WeaponFn> = {
         fuseMul: M?.fuseMul,
       });
     }
+    Sound.weapon(id, s.persona);
     s.attackAnim();
     s.wt[id] = num(W.cd, i) * p.cdMul;
   },
@@ -306,6 +309,7 @@ export const WEAPONS: Record<string, WeaponFn> = {
         rot: 0,
       });
     }
+    Sound.weapon(id, s.persona);
     s.attackAnim();
     s.wt[id] = num(W.cd, i) * p.cdMul;
   },
@@ -342,6 +346,7 @@ export const WEAPONS: Record<string, WeaponFn> = {
         bounce: M?.bounce,
       });
     }
+    Sound.weapon(id, s.persona);
     s.wt[id] = num(W.cd, i) * p.cdMul;
   },
 
@@ -364,11 +369,14 @@ export const WEAPONS: Record<string, WeaponFn> = {
     }
     if (s.wt[id] > 0) return;
     const dmg = num(W.dmg, i) * (M?.dmgMul ?? 1);
+    let any = false;
     s.query(p.x, p.y - 8, R, (e) => {
+      any = true;
       s.hit(e, dmg, e.x - p.x, e.y - p.y, id, true);
       if (id === 'semaver') e.slow = 0.6;
       if (M?.slow) slowBy(e, M.slow, CAY_SLOW_T);
     });
+    if (any) Sound.weapon(id, s.persona);
     s.wt[id] = 0.5;
   },
 
@@ -395,6 +403,7 @@ export const WEAPONS: Record<string, WeaponFn> = {
         s.query(x, y, 5 * p.areaMul, (e) => {
           if ((e.pt ?? 0) <= s.rt) {
             e.pt = s.rt + 0.4;
+            Sound.weapon(id, s.persona);
             s.hit(e, num(W.dmg, i), e.x - p.x, e.y - p.y, hid);
             if (push && !e.boss && !e.seg && !e.dead) {
               const dx = e.x - p.x,
@@ -441,6 +450,7 @@ export const WEAPONS: Record<string, WeaponFn> = {
           if (e.dead || (e.pt ?? 0) > s.rt) return;
           e.pt = s.rt + 0.4;
           traySwing(s);
+          Sound.weapon(id, s.persona);
           s.hit(e, dmg, e.x - p.x, e.y - p.y, id);
           if (push && !e.boss && !e.seg && !e.dead) {
             const dx = e.x - p.x,
@@ -495,7 +505,7 @@ export const WEAPONS: Record<string, WeaponFn> = {
         s.addFx({ k: 'lash', x: p.x, y: p.y - 12, R, T: 0.25, dir, spr: (W.spr as string) || 'yaka' });
       }
     }
-    Audio.sfx('swing');
+    Sound.weapon(id, s.persona);
     s.attackAnim();
     s.wt[id] = num(W.cd, i) * p.cdMul * (M?.cdMul ?? 1);
   },
@@ -548,6 +558,7 @@ export const WEAPONS: Record<string, WeaponFn> = {
         conv: M?.conv, // Faz D m4 Bağlantı Kuruldu
       });
     }
+    Sound.weapon(id, s.persona);
     s.wt[id] = num(W.cd, i) * p.cdMul * (M?.cdMul ?? 1);
   },
 
@@ -586,7 +597,7 @@ export const WEAPONS: Record<string, WeaponFn> = {
       cur = nb;
     }
     s.addFx({ k: 'chain', x: p.x, y: p.y, T: 0.25, pts, spr: 'excel' }); // Faz C: hücre blokları
-    Audio.sfx('zap');
+    Sound.weapon(id, s.persona);
     s.wt[id] = num(W.cd, i) * p.cdMul * (M?.cdMul ?? 1);
   },
 
@@ -677,7 +688,7 @@ export const WEAPONS: Record<string, WeaponFn> = {
       for (const b of s.ebul)
         if (!b.dead && (b.x - p.x) ** 2 + (b.y - (p.y - 8)) ** 2 <= R * R) b.dead = true;
     s.addFx({ k: 'ring', x: p.x, y: p.y - 6, R, T: M?.aura ? 0.2 : 0.45, c: 0xb48cff });
-    if (any && !M?.aura) Audio.sfx('zap');
+    if (any && !M?.aura) Sound.weapon(id, s.persona);
     if (!M?.aura) s.attackAnim();
     s.wt[id] = num(W.cd, i) * p.cdMul * (M?.cdMul ?? 1);
   },
@@ -729,7 +740,7 @@ export const WEAPONS: Record<string, WeaponFn> = {
       s.addFx({ k: 'ring', x: L0.x, y: L0.y - 4, R, T: 0.3, c: 0x8fb8ff });
     }
     s.addFx({ k: 'chain', x: p.x, y: p.y, T: 0.3, pts });
-    Audio.sfx('zap');
+    Sound.weapon(id, s.persona);
     s.attackAnim();
     s.wt[id] = num(W.cd, i) * p.cdMul;
   },
@@ -822,7 +833,7 @@ export const WEAPONS: Record<string, WeaponFn> = {
       const e = hitList[k];
       s.pxSpark?.(hitPx, e.x, e.y - 10, e.y, 1, ux < 0);
     }
-    if (any) Audio.sfx('swing');
+    if (any) Sound.weapon(id, s.persona);
     s.attackAnim();
     s.wt[id] = num(W.cd, i) * p.cdMul;
   },
@@ -884,7 +895,7 @@ export const WEAPONS: Record<string, WeaponFn> = {
           .setDepth(y);
       CLONES.get(s)!.push({ x, y, ox, oy, t: life, T: life, lure: M?.lure ?? 0, hit: 0, img });
     }
-    Audio.sfx('swing');
+    Sound.weapon(id, s.persona);
     s.attackAnim();
     s.wt[id] = num(W.cd, i) * p.cdMul;
   },
@@ -936,7 +947,7 @@ export const WEAPONS: Record<string, WeaponFn> = {
       }
       s.addFx({ k: 'ring', x, y, R, T: 0.3, c: 0xe8d8a8 });
     }
-    Audio.sfx('hit');
+    Sound.weapon(id, s.persona);
     s.attackAnim();
     s.wt[id] = num(W.cd, i) * p.cdMul;
   },
@@ -981,6 +992,7 @@ export const WEAPONS: Record<string, WeaponFn> = {
         });
       }
     }
+    Sound.weapon(id, s.persona);
     s.attackAnim();
     s.wt[id] = num(W.cd, i) * p.cdMul;
   },
@@ -1016,7 +1028,7 @@ export const WEAPONS: Record<string, WeaponFn> = {
       });
       if (chain > 0) kaseChain(s, id, e, chain, R, dmg, stun);
     }
-    Audio.sfx('boom');
+    Sound.weapon(id, s.persona);
     s.wt[id] = num(W.cd, i) * p.cdMul * (M?.cdMul ?? 1);
   },
 };
@@ -1092,7 +1104,7 @@ function legacyBurst(s: GameScene, id: string, R: number, dmg: number) {
     const ang = (k / 4) * Math.PI * 2 + 0.4;
     s.pxSpark?.('legacy_hit', x + Math.cos(ang) * R * 0.7, y + Math.sin(ang) * R * 0.55, NaN, 1);
   }
-  Audio.sfx('boom');
+  Sound.weapon(id, s.persona);
   s.attackAnim();
 }
 
@@ -1114,7 +1126,7 @@ function faksRing(s: GameScene, id: string, R: number, dmg: number, push: number
   // Hasar alanı R (areaMul dahil) değişmez; şerit R'ye en yakın seviye halkası (Telgraf kendi altın halkası)
   const px = faksRingPx(id, R);
   s.addFx({ k: 'px', px, x: p.x, y: p.y - 8, R, T: pxDur(px), layer: 'top', feet: 1e5 });
-  Audio.sfx('zap');
+  Sound.weapon(id, s.persona);
 }
 
 /** Silah kimliği → davranış fonksiyonu (evrimler temelinkini kullanır). */

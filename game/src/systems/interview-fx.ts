@@ -10,7 +10,7 @@ import Phaser from 'phaser';
 import { ED, SURVIVOR, type DayEvent, type IvRow } from '../data';
 import { PACE } from './meta';
 import type { Enemy, GameScene } from '../scenes/GameScene';
-import { Audio } from './audio';
+import { Sound } from './sound';
 import { BAL, bossHpW, bossRampMul, waveSize } from './balance';
 import { streamRng } from './gen';
 import type { Rng } from './rng';
@@ -267,7 +267,7 @@ export function ivKilled(g: GameScene, iv: IvRun, e: Enemy) {
   if (e.sizi && !iv.hidden) {
     iv.hidden = true;
     iv.ending = 1.2;
-    Audio.sfx('win');
+    Sound.event('bossdown');
   }
 }
 
@@ -302,7 +302,7 @@ export function ivFinaleStart(g: GameScene, iv: IvRun, time = '18:00') {
     short: vsShort(n), // ilk iki karşılaşmada tam giriş, sonra kısa (öteki boss'lar gibi; Cenk 2026-12-22)
     fixed: true,
   });
-  Audio.sfx('boss');
+  Sound.boss('sizi', vsShort(n) ? 1 : 0.75);
 }
 
 /** Sizi Ararız canı: run'ın CEO canı (saat sonu rampası, hafta çarpanı) × `hpK` × SV / `svDiv`. */

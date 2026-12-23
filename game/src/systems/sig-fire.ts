@@ -1,6 +1,6 @@
 import { WD, type ModFx } from '../data';
 import type { GameScene, Enemy } from '../scenes/GameScene';
-import { Audio } from './audio';
+import { Sound } from './sound';
 import { aimDef, aimFor, lvOf, type AimBounce, type AimCharm, type AimCounter } from './aim-modes';
 import { bounceStep, flingStep, launchVel, reflectOff, viewBox, type Flight, type Tray } from './sig-moves';
 import { SHOT_GROUND, reach } from './room-solid';
@@ -149,7 +149,7 @@ export function counterFire(s: GameScene, id: string, i: number, dt: number, M: 
     }
     s.addFx({ k: 'ring', x: t.x, y: t.y - 8, R, T: 0.25, c: 0xe8d8a8 });
   }
-  Audio.sfx('hit');
+  Sound.weapon(id, s.persona);
   s.attackAnim();
   s.wt[id] = lv(W.cd, i) * p.cdMul;
   return true;
@@ -275,6 +275,7 @@ export function bounceFire(s: GameScene, id: string, i: number, dt: number): boo
     // yoksa ondan aynasal seker
     if (from) {
       traySwing(s);
+      Sound.weapon(id, s.persona);
       const hitE: Enemy = from,
         next = A.seek > 0 ? nextFoe(s, t, hitE, A.seek) : null;
       if (next) {

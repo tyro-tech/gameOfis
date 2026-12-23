@@ -1,6 +1,6 @@
 import type Phaser from 'phaser';
 import { WD } from '../data';
-import { Audio } from './audio';
+import { Sound } from './sound';
 import type { GameScene, Enemy } from '../scenes/GameScene';
 import { slowBy } from './faz2';
 import { shotPasses } from './boss-lead';
@@ -520,7 +520,7 @@ export function updatePosts(s: GameScene, dt: number) {
     q.done = true;
     s.query(q.x, q.y - 6, q.R, (e) => s.hit(e, q.dmg, e.x - q.x, e.y - q.y, q.id));
     hitPx(s, q.viral ? 'viral_split' : 'post_hit', q.x, q.y - 4, q.R, q.y); // kartın indiği nokta
-    Audio.sfx('boom');
+    Sound.weapon(q.id, s.persona);
     if (q.viral)
       for (let k = 0; k < 3; k++) {
         const a = (k / 3) * Math.PI * 2 + s.rng.next();

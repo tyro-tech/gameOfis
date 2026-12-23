@@ -18,7 +18,7 @@ import { streamRng } from './gen';
 import { LINES, peek } from './lines/book';
 import { STREAM } from './lines/memory';
 import { readTime } from './speech';
-import { Audio } from './audio';
+import { Sound } from './sound';
 import { shakeCss } from '../platform/screen';
 import type { Rng } from './rng';
 import { Encounter, type EncIntent } from './encounter';
@@ -247,7 +247,7 @@ function enrage(g: GameScene, L: BossLead, e: Enemy) {
   g.banner('TOPLANTI UZADI', '', true, true); // T21 boss akışı: boss ayaktayken kart yok (öfke flaşı + sarsıntı yeter)
   g.flash('#ff3b4e');
   if (g.cameras?.main) shakeCss(g.cameras.main, 300, 4);
-  Audio.sfx('boss');
+  Sound.event('warn');
 }
 
 /** Bu akışın balonu hâlâ ekranda mı */

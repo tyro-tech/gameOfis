@@ -39,7 +39,8 @@ import { blockOf, nearestDoor, zoneAt } from '../systems/floor-plan';
 import type { FiredSceneData } from './FiredScene';
 import { ALIASED } from '../ui/frame-alias';
 import { Audio } from '../systems/audio';
-import { OpeningBell, bellOn } from '../systems/opening-bell';
+import { OpeningBell, ShiftGong, bellOn, gongOn } from '../systems/opening-bell';
+import { Sound } from '../systems/sound';
 import {
   bossHex,
   ED,
@@ -1102,6 +1103,8 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
   iv: IvRun | null = null;
   /** T32 Survivor 09:00 açılış müziği (çan + riff; systems/opening-bell.ts); diğer modlarda ve sessizde null */
   private bell: OpeningBell | null = null;
+  /** Hikâye 09:00 mesai gongu (Survivor'ın kendi 9 çanlı açılışı var) */
+  private gong: ShiftGong | null = null;
   /** Mülakat temas tavanı (survivor.json touchCap; diğer modlarda Infinity = bugünkü davranış) */
   ivCap = Infinity;
   /**
@@ -1247,6 +1250,9 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     this.manual = dbg.manual;
     this.bell = bellOn({ ...cfg, manual: this.manual, silent: Audio.silent, muted: Audio.muted })
       ? new OpeningBell()
+      : null;
+    this.gong = gongOn({ ...cfg, manual: this.manual, silent: Audio.silent, muted: Audio.muted })
+      ? new ShiftGong()
       : null;
     this.juiceLive = !this.manual;
     this.feel = new HeroFeel();
@@ -2495,7 +2501,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
       );
     this.hitFeel(e, tier, wid, quiet);
     this.stats[wid] = (this.stats[wid] || 0) + d;
-    Audio.sfx('hit', { vary: 150 }); // ± yarım ton: art arda vuruşlar tek düze çalmasın
+    Sound.hit();
     if (e.hp <= 0 && !tryRevive(this, e)) this.kill(e, false, false, wid);
     else this.hitPose(e);
   }
@@ -2664,7 +2670,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
         for (let i = 0; i < G.n; i++)
           this.addGem(e.x + (this.rng.next() - 0.5) * 40, e.y + (this.rng.next() - 0.5) * 30, G.v);
       shakeCss(this.cameras.main, 300, 6);
-      Audio.sfx('boss');
+      Sound.event('bossdown');
       Haptic.medium();
       this.banner('KAZANDIN: ' + e.name, 'İkramiye zarfını topla.', false, true); // boss akışı (T21)
       this.bossLog.push({ type: e.type, sec: this.rt - (e.born ?? this.rt) });
@@ -2792,7 +2798,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
       Haptic.light(); // kalkan / tutanak darbeyi tümüyle aldı: acı tepkisi yok
       return;
     }
-    Audio.sfx('hurt');
+    Sound.event('hurt');
     Haptic.hurt();
     shakeCss(this.cameras.main, 90, 2);
     if (d >= 10 && !this.manual) this.hitStop = Math.max(this.hitStop, 50);
@@ -2877,13 +2883,17 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
       bossOn = this.bosses.some((b) => !b.dead && !b.seg);
     // T32: 09:00 açılışı çalarken normal müzik bekler, bitince (ya da kesilince) devralır
     const bell = this.bell?.tick({ playing, boss: bossOn, choosing: this.choosing }, sec) ?? false;
+    // Hikâye 09:00: kart okutma bip'i + mesai gongu, müzik gongun sönüşünde girer (Survivor'ın kendi açılışı var)
+    const gong = playing && (this.gong?.tick(sec) ?? false);
     Audio.music({
-      playing: playing && !bell,
+      playing: playing && !bell && !gong,
       boss: bossOn,
       choosing: this.choosing,
       hold: this.hold,
       t: this.t,
       tutorial: !!this.tut,
+      hp: this.p.hp / this.p.maxHp,
+      foes: this.en.length,
     });
   }
 
@@ -3506,7 +3516,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
         this.lastHurt = this.rt;
         if (this.hurtTap && touchBy) for (const k in touchBy) this.hurtTap(k, (dd * touchBy[k]) / touch);
         this.ultiBar?.onTouch(dd); // adım başı: tavan saniye başına
-        Audio.sfx('hurt');
+        Sound.event('hurt');
         Haptic.hurt();
         p.hurt = 0.12;
         this.feel.hurt.hit(this.time.now);
@@ -3579,7 +3589,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
           // T30g toplama hissi: altın gem kısa parlar (kritik yıldızı, 0,3 sn; havuz tavanlı) + toplama sesi
           this.sparks.star(g.x, g.y - 2);
           Audio.sfx('pickup');
-        } else Audio.sfx('pick');
+        } else Sound.pick();
       }
     }
     this.gems = this.gems.filter((g) => !g.got);
@@ -4356,6 +4366,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     this.addFx({ k: 'ring', x: p.x, y: p.y - 4, R: 40, T: 0.45, c: 0xff9a3c });
     if (!stamp) return; // zarftan evrim: kaşe, ses ve titreşim zarfın (UIScene `zarf`)
     this.events.emit('ceremony', 'ONAYLANDI');
+    Sound.event('evo');
     Audio.sfx('stamp');
     Haptic.medium();
   }
@@ -4433,7 +4444,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     this.joy = null;
     this.options = f2Roll(this, true);
     this.events.emit('levelup', this.options);
-    Audio.sfx(this.options[0]?.kind === 'evo' ? 'evo' : 'lvl');
+    Sound.event(this.options[0]?.kind === 'evo' ? 'evo' : 'promo');
     if (this.options[0]?.kind === 'evo') Haptic.medium();
     else Haptic.select();
   }
@@ -4885,7 +4896,8 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     ptEnd(this, win ? 'win' : 'dead');
     this.over = true;
     this.joy = null;
-    Audio.sfx(iv.done ? 'win' : 'lose');
+    if (iv.done) Sound.event('closing');
+    else Audio.sfx('lose');
     if (iv.done) Haptic.win();
     else Haptic.lose();
     let hint: string | null = null;
@@ -4983,7 +4995,8 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     ptEnd(this, win ? 'win' : 'dead'); // T23 (Fazla Mesai 'otOver' olayından)
     this.over = true;
     this.joy = null;
-    Audio.sfx(win ? 'win' : 'lose');
+    if (win) Sound.event('closing');
+    else Audio.sfx('lose');
     if (win) Haptic.win();
     else Haptic.lose();
     const p = this.p,

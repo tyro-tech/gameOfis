@@ -15,6 +15,7 @@ const STAMP_GAP_MS = 1500;
 /** Zarf kaşesi zaman çizelgesi (ms): zarf belirir → kaşe iner → bekler → söner (toplam ~1,3 sn, D: 1–1,5 sn) */
 const ZARF_MS = { env: 120, slam: 140, fadeAt: 1000, fade: 300 } as const;
 import { Audio } from '../systems/audio';
+import { Sound } from '../systems/sound';
 import { Crash } from '../systems/crash';
 import { uiInsets as insets } from '../platform/screen';
 import { ScrollArea } from '../ui/scroll-area';
@@ -3680,6 +3681,7 @@ export class UIScene extends Phaser.Scene {
         Audio.sfx('stamp');
         Haptic.medium();
         // sarsıntı yalnız evrimli zarfta (ONAYLANDI töreninin yerine geçer; ikramiye zarfı sarsmaz, F5S)
+        if (z.evo) Sound.event('evo');
         if (!calm && z.evo) shakeCss(this.g.cameras.main, 120, 2);
         this.inkSplat(root, cx, cy, m.width, m.height, calm);
         this.tweens.add({ targets: texts, alpha: 1, duration: 120 });

@@ -1,6 +1,7 @@
 import type Phaser from 'phaser';
 import { Haptic } from '../platform/haptics';
 import { Audio } from './audio';
+import { Sound } from './sound';
 import { BOSS_ATK, BOSSMOD, ED, bossHex } from '../data';
 import { bossModText, hiddenAt, regenAmt } from './bossmod';
 import { readTime } from './speech';
@@ -497,7 +498,7 @@ function bossIntro(
     ...(fixed ? { fixed } : {}),
   });
   shakeCss(s.cameras.main, 350, 4);
-  Audio.sfx('boss');
+  Sound.boss(type, short ? 1 : 0.75); // tam girişte sahnenin kendi sesleri de var (entrance-art.ts)
   Haptic.heavy();
 }
 /**
@@ -787,6 +788,7 @@ function busyStep(s: GameScene, e: Enemy, d: AtkDef, st: AtkState, dt: number): 
     st.dir = Math.atan2(p.y - (e.y + oy), p.x - e.x);
     e.face = p.x < e.x ? -1 : 1;
   }
+  Sound.event('warn');
   talk(s, e, d);
   if (d.tip) s.events?.emit('tip', d.tip); // ilk-kez ipucu (görülmüşse UIScene yok sayar)
   return null;
@@ -832,6 +834,7 @@ function zoneStep(s: GameScene, e: Enemy, d: AtkDef, st: AtkState, dt: number) {
   if (st.t[d.id] > 0) return;
   st.t[d.id] = d.cd;
   st.zone[d.id] = { x: p.x, y: p.y, t: 0 };
+  if (d.dmg) Sound.event('warn');
   talk(s, e, d);
 }
 
@@ -876,6 +879,7 @@ function laserStep(s: GameScene, e: Enemy, d: AtkDef, st: AtkState, dt: number):
   st.busy = d.id;
   (st.beam ??= {})[d.id] = { a, t: 0 };
   e.wind = teleS(d);
+  Sound.event('warn');
   talk(s, e, d);
   if (d.tip) s.events?.emit('tip', d.tip);
   return 'wind';
@@ -909,6 +913,7 @@ export function runAttacks(s: GameScene, e: Enemy, dt: number): 'walk' | 'dash' 
       T = teleS(d);
     // ilk-kez ipucu `bossRing` (systems/hints.ts): büyüyen uyarı halkası çizilmeye başladığı adımda
     if (d.tip && was >= T && now < T) s.events?.emit('tip', d.tip);
+    if (d.dmg && T > 0 && was >= T && now < T) Sound.event('warn'); // kaçılacak an: hep aynı ses
     if (now > 0) continue;
     st.t[d.id] = (d.cdRand ? d.cd + s.rng.next() * d.cdRand : d.cd) * (d.rageCd && rageNow(e) ? d.rageCd : 1);
     fire(s, e, d);

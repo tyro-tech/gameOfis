@@ -4,6 +4,7 @@ import { PERSONA } from '../data';
 import { teaHeal } from './choices-fx';
 import type Phaser from 'phaser';
 import { Audio } from './audio';
+import { Sound } from './sound';
 import type { GameScene } from '../scenes/GameScene';
 import { teaBase } from './lines/day-log';
 import { foeDrops, lowFoe, swapPick } from './loot';
@@ -79,7 +80,8 @@ export function rollDrop(s: GameScene, x: number, y: number) {
 export function applyPick(s: GameScene, k: PickKind, byMurat = false, src?: ZarfSrc) {
   const p = s.p;
   s.picked[k] = (s.picked[k] ?? 0) + 1;
-  Audio.sfx('pickup');
+  if (k === 'zarf') Sound.event('envelope');
+  else Audio.sfx('pickup');
   if (k === 'cay') {
     // twist: Murat Bey döndü / küs (ya da dünkü Lafı kes bayrağı: `teaMod`) · gündem: iyileştirme çarpanı · lanet: Çaysız Mesai (0)
     // Faz E: Çay Günü ×1,3 ve Demlik ilk çay +20 (systems/choices-fx.ts teaHeal; kapalıyken aynen)

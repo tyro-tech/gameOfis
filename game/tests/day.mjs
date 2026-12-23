@@ -1916,7 +1916,7 @@ try {
     phaserMute: window.__ofis.sound.mute,
   }));
   ok(quiet.silent && quiet.phaserMute, `test modunda ses kapalı (${JSON.stringify(quiet)})`);
-  const NEED_SFX = ['hit', 'pick', 'lvl', 'boom', 'zap', 'pickup', 'hurt'];
+  const NEED_SFX = ['hit', 'pick', 'promo', 'w:faks', 'w:kase', 'pickup', 'hurt']; // systems/sound.ts sayaçları
   ok(
     NEED_SFX.every((k) => snd[k] > 0),
     `ses efektleri çalındı (${NEED_SFX.map((k) => k + ':' + (snd[k] ?? 0)).join(' ')})`,

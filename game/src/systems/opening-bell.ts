@@ -1,4 +1,5 @@
 import { Audio } from './audio';
+import { Sound } from './sound';
 import { scheduleOpening, type OpeningVoice } from './opening-bell-synth';
 
 /**
@@ -22,6 +23,40 @@ export interface BellGate {
 /** Açılış müziği bu run'da çalsın mı: yalnız Survivor (Mülakat dahil), 09:00'dan başlayan, sesli run. Saf. */
 export function bellOn(g: BellGate): boolean {
   return g.mode === 'survivor' && !g.resume && !g.manual && !g.silent && !g.muted;
+}
+
+/** Mesai gongu (sounds.json `gong`) bu run'da çalsın mı: Hikâye günü, 09:00'dan başlayan, sesli run. Saf. */
+export function gongOn(g: BellGate): boolean {
+  return g.mode === 'story' && !g.resume && !g.manual && !g.silent && !g.muted;
+}
+/** müzik gongdan bu kadar sn sonra girer (gong sönerken) */
+export const GONG_HOLD = 2.4;
+
+/**
+ * Mesai gongunu bir kez çalar, müziği gong sönene dek bekletir. Bekleme ses saatiyle (`Audio.clock`): yavaş telefonda
+ * kare süresi kırpılsa da müzik geç girmez.
+ */
+export class ShiftGong {
+  private until: number | null = null;
+  private waited = 0;
+  private done = false;
+
+  /** Mesai akarken her kare (`dt` gerçek sn). Döner: müzik beklesin mi. */
+  tick(dt: number): boolean {
+    if (this.done) return false;
+    const now = Audio.clock();
+    if (this.until === null) {
+      if (now !== null && Sound.gong()) {
+        this.until = now + GONG_HOLD;
+        return true;
+      }
+      this.waited += Number.isFinite(dt) ? Math.max(0, dt) : 0;
+      this.done = this.waited >= BELL_WAIT; // bağlam uyanmadı ya da ses kapalı: gongsuz devam
+      return !this.done;
+    }
+    this.done = now === null || now >= this.until;
+    return !this.done;
+  }
 }
 
 /** bağlam ilk karede hazır değilse (ör. iOS gecikmesi) bu kadar gerçek sn bekler, sonra normal müziğe bırakır */

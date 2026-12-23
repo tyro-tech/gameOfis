@@ -1,5 +1,7 @@
 # Ses kaynakları ve lisanslar
 
+> 2026-12-23: mesai müziği, silah, boss ve olay sesleri artık dosya değil: `src/data/sounds.json` + `src/systems/sound.ts` ve `score-synth.ts` (özgün, kodla sentez). `mus_shift.mp3` ve `mus_boss.mp3` yalnız `promo/` için durur, oyun paketine girmez.
+
 Hepsi **CC0** (kamu malı): ticari kullanım serbest, atıf zorunlu değil. Yine de jenerikte teşekkür etmek güzel olur: _Ses ve müzik: Juhani Junkala_.
 
 | Dosya         | Kaynak dosya         | Paket                                                                                            |
