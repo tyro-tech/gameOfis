@@ -142,6 +142,8 @@ export function introFit(
     plate: ((w: number) => number) | null;
     /** boss sütununda ipucu bloğunun başlayacağı y (ad plakası + alt yazının altı) */
     colTop: (L: VsLayout) => number;
+    /** PC: boss balonunun ve ad plakasının solunda boş kalan köşe (altı ayırıcı şerit); sütuna sığmayan ipucu buraya */
+    colSide?: (L: VsLayout) => { x: number; y: number; w: number } | null;
     /** oyuncu ipucunun `w` genişliğinde, `px` puntoda yüksekliği (yoksa null/verilmez) */
     leadH?: ((w: number, px: number) => number) | null;
     /** boss ipucu bloğunun `w` genişliğinde, `px` puntoda yüksekliği (ipucu yoksa null) */
@@ -185,7 +187,7 @@ export function introFit(
     return vsLayout(inp, o.sayH, repH > 0 ? repH + G + extra : Math.max(1, extra - VS_SPIKE), minK);
   };
   const colOf = (L: VsLayout) => L.tipCol ?? (phone ? L.bossCol : L.bossBub);
-  type Placed = Partial<Record<Part, { y: number; h: number; px: number }>>;
+  type Placed = Partial<Record<Part, { x: number; w: number; y: number; h: number; px: number }>>;
   /** `bubY`: kahraman balonunun üstü (sıkışık kipte yukarı alınmış); `col`: sütundaki bloklar (y'li), `below`: alttakiler */
   const build = (
     L: VsLayout,
@@ -204,11 +206,7 @@ export function introFit(
       if (c)
         box[k] = {
           at: 'col',
-          x: colOf(L).x,
-          y: c.y,
-          w: colOf(L).w,
-          h: c.h,
-          px: c.px,
+          ...c,
         };
     }
     let y = plate ? plate.y + plate.h + G : Math.round(y0);
@@ -242,10 +240,11 @@ export function introFit(
   };
   /** boss sütununda bloklar (sırayla, aynı punto): ad bloğunun altından ayırıcı şeridin (ve kahraman büstünün) üstüne
    * dek; sığmazsa null */
-  const inCol = (L: VsLayout, ks: readonly Part[]): Placed | null => {
+  const inCol = (L: VsLayout, ks: readonly Part[], at?: { x: number; y: number; w: number } | null) => {
     if (!ks.length) return {};
-    const y = Math.round(fin(o.colTop(L), Infinity)),
-      { x, w } = colOf(L),
+    if (at === null) return null;
+    const y = Math.round(fin(at ? at.y : o.colTop(L), Infinity)),
+      { x, w } = at ?? colOf(L),
       hb = heroBox(L),
       bottom = Math.min(
         L.bossCol.bottom,
@@ -258,7 +257,7 @@ export function introFit(
       let yy = y;
       for (const k of ks) {
         const h = hOf(k, w, px);
-        out[k] = { y: yy, h, px };
+        out[k] = { x, w, y: yy, h, px };
         yy += h + LG;
       }
       return out;
@@ -309,6 +308,19 @@ export function introFit(
           last ??= build(L, col, { ks: [], px });
           if (last.plate && fit.noHeroPlate) Object.assign(last, { plate: fit.plate, noHeroPlate: true });
         }
+      }
+    // hepsi sığmadı: düşen ipucu balonun solundaki boş köşeye (Hayro'nun geniş balonu; 1440×900)
+    const placed = (f: IntroFit | null) => (f ? [f.lead, f.tips].filter(Boolean).length : 0);
+    for (const L of sides)
+      for (const sideKs of tries.slice(0, 3)) {
+        const rest = parts.filter((k) => !sideKs.includes(k)),
+          corner = sideKs.length ? inCol(L, sideKs, o.colSide?.(L) ?? null) : null;
+        if (!corner) continue;
+        const col = inCol(L, rest) ?? {},
+          fit = build(L, { ...col, ...corner }, { ks: [], px: pxs[0] });
+        if (fit.low > L.hintTop - 2 || placed(fit) <= placed(last)) continue;
+        if (last?.noHeroPlate) Object.assign(fit, { plate: last.plate, noHeroPlate: true });
+        last = fit;
       }
     if (last!.plate) last!.plate.y = Math.min(last!.plate.y, Math.round(scr - plateH));
     return last!;

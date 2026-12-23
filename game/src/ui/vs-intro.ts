@@ -49,12 +49,14 @@ import {
   VS_GLOW,
   VS_JITTER,
   VS_SPIKE,
+  armBox,
   balancedWidth,
   bubBox,
   lcg,
   pcStamp,
   poseOf,
   rayLen,
+  sideCorner,
   vsFrame,
   type Bub,
   type Col,
@@ -319,6 +321,12 @@ export function buildVsIntro(scene: Phaser.Scene, m: VsIntroMsg, o: VsIntroOpts)
       blocks(L);
       return phone ? bP.y0 + bP.h + 8 : L.bossBub.y + (sayH ? sayH + VS_SPIKE + 10 : 0);
     },
+    colSide: pcFig
+      ? (L) => {
+          blocks(L);
+          return sideCorner(L, { x: bP.x0 - bP.w, y: bP.y0, w: bP.w, h: bP.h }, inp.safe.left);
+        }
+      : undefined,
     leadH: tipT.text
       ? (w, px) => {
           tipT.setFontSize(px).setWordWrapWidth(w, false);
@@ -342,7 +350,8 @@ export function buildVsIntro(scene: Phaser.Scene, m: VsIntroMsg, o: VsIntroOpts)
           fit.L.bossFace,
           heroBox(fit.L),
           bubBox(fit.L.bossBub),
-          ...(ent?.vs.keep ? [seatRect(ent, vsSeat(ent, fit.L, inp), ent.vs.keep)] : []),
+          // aksesuar ve onu tutan el/kol: kutu figürün altına dek (Hayro'nun yumruğu damganın altında kalıyordu)
+          ...(ent?.vs.keep ? [armBox(seatRect(ent, vsSeat(ent, fit.L, inp), ent.vs.keep), inp.H)] : []),
           ...(repH ? [bubBox({ ...fit.L.heroBub, h: repH })] : []),
           ...(fit.noHeroPlate ? [] : [{ x: hP.x0, y: hP.y0, w: hP.w, h: hP.h }]),
           { x: bP.x0 - bP.w, y: bP.y0, w: bP.w, h: bP.h },

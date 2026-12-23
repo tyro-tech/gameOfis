@@ -106,4 +106,30 @@ describe('Saha bosslarının görünüm kaydı (art/boss-look.ts)', () => {
     });
     expect(kilitLive({ t: { lead: 0.2 }, zone: {} }, () => false)).toEqual({});
   });
+
+  it('geç gelen sayfa: eski kareyle doğan Sizi ve kurul, sayfa gelince yeni çizime geçer', () => {
+    for (const [type, look] of [
+      ['sizi', 'sizi'],
+      ['gm', 'gmk2'],
+    ]) {
+      const have = new Set<string>(),
+        e = boss('gm') as unknown as Enemy,
+        spr = Object.assign(e.spr, {
+          scene: { textures: { exists: (k: string) => have.has(k) }, cache: { json: { get: () => null } } },
+          texture: { key: 'sp' },
+        }) as unknown as { frame: { name: string }; texture: { key: string }; play: (a: unknown) => void };
+      e.type = type;
+      spr.frame.name = `${look}_3`;
+      const play = vi.fn((a: unknown) => {
+        spr.texture.key = `boss_${String(typeof a === 'string' ? a : look)}`;
+      });
+      spr.play = play;
+      poseBoss(e, ctx(1)); // sayfa henüz yok: eski kare kalır, hata yok
+      expect(play, look).not.toHaveBeenCalled();
+      have.add(`boss_${look}`);
+      poseBoss(e, ctx(1.02));
+      expect(play.mock.calls[0][0], look).toBe(look);
+      expect(spr.texture.key).toBe(`boss_${look}`);
+    }
+  });
 });

@@ -842,6 +842,25 @@ export function pcStamp(L: VsLayout, inp: VsIn, avoid: readonly Rect[]): VsLayou
   return best;
 }
 
+/** PC: elde tutulan şeyin (`vs.keep`) altındaki el ve kol da damgadan kaçınılacak yer: kutu ekranın altına dek uzar */
+export const armBox = (keep: Rect, H: number): Rect => ({ ...keep, h: Math.max(keep.h, H - keep.y) });
+/**
+ * PC: boss balonunun solunda boş kalan köşe (`plate`: ad plakası + alt yazısı). Plaka balonun solundaysa onun altı,
+ * balonun üstündeyse ikisinin solu; ipucu balona yakın dursun diye köşe sağa yaslanır. Dar kalırsa null.
+ */
+export function sideCorner(
+  L: VsLayout,
+  plate: Rect,
+  safeLeft = 0,
+): { x: number; y: number; w: number } | null {
+  const edge = safeLeft + 14,
+    bub = bubBox(L.bossBub).x,
+    under = plate.x + plate.w <= bub,
+    right = (under ? bub : Math.min(plate.x, bub)) - 12,
+    w = r(Math.min(190, right - edge));
+  return w >= 96 ? { x: r(right - w), y: under ? r(plate.y + plate.h + 8) : 14, w } : null;
+}
+
 /** Nokta çokgenin içinde mi (test ve yerleşim denetimi; çift-tek kuralı) */
 export function inPoly(p: Pt, poly: Pt[]) {
   let inside = false;

@@ -3,7 +3,7 @@ import type { Choice } from '../data';
 import { T, type ChoiceLines } from '../systems/choices';
 import { uiInsets as insets } from '../platform/screen';
 import { view } from '../platform/screen';
-import { KIT } from './kit-ink';
+import { KIT, num } from './kit-ink';
 import { COL, FONT_BODY, FONT_PIX, button } from './theme';
 import type { TapGuard } from './tap-guard';
 import { Save } from '../systems/save';
@@ -48,8 +48,8 @@ export class ChoicePanel {
     const { width: W, height: H } = view(scene),
       bottom = H - insets().bottom - 20,
       row = W > H && W >= ROW_MIN,
-      gapX = 12,
-      full = row ? Math.min(ROW_MAX, W - 48) : Math.min(380, W - 32),
+      gapX = 8,
+      full = row ? Math.min(ROW_MAX, W - 32) : Math.min(380, W - 32),
       w = row ? Math.floor((full - 2 * gapX) / 3) : full,
       // sütun merkezi: 0 sol (Dinle / Lafı kes), 1 orta (A), 2 sağ (B); dikeyde hepsi ortada
       X = (i: number) => (row ? Math.round(W / 2 - full / 2 + w / 2 + i * (w + gapX)) : W / 2),
@@ -61,7 +61,8 @@ export class ChoicePanel {
       // Faz E (docs/design/choices-v2.md §4): iki satırlı düğme (cevap + etki satırı, sağında ilişki ±); yığın alttan
       // B / A / Dinle (Lafı kes satır yazılırken aynı yerde); süre çubuğu düğmelerin altında. T14: yükseklik metne
       // göre (sarma), Dinle ile Lafı kes aynı yuvada aynı yükseklik.
-      const inner = w - (kbd ? 72 : 28),
+      // PC sırasında tuş rozeti kutunun üst kenarında: yazıya tam genişlik kalır (Dinle beş satıra bölünüyordu)
+      const inner = w - (row ? 20 : kbd ? 72 : 28),
         body = (['b', 'a', 'listen', 'cut'] as const).map((ch) => this.body(lines, ch, inner)),
         [mb, ma, ml, mc] = body,
         most = Math.max(...body.map((m) => m.h)),
@@ -100,18 +101,25 @@ export class ChoicePanel {
     }
     this.bar = scene.add.graphics();
     if (kbd)
-      for (const [c, k, h] of caps)
-        c.add(
-          scene.add
-            .text(-w / 2 + 12, -h / 2 + 8, k, {
-              fontFamily: FONT_PIX,
-              fontSize: '16px',
-              color: '#ffffff',
-              backgroundColor: KIT.ink,
-              padding: { x: 4, y: 1 },
-            })
-            .setOrigin(0, 0),
-        );
+      for (const [c, k, h] of caps) {
+        const cap = scene.add
+          .text(-w / 2 + 12, row ? -h / 2 - 10 : -h / 2 + 8, k, {
+            fontFamily: FONT_PIX,
+            fontSize: '16px',
+            color: '#ffffff',
+            backgroundColor: KIT.ink,
+            padding: { x: 4, y: 1 },
+          })
+          .setOrigin(0, 0);
+        // kenarın üstüne taşan yarısı koyu zeminde kaybolmasın: açık çerçeve
+        if (row)
+          c.add(
+            scene.add
+              .rectangle(cap.x - 2, cap.y - 2, cap.width + 4, cap.height + 4, num(KIT.paper))
+              .setOrigin(0),
+          );
+        c.add(cap);
+      }
     for (const c of [this.a, this.b, this.cut, this.listen])
       c?.setVisible(false).setAlpha(0).setData('y0', c.y);
     // ilk-kez ipucu (R3): overlay içinde tek satır, yığının üstünde; onaylı metin yoksa hiç yok (systems/hints.ts)

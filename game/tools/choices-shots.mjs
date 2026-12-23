@@ -23,6 +23,8 @@ const SAVE = (day) => ({
 });
 const ALL = [
   ['pc1920', 1920, 1080, 1, false, '0,0'],
+  ['pc1440', 1440, 900, 1, false, '0,0'],
+  ['pclow', 1280, 600, 1, false, '0,0'],
   ['phone402', 402, 874, 2, true, '47,34'],
 ];
 const pick = process.argv.slice(2);
@@ -48,6 +50,9 @@ for (const [name, w, h, dsf, touch, sa] of SHOTS) {
       localStorage.setItem('of_save_phaser_v1', JSON.stringify(sv));
     }, SAVE(day));
     await pg.reload();
+    // açılış lobide biter; akış dışı kare için doğrudan başlık
+    await active('Modes');
+    await pg.evaluate(() => window.__ofis.scene.getScene('Modes').scene.start('Title'));
     await active('Title');
     await pg.waitForTimeout(600);
     await pg.evaluate(() =>

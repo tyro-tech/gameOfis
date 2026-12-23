@@ -6,6 +6,7 @@ import {
   overlaps,
   pickProfile,
   pickScale,
+  sheetWide,
   worldZoom,
   type InputMode,
   type Insets,
@@ -418,5 +419,28 @@ describe('Ayarlar paneli sütunları', () => {
     expect(settingsCols(683, 384, 6)).toBe(2);
     expect(settingsCols(640, 360, 5)).toBe(1); // iki sütun da sığmıyor: tek sütun kalır (taşar ama dar)
     expect(settingsCols(683, 384, 1)).toBe(1);
+  });
+});
+
+describe('sheetWide: alçak ve geniş pencerede Özlük üç sütun', () => {
+  const at = (W: number, H: number) => {
+    const l = computeLayout({ cssW: W, cssH: H, dpr: 1, safe: { t: 0, b: 0, l: 0, r: 0 }, input: 'mouse' });
+    return { l, g: sheetWide(l.sheet!, l.W, l.H, 128) };
+  };
+  it('1280×600: üç okunur sütun, Geri düğmesine değmez, düğme son sütunun altında', () => {
+    const { l, g } = at(1280, 600);
+    expect(g.cols).toBe(3);
+    expect(g.colW).toBeGreaterThanOrEqual(320);
+    expect(g.x).toBeGreaterThanOrEqual(128);
+    expect(g.x + g.w).toBeLessThanOrEqual(l.W - 128);
+    expect(g.btn.x + g.btn.w).toBe(g.x + g.w);
+  });
+  it('yüksek ya da dar pencere aynen iki sütun', () => {
+    for (const [W, H] of [
+      [1366, 768],
+      [1920, 1080],
+      [1024, 600],
+    ])
+      expect(at(W, H).g.cols).toBe(2);
   });
 });

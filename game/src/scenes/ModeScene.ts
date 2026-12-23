@@ -743,11 +743,13 @@ export class ModeScene extends Phaser.Scene {
       })
       .setOrigin(0.5);
     const bw = Math.ceil(t.width) + 20,
+      phone = P.kind === 'phone',
       bh = Math.ceil(t.height) + 12,
       q = P.bubble,
-      right = Math.min(W - 4, P.art.x + P.art.w - 4),
+      // telefon: ekranın sağına yaslanır; asansör göstergesini ve tabelayı örtmez (320×568'de tabelaya biniyordu)
+      right = phone ? W - 4 : Math.min(W - 4, P.art.x + P.art.w - 4),
       x = Math.round(Math.max(P.art.x + 4, Math.min(right - bw, q.x + q.w / 2 - bw / 2))),
-      y = Math.round(Math.max(P.art.y + 2, q.y - bh - 6)),
+      y = Math.round(Math.max(P.art.y + 2, q.y - bh - (phone ? 4 : 6))),
       c = this.add.container(0, 0),
       bg = frame(this, x + bw / 2, y + bh / 2, bw, bh, 'paper');
     bg.setInteractive({ useHandCursor: true }).on('pointerup', onTap);
@@ -755,7 +757,7 @@ export class ModeScene extends Phaser.Scene {
     c.add([
       bg,
       this.add.triangle(tailX, y + bh - 1, 0, 0, 10, 0, 5, 6, 0xf4f0e6).setOrigin(0.5, 0),
-      t.setPosition(x + bw / 2, y + bh / 2 - 1),
+      t.setPosition(x + bw / 2, y + bh / 2 - 3), // çerçevenin alt kenarı kalın: yazı biraz yukarıda
     ]);
     c.setVisible(false);
     return { c, box: { x, y, w: bw, h: bh } };

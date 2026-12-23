@@ -39,5 +39,8 @@ export function backBox(label: string, sa: Inset): BackRect {
 /** Düğmenin altı + boşluk: içeriğin tam genişlikte başlayabileceği ilk y. */
 export const backBottom = (b: BackRect) => b.y + b.h + BACK_GAP;
 
+/** Düğmenin sağı + boşluk: yanındaki içeriğin başlayabileceği ilk x. */
+export const backRight = (b: BackRect) => b.x + b.w + 12;
+
 /** İçerik soldan `left`te başlıyorsa düğmenin sağında mı (yan yana sığar, aşağı itmeye gerek yok). */
-export const backClear = (b: BackRect, left: number) => left >= b.x + b.w + 12;
+export const backClear = (b: BackRect, left: number) => left >= backRight(b);

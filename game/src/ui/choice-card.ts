@@ -466,13 +466,15 @@ export function formRow(s: Phaser.Scene, f: FormIn, w: number, minH: number, pho
   const chipH = phone ? 24 : 26,
     csz = 14;
   let cx = tx,
-    lines = 0;
+    lines = 0,
+    lineH = chipH; // satırdaki en uzun çip
   const place = (wd: number) => {
     if (cx > tx && cx + wd > right) {
       if (lines >= 1) return false;
       lines++;
       cx = tx;
-      y += chipH + 4;
+      y += lineH + 4;
+      lineH = chipH;
     }
     return cx + wd <= right || cx === tx;
   };
@@ -482,7 +484,8 @@ export function formRow(s: Phaser.Scene, f: FormIn, w: number, minH: number, pho
     // önce kısa çip ("Ad +fark", T34A: yazı okunurluk tabanı 12'nin altına inmez), en sonda kapsayıcı ölçeklenir
     const room = right - tx;
     let tmp = s.add.container(0, 0),
-      wd = chipRow(s, r, tmp, csz) + 16;
+      wd = chipRow(s, r, tmp, csz) + 16,
+      rowH = chipH;
     if (wd > room) {
       for (let sz = csz - 1; sz >= MIN_READ_PX && wd > room; sz--) {
         tmp.destroy();
@@ -495,8 +498,15 @@ export function formRow(s: Phaser.Scene, f: FormIn, w: number, minH: number, pho
         wd = chipRow(s, { k: r.k, b: r.d, good: r.good }, tmp, MIN_READ_PX) + 16;
       }
       if (wd > room) {
-        tmp.setScale((room - 16) / (wd - 16));
+        // o da sığmazsa (320 px) küçülmez: 12 px'te iki satıra sarılır, çip uzar
+        tmp.destroy();
+        tmp = s.add.container(0, 0);
+        const t = txt(s, 0, 0, r.k ? `${r.k} ${r.d || r.b}` : r.b, MIN_READ_PX, r.good ? GOOD : BAD)
+          .setOrigin(0, 0.5)
+          .setWordWrapWidth(room - 16, true);
+        tmp.add(t);
         wd = room;
+        rowH = Math.max(chipH, t.height + 8);
       }
     }
     // satıra sığmazsa önce kısa çip ("Alan +1"; tam satır ayrıntıda), sonra alt satır
@@ -513,8 +523,9 @@ export function formRow(s: Phaser.Scene, f: FormIn, w: number, minH: number, pho
       tmp.destroy();
       break;
     }
-    out.push(label(s, cx, y, wd, chipH, INK));
-    tmp.setPosition(cx + 8, y + chipH / 2);
+    out.push(label(s, cx, y, wd, rowH, INK));
+    tmp.setPosition(cx + 8, y + rowH / 2);
+    lineH = Math.max(lineH, rowH);
     out.push(tmp);
     cx += wd + 6;
     any = true;
@@ -530,7 +541,7 @@ export function formRow(s: Phaser.Scene, f: FormIn, w: number, minH: number, pho
     } else t.destroy();
   }
   const chipY = y;
-  if (any) y += chipH + 5;
+  if (any) y += lineH + 5;
   // departman rozetleri: çip satırının sonuna sığarsa aynı satırda (PC'de satır kısalır), yoksa alt satırda
   // (iki tanesi sığmazsa ikincisi adsız)
   const dep = f.dense ? [] : f.depts.filter((q) => TAGS[q.tag]);

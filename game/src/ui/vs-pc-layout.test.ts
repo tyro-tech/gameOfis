@@ -6,7 +6,18 @@ import { PERSONA, type PersonaId } from '../data';
 import { introFit, skipHintBox } from '../systems/intro-tips';
 import { figureReach, seatRect, stageFit } from './entrance-layout';
 import { pickScale } from './layout';
-import { boltY, bubBox, overlap, pcStamp, stampBox, vsFrame, vsLayout, type VsIn } from './vs-layout';
+import {
+  armBox,
+  boltY,
+  bubBox,
+  overlap,
+  pcStamp,
+  sideCorner,
+  stampBox,
+  vsFrame,
+  vsLayout,
+  type VsIn,
+} from './vs-layout';
 
 /** PC boss sahnesi (CEO 2026-12-23): önce figürler, balon artan yere. */
 const SCREENS = [
@@ -164,5 +175,52 @@ describe('PC boss sahnesi: gündem plakası ve ilk-kez ipuçları', () => {
         }
         expect(fit.plate, n).not.toBeNull();
       }
+  });
+});
+
+describe('PC boss sahnesi: ipucu hiç düşmez, damga kola binmez (2026-12-23)', () => {
+  it.each(SCREENS)('%i×%i @%i', (W, H, dpr) => {
+    for (const [id, fig] of HEROES)
+      for (const { n, a, reach } of BOSSES)
+        for (const plateW of [110, 170]) {
+          const at = `${id} ${n} ${plateW}`,
+            i0 = base(W, H, dpr, fig),
+            inp: VsIn = { ...i0, boss: { ...reach, k: stageFit(a, i0).k }, card: { boss: 260, hero: 260 } },
+            // ad plakası balonun solunda ya da (dar kalırsa) üstünde, sağa yaslı (ui/vs-intro.ts)
+            plate = (L: ReturnType<typeof vsLayout>) => ({
+              x: L.bossCol.x + L.bossCol.w - plateW,
+              y: 10,
+              w: plateW,
+              h: 60,
+            }),
+            fit = introFit(inp, {
+              sayH: sayH(inp, 2),
+              repH: sayH(inp, 2),
+              plate: null,
+              colTop: (L) => L.bossBub.y + L.bossBub.h + 17,
+              colSide: (L) => sideCorner(L, plate(L)),
+              leadH: (w, px) => Math.ceil((40 * px * 0.5) / w) * Math.round(px * 1.3),
+              tipsH: null,
+            }),
+            arm = armBox(seatRect(a, fit.L, a.vs.keep!), inp.H),
+            vs = stampBox(
+              pcStamp(fit.L, inp, [fit.L.bossFace, fit.L.heroFig!.box, bubBox(fit.L.bossBub), arm]),
+            );
+          expect(fit.lead, at).toBeTruthy();
+          expect(overlap(fit.lead!, bubBox(fit.L.bossBub)), at).toBe(false);
+          expect(fit.lead!.x, at).toBeGreaterThanOrEqual(0);
+          expect(overlap(vs, arm), at).toBe(false);
+        }
+  });
+  it('köşe: plaka balonun üstündeyse ikisinin solu, solundaysa plakanın altı; dar kalırsa yok', () => {
+    const L = { bossBub: { x: 200, y: 80, w: 240, h: 70, style: 'boss' } } as unknown as ReturnType<
+        typeof vsLayout
+      >,
+      bub = bubBox(L.bossBub).x;
+    expect(sideCorner(L, { x: 270, y: 10, w: 160, h: 60 })).toMatchObject({ y: 14 });
+    expect(sideCorner(L, { x: 20, y: 10, w: bub - 40, h: 60 })).toMatchObject({ y: 78 });
+    expect(
+      sideCorner({ ...L, bossBub: { ...L.bossBub, x: 90 } }, { x: 270, y: 10, w: 160, h: 60 }),
+    ).toBeNull();
   });
 });

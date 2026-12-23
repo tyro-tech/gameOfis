@@ -176,7 +176,7 @@ export interface TitleRegions {
 export interface SheetGrid {
   x: number;
   w: number;
-  cols: 1 | 2;
+  cols: 1 | 2 | 3;
   colW: number;
   gap: number;
   /** üst kenar (m + güvenli alan) */
@@ -188,6 +188,25 @@ export interface SheetGrid {
 export const SHEET_MAX = 720,
   SHEET_GAP = 16,
   SHEET_COL_MIN = 288;
+/**
+ * Alçak ve geniş pencere (1280×600): iki sütunda son kalemler ekranın altında kalıyordu. `from` (Geri düğmesinin sağı)
+ * ile sağdaki eşi arasına üç okunur sütun (≥ 320) sığıyorsa ızgara üçe açılır; sığmazsa ya da pencere yüksekse aynen.
+ */
+export function sheetWide(G: SheetGrid, W: number, H: number, from: number): SheetGrid {
+  const colW = Math.min(G.colW, Math.floor((W - 2 * from - 2 * G.gap) / 3));
+  if (G.cols !== 2 || H >= 660 || colW < 320) return G;
+  const w = 3 * colW + 2 * G.gap,
+    x = Math.round(W / 2 - w / 2);
+  return {
+    ...G,
+    x,
+    w,
+    cols: 3,
+    colW,
+    btn: { ...G.btn, x: x + w - colW, w: colW },
+    keys: G.keys && { ...G.keys, x },
+  };
+}
 
 /** Ayarlar paneli iki sütunda en çok bu genişlik (mantıksal px) */
 export const SETTINGS_COLS2_W = 664;

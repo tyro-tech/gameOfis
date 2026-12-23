@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { focusable, onBack } from '../ui/keys';
 import { backButton, backBoxOf } from '../ui/back-button';
-import { backBottom, backClear } from '../ui/back-box';
+import { backBottom, backClear, backRight } from '../ui/back-box';
 import { iconImage } from '../ui/icons';
 import { uiCamera, view } from '../platform/screen';
 import { uiInsets as insets } from '../platform/screen';
@@ -28,7 +28,7 @@ import { shopClose } from '../systems/hub-room';
 import { Save } from '../systems/save';
 import { COL, FONT_BODY, FONT_PIX, button } from '../ui/theme';
 import { layout } from '../platform/layout-host';
-import type { SheetGrid } from '../ui/layout';
+import { sheetWide, type SheetGrid } from '../ui/layout';
 import { Access } from '../ui/access';
 import { keyHintsShown } from '../ui/key-hint-pref';
 import { keyHints } from '../ui/key-hints';
@@ -79,7 +79,8 @@ export class ShopScene extends Phaser.Scene {
   create() {
     uiCamera(this); // CSS piksel yerleşim, cihaz çözünürlüğünde çizim
     const sg = layout.current.sheet;
-    this.grid = sg && sg.cols === 2 ? sg : null;
+    const vw = view(this);
+    this.grid = sg && sg.cols === 2 ? sheetWide(sg, vw.width, vw.height, backRight(backBoxOf()) + 8) : null; // + 8: dosyanın kenarı
     this.fitPaper = undefined;
     if (this.grid) return this.createDesk(this.grid);
     const { width: W, height: H } = view(this),
@@ -174,7 +175,7 @@ export class ShopScene extends Phaser.Scene {
   private createDesk(G: SheetGrid) {
     const left = G.x,
       cw = G.w,
-      rx = left + G.colW + G.gap,
+      rx = left + (G.cols - 1) * (G.colW + G.gap), // sözleşme: son sütun
       bb = backBoxOf(),
       // sayfa Geri düğmesinin sağında kalıyorsa yan yana; dar pencerede düğmenin altından başlar
       top = this.weekend || backClear(bb, left) ? G.top : Math.max(G.top, backBottom(bb));
@@ -182,8 +183,8 @@ export class ShopScene extends Phaser.Scene {
     const vw = view(this);
     desk(this, vw.width, vw.height);
     const n0 = this.children.list.length;
-    // kompakt (1366×768, 1280×720): üst etiket satırı düşer, kalemlere yer kalır
-    const eyebrow = !layout.current.compact,
+    // kompakt (1366×768, 1280×720) ve alçak pencere (üç sütun): üst etiket satırı düşer, kalemlere yer kalır
+    const eyebrow = !layout.current.compact && G.cols < 3,
       ty = eyebrow ? top + 20 : top;
     if (eyebrow)
       this.add.text(left, top, this.weekend ? 'HAFTA SONU · CUMARTESİ 11:20' : 'İK PORTALI · ÖZLÜK HAKLARI', {
@@ -203,7 +204,7 @@ export class ShopScene extends Phaser.Scene {
     const q = typeof location !== 'undefined' ? location.search : '',
       contract = itemOn('contract', q),
       y1 = ty + 44,
-      introW = contract ? G.colW : cw;
+      introW = contract ? cw - G.colW - G.gap : cw;
     const intro = this.add.text(
       left,
       y1,
@@ -379,7 +380,7 @@ export class ShopScene extends Phaser.Scene {
     for (const id of [...base, ...ctl]) {
       if (id === ctl[0]) {
         if (G) {
-          secY += Math.ceil(ci / 2) * STEP;
+          secY += Math.ceil(ci / G.cols) * STEP;
           ci = 0;
         }
         const ty = G ? secY : yy;
@@ -398,9 +399,9 @@ export class ShopScene extends Phaser.Scene {
         else yy += sep;
       }
       const { lockV, u, desc } = info(id),
-        left = G ? left0 + (ci % 2) * (G.colW + G.gap) : left0,
+        left = G ? left0 + (ci % G.cols) * (G.colW + G.gap) : left0,
         cw = G ? G.colW : cw0,
-        y = G ? secY + Math.floor(ci / 2) * STEP : yy,
+        y = G ? secY + Math.floor(ci / G.cols) * STEP : yy,
         lv = Save.up(id),
         max = lv >= u.max,
         cost = Save.cost(id),
@@ -535,7 +536,7 @@ export class ShopScene extends Phaser.Scene {
       if (G) ci++;
       else yy += RH;
     }
-    const contentH = G ? secY + Math.ceil(ci / 2) * STEP - 8 : yy;
+    const contentH = G ? secY + Math.ceil(ci / G.cols) * STEP - 8 : yy;
     area.setContentHeight(contentH);
     this.fitPaper?.(contentH);
   }

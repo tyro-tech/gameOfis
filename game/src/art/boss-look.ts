@@ -81,8 +81,21 @@ const POSE: Record<string, (e: Armed, c: LookCtx) => void> = {
 };
 /** Bu tür saldırı pozlu mu (GameScene.render ucuz kapı). */
 export const hasLook = (type: string) => POSE[type] !== undefined || type === 'sizi';
+/**
+ * Sayfası arka planda gelen boss (Sizi Ararız, Yönetim Kurulu) sayfadan önce doğduysa atlastaki eski karesindedir; sayfa
+ * gelince aynı karede yeni çizime geçer. Ağ yüzünden gelmediyse istek yinelenir (`loadPage` kendi aralığını tutar).
+ */
+function lateLook(e: Enemy) {
+  const look = /^(sizi|gmk[123])_/.exec(String(e.spr.frame.name))?.[1],
+    { scene } = e.spr;
+  if (!look) return;
+  if (scene.textures.exists(`boss_${look}`)) e.spr.play(look);
+  else if (look === 'sizi') buildFinale(scene);
+  else buildBoard(scene);
+}
 /** Sahadaki boss'un karesi. Saldırı durumu olmayan kopya (Herkes Davetli) doğduğu yürüyüşle kalır. */
 export function poseBoss(e: Enemy, c: LookCtx) {
+  if (!e.spr.texture.key.startsWith('boss_')) lateLook(e);
   // Sizi Ararız'ın saldırısı yok: yürür, yaklaşınca dosyayı uzatır, itilince kayar
   if (e.type === 'sizi')
     return void (e.spr.texture.key === 'boss_sizi' && poseSizi(e.spr, c.dist, e.stun > 0));
