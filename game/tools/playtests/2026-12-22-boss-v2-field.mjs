@@ -54,6 +54,7 @@ const SHOTS = [
   ['bedo-laser-angry', 'bedo', 'laser', 1050, 1],
   ['bedo-learn', 'bedo', 'minions', 840, 1],
   ['board', 'board', null, 400, 1],
+  ['sizi-walk', 'sizi', null, 400, 1],
   // ayak kayması: boss kendi hızıyla yürür (sabitlenmez)
   ...[50, 400, 900, 1350].map((t) => [`slide-m55-${t}`, 'm55', 'rush', t, 1, true]),
   ...[50, 400, 700, 1000].map((t) => [`slide-can-${t}`, 'can', 'grades', t, 1, true]),
@@ -107,6 +108,11 @@ async function open(type) {
     () => window.__ofis.scene.isActive('UI') && window.__ofis.scene.getScene('Game').p,
   );
   await pg.waitForTimeout(300);
+  // kurul ve Sizi sayfası kendi modu başlarken arka planda gelir (art/boss-look.ts)
+  if (type === 'board') {
+    await pg.evaluate(() => window.__ofis.scene.getScene('Game').startOvertime('title'));
+    await pg.waitForFunction(() => window.__ofis.textures.exists('boss_gmk3'));
+  } else if (type === 'sizi') await pg.waitForFunction(() => window.__ofis.textures.exists('boss_sizi'));
   await pg.evaluate((type) => {
     const G = window.__ofis.scene.getScene('Game'),
       U = window.__ofis.scene.getScene('UI');
@@ -115,8 +121,7 @@ async function open(type) {
     for (const e of [...G.en]) if (!e.dead) G.kill(e, true);
     G.step(1 / 60);
     if (type === 'board') {
-      // overtime-fx.ts boardIn ile aynı: üç CEO, üç kıyafet (kareler Fazla Mesai başlarken üretilir)
-      G.startOvertime('title');
+      // overtime-fx.ts boardIn ile aynı: üç CEO, üç kıyafet
       G.pendingLv = G.bonusLv = 0;
       G.choosing = false;
       G.t = 60;
@@ -125,12 +130,15 @@ async function open(type) {
         e.spr.play(skin).setScale(1);
         e.sc0 = undefined;
       }
-    } else G.runEvent({ t: G.t, do: 'boss', type, time: '00:00', quote: '' });
+    } else if (type === 'sizi') G.spawn('sizi', G.p.x + 46, G.p.y - 30);
+    else G.runEvent({ t: G.t, do: 'boss', type, time: '00:00', quote: '' });
     U.intro?.destroy();
     U.intro = undefined;
     G.holdForReveal(false);
     G.slowmo = 0;
-    window.__B = G.bosses.filter((e) => !e.dead && !e.seg);
+    window.__B = (type === 'sizi' ? G.en.filter((e) => e.type === type) : G.bosses).filter(
+      (e) => !e.dead && !e.seg,
+    );
   }, type);
   return { ctx, pg };
 }
@@ -263,7 +271,7 @@ if (process.env.SHOTS !== '0')
               'laser',
               'prompts',
             ])
-              if (id !== keep) bo.atk.t[id] = 99;
+              if (id !== keep && bo.atk) bo.atk.t[id] = 99;
         };
         const tick = async (n, keep, free) => {
           for (let i = 0; i < n; i++) {

@@ -107,7 +107,30 @@ try {
       G.p.maxHp = G.p.hp = 1e6;
     }, t);
 
+  /**
+   * Boss'a 60 oyun sn'si kala saati tut: oyun sahne sayfasını kendisi getirir (UIScene.warmBoss, WARM_AHEAD 90). Test
+   * saati atladığı için beklemezse kart büstle açılır (sayfa geç kalınca doğru davranış, ama burada tam giriş ölçülür).
+   */
+  const approach = async (type) => {
+    await pg.waitForFunction(
+      (type) => {
+        const G = window.__ofis.scene.getScene('Game'),
+          e = G.timeline.peek(0, 1e4).find((e) => e.do === 'boss' && e.type === type);
+        if (e) {
+          for (const b of G.bosses) if (!b.dead) G.kill(b, true);
+          [...G.timeline.due(e.t - 60)];
+          G.t = e.t - 60;
+          G.p.maxHp = G.p.hp = 1e6;
+        }
+        return window.__ofis.textures.exists(`ent_${type}`);
+      },
+      type,
+      { polling: 50 },
+    );
+  };
+
   for (const [type, t, time] of BOSSES) {
+    await approach(type);
     await setup(t);
     await frames(2);
     // olay: ara sahne olmadan doğrudan eylem (sahneler dialog.mjs'te); kart açılınca saat ve dünya donar

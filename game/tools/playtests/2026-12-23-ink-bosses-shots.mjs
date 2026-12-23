@@ -83,12 +83,16 @@ async function open(w, h, dpr) {
       window.__vt = Date.now();
       window.__lt = g.loop.time;
     };
+    // yalnız son iki adım çizilir (yazılım çiziminde 390@3 karesi ~0,4 sn)
+    const draw = g.scene.render;
     window.__run = (ms, step = 10) => {
       for (let t = 0; t < ms; t += step) {
+        g.scene.render = t + 2 * step >= ms ? draw : () => {};
         window.__vt += step;
         window.__lt += step;
         g.step(window.__lt, step);
       }
+      g.scene.render = draw;
     };
     window.__tex = () => {
       const seen = new Set();
@@ -100,13 +104,11 @@ async function open(w, h, dpr) {
   });
   return { ctx, pg, boot };
 }
-const start = async (pg, persona) => {
+const start = async (pg, persona, iv = true) => {
     await pg.evaluate(
-      (p) =>
-        window.__ofis.scene
-          .getScenes(true)[0]
-          .scene.start('Game', { persona: p, seed: 7, manual: true, iv: true }),
-      persona,
+      ([p, iv]) =>
+        window.__ofis.scene.getScenes(true)[0].scene.start('Game', { persona: p, seed: 7, manual: true, iv }),
+      [persona, iv],
     );
     await pg.waitForFunction(
       () => window.__ofis.scene.isActive('UI') && window.__ofis.scene.getScene('Game').p,
@@ -231,7 +233,7 @@ for (const [group, size] of [
       await start(pg, hero);
       await warm(pg, type);
       const p = await intro(pg, type, hero);
-      await pg.evaluate((dt) => window.__run(dt), (p.replyRead || p.holdMs) - 300);
+      await pg.evaluate((dt) => window.__run(dt, 25), (p.replyRead || p.holdMs) - 300);
       await grab(pg, group, `${type} · ${hero}`);
       await ctx.close();
     }
@@ -243,20 +245,19 @@ if (want('bust'))
     await start(pg, hero);
     // sayfa henüz gelmedi: kart büstle açılır, oyun beklemez
     const p = await intro(pg, type, hero);
-    await pg.evaluate((dt) => window.__run(dt), (p.replyRead || p.holdMs) - 300);
+    await pg.evaluate((dt) => window.__run(dt, 25), (p.replyRead || p.holdMs) - 300);
     await grab(pg, 'bust', `sayfa gelmeden: ${type}`);
     await ctx.close();
     if (type === 'sizi') continue;
     const { ctx: c2, pg: p2 } = await open(390, 844, 3);
-    await start(p2, hero);
+    await start(p2, hero, false); // Mülakat'ta kovulma sahnesi yok
     await p2.evaluate((t) => {
       const G = window.__ofis.scene.getScene('Game');
       window.__freeze();
       const e = G.spawn(t, G.p.x + 60, G.p.y);
       G.p.revive = 0;
       G.p.hp = 0.01;
-      G.p.inv = 0;
-      G.hurt(999, e);
+      G.damagePlayer(999, e.type);
       for (let i = 0; i < 40; i++) G.step(1 / 60);
       window.__run(2600, 25);
     }, type);

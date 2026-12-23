@@ -157,8 +157,13 @@ try {
         };
         requestAnimationFrame(tick);
       });
-    const boss = (type, t, time) =>
-      pg.evaluate(
+    const boss = async (type, t, time) => {
+      // test saati atlar: sahne sayfası önce gelsin (oyunda boss'tan 90 oyun sn'si önce kendiliğinden)
+      await pg.waitForFunction((type) => {
+        window.__ofis.scene.getScene('UI').warmBoss([type]);
+        return window.__ofis.textures.exists(`ent_${type}`);
+      }, type);
+      await pg.evaluate(
         ([type, t, time]) => {
           const G = window.__ofis.scene.getScene('Game');
           for (const e of G.bosses) if (!e.dead) G.kill(e, true);
@@ -169,6 +174,7 @@ try {
         },
         [type, t, time],
       );
+    };
     // F6V: cevaplı kartı tuş cevap okunmadan kapatmaz; süre kapatır (erken Enter arkadaki HUD düğmesine düşmesin)
     const closeAll = async () => {
       await pg.waitForFunction(

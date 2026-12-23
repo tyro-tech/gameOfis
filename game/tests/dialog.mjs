@@ -421,6 +421,11 @@ try {
     `F5M: kısa VS, laflar vs-lines çiftinden (F6V: kahraman cevaplı); boss sağ üst, kahraman sol alt, tam sayı ölçek; kapandı (${JSON.stringify(r)})`,
   );
   // F5M: tam sürüm sırası anime girişi (imza → ad, 2026-12-22) → boss → laf → kahraman → karşı laf → VS; laflar vs-lines çiftinden; Enter geçer
+  // sahne sayfası önce gelsin (oyunda boss'tan 90 oyun sn'si önce kendiliğinden)
+  await pg.waitForFunction(() => {
+    window.__ofis.scene.getScene('UI').warmBoss(['kuyruk']);
+    return window.__ofis.textures.exists('ent_kuyruk');
+  });
   await pg.evaluate(() =>
     window.__ofis.scene.getScene('Game').events.emit('bossintro', {
       type: 'kuyruk',
