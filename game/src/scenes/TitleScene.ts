@@ -310,10 +310,10 @@ export class TitleScene extends Phaser.Scene {
     }
 
     // --- başlat: kilitli karakterde yerine koyu düğme; dokununca koşul sallanır ---
-    const mk = (label: string, fn: () => void, main: boolean) =>
+    const mk = (label: string, fn: () => void, main: true | 'dark') =>
         button(this, S.x + S.w / 2, S.y + S.h / 2, S.w, S.h, label, fn, main),
       btn = mk('MESAİYE BAŞLA', () => this.start(), true),
-      lockBtn = mk(`🔒 ${OPENING.lockedBtn}`, () => this.stage?.nope(), false);
+      lockBtn = mk(`🔒 ${OPENING.lockedBtn}`, () => this.stage?.nope(), 'dark');
     (btn.list[1] as Phaser.GameObjects.Text).setFontSize(S.h >= 56 ? 20 : 18);
     showStart = (locked) => {
       btn.setVisible(!locked);

@@ -128,8 +128,14 @@ function build(scene: Phaser.Scene, o: PanelInfo, box: Rect, wide: boolean, k: n
     objs.push(t);
     add('name', t, 0);
   }
-  // sayı satır başında tek kalmaz: "hayattan / bıkmış · 31"
-  if (o.role && !lv.bare) add('role', text(o.role.replace(' · ', '\u00a0·\u00a0'), 13, PANEL_SOFT), 2, 1);
+  // sayı satır başında tek kalmaz: "hayattan / bıkmış · 31", "3. yıl · 27"
+  if (o.role && !lv.bare)
+    add(
+      'role',
+      text(o.role.replace(' · ', '\u00a0·\u00a0').replace(/(\d\.) /, '$1\u00a0'), 13, PANEL_SOFT),
+      2,
+      1,
+    );
   if (lv.quote && o.quote) add('quote', text(`"${o.quote}"`, 13, KIT.paper, '600'), 4, 1);
   rule(2);
 
