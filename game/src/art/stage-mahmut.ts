@@ -138,7 +138,10 @@ export function arm(g: Fig, { p: [S, E, W], r: [rs, re, rw], upper, cuff, rim = 
           return t > L * 0.16 && t < L * 0.74 && m(x - 6, y - 1.6) && !m(x - 3.6, y - 1);
         },
       ],
-      ...(rim ? ([[c.rim, lee(m, rim, -0.6)]] as Spot[]) : []),
+      ...(rim
+        ? // sola uzanan ön kolda ışık yalnız dirsekte
+          ([[c.rim, both(lee(m, rim, -0.6), (x) => b[0] > a[0] - 8 || x > a[0] + 6)]] as Spot[])
+        : []),
     ];
   };
   if (only !== 'fore') {
@@ -492,9 +495,9 @@ const DIGITS = [
 ];
 /**
  * Kenarı ya da ipi saran el: aya dışarıda, bilek altta (`wrist`), dört parmak önde üst üste; dış kontur kalın, araları
- * 1 px. `s` = 1 soldan, −1 sağdan sarar.
+ * 1 px. `s` = 1 soldan, −1 sağdan sarar; `tap` işaret parmağının kalkması (0–1).
  */
-export function clasp(g: Fig, f: Local, s: 1 | -1, c: Skin, reach = 1) {
+export function clasp(g: Fig, f: Local, s: 1 | -1, c: Skin, reach = 1, tap = 0) {
   const S = (p: Pt[]): Pt[] => p.map(([x, y]) => [x * s, y]);
   const palm = loc(
     f,
@@ -516,22 +519,24 @@ export function clasp(g: Fig, f: Local, s: 1 | -1, c: Skin, reach = 1) {
     [c.skinSh, loc(f, (x, y) => y > 27 + x * s * 0.3 || (s < 0 && x > 9))],
     [c.skinHi, loc(f, inOval(-9 * s, 14, 1.4, 5))],
   ]);
-  const all = DIGITS.map(([x, y, v, ra, rb]) => ({
-    x: x * reach * s,
-    v,
-    m: loc(
-      f,
-      taper(
-        [
-          [-4 * s, y],
-          [x * 0.5 * reach * s, y - 0.5],
-          [x * reach * s, v],
-        ],
-        ra,
-        rb,
+  const all = DIGITS.map(([x, y, low, ra, rb], i) => ({ x, y, v: i ? low : low - 6 * tap, ra, rb })).map(
+    ({ x, y, v, ra, rb }) => ({
+      x: x * reach * s,
+      v,
+      m: loc(
+        f,
+        taper(
+          [
+            [-4 * s, y],
+            [x * 0.5 * reach * s, y - 0.5 + (v < -2 ? v * 0.7 : 0)],
+            [x * reach * s, v],
+          ],
+          ra,
+          rb,
+        ),
       ),
-    ),
-  }));
+    }),
+  );
   g.shape(any(...all.map((q) => q.m)), c.skin);
   for (const { x, v, m } of all)
     g.shape(
