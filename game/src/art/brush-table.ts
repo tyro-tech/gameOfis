@@ -16,7 +16,7 @@ import {
   stroke,
 } from './brush-forms';
 import type { Stuff } from './brush-forms';
-import { code, deskGround, fax, heart, rose, roseTail, shade, tea, trayArc } from './brush-desk';
+import { code, deskGround, fax, heart, rose, roseTail, shade, tea, trayArc, trayWake } from './brush-desk';
 import type { DeskGround } from './brush-desk';
 
 /**
@@ -450,6 +450,11 @@ export function arcCell(i: number, k: number, rich: boolean): Cell {
   trayArc(p, (i / ARCS) * Math.PI * 2, 34, k, rich);
   return p.cell();
 }
+export function wakeCell(dir: number, k: number, rich: boolean): Cell {
+  const p = new Pad(62);
+  trayWake(p, dirAng(dir), k, rich);
+  return p.cell();
+}
 export function heartCell(f: number): Cell {
   const p = new Pad(7);
   heart(p, f);
@@ -670,6 +675,9 @@ export function fixedJobs(s: BrushSpec): Job[] {
             ),
           ),
         ...range(ARCS).flatMap((i) => range(2).map((k): Job => [`arc_${i}_${k}`, () => arcCell(i, k, rich)])),
+        ...range(DIRS).flatMap((d) =>
+          range(3).map((k): Job => [`wake_${d}_${k}`, () => wakeCell(d, k, rich)]),
+        ),
         ...bits(s, 2),
         ...ground(s, 3),
       ];

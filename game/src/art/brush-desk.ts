@@ -836,21 +836,22 @@ export function tea(p: Pad, dir: number, v: number, f: number, rich: boolean) {
     cut = [0, 0, 0.1, 0.36][f];
   // tepsi yayı: ince çelik hilal, darbe yönünde
   if (f < 3) {
-    const r = 10 * z;
+    const r = 13 * z;
     p.fill((x, y) => {
       const q = Math.hypot(x, y),
         a = Math.atan2(y, x) - dir,
         d = Math.abs(Math.atan2(Math.sin(a), Math.cos(a))),
-        h = (f === 2 ? 1.8 : 3.6) * (1 - (d / 1.35) ** 2);
+        h = (f === 2 ? 2.2 : 5) * (1 - (d / 1.35) ** 2);
       if (d > 1.35 || q > r || q < r - h) return 0;
       return q > r - 1.2 ? (f < 2 ? HOT : ACC2) : f < 2 ? LIT : ACC3;
     });
   }
   star(p, [10, 12, 9, 0][f] * z, 8, dir, seed, [0, 0.12, 0.6, 1][f], [0.8, 0.45, 0.1, 0][f], 0.6);
   if (!f) return;
-  steam(p, (-8 - f) * z, 2 - lift, H * 0.74, w * 0.8, s, cut, 0.6 + f * 0.4, f === 1);
+  steam(p, (-11 - f * 1.5) * z, 2 - lift, H * 0.74, w * 0.8, s, cut, 0.6 + f * 0.4, f === 1);
   steam(p, 1, -4 - lift, H, w, s, cut, f * 0.4, f === 1);
-  if (rich || f > 1) steam(p, (8 + f) * z, 3 - lift, H * 0.68, w * 0.7, s, cut * 1.3, 1.4 + f * 0.4, f === 1);
+  if (rich || f > 1)
+    steam(p, (11 + f * 1.5) * z, 3 - lift, H * 0.68, w * 0.7, s, cut * 1.3, 1.4 + f * 0.4, f === 1);
 }
 /** Bardağın arkasındaki tepsi yayı (yörünge yatık: y × 0,8): bardak çapada, yay `sweep` rad geriye; `k` titreme. */
 export function trayArc(p: Pad, a: number, R: number, k: number, rich: boolean) {
@@ -864,13 +865,53 @@ export function trayArc(p: Pad, a: number, R: number, k: number, rich: boolean) 
       d = (((a - Math.atan2(dy, dx)) % TAU) + TAU) % TAU;
     if (d > S || d < 0.12) return 0;
     const t = 1 - (d - 0.12) / (S - 0.12),
-      h = (rich ? 6.5 : 5) * t ** 0.8,
+      h = (rich ? 9 : 7) * t ** 0.8,
       v = R + 2.5 - q - 0.7 * Math.sin(d * 7 + k * 3);
     if (v < 0 || v > h) return 0;
     // kuyruk lif lif buhara karışır
     if (t < 0.55 && hsh(4100 + k, Math.floor(v), Math.floor((d * R) / 4)) < 0.62 - t) return 0;
     return v < 1 ? (t > 0.4 ? HOT : ACC2) : v < h * 0.5 ? (t > 0.5 ? LIT : ACC2) : v < h * 0.8 ? MAIN : DEEP;
   });
+}
+/** Düz uçan tepsinin ardı: üstte lif lif açılan buhar, altta bardaklardan savrulan çay şeridi ve damlalar. */
+export function trayWake(p: Pad, dir: number, k: number, rich: boolean) {
+  const c = Math.cos(dir),
+    s = Math.sin(dir),
+    L = rich ? 56 : 46,
+    W = rich ? 17 : 14,
+    up = c < 0 ? -1 : 1; // buhar hep yukarıda kalan yanda
+  p.fill((x, y) => {
+    const u = -(x * c + y * s) / L,
+      v = (-x * s + y * c) * up;
+    if (u < 0.1 || u > 1) return 0;
+    // çay: dalgalı ince şerit
+    const m = 5.5 + 2 * Math.sin(u * 9 + k * 2.6) * u,
+      h = (rich ? 5 : 4) * (1 - u) ** 0.7,
+      t = v - m + h / 2;
+    if (u < 0.78 && t >= 0 && t <= h) return t < 1.2 ? HOT : t < h * 0.45 ? LIT : t < h * 0.8 ? MAIN : DEEP;
+    const q = bristle(
+      1 - u,
+      W * 0.45 + 2.5 * Math.sin(u * 7 + k * 2.2) - v - 6,
+      W * (0.45 + 0.55 * u),
+      u * L,
+      {
+        seed: 4300 + k * 13,
+        tail: 0.6,
+        dry: 0.75,
+        core: 0.4,
+        wear: 0.1 + k * 0.1,
+        heat: 0,
+      },
+    );
+    return !q || q === INK ? 0 : q <= LIT ? ACC1 : q === MAIN ? ACC2 : ACC3;
+  });
+  // kopan damlalar
+  for (let i = 0; i < 3; i++) {
+    const u = 0.72 + i * 0.12 + (k & 1) * 0.05,
+      v = (6 + 3 * hsh(4310 + k, i)) * up;
+    p.set(-c * u * L - s * v, -s * u * L + c * v, i ? MAIN : LIT);
+    p.set(-c * u * L - s * v + 1, -s * u * L + c * v, DEEP);
+  }
 }
 /** Ulti: dönen tepsinin tırtıklı kenarı, üstünden dışarı kıvrılan buhar dilleri; sonunda buhar yükselip dağılır. */
 export function teaSpin(

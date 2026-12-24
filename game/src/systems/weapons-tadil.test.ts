@@ -250,7 +250,14 @@ describe('Legacy Tadil', () => {
     fire(s, 'legacy', 1);
     expect(s.puddles).toHaveLength(0);
     expect(s.hits).toEqual([{ e: inR, dmg: expect.closeTo(num(W.dmg, 1) * B.dmgMul!, 6), w: 'legacy' }]);
-    expect(s.fx).toEqual([expect.objectContaining({ k: 'ring', R: expect.closeTo(R, 6) })]);
+    // çizilen patlama tam hasar yarıçapında (fırça: brush-table.ts)
+    expect(s.fx).toEqual([
+      expect.objectContaining({
+        k: 'brush',
+        R: expect.closeTo(R, 6),
+        br: expect.objectContaining({ kind: 'pop' }),
+      }),
+    ]);
     expect(s.wt.legacy).toBeCloseTo(B.burst! * 0.92);
     // bekleme bitmeden ikinci patlama yok
     fire(s, 'legacy', 1);

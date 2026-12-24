@@ -24,6 +24,7 @@ import {
   radialJobs,
   radialOf,
   ringCell,
+  wakeCell,
   type BrushSpec,
 } from '../art/brush-table';
 import { GALE_T, bolt, boltW, gale, type Runs } from '../art/brush-line';
@@ -285,6 +286,22 @@ describe('fırça efektleri: bütçe', () => {
     expect(made.length).toBe(30);
     expect(worst).toBeLessThanOrEqual(8);
     expect(n).toBeGreaterThan(10);
+  });
+  it('düz uçan tepsinin izi hep arkada: uçuş yönünün önüne piksel düşmez', () => {
+    for (let d = 0; d < DIRS; d++)
+      for (const rich of [false, true]) {
+        const c = wakeCell(d, d % 3, rich),
+          a = dirAng(d);
+        let far = 0;
+        for (let q = 0; q < c.d.length; q++) {
+          if (!c.d[q]) continue;
+          const u = ((q % c.w) - c.ax) * Math.cos(a) + (Math.floor(q / c.w) - c.ay) * Math.sin(a);
+          expect(u).toBeLessThan(0);
+          far = Math.min(far, u);
+        }
+        expect(far).toBeLessThan(-34);
+        expect(far).toBeGreaterThan(-66);
+      }
   });
   it('tepsi yayı bardağın gerisinde kalır; büyük alanda tek çizim', () => {
     for (let i = 0; i < ARCS; i += 5)

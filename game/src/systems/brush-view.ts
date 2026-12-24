@@ -626,7 +626,9 @@ export class BrushView {
     if (!this.s.textures.exists(rad)) this.want(b.id, R, 'ring');
     if (this.ready(rad)) {
       const k = frameAt(HUSH_T, b.calm ? f.t + HUSH_T[1] : f.t),
-        nv = ringVariants(Math.round(R));
+        nv = ringVariants(Math.round(R)),
+        // Timur'un halkası hedefin çevresinde açılır, kahramanın yüzünden geçebilir: onun arkasında (Hale'ninki ortalı)
+        off = spec.shape === 'palm';
       if (k >= 0)
         this.put(
           k < HUSH_LOW ? this.top : this.low,
@@ -636,6 +638,7 @@ export class BrushView {
           f.y,
           (b.n / nv) % 2 >= 1,
           a,
+          k < HUSH_LOW && off ? this.over(f, R) : undefined,
         );
     }
     const m = frameAt(MARK_T, f.t);
@@ -699,7 +702,7 @@ export class BrushView {
         fax && R >= 46
           ? undefined
           : spec.shape === 'code'
-            ? f.y - 4 // zemindeki iz: üstünde duran düşman ve kahraman önde
+            ? Math.min(f.y - 4, this.over(f, R) ?? 1e9) // zemindeki iz: üstünde duran düşman ve kahraman hep önde
             : this.over(f, spec.shape === 'shade' ? R * 0.4 : R),
       k0 = frameAt(POP_T, b.calm ? f.t + POP_T[1] : f.t),
       k = b.lite && k0 === 1 ? 2 : k0;
@@ -969,6 +972,8 @@ export class BrushView {
           this.put(this.top, tex, `drop_${k}`, q.x + ((k & 1) * 2 - 1), q.y + 1 + k, false, a, 1e5 - 1);
         }
       else if ((spec.shape === 'cards' || spec.shape === 'rose') && s.textures.exists(tex)) {
+        // elden çıkarken kahramanın yüzünü örtmesin
+        if (spec.shape === 'rose' && Math.hypot(sh.x - s.p.x, sh.y - s.p.y + 14) < 34) continue;
         const { i, flip } = dirOf(Math.atan2(sh.vy ?? 0, sh.vx ?? 0));
         this.put(this.top, tex, `tail_${i}_${Math.floor(s.rt * 20) & 1}`, sh.x, sh.y, flip, a, 1e5 - 1);
       }
@@ -977,20 +982,20 @@ export class BrushView {
       const spec = o.tr && BRUSH[o.w ?? ''];
       if (!spec || spec.shape !== 'tea') continue;
       const tex = BrushView.fixKey(spec),
-        flip = o.tr!.da < 0,
+        x = Math.round(o.x),
+        y = Math.round(o.y);
+      if (!s.textures.exists(tex)) continue;
+      if (o.tr!.R > 1e3) {
+        // düz uçan tepsi (`lineTrail`): iz uçuş yönünün ardında
+        const g = Math.sign(o.tr!.da) || 1,
+          to = dirOf(Math.atan2(Math.cos(o.tr!.a) * 0.8 * g, -Math.sin(o.tr!.a) * g));
+        this.put(this.top, tex, `wake_${to.i}_${Math.floor(s.rt * 14) % 3}`, x, y, to.flip, a, 1e5 - 1);
+        continue;
+      }
+      const flip = o.tr!.da < 0,
         A = (flip ? Math.PI - o.tr!.a : o.tr!.a) / (Math.PI * 2),
         i = ((Math.round(A * ARCS) % ARCS) + ARCS) % ARCS;
-      if (s.textures.exists(tex))
-        this.put(
-          this.top,
-          tex,
-          `arc_${i}_${Math.floor(s.rt * 14) & 1}`,
-          Math.round(o.x),
-          Math.round(o.y + 4),
-          flip,
-          a,
-          1e5 - 1,
-        );
+      this.put(this.top, tex, `arc_${i}_${Math.floor(s.rt * 14) & 1}`, x, y + 4, flip, a, 1e5 - 1);
     }
   }
   private drawMini(f: Fx, a: number) {
