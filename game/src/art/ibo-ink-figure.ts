@@ -653,6 +653,28 @@ export function grip(
     c,
   );
 }
+/**
+ * Kenarı tutan elin başparmağı: avuçtan çıkar, kenarın dışından kıvrılıp eşyanın arkasına geçer. Eşyadan ÖNCE çizilir
+ * (`grip` ile aynı `half`, `y0`, `s`).
+ */
+export function hook(pad: InkPad, f: Loc, half: number, y0: number, s: 1 | -1 = 1, c: SkinTone = P) {
+  const m = loc(
+    f,
+    taper(
+      (
+        [
+          [-half - 16, 104],
+          [-half - 33, 24],
+          [-half - 22, -46],
+          [-half + 34, -74],
+        ] as Pt[]
+      ).map(([x, y]): Pt => [x * s, y + y0]),
+      R0 + 4,
+      R1,
+    ),
+  );
+  pad.shape(m, c.skin, [[c.skinSh, lee(m, 14, 8)]]);
+}
 /** Yumruk: el sırtı + bükülmüş parmaklar (yerel; +x boğumlar, bilek −x). `point` işaret parmağının yolu. */
 export function fist(pad: InkPad, f: Loc, point?: Pt[], c: SkinTone = P) {
   const back = loc(
@@ -863,6 +885,8 @@ const HUG: Loc = { o: [-150, 1474], a: -0.03 };
 const hug =
   (tap: boolean) =>
   (pad: InkPad): void => {
+    hook(pad, HUG, 350, -170);
+    hook(pad, HUG, 350, -150, -1);
     lid(pad, HUG);
     grip(pad, HUG, 350, -170, 1, tap);
     grip(pad, HUG, 350, -150, -1);
@@ -904,6 +928,7 @@ const talk = (mouth: Face['mouth'], lift: number): Pose => ({
   mouth,
   front(pad) {
     // öbür el laptopu bırakmaz (ön kol karenin altında)
+    hook(pad, HUG, 350, -170);
     lid(pad, HUG);
     grip(pad, HUG, 350, -170);
     const h: Loc = { o: [650, 1200 - lift], a: 0.72 };

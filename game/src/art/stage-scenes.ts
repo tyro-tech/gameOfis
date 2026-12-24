@@ -2,7 +2,7 @@ import type { Pt } from './cel';
 import type { InkFrame } from './pinar-ink';
 
 /**
- * Sahneli karakter seçiminin arka planları (TASLAK, 2026-12-23; oyuna bağlı değil). Figürle aynı piksel ızgarası; ekran
+ * Sahneli karakter seçiminin arka planları (kayıt: `stage-look.ts`). Figürle aynı piksel ızgarası; ekran
  * boyuna göre yeniden çizilir, gerilmez. Üç katman: uzak şehir (puslu), orta (durak / cam), ön zemin. Figürün arkası
  * (`cx` çevresi) boş ve sakin kalır; ışık arkadan, uzun gölge bize düşer. Saf (DOM yok).
  */

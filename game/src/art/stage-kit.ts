@@ -1,13 +1,13 @@
 import type { Pt } from './cel';
 import { at } from './ibo-ink-figure';
-import { InkPad, inPoly, lee, MID, smooth, type InkFrame, type Mask } from './pinar-ink';
+import { INK, InkPad, inPoly, lee, MID, smooth, type InkFrame, type Mask } from './pinar-ink';
 
 /**
- * Sahneli karakter seçimi (TASLAK, 2026-12-23; oyuna bağlı değil): boydan figürlerin ortak parçaları. Onaylı büyük
+ * Sahneli karakter seçimi: boydan figürlerin ortak parçaları (kayıt: `stage-look.ts`). Onaylı büyük
  * figürle aynı ölçek (0,1286 px/birim) ve aynı mürekkep dili; yüz, saç ve omuz oradan gelir, burada yalnız gövdenin
  * devamı ve ayaklar çizilir. Gövde koordinatı: u = x − yüz ortası, y aşağı.
  */
-export const STAGE = {
+export const CANVAS = {
   k: 0.1286,
   w: 292,
   h: 592,
@@ -15,12 +15,35 @@ export const STAGE = {
   at: [146, 6] as Pt,
 };
 /** y (kaynak birimi) → tuval satırı */
-export const rowOf = (y: number) => Math.round((y - 44) * STAGE.k + STAGE.at[1]);
-export const stagePad = () => new InkPad(STAGE.w, STAGE.h, STAGE.k, [MID, 44], STAGE.at, 2, 3);
+export const rowOf = (y: number) => Math.round((y - 44) * CANVAS.k + CANVAS.at[1]);
+export const stagePad = () => new InkPad(CANVAS.w, CANVAS.h, CANVAS.k, [MID, 44], CANVAS.at, 2, 3);
 /** yumuşak kapalı eğri */
 export const curve = (...p: Pt[]): Mask => inPoly(at(smooth(p, 6)));
+/** mürekkebin içinde kalmış 1–3 piksellik kırıntı (üst üste binen kenarların arası) mürekkebe döner */
+function clean({ w, d }: InkPad) {
+  const seen = new Uint8Array(d.length),
+    solid = (i: number) => d[i] !== null && d[i] !== INK;
+  for (let i = 0; i < d.length; i++) {
+    if (seen[i] || !solid(i)) continue;
+    const part = [i];
+    let open = false;
+    seen[i] = 1;
+    for (let q = 0; q < part.length; q++)
+      for (const n of [part[q] - 1, part[q] + 1, part[q] - w, part[q] + w]) {
+        if (d[n] == null) open = true;
+        else if (solid(n) && !seen[n]) {
+          seen[n] = 1;
+          part.push(n);
+        }
+      }
+    if (part.length <= 3 && !open) for (const p of part) d[p] = INK;
+  }
+}
 /** kontur 1 px; sahnede sert gölge yerde durur, figürün yanında değil */
-export const stageFrame = (pad: InkPad): InkFrame => pad.frame(1, [0, 0]);
+export const stageFrame = (pad: InkPad): InkFrame => {
+  clean(pad);
+  return pad.frame(1, [0, 0]);
+};
 
 export interface ClothTone {
   base: string;

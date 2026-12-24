@@ -887,6 +887,20 @@ export const TIMUR_INK_POSES: Pose[] = [
       sleeve(pad, [-440, 1800], out(f, [-96, 292]), 112, 86, 0, P);
       phone(pad, f);
       grip(pad, f, 108, 26, 1, false, P);
+      // başparmak öbür kenardan ekrana basar
+      fingers(
+        pad,
+        f,
+        [
+          [
+            [124, 196],
+            [122, 116],
+            [82, 52],
+          ],
+        ],
+        true,
+        P,
+      );
     },
   },
   // 3 telefon ters döner, fincan üstünde: mail artık altlık

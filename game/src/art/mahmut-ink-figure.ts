@@ -543,12 +543,13 @@ function grip(pad: InkPad, f: Loc, s: 1 | -1 = 1, reach = 1) {
       inPoly(
         smooth(
           S([
-            [-4, -2],
+            [-5, -3],
             [3, -3],
-            [4, 26],
-            [-1, 30],
-            [-7, 23],
-            [-8, 8],
+            [5, 26],
+            [2, 35],
+            [-13, 34],
+            [-11.5, 22],
+            [-9.5, 8],
           ]),
         ),
       ),
@@ -574,6 +575,18 @@ function grip(pad: InkPad, f: Loc, s: 1 | -1 = 1, reach = 1) {
       ],
       1,
     );
+}
+/** yumruğun üstüne kapanan başparmak (eşya tutan `grip`te başparmak eşyanın arkasında kalır) */
+function thumb(pad: InkPad, f: Loc, s: 1 | -1 = 1) {
+  const m = loc(
+    f,
+    any(cone([-7.6 * s, 7], [-3 * s, -3.4], 4, 3.4), cone([-3 * s, -3.4], [8 * s, -4.6], 3.4, 2.6)),
+  );
+  draw(pad, m, P.skin, [
+    [P.skinSh, lee(m, 1, 2)],
+    [P.skinHi, loc(f, (u, q) => u * s > 7.4 && q < -4.4)],
+  ]);
+  tint(pad, loc(f, inOval(-6.4 * s, 8, 3.4, 4)), P.skin, [INK]);
 }
 /** elin bileği (kol buraya iner) */
 const wrist = (f: Loc, s: 1 | -1 = 1): Pt => out(f, [-6 * s, 31]);
@@ -821,18 +834,28 @@ export const MAHMUT_INK_POSES: Pose[] = [
     front(pad) {
       const l: Loc = { o: [-46, 134], a: -0.16 };
       sleeve(pad, [-84, 206], wrist(l), 16, 12);
+      // tespih işaret parmağından asılı: bir kolu elin arkasında, öbürü parmakların önünden iner; başparmak ipi tutar
       beads(pad, [
-        [-28, 160],
-        [-26, 166],
-        [-25, 172],
-        [-26, 178],
+        [-27, 160],
+        [-25, 166],
+        [-24, 172],
+        [-25, 178],
         [-28, 184],
-        [-36, 163],
-        [-37, 169],
-        [-37, 175],
-        [-36, 181],
       ]);
       grip(pad, l, 1);
+      beads(pad, [
+        [-41, 131],
+        [-40, 137],
+        [-39, 143],
+        [-38, 149],
+        [-37, 155],
+        [-37, 161],
+        [-37, 167],
+        [-37, 173],
+        [-36, 179],
+        [-33, 184],
+      ]);
+      thumb(pad, l);
       const n: Loc = { o: [46, 92], a: 0.1 };
       page(pad, n, 56, 82);
       const r: Loc = { o: [97, 136], a: 0.1 };

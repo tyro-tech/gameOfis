@@ -79,7 +79,7 @@ await build({
     resolveDir: path.join(game, 'src/art'),
     loader: 'ts',
     contents: `
-      export * from './stage-pinar'; export * from './stage-timur'; export * from './stage-scenes';
+      export { STAGE } from './stage-look';
       ${IDS.map((id) => `import { ${id.toUpperCase()}_INK_AVATAR as A_${id} } from './${id}-ink-avatar';`).join('\n')}
       export const AVATARS = { ${IDS.map((id) => `${id}: A_${id}.${id}_avatar`).join(', ')} };`,
   },
@@ -90,24 +90,9 @@ await build({
 });
 const A = await import(pathToFileURL(tmp).href);
 console.time('figürler');
-const FIG = {
-  pinar: {
-    frames: [A.stagePinar(0)].map(img),
-    sole: A.PINAR_SOLE,
-    feet: A.PINAR_FEET,
-    scene: A.pinarStage,
-    rim: '#ff7fa8',
-    shade: '#1d1433',
-  },
-  timur: {
-    frames: [A.stageTimur(0)].map(img),
-    sole: A.TIMUR_SOLE,
-    feet: A.TIMUR_FEET,
-    scene: A.timurStage,
-    rim: '#ffc94d',
-    shade: '#071a22',
-  },
-};
+const FIG = Object.fromEntries(
+  Object.entries(A.STAGE).map(([id, q]) => [id, { ...q, frames: [img(q.figure())] }]),
+);
 console.timeEnd('figürler');
 for (const [id, f] of Object.entries(FIG)) console.log(id, 'figür PNG', png(f.frames[0]).length, 'bayt');
 /** kilitli: gövde koyu, yalnız arka ışık kalır */
@@ -434,11 +419,6 @@ for (const [name, lay, id, open, locked] of SHOTS) {
     cx = v.cx + (id === 'timur' && lay === 'a' ? -5 : 0), // fincan sağ kenara değmesin
     bg = F.scene({ w: v.sw, h: v.sh, cx, floor: v.floor });
   if (locked) bg.rect(0, 0, v.sw, v.sh, '#0e0c16', 0.36);
-  A.ground(
-    bg,
-    F.feet.map(([x, y, r]) => [cx + x, v.floor + y, r]),
-    F.shade,
-  );
   const raw = png({ w: bg.w, h: bg.h, px: bg.d }).length,
     f = locked ? sil(F.frames[0], F.rim, '#14112a', 0.95) : F.frames[0],
     ctx = await b.newContext({ viewport: { width: v.W, height: v.H }, deviceScaleFactor: v.dpr }),
@@ -471,8 +451,8 @@ for (const [name, lay, id, open, locked] of SHOTS) {
         fig: url(f),
         fw: f.w * v.z,
         fh: f.h * v.z,
-        fx: (cx - 146) * v.z,
-        fy: (v.floor - F.sole) * v.z,
+        fx: (cx - F.foot[0]) * v.z,
+        fy: (v.floor - F.foot[1]) * v.z,
       })})`,
   );
   if (over?.length) console.log(name, 'taşan:', over);
@@ -496,20 +476,15 @@ if (!only) {
 // bekleyiş kareleri: nefes, saç ucu, göz kırpma (sahne içinde, 2×); GIF'e dışarıda çevrilir
 if (args.includes('--gif')) {
   const v = { w: 300, h: 640, cx: 150, floor: 598 };
-  [[0], [0, false, 9], [1, false, 12], [1, false, 4], [0, true]].forEach((a, i) => {
-    const bg = A.pinarStage(v),
-      f = A.stagePinar(...a),
+  A.STAGE.pinar.idle.forEach((draw, i) => {
+    const bg = A.STAGE.pinar.scene(v),
+      f = draw(),
       px = f.pixels();
-    A.ground(
-      bg,
-      A.PINAR_FEET.map(([x, y, r]) => [v.cx + x, v.floor + y, r]),
-      FIG.pinar.shade,
-    );
     for (let y = 0; y < f.h; y++)
       for (let x = 0; x < f.w; x++) {
         const q = (y * f.w + x) * 4,
-          u = v.cx - 146 + x,
-          w = v.floor - A.PINAR_SOLE + y;
+          u = v.cx - FIG.pinar.foot[0] + x,
+          w = v.floor - FIG.pinar.foot[1] + y;
         if (px[q + 3] && u >= 0 && u < v.w && w >= 0 && w < v.h)
           bg.d.set(px.subarray(q, q + 4), (w * v.w + u) * 4);
       }

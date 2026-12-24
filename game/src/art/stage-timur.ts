@@ -1,14 +1,14 @@
 import type { Pt } from './cel';
 import { limb, poly, sleeve, type Loc } from './ibo-ink-figure';
 import { hold, steam } from './murat-ink-figure';
-import { inOval, lee, MID, type InkFrame, type InkPad, type Mask } from './pinar-ink';
+import { INK, inOval, lee, MID, type InkFrame, type InkPad, type Mask } from './pinar-ink';
 import { cup, dish, face, timurHead, TIMUR_PAL as P } from './timur-ink-figure';
 import { curve, leg, rowOf, stageFrame, stagePad, type ClothTone } from './stage-kit';
 
 /**
- * Sensei Timur, boydan (TASLAK, oyuna bağlı değil). Baş, topuz, sakal, yaka ve fincan onaylı büyük figürden
+ * Sensei Timur, boydan (kayıt: `stage-look.ts`). Baş, topuz, sakal, yaka ve fincan onaylı büyük figürden
  * (`timur-ink-figure.ts`); ceketin eteği, pantolon ve ayakkabı burada. Duruş: dimdik, bir el arkada, öbüründe tabaklı
- * fincan; ağırlık sol bacakta. Boy 6,25 baş.
+ * fincan; ağırlık sol bacakta. Boy 6,35 baş.
  */
 const PANT = { base: '#403c56', sh: '#2a273a', hi: '#615c80' },
   TROUSER: ClothTone = { ...PANT, rim: P.rim },
@@ -270,20 +270,30 @@ function coat(pad: InkPad) {
     pad.shape(inOval(MID + u, y, 21, 21), '#5d4f33', [['#a08a58', inOval(MID + u - 6, y - 7, 9, 9)]], 1);
 }
 
+/** bacaklar 8 px uzar: ayak ucunda tam, kalçada sıfır */
+const LEGS = 65,
+  TALL = (x: number, y: number): Pt => [x, y - LEGS * Math.max(0, Math.min(1, (y - 2600) / 1200))];
 /** `t`: bekleyiş karesi (1 nefes: üst gövde 1 px iner) */
 export function stageTimur(t: 0 | 1 = 0): InkFrame {
   const pad = stagePad();
-  // arkadaki kol: dirsekten kuşağa, ceketin ardında
-  sleeve(pad, [-636, 1980], [-300, 2230], 100, 84, 0, P);
+  // arkadaki kol: dirsekten bele kıvrılır, el sırtın arkasında (ceket örter)
+  pad.shift = [0, t];
+  sleeve(pad, [-626, 1968], [-250, 2150], 92, 82, 0, P);
+  pad.shift = [0, 0];
+  pad.warp = TALL;
   shoes(pad);
   trousers(pad);
+  pad.warp = null;
   pad.shift = [0, t];
   coat(pad);
   upperArm(pad, -1);
+  // dirsek: ön kol üst kolun devamı, dış yarıda çizgi yok (iç yarıda kıvrım kalır)
+  pad.spot(limb(34, [-598, 2046], [-556, 2010]), P.coatSh, [INK]);
   timurHead(pad, (X, row) => face(pad, X, row, {}));
   upperArm(pad, 1);
   const c: Pt = [736, 1500];
-  sleeve(pad, [622, 1980], [c[0] - 224, c[1] + 134], 102, 84, 1, P);
+  // manşet el ayasının altında: bilek ön kolun devamı
+  sleeve(pad, [624, 1980], [c[0] - 168, c[1] + 238], 104, 84, 1, P);
   hold(
     pad,
     c,
@@ -304,4 +314,4 @@ export const TIMUR_FEET: [number, number, number][] = [
   [59, -3, 26],
 ];
 /** taban satırı (tuvalde) */
-export const TIMUR_SOLE = rowOf(4492);
+export const TIMUR_SOLE = rowOf(4492 + LEGS);

@@ -565,7 +565,11 @@ const hands = (pad: InkPad, f: Loc, list: Pt[][], nail = false, c: SkinTone = P)
   fingers(pad, f, list, nail, c);
 /** tepsiyi alttan taşıyan açık avuç: parmak uçları tepsinin altında kalır */
 const under = (pad: InkPad, [u, y]: Pt, a = 0) => openHand(pad, { o: [u, y], a }, P);
-/** tabağı kenarından tutan el (elin geldiği yan `s`: 1 sol, −1 sağ); `item` tabak ve bardak, başparmaktan önce */
+/**
+ * Tabağı alttan taşıyan el (elin geldiği yan `s`: 1 sol, −1 sağ): tabak işaret ve orta parmağın ucunda durur, yüzük ve
+ * serçe arkaya doğru kısalıp yelpaze gibi altta toplanır, başparmak kenara üstten basar. `item` tabak ve bardak,
+ * başparmaktan önce çizilir.
+ */
 export function hold(pad: InkPad, [u, y]: Pt, s: 1 | -1, item: () => void, c: SkinTone = P) {
   const f: Loc = { o: [u, y], a: 0 },
     S = (p: Pt[]): Pt[] => p.map(([x, v]) => [x * s, v]),
@@ -573,12 +577,13 @@ export function hold(pad: InkPad, [u, y]: Pt, s: 1 | -1, item: () => void, c: Sk
       f,
       inPoly(
         S([
-          [-250, 20],
+          [-246, 14],
           [-150, -20],
-          [-104, 20],
-          [-112, 176],
-          [-210, 190],
-          [-262, 110],
+          [-100, 20],
+          [-104, 150],
+          [-140, 206],
+          [-226, 214],
+          [-268, 120],
         ]),
       ),
     );
@@ -588,19 +593,24 @@ export function hold(pad: InkPad, [u, y]: Pt, s: 1 | -1, item: () => void, c: Sk
     f,
     [
       S([
-        [-150, 34],
-        [-60, 42],
-        [44, 36],
+        [-160, 176],
+        [-112, 178],
+        [-62, 142],
       ]),
       S([
-        [-156, 88],
-        [-70, 96],
-        [26, 90],
+        [-156, 138],
+        [-84, 144],
+        [-14, 104],
       ]),
       S([
-        [-160, 142],
-        [-80, 150],
-        [0, 142],
+        [-152, 94],
+        [-56, 100],
+        [34, 62],
+      ]),
+      S([
+        [-146, 46],
+        [-40, 54],
+        [66, 26],
       ]),
     ],
     false,

@@ -684,23 +684,33 @@ function open(pad: InkPad, f: Loc, s: 1 | -1 = 1, bend = 0) {
     [P.skin],
   );
 }
-/** Tableti alttan tutan el: parmaklar öne kıvrık, ayası altta. */
-function holdUp(pad: InkPad, [x, y]: Pt) {
+/**
+ * Tableti alttan tutan sol el: ekran bize dönük, avuç tabletin arkasında; `[x, y]` alt kenarda elin ortası. Önce arkada
+ * kalan ayası ve bileği (`holdBack`), sonra tablet, en son alt çerçeveye öne basan başparmak (`holdThumb`).
+ */
+function holdBack(pad: InkPad, [x, y]: Pt) {
   const p = soft(
-    [x - 13, y],
-    [x + 13, y],
-    [x + 13, y + 11],
-    [x + 8, y + 21],
+    [x - 14, y - 8],
+    [x + 14, y - 8],
+    [x + 13.6, y + 7],
+    [x + 9, y + 21],
     [x - 8, y + 21],
-    [x - 13, y + 11],
+    [x - 14, y + 9],
   );
-  draw(pad, p, P.skin, [[P.skinSh, (u, v) => u > x + 4 || v > y + 12]]);
-  const all = [-10, -3.4, 3.2, 9.4].map((u, i): [number, Mask] => [
-    x + u,
-    cone([x + u, y + 6], [x + u, y - 10 + (i === 3 ? 3 : i === 0 ? 1.4 : 0)], 3.2, 2.6),
+  draw(pad, p, P.skin, [[P.skinSh, (u, v) => u > x + 6 || v > y + 15 || v < y + 4.4]]);
+}
+function holdThumb(pad: InkPad, [x, y]: Pt) {
+  const m = any(
+    cone([x - 7, y + 10], [x - 12, y - 1], 5, 3.6),
+    cone([x - 12, y - 1], [x - 9.4, y - 12], 3.6, 2.6),
+  );
+  draw(pad, m, P.skin, [
+    [P.skinSh, lee(m, 2, 1.4)],
+    // kısa tırnak
+    [P.skinHi, inOval(x - 9.8, y - 12, 1.7, 2)],
   ]);
-  draw(pad, any(...all.map((q) => q[1])), P.skin);
-  for (const [u, m] of all) draw(pad, m, P.skin, [[P.skinSh, (a) => a > u + 1]], 1);
+  // başparmağın kökü avuca çizgisiz bağlanır
+  tint(pad, inOval(x - 4.6, y + 12, 5, 5), P.skin, [INK, P.skinSh]);
 }
 
 // ---------- radar, kâğıt, esinti
@@ -832,8 +842,10 @@ interface Pose extends Face {
 /** radar sağ elde, omuz hizasında */
 const hold = (pad: InkPad, r: Omit<Radar, 'o'>, o: Pt = [83, 121]) => {
   sleeve(pad, [90, 214], [o[0] + 1, o[1] + 51], 16, 11.5, { rim: true });
+  const h: Pt = [o[0], o[1] + 29];
+  holdBack(pad, h);
   radar(pad, { ...r, o });
-  holdUp(pad, [o[0], o[1] + 29]);
+  holdThumb(pad, h);
 };
 /** sol el parmak havada */
 const finger = (pad: InkPad, f: Loc) => {

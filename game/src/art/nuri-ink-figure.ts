@@ -772,10 +772,14 @@ const POSES: Pose[] = [
   // 0 bekleyiş: gül iki parmak arasında, öteki el yakasında, bir kaş havada
   {
     front(pad) {
-      const f = pinchAt([50, 136], 0.1, -1);
-      rose(pad, [44, 82], [53, 152]);
+      // sap işaret parmağının önünden, başparmağın altından geçer; ucu avuçta görünür
+      const f = pinchAt([50, 136], 0.1, -1),
+        thumb = loc(f, taper(...HANDS.pinch.mass[1]));
       hand(pad, f, 'pinch');
       sleeve(pad, [[36, 214]], f);
+      rose(pad, [44, 82], [50, 164]);
+      pad.ink(thumb, P.skin, [[P.skinSh, lee(thumb, 1.6, 1.2)]], 1);
+      pad.dab(loc(f, inOval(-8.4, -8.6, 3.6, 3.8)), P.skin, [INK]);
       const g: Loc = { o: [150, 170], a: -0.72 };
       hand(pad, g, 'fist');
       sleeve(pad, [[180, 214]], g, true);

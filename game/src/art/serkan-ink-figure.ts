@@ -753,8 +753,8 @@ function hand(pad: Sheet, f: Loc, kind: Hand) {
     body = loc(f, any(WRIST, PALM, ...[...mass, ...front].map((d) => taper(...d))));
   pad.ink(body, P.skin, tone(body));
   if (kind === 'card') {
-    // kart işaret parmağının arkasında, orta parmağın önünde
-    card(pad, { o: out(f, [2.6, -61]), a: f.a + 0.32 * (f.s ?? 1) });
+    // kart iki parmağın arasında sıkışır: alt kenarı 10 px içeride, işaret parmağının arkasında, orta parmağın önünde
+    card(pad, { o: out(f, [3.8, -53]), a: f.a + 0.32 * (f.s ?? 1) });
     const i = taper(...mass[0]);
     pad.ink(
       loc(

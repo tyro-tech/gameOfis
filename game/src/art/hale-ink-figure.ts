@@ -662,10 +662,10 @@ function open(pad: InkPad, f: Loc, bend: number, nails = true) {
 }
 
 // ---------- kupa
-/** `f`: kupanın üst ağzının ortası; boy 46, yarı en 20. Kulp solda. */
+/** `f`: kupanın üst ağzının ortası; boy 46, yarı en 20. Kulp sağda, bedene dönük (el soldan sarar). */
 function mug(pad: InkPad, f: Loc) {
-  const ring = loc(f, limb(3, [-19, 11], [-25, 11], [-28, 17], [-27, 27], [-22, 33], [-17, 33]));
-  draw(pad, ring, P.mug, [[P.mugSh, loc(f, (x, y) => y > 27 || (x > -25 && y < 13))]]);
+  const ring = loc(f, limb(3, [19, 11], [24, 11], [27, 17], [26, 27], [21, 33], [17, 33]));
+  draw(pad, ring, P.mug, [[P.mugSh, loc(f, (x, y) => y > 24 || x > 26)]]);
   const m = loc(
     f,
     inPoly([
@@ -695,13 +695,17 @@ function mug(pad: InkPad, f: Loc) {
     [P.film, loc(f, any(inOval(-5, 0, 6, 1), inOval(7, 1.4, 4, 0.9)))],
   ]);
 }
-/** kupa + saran el + kol; `y0`: parmakların kupadaki yüksekliği */
-function armMug(pad: InkPad, f: Loc, elbow: Pt, y0 = 13) {
-  const h: Loc = { o: out(f, [20, y0]), a: f.a };
-  palm(pad, h, -1);
-  sleeve(pad, elbow, wrist(h, -1), 13, 9.6);
+/**
+ * kupa + saran el + kol; `y0`: parmakların kupadaki yüksekliği. Sağ el kupayı dış yandan sarar: dört parmak önde,
+ * başparmak arkada.
+ */
+function armMug(pad: InkPad, { o: [x, y], a }: Loc, elbow: Pt, y0 = 13) {
+  const f: Loc = { o: [x + 9, y], a: -a },
+    h: Loc = { o: out(f, [-19.4, y0]), a: f.a };
+  palm(pad, h, 1);
+  sleeve(pad, elbow, wrist(h, 1), 13, 9.6);
   mug(pad, f);
-  grip(pad, h, -1);
+  grip(pad, h, 1);
 }
 
 // ---------- sessizlik
@@ -809,16 +813,33 @@ export const HALE_INK_POSES: Pose[] = [
   {
     look: 2,
     front(pad) {
-      // kucaklayan ön kol
-      const h: Loc = { o: [-30, 164], a: 0.02 };
-      sleeve(pad, [60, 178], [-14, 175], 12.6, 10.4, { rim: false });
-      armMug(pad, { o: [-70, 118], a: -0.05 }, [-54, 206]);
-      const all = FINGERS.map(([x, y, , ra, rb]) => loc(h, cone([6, y], [6 - x, y + 0.4], ra, rb)));
-      draw(pad, any(...all), P.skin);
-      for (const [i, m] of all.entries()) {
-        draw(pad, m, P.skin, [[P.skinSh, loc(h, (_, v) => v > FINGERS[i][1] + 0.9)]], 1);
-        nail(pad, h, [6.4 - FINGERS[i][0], FINGERS[i][1]]);
+      armMug(pad, { o: [-70, 118], a: -0.05 }, [-62, 206]);
+      // kucaklayan ön kol: bilek manşetten çıkar, el sırtı öbür dirseğin üstüne kapanır
+      const h: Loc = { o: [-14, 163], a: -0.05 },
+        back = loc(h, cone([16, 11], [-3, 9.6], 7.4, 9.4));
+      draw(pad, back, P.skin, [[P.skinSh, lee(back, 1.4, 3)]]);
+      const all = FINGERS.map(([x, y, , ra, rb]) => {
+        const tip = -3 - x * 1.5;
+        return {
+          tip,
+          v: y + 1.6,
+          m: loc(
+            h,
+            any(
+              cone([-2, y], [tip * 0.55, y - 0.6], ra + 0.2, ra),
+              cone([tip * 0.55, y - 0.6], [tip, y + 1.6], ra, rb),
+            ),
+          ),
+        };
+      });
+      draw(pad, any(...all.map((q) => q.m)), P.skin);
+      for (const { tip, v, m } of all) {
+        draw(pad, m, P.skin, [[P.skinSh, lee(m, 0.4, 1.3)]], 1);
+        nail(pad, h, [tip + 0.4, v - 0.2]);
       }
+      // parmak kökleri el sırtına çizgisiz bağlanır
+      tint(pad, loc(h, any(inOval(0, 9.6, 5, 8), inOval(-7, 4, 5, 1.9))), P.skin, [INK]);
+      sleeve(pad, [60, 178], out(h, [13, 11]), 12.6, 10.4, { rim: false });
     },
   },
   // dinler: tırnağına bakar
