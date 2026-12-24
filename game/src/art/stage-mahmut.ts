@@ -186,6 +186,41 @@ export function arm(g: Fig, { p: [S, E, W], r: [rs, re, rw], upper, cuff, rim = 
   // dirsek: dış yarıda çizgi yok, içteki kıvrım kalır
   g.spot(inOval(E[0], E[1], re - 2.6, re - 2.6), c.sh, [INK]);
 }
+/**
+ * Yeni pozda üst kolun dış çizgisi: dirsek `E`den `E2`ye gidince noktalar omuz `S` çevresinde döner ve uzar; omuz
+ * başındakiler yerinde kalır (gövdeyle ek yeri bozulmaz).
+ */
+export function hinge(upper: Pt[], S: Pt, E: Pt, E2: Pt): Pt[] {
+  const L = Math.hypot(E[0] - S[0], E[1] - S[1]),
+    d = Math.atan2(E2[1] - S[1], E2[0] - S[0]) - Math.atan2(E[1] - S[1], E[0] - S[0]),
+    a = Math.atan2(Math.sin(d), Math.cos(d)),
+    k = Math.hypot(E2[0] - S[0], E2[1] - S[1]) / L,
+    ux = (E[0] - S[0]) / L,
+    uy = (E[1] - S[1]) / L;
+  return upper.map(([x, y]): Pt => {
+    const t = (x - S[0]) * ux + (y - S[1]) * uy,
+      v = (y - S[1]) * ux - (x - S[0]) * uy,
+      q = Math.max(0, Math.min(1, (t + 12) / (L * 0.5))),
+      w = a * q,
+      along = t > 0 ? t * k : t,
+      dx = along * ux - v * uy,
+      dy = along * uy + v * ux;
+    return [S[0] + dx * Math.cos(w) - dy * Math.sin(w), S[1] + dx * Math.sin(w) + dy * Math.cos(w)];
+  });
+}
+/** Belden yukarısı satır satır `n` px sağa (eksi: sola) yatar; `foot` satırının altı oynamaz, başta tam pay. */
+export function tilt({ d, w }: InkPad, n: number, foot = 290) {
+  if (!n) return;
+  for (let y = 0; y < foot; y++) {
+    const q = Math.round(n * Math.min(1, (foot - y) / 165)),
+      row = d.slice(y * w, (y + 1) * w);
+    for (let x = 0; x < w; x++) d[y * w + x] = row[x - q] ?? null;
+  }
+}
+/** `o` çevresinde `k` kat büyütme (`Fig.bend`): bize uzanan el */
+export const zoom =
+  ([ox, oy]: Pt, k: number) =>
+  (x: number, y: number): Pt => [ox + (x - ox) / k, oy + (y - oy) / k];
 /** bir tuvalin (`at` = [104, 1]) dolu piksellerini boydan tuvale taşır; `keep` hangi pikselin geleceği */
 export function lay(
   g: Fig,

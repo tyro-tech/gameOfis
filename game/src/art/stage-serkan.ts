@@ -1,5 +1,5 @@
 import type { Pt } from './cel';
-import { any, INK, inOval, lee, type InkFrame, type InkPad, type Mask } from './pinar-ink';
+import { any, INK, inOval, lee, MID, type InkFrame, type Mask } from './pinar-ink';
 import { SERKAN_INK_PAL as P, serkanHead, serkanPose, Sheet } from './serkan-ink-figure';
 import { CANVAS, stageFrame } from './stage-kit';
 import {
@@ -7,6 +7,7 @@ import {
   both,
   ease,
   Fig,
+  hinge,
   lay,
   limb,
   loc,
@@ -14,7 +15,9 @@ import {
   poly,
   soft,
   sway,
+  tilt,
   trouser,
+  zoom,
   type Arm,
   type Cloth,
   type Local,
@@ -197,11 +200,31 @@ function trousers(g: Fig) {
   g.bend = BODY;
   g.spot(limb(0.8, [2, 286], [3, 300], [0, 312]), PANT.sh, [PANT.base]);
 }
-/** kartvizit: üstte mavi bant, altta silik iki çizgi (yazı ve logo yok) */
-function card(g: Fig, f: Local, w: number, h: number, lw?: number) {
+/** altın yüz: `brush-table.ts altinkv` rampası */
+const GOLD = { base: '#ffdf70', sh: '#f0ac2c', hi: '#fffbe0', band: '#95581a' };
+/** kartvizit: üstte mavi bant, altta silik iki çizgi (yazı ve logo yok); `gold` arka yüzü altın */
+function card(g: Fig, f: Local, w: number, h: number, lw?: number, gold = false) {
   const box = (x0: number, y0: number, x1: number, y1: number) =>
       loc(f, (x, y) => x >= x0 * w && x <= x1 * w && y >= y0 * h && y <= y1 * h),
     m = box(-0.5, -0.5, 0.5, 0.5);
+  if (gold) {
+    const cut = (a: number, b: number) =>
+      both(
+        m,
+        loc(f, (x, y) => x / w + y / h > a && x / w + y / h < b),
+      );
+    g.shape(
+      m,
+      GOLD.base,
+      [
+        [GOLD.sh, cut(0.12, 9)],
+        [GOLD.hi, any(cut(-0.42, -0.24), lee(m, -1.6, -1.6))],
+        [GOLD.band, box(-0.34, 0.1, 0.1, 0.2)],
+      ],
+      lw,
+    );
+    return;
+  }
   g.shape(
     m,
     P.card,
@@ -213,11 +236,15 @@ function card(g: Fig, f: Local, w: number, h: number, lw?: number) {
     lw,
   );
 }
-function torso(g: Fig) {
+function torso(g: Fig, flare = 0) {
   g.bend = BODY;
+  // ceketin eteği savrulur: göğüste 0, etek ucunda `flare` px
+  const cloth: typeof BODY = (x, y) => BODY(x - flare * ease(y, 190, 319) ** 1.5, y);
   // geride kalan etek: cepteki elin arkasında
   const tail = soft([-40, 236], [-54, 244], [-62, 280], [-64, 306], [-56, 316], [-34, 318], [-30, 280]);
+  if (flare) g.bend = cloth;
   g.shape(tail, P.navySh, [[P.navy, both(tail, (u, y) => u < -50 && y > 250)]]);
+  g.bend = BODY;
   g.still(() => trousers(g));
   g.shape(poly([-13, 105], [15, 105], [15, 133], [20, 141], [2, 151], [-18, 141], [-13, 133]), P.skin, [
     [
@@ -280,6 +307,7 @@ function torso(g: Fig) {
     ],
     ['#23263a', poly([-4, 281], [2.6, 281], [2.6, 285.4], [-4, 285.4])],
   ]);
+  if (flare) g.bend = cloth;
   // blazer: dar bel, önü açık; yakın yan elle geriye itilmiş
   const l = soft(
       [-14, 131],
@@ -348,6 +376,7 @@ function torso(g: Fig) {
       h: P.navyHi,
       n: P.navySh,
     });
+  g.bend = BODY;
   // göğüs cebinde yedek kartlar
   for (const [x, y, a] of [
     [44, 164, 0.2],
@@ -497,12 +526,18 @@ const tube = (p: Digit): Mask =>
     ),
     limb(6.8, [0, 16], [0, -2]),
   );
+/** kartın parmak arasında dönüşü: `roll` düzlemde (rad), `face` görünen en payı (1 yüz, 0,15 yan), `gold` arka yüz */
+export interface CardTurn {
+  roll?: number;
+  face?: number;
+  gold?: boolean;
+}
 /** Kart eli: bilek (0, 0), parmaklar yukarı. Kart işaret parmağının arkasında, orta parmağın önünde sıkışır. */
-function cardHand(g: Fig, f: Local) {
+function cardHand(g: Fig, f: Local, { roll = 0, face = 1, gold = false }: CardTurn = {}) {
   const tone = (m: Mask): Spot[] => [[P.skinSh, lee(m, 1.6, 1.2)]],
     body = loc(f, any(PALM, tube(INDEX), tube(MIDDLE), ...CURLED.map(tube), tube(THUMB)));
   g.shape(body, P.skin, [...tone(body), [P.skinSh, loc(f, (x, y) => y > 4 || (x > 4 && y > -12))]]);
-  card(g, { o: out(f, [4.4, -53]), a: f.a + 0.3 }, 40, 25);
+  card(g, { o: out(f, [4.4, -53]), a: f.a + 0.3 + roll }, 40 * face, 25, undefined, gold);
   const i = tube(INDEX);
   g.shape(
     loc(
@@ -526,7 +561,52 @@ function cardHand(g: Fig, f: Local) {
     g.shape(m, P.skin, tone(m), 1);
   }
   g.spot(loc(f, inOval(-9.6, -7.4, 3.4, 3.4)), P.skin, [INK]);
-  // akıllı saat
+  watch(g, f);
+}
+/**
+ * Altın deste elde yelpaze: `open` açıklık (rad), `lift` kartların avuçtan çıkma payı; dört parmak önde, başparmak
+ * arkada. Kart sayısı tek: ortadaki en önde değil, sağdan sola üst üste biner.
+ */
+function fanHand(g: Fig, f: Local, open: number, lift = 1) {
+  const tone = (m: Mask): Spot[] => [[P.skinSh, lee(m, 1.6, 1.2)]],
+    palm = loc(f, any(PALM, limb(6.8, [0, 16], [0, -2])));
+  g.shape(palm, P.skin, [...tone(palm), [P.skinSh, loc(f, (_, y) => y > 4)]]);
+  const n = 7;
+  for (let i = 0; i < n; i++) {
+    const a = f.a + (i / (n - 1) - 0.5) * open,
+      o = out({ o: out(f, [0, -12]), a }, [0, -34 * lift]);
+    card(g, { o, a: a + Math.PI / 2 }, 42, 21, 1, true);
+  }
+  const tips: [number, number][] = [
+    [-7, -30],
+    [-9, -23.6],
+    [-8, -17.2],
+    [-5, -11],
+  ];
+  const ds = tips.map(([x, y]) =>
+    loc(
+      f,
+      tube([
+        [11, y + 1, 3.4],
+        [2, y, 3.3],
+        [x, y + 0.6, 2.6],
+      ]),
+    ),
+  );
+  g.shape(any(...ds), P.skin);
+  for (const m of ds) g.shape(m, P.skin, tone(m), 1);
+  g.spot(
+    loc(
+      f,
+      both(PALM, (x, y) => x > 6 && y > -27 && y < -8),
+    ),
+    P.skin,
+    [INK],
+  );
+  watch(g, f);
+}
+/** akıllı saat */
+function watch(g: Fig, f: Local) {
   g.shape(
     loc(f, poly([-8, 4], [8, 4], [8, 10], [-8, 10])),
     P.strap,
@@ -587,73 +667,117 @@ const L: Arm = {
   ],
 };
 
-/**
- * Öne eğilme: belden yukarısı satır satır sağa kayar, başta tam pay (yüz haritası bozulmaz). Basamak ~33 satırda 1 px,
- * çizgide görünmez.
- */
+/** öne eğilme: basamak ~33 satırda 1 px, çizgide görünmez */
 const LEAN = 5;
-function lean({ d, w }: InkPad) {
-  for (let y = 0; y < 290; y++) {
-    const n = Math.round(LEAN * Math.min(1, (290 - y) / 165)),
-      row = d.slice(y * w, (y + 1) * w);
-    for (let x = 0; x < w; x++) d[y * w + x] = x < n ? null : row[x - n];
-  }
+const R: Arm = {
+  p: [
+    [62, 160],
+    [81, 246],
+    [0, 0],
+  ],
+  r: [13.6, 12.6, 10.6],
+  upper: [
+    [48, 149],
+    [58, 145],
+    [68, 150],
+    [75, 164],
+    [80, 190],
+    [89, 220],
+    [95.6, 244],
+    [91, 258],
+    [78, 259],
+    [68, 246],
+    [61, 218],
+    [55, 190],
+    [50, 168],
+  ],
+  rim: 2.2,
+};
+/** Duruş parametreleri; hepsi boşken bekleyişin 0. karesi. İmza hareketi (`stage-serkan-move.ts`) bunlarla kurulur. */
+export interface SerkanStance {
+  /** üst gövde aşağı (px) */
+  dip?: number;
+  /** eğilme payı: artı öne (sağa), eksi geriye (px, başta) */
+  lean?: number;
+  /** başın ek kayması */
+  head?: Pt;
+  /** saçın ucu (px): artı sağa savrulur */
+  hair?: number;
+  /** ceketin eteği (px): artı sağa savrulur */
+  flare?: number;
+  shut?: boolean;
+  /** kaş, bakış, ağız, camda parıltı (onaylı büyük figürün haritaları) */
+  face?: Pick<Parameters<typeof serkanPose>[0], 'look' | 'mouth' | 'brow' | 'flash' | 'wink'>;
+  /** kartlı el: `f` bilek, `k` bize uzanınca büyüme, `fan` açıksa altın yelpaze [açıklık, çıkma payı] */
+  hand?: { f: Local; elbow: Pt; k?: number; turn?: CardTurn; fan?: [number, number] };
+  /** gövdenin önünde, kolun ve başın arkasında */
+  under?(g: Fig): void;
+  /** en önde */
+  over?(g: Fig): void;
 }
-/**
- * Bekleyiş: `t` 1 nefes (üst gövde 1 px iner), `shut` gözler kapalı, `tip` kartın bilekten dönmesi (radyan)
- */
-export function stageSerkan(t: 0 | 1 = 0, shut = false, tip = 0): InkFrame {
+export function serkanStance(o: SerkanStance): InkFrame {
   const pad = new Sheet(CANVAS.w, CANVAS.h, 1, CANVAS.at),
     g = new Fig(pad),
-    f: Local = { o: [75, 176], a: 0.07 + tip },
-    R: Arm = {
-      p: [[62, 160], [81, 246], out(f, [-0.6, 13])],
-      r: [13.6, 12.6, 10.6],
-      upper: [
-        [48, 149],
-        [58, 145],
-        [68, 150],
-        [75, 164],
-        [80, 190],
-        [89, 220],
-        [95.6, 244],
-        [91, 258],
-        [78, 259],
-        [68, 246],
-        [61, 218],
-        [55, 190],
-        [50, 168],
-      ],
-      rim: 2.2,
+    dip = o.dip ?? 0,
+    { f, elbow, k = 1, turn, fan } = o.hand ?? { f: { o: [75, 176], a: 0.07 } as Local, elbow: R.p[1] },
+    // büyüyen elin bileği de ona göre
+    wr = out(f, [-0.6 * k, 13 * k]),
+    far: Arm = {
+      ...R,
+      p: [R.p[0], elbow, wr],
+      r: [R.r[0], R.r[1] * (1 + (k - 1) * 0.35), R.r[2] * (1 + (k - 1) * 0.7)],
+      upper: elbow === R.p[1] ? R.upper : hinge(R.upper!, R.p[0], R.p[1], elbow),
     };
   feet(g);
   g.plant(-84, -20, SERKAN_SOLE - 9).plant(10, 90, SERKAN_SOLE);
-  pad.shift = [0, t];
-  torso(g);
+  pad.shift = [0, dip];
+  torso(g, o.flare);
   g.bend = null;
-  arm(g, { ...R, only: 'upper' }, NAVY);
+  o.under?.(g);
+  arm(g, { ...far, only: 'upper' }, NAVY);
   arm(g, { ...L, only: 'upper' }, NAVY);
   pocketHand(g);
   arm(g, { ...L, only: 'fore' }, NAVY);
   // baş: saç ve yüz onaylı figürden, gözlük ve ağız aynı haritalar
   let cap: (string | null)[] = [];
-  serkanPose({ front: (p) => void (cap = p.d.slice()) });
-  pad.shift = [2, t];
+  serkanPose({ ...o.face, front: (p) => void (cap = p.d.slice()) });
+  const [hx, hy] = o.head ?? [0, 0];
+  pad.shift = [2 + hx, dip + hy];
+  if (o.hair) {
+    // saç alın çizgisinden yukarı doğru savrulur; yüz oynamaz
+    const by = o.hair / CANVAS.k,
+      root = 44 + 50 / CANVAS.k;
+    pad.warp = (x, y) => {
+      const q = Math.max(0, Math.min(1, ((root - y) * CANVAS.k) / 40)),
+        far = Math.max(0.4, Math.min(1.25, 0.7 + ((x - MID) * CANVAS.k) / 90));
+      return [x - by * far * q ** 1.4, y];
+    };
+  }
   serkanHead(pad);
+  pad.warp = null;
   lay(
     g,
     cap,
     240,
-    [2, t],
+    [2 + hx, dip + hy],
     (u, y) => y > 64 && y < 116 && u > -29 && u < 26 && (y < 104 || Math.abs(u - 4) < 13),
   );
-  if (shut) g.stamp(-19, 83, SHUT_N, SHUT).stamp(8, 83, SHUT_F, SHUT);
-  pad.shift = [0, t];
-  cardHand(g, f);
-  arm(g, { ...R, only: 'fore' }, NAVY);
-  lean(pad);
+  if (o.shut) g.stamp(-19, 83, SHUT_N, SHUT).stamp(8, 83, SHUT_F, SHUT);
+  pad.shift = [0, dip];
+  if (k !== 1) g.bend = zoom(f.o, k);
+  if (fan) fanHand(g, f, ...fan);
+  else cardHand(g, f, turn);
+  g.bend = null;
+  arm(g, { ...far, only: 'fore' }, NAVY);
+  o.over?.(g);
+  tilt(pad, LEAN + (o.lean ?? 0));
   return stageFrame(pad);
 }
+/**
+ * Bekleyiş: `t` 1 nefes (üst gövde 1 px iner), `shut` gözler kapalı, `tip` kartın bilekten dönmesi (radyan)
+ */
+export const stageSerkan = (t: 0 | 1 = 0, shut = false, tip = 0): InkFrame =>
+  serkanStance({ dip: t, shut, hand: { f: { o: [75, 176], a: 0.07 + tip }, elbow: R.p[1] } });
 /** bekleyiş: nefes, kart bilekten oynar, göz kırpar */
 export const SERKAN_IDLE: readonly (() => InkFrame)[] = [
   () => stageSerkan(),
