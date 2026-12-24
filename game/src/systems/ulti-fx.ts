@@ -106,8 +106,7 @@ const IMPL: Partial<Record<PersonaId, Impl>> = {
         }
         s.ultiHit(e, num(u, 'dmg', 0.4), num(u, 'boss', 0.04));
       });
-      s.addFx({ k: 'fring', x: p.x, y: p.y - 8, R, T: 0.45 });
-      s.addFx({ k: 'ring', x: p.x, y: p.y - 8, R, T: 0.5, c: 0xffd84d });
+      brushUlti(s, 'mahmut', 'spin', { R });
     },
   },
   // İbrahim (rollback): son 5 sn'de alınan hasarı geri ver (en az %10, en çok %40 maxHp) + 110 px içini dondur (boss değil)
@@ -127,7 +126,7 @@ const IMPL: Partial<Record<PersonaId, Impl>> = {
       around(s, p.x, p.y - 8, num(u, 'r', 110), (e) => {
         if (!e.boss) e.stun = Math.max(e.stun || 0, fr);
       });
-      s.addFx({ k: 'ring', x: p.x, y: p.y - 8, R: num(u, 'r', 110), T: 0.6, c: 0x4fd3ff });
+      brushUlti(s, 'ibo', 'spin', { R: num(u, 'r', 110) });
     },
   },
   // Serkan: önündeki noktaya topla (1,2 sn, mıknatıs ×3), sonra patlat
@@ -249,6 +248,7 @@ const IMPL: Partial<Record<PersonaId, Impl>> = {
       s.ultiSt.decoys = decoyPts(p.x, p.y, num(u, 'side', 60));
       showDecoys(s, s.ultiSt.decoys);
       for (const q of s.ultiSt.decoys) s.addFx({ k: 'pop', x: q.x, y: q.y - 8, R: 14, T: 0.35 });
+      brushUlti(s, 'mehmet', 'spin');
     },
     end(s, u) {
       const ds = s.ultiSt.decoys;
@@ -263,8 +263,7 @@ const IMPL: Partial<Record<PersonaId, Impl>> = {
           got.add(e);
           s.ultiHit(e, num(u, 'dmg', 0.4), num(u, 'boss', 0.03));
         });
-        s.addFx({ k: 'burst', x: q.x, y: q.y - 8, R: R * 1.2, T: 0.5, c: 0xc9d1de });
-        s.addFx({ k: 'pop', x: q.x, y: q.y - 8, R: 24, T: 0.4 });
+        brushUlti(s, 'mehmet', 'blast', { x: q.x, y: q.y - 6, R });
       }
       Audio.sfx('boom');
       Haptic.medium();
@@ -299,7 +298,7 @@ const IMPL: Partial<Record<PersonaId, Impl>> = {
     slow: (u) => ({ e: num(u, 'slow', 0.05), b: num(u, 'bossSlow', 0.5) }),
     fire(s) {
       s.ultiSt.healed = 0;
-      s.addFx({ k: 'ring', x: s.p.x, y: s.p.y - 8, R: 80, T: 0.8, c: 0xff9a7a });
+      brushUlti(s, 'murat', 'spin');
     },
     step(s, u, dt) {
       const p = s.p,
@@ -336,7 +335,7 @@ const IMPL: Partial<Record<PersonaId, Impl>> = {
       }
       s.ultiSt.allies = al;
       s.ultiSt.hitT = 0;
-      s.addFx({ k: 'ring', x: p.x, y: p.y - 8, R, T: 0.6, c: 0xff5d8f });
+      brushUlti(s, 'nuri', 'spin', { R, marks: al.slice(0, MARK_CAP) });
     },
     step(s, u, dt) {
       const st = s.ultiSt,

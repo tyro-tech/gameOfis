@@ -6,6 +6,8 @@ import type { Cell } from './brush-fx';
 import {
   BANDS,
   BLAST_T,
+  FORM_R,
+  shadeBlastCell,
   CAST_R,
   GUST_L,
   GUST_W,
@@ -22,7 +24,7 @@ import {
 } from './brush-ulti';
 import { galeCell } from './brush-line';
 import { BRUSH } from './brush-table';
-import type { PersonaId } from '../data';
+import { PERSONA, type PersonaId } from '../data';
 import { ultiDef } from '../systems/ulti';
 import { nearPath, shelf } from '../systems/brush-view';
 
@@ -38,8 +40,8 @@ const LIST = Object.entries(ULTI_BRUSH);
 const def = (id: string) => ultiDef(id as PersonaId) as unknown as Record<string, number>;
 
 describe('ulti fırçası', () => {
-  it('altı karakterin kaydı var, malzemesi kendi silahından, biçimleri ayrı', () => {
-    expect(LIST.map(([k]) => k).sort()).toEqual(['erhan', 'hale', 'huseyin', 'pinar', 'serkan', 'timur']);
+  it('on bir karakterin kaydı var, malzemesi kendi silahından, biçimleri ayrı', () => {
+    expect(LIST.map(([k]) => k).sort()).toEqual(Object.keys(PERSONA).sort());
     for (const [k, u] of LIST) expect(BRUSH[u!.of], k).toBeTruthy();
     expect(new Set(LIST.map(([, u]) => u!.form)).size).toBe(LIST.length);
   });
@@ -53,7 +55,13 @@ describe('ulti fırçası', () => {
       ['hush', SPIN_R],
       ['bolt', CAST_R],
       ['gale', CAST_R],
+      ['fax', def('mahmut').r],
+      ['rewind', def('ibo').r],
+      ['rose', def('nuri').r],
+      ['shade', 128],
+      ['tea', SPIN_R],
     ] as [UltiForm, number][]) {
+      expect(FORM_R[form] ?? SPIN_R, form).toBe(R);
       const m = whole((h) => spinCell(form, 4, h), BANDS);
       expect(m, form).toBeGreaterThan(R * 0.85);
       expect(m, form).toBeLessThanOrEqual(R + 12);
@@ -71,6 +79,26 @@ describe('ulti fırçası', () => {
         `f${f}`,
       ).toBeLessThanOrEqual(blastR + 0.75);
     expect(whole((h) => blastCell(blastR, 1, h), 2)).toBeGreaterThan(blastR - 2);
+  });
+  it('alanı olan ulti: şekil o alanın dışına taşmaz (Mahmut itme, İbrahim dondurma, Nuri tarafa geçirme)', () => {
+    for (const [form, id] of [
+      ['fax', 'mahmut'],
+      ['rewind', 'ibo'],
+      ['rose', 'nuri'],
+    ] as [UltiForm, string][])
+      for (let f = 0; f < SPIN_T.length; f++)
+        expect(
+          whole((h) => spinCell(form, f, h), BANDS),
+          `${id} f${f}`,
+        ).toBeLessThanOrEqual(def(id).r + 6);
+  });
+  it('Mehmet: kopyanın dağılışı tam hasar yarıçapında', () => {
+    const R = def('mehmet').blastR;
+    for (let f = 0; f < BLAST_T.length; f++) {
+      const m = whole((h) => shadeBlastCell(R, f, h), 2);
+      expect(m, `f${f}`).toBeLessThanOrEqual(R + 0.75);
+      if (f > 0 && f < 4) expect(m, `f${f}`).toBeGreaterThan(R - 4);
+    }
   });
   it('Erhan: cephe şeridi çapanın (ön çizgi) önüne geçmez', () => {
     const c = galeCell(0, GUST_L, GUST_W, 0, 2);
@@ -116,7 +144,7 @@ describe('ulti fırçası', () => {
   });
   it('her karakterin ulti dokusu 1024×1024 içinde; aynı girdi aynı kare', () => {
     for (const [k, u] of LIST) {
-      const jobs = ultiJobs(u!.form, def('serkan').blastR, def('serkan').r),
+      const jobs = ultiJobs(u!.form, def(k).blastR ?? 70, def('serkan').r),
         at = shelf(
           jobs.map(([n, m]) => [n, m()] as const),
           1024,

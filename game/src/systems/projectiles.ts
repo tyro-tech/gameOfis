@@ -5,7 +5,8 @@ import type { GameScene, Enemy } from '../scenes/GameScene';
 import { slowBy } from './faz2';
 import { shotPasses } from './boss-lead';
 import { boomStep, type Boom } from './aim-modes';
-import { brushCut, brushPop } from './brush-view';
+import { brushCut, brushPop, brushTick } from './brush-view';
+import { BRUSH } from '../art/brush-table';
 import { SHOT_GROUND } from './room-solid';
 import { Access } from '../ui/access';
 import { S2_TEX } from '../art/s2-weapon-art';
@@ -115,6 +116,8 @@ export interface Puddle {
   /** Faz D Legacy m4 (Şimdilik Çalışıyor): `fuse` sn tik yok, sonra × `fuseMul` patlar ve söner */
   fuse?: number;
   fuseMul?: number;
+  /** ilk tik geçti (yalnız çizim) */
+  t0?: boolean;
   /** spagetti çizimi: göreli piksel noktaları (bir kez üretilir) */
   dots: [number, number, number][];
 }
@@ -161,7 +164,7 @@ export function updatePuddles(s: GameScene, dt: number) {
         const R = c.R * 1.3,
           dmg = c.dmg * (c.fuseMul ?? 1);
         s.query(c.x, c.y - 4, R, (e) => s.hit(e, dmg, e.x - c.x, e.y - c.y, c.w ?? 'legacy'));
-        s.addFx({ k: 'ring', x: c.x, y: c.y - 4, R, T: 0.3, c: 0xe9c46a });
+        brushPop(s, c.w ?? 'legacy', c.x, c.y - 4, R);
         c.t = c.life;
       }
       continue;
@@ -170,14 +173,22 @@ export function updatePuddles(s: GameScene, dt: number) {
     if (c.tick > 0) continue;
     c.tick = 0.4;
     // Legacy m3: izdeki düşman sayısı kadar paylaşılan hasar
-    let n = 0;
+    let n = 0,
+      got = false;
     if (c.link) s.query(c.x, c.y - 4, c.R, () => n++);
     const mul = c.link ? 1 + c.link * Math.min(c.linkCap ?? 4, Math.max(0, n - 1)) : 1;
     s.query(c.x, c.y - 4, c.R, (e) => {
+      got = true;
       if (c.dmg > 0) s.hit(e, c.dmg * mul, 0, 0, c.w ?? 'legacy', true);
       if (c.slow) slowBy(e, c.slow, 0.5);
       else e.slow = Math.max(e.slow || 0, 0.5);
     });
+    // çizim: iz ilk basıldığında ve birini yakaladığı her tikte bloklar geri sarılır
+    if (c.dmg > 0 && BRUSH[c.w ?? 'legacy']?.shape === 'code') {
+      if (!c.t0) brushPop(s, c.w ?? 'legacy', c.x, c.y - 4, c.R);
+      else if (got) brushTick(s, c.w ?? 'legacy', c.x, c.y - 4, c.R);
+      c.t0 = true;
+    }
   }
   s.puddles = s.puddles.filter((c) => c.t < c.life);
 }
@@ -236,8 +247,7 @@ export function shotPx(sh: Pick<Shot, 'k' | 'w'>): PxfxName | null {
   if (sh.k !== 'latte') return null;
   return sh.w !== 'latte' && WD[sh.w]?.base === 'latte' ? 'venti_proj' : 'latte_proj';
 }
-/** Hallederiz balonu patlaması (T9b): Hallettik kendi altın şeridi. "Sonra bakarız"da hiçbiri oynamaz. */
-export const popPx = (w: string | undefined): PxfxName => (WD[w ?? '']?.sure ? 'hallettik_pop' : 'hbub_pop');
+
 /** T9b Legacy/Monolit kod çukuru (PixelLab şeridi) mi: buzlu zemin (Latte A) ve kâğıt yığını (Faks m3) eski çizimde. */
 export const codePool = (c: Pick<Puddle, 'w' | 'ice' | 'paper'>) =>
   !c.ice && !c.paper && (!c.w || (WD[c.w]?.base ?? c.w) === 'legacy');
@@ -433,8 +443,16 @@ function shotTouch(s: GameScene, sh: Shot) {
     if (sh.dead || sh.hit!.has(e)) return;
     sh.hit!.add(e);
     s.hit(e, sh.dmg, sh.vx!, sh.vy!, sh.w);
-    if (sh.k === 'kv' || sh.k === 'altinkv')
-      brushCut(s, sh.w ?? 'kartvizit', e.x, e.y - (e.boss ? 16 : 10), sh.vx!, sh.vy!, !!e.boss);
+    if (sh.k === 'kv' || sh.k === 'altinkv' || sh.k === 'gul')
+      brushCut(
+        s,
+        sh.w ?? (sh.k === 'gul' ? 'gul' : 'kartvizit'),
+        e.x,
+        e.y - (e.boss ? 16 : 10),
+        sh.vx!,
+        sh.vy!,
+        !!e.boss,
+      );
     if (sh.conv) convert(s, e, sh.conv, sh.w);
     if (sh.pull) pullTo(s, e.x, e.y, sh.pull, e);
     if (shotPasses(e)) return; // BL3: maiyet mermiyi yemez (delip geçer), boss kalkansız

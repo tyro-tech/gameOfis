@@ -14,7 +14,6 @@ import {
   HAND_T,
   shotPose,
   shotPx,
-  popPx,
   codePool,
   syncProjectiles,
   updatePosts,
@@ -160,8 +159,6 @@ describe('mermi çizimi (H1: terfiden sonra görünmez latte)', () => {
     expect(shotPx({ k: 'altinkv', w: 'altinkv' })).toBe('altinkv_proj');
     expect(shotPx({ k: 'hbub', w: 'hallederiz' })).toBe('hbub_proj');
     expect(shotPx({ k: 'hbub', w: 'hallettik' })).toBe('hallettik_proj');
-    expect(popPx('hallederiz')).toBe('hbub_pop');
-    expect(popPx('hallettik')).toBe('hallettik_pop');
     for (const k of ['atas', 'gul'] as const) expect(shotPx({ k, w: k }), k).toBeNull();
   });
   it('T9b: kod çukuru yalnız Legacy/Monolit (buzlu zemin ve kâğıt yığını eski çizimde)', () => {

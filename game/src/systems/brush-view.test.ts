@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { HOT, INK, hsh, type Cell } from '../art/brush-fx';
 import {
   BITS_N,
@@ -10,6 +10,8 @@ import {
   HUSH_T,
   PALM_T,
   POP_T,
+  ARCS,
+  arcCell,
   bitsCell,
   bladeCell,
   dashLen,
@@ -18,6 +20,7 @@ import {
   fixedJobs,
   frameAt,
   popCell,
+  popVariants,
   radialJobs,
   radialOf,
   ringCell,
@@ -25,7 +28,20 @@ import {
 } from '../art/brush-table';
 import { GALE_T, bolt, boltW, gale, type Runs } from '../art/brush-line';
 import { WD } from '../data';
-import { HOT_GAP, KEEP, LOW_CAP, MARK_CAP, TOP_CAP, hitDepth, hotOk, shelf } from './brush-view';
+import {
+  BrushView,
+  HOT_GAP,
+  KEEP,
+  LOW_CAP,
+  MARK_CAP,
+  TICK_GAP,
+  TICK_MAX,
+  TOP_CAP,
+  brushTick,
+  hitDepth,
+  hotOk,
+  shelf,
+} from './brush-view';
 
 /** çapadan en uzak dolu piksel (px) */
 const reach = (c: Cell) => {
@@ -48,10 +64,11 @@ const SPECS = Object.entries(BRUSH) as [string, BrushSpec][];
 const radii = (id: string) => (WD[id].r as number[]).flatMap((r) => [r, Math.round(r * 1.45)]);
 
 describe('fırça efektleri: kayıt', () => {
-  it('altı karakterin silahları (evrimleriyle) kayıtlı; rampa beş ayrı renk, parlaktan koyuya', () => {
+  it('on bir karakterin silahları (evrimleriyle) kayıtlı; rampa beş ayrı renk, parlaktan koyuya', () => {
     expect(SPECS.map(([id]) => id).sort()).toEqual(
       ['avuc', 'tekders', 'sessiz', 'dnd', 'latte', 'venti', 'grup', 'herkese', 'lodos', 'poyraz']
-        .concat(['kartvizit', 'altinkv', 'hallederiz', 'hallettik'])
+        .concat(['kartvizit', 'altinkv', 'hallederiz', 'hallettik', 'faks', 'telgraf', 'legacy', 'monolit'])
+        .concat(['kopya', 'ajans', 'gul', 'buket', 'tepsitur', 'cayocagi'])
         .sort(),
     );
     // evrim kendi silahının şeklini taşır, dokusu ayrıysa `rich`
@@ -97,8 +114,8 @@ describe('fırça efektleri: çizim', () => {
               if (f === 2) expect(m).toBeGreaterThan(R - 1.6);
             }
   });
-  it('sıçrama ve söz balonu: dış kenar tam hasar yarıçapı; sıvıda tek başına piksel yok', () => {
-    for (const id of ['latte', 'venti', 'hallederiz', 'hallettik'])
+  it('sıçrama, balon, faks, kod, gölge: dış kenar tam hasar yarıçapı; sıvıda tek başına piksel yok', () => {
+    for (const id of SPECS.filter(([, s]) => radialOf(s) === 'pop').map(([k]) => k))
       for (const R of radii(id))
         for (let v = 0; v < BRUSH[id]!.variants; v++)
           for (let f = 0; f < POP_T.length; f++) {
@@ -230,6 +247,61 @@ describe('fırça efektleri: zaman ve yön', () => {
 });
 
 describe('fırça efektleri: bütçe', () => {
+  it('sık tikte (kod izi, kopya) çizim sınırlı: 0,3 sn’de en çok 3', () => {
+    const fx: unknown[] = [],
+      s = { p: {}, rt: 0, addFx: (f: unknown) => fx.push(f) };
+    for (let i = 0; i < 120; i++) {
+      s.rt = i / 60;
+      for (let k = 0; k < 8; k++) brushTick(s as never, 'legacy', 0, 0, 23);
+    }
+    expect(fx.length).toBeGreaterThan(TICK_MAX * 4);
+    expect(fx.length).toBeLessThanOrEqual(TICK_MAX * (2 / TICK_GAP + 1));
+  });
+  it('üretim bütçesi: kalan süreye sığmayacak iş sonraki kareye kalır, kuyruk yine biter', () => {
+    let now = 0;
+    const clock = vi.spyOn(performance, 'now').mockImplementation(() => now);
+    const made: number[] = [],
+      job = (ms: number) => [
+        'x',
+        () => ((now += ms), made.push(now), { w: 1, h: 1, ax: 0, ay: 0, d: new Uint8Array(1) }),
+      ],
+      view = Object.create(BrushView.prototype) as {
+        queue: unknown[];
+        bake(ms: number): void;
+        paint(): boolean;
+      };
+    view.paint = () => true;
+    view.queue = [
+      { key: 'k', ramp: [], jobs: Array.from({ length: 30 }, () => job(3)), done: [], W: 64, cost: 0 },
+    ];
+    let worst = 0,
+      n = 0;
+    for (; view.queue.length && n < 99; n++) {
+      const t = now;
+      view.bake(8);
+      worst = Math.max(worst, now - t);
+    }
+    clock.mockRestore();
+    expect(made.length).toBe(30);
+    expect(worst).toBeLessThanOrEqual(8);
+    expect(n).toBeGreaterThan(10);
+  });
+  it('tepsi yayı bardağın gerisinde kalır; büyük alanda tek çizim', () => {
+    for (let i = 0; i < ARCS; i += 5)
+      for (const k of [0, 1]) {
+        const a = (i / ARCS) * Math.PI * 2,
+          c = arcCell(i, k, false);
+        for (let q = 0; q < c.d.length; q++) {
+          if (!c.d[q]) continue;
+          // teğet yönündeki pay: çapanın (bardağın) önüne geçmez
+          const x = (q % c.w) - c.ax,
+            y = Math.floor(q / c.w) - c.ay;
+          expect(-x * Math.sin(a) + y * Math.cos(a) * 0.8).toBeLessThan(3);
+        }
+      }
+    expect(popVariants(BRUSH.telgraf!, 74)).toBe(BRUSH.telgraf!.variants);
+    expect(popVariants(BRUSH.telgraf!, 110)).toBe(1);
+  });
   it('geniş patlama karesi saniyede en çok 3', () => {
     const s = { p: {}, rt: 0 };
     let n = 0;

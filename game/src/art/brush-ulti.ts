@@ -1,6 +1,7 @@
 import { bristle, hsh, star, wave, Pad, HOT, LIT, MAIN, DEEP, INK } from './brush-fx';
 import type { Cell } from './brush-fx';
-import { clean, drawCard, piece } from './brush-forms';
+import { body, clean, drawCard, piece, ribbon } from './brush-forms';
+import { faxSpin, rewindSpin, roseSpin, shadeBlast, shadeSpin, teaSpin } from './brush-desk';
 import { fat, galeCell } from './brush-line';
 import type { Runs } from './brush-line';
 import { DIRS, dirAng, tailCell } from './brush-table';
@@ -14,13 +15,16 @@ import type { Job } from './brush-table';
  * görüşün kenarına yürür (`wide`); Hüseyin'de şimşek yalnız vurulanlara gider; Erhan'da kancalı şeritler rüzgârın ön
  * çizgisinde koşar; Serkan'da kartlar çekim yarıçapından noktaya döner, patlama tam `blastR`. Saf dosya.
  */
-export type UltiForm = 'swirl' | 'enso' | 'hush' | 'bolt' | 'gale' | 'cards';
+export type UltiForm =
+  'swirl' | 'enso' | 'hush' | 'bolt' | 'gale' | 'cards' | 'fax' | 'rewind' | 'shade' | 'rose' | 'tea';
 export interface UltiBrush {
   /** malzeme ve rampa: `BRUSH`'taki silah */
   of: string;
   form: UltiForm;
   /** etkisi bütün görüşte: halka kenara kadar yürür */
   wide?: boolean;
+  /** dönüşün merkezi ayaktan bu kadar yukarıda (px); alanı olan ultide alanın merkezi */
+  up?: number;
 }
 export const ULTI_BRUSH: Partial<Record<string, UltiBrush>> = {
   pinar: { of: 'latte', form: 'swirl', wide: true },
@@ -29,11 +33,16 @@ export const ULTI_BRUSH: Partial<Record<string, UltiBrush>> = {
   huseyin: { of: 'grup', form: 'bolt' },
   erhan: { of: 'lodos', form: 'gale' },
   serkan: { of: 'altinkv', form: 'cards' },
+  mahmut: { of: 'faks', form: 'fax', up: 8 },
+  ibo: { of: 'legacy', form: 'rewind', up: 8 },
+  mehmet: { of: 'kopya', form: 'shade', wide: true },
+  nuri: { of: 'gul', form: 'rose', up: 8 },
+  murat: { of: 'tepsitur', form: 'tea', wide: true },
 };
 /** kahramanın çevresindeki dönüşün yarıçapı (px): telefonda görüş eni ~390 px, çember onun dörtte üçü */
 export const SPIN_R = 140,
   /** büyük kare bu kadar yatay şeritte üretilir (kare başına bütçe) */
-  BANDS = 4,
+  BANDS = 6,
   /** Hüseyin ve Erhan: dönüş küçük, asıl etki şimşek / cephe */
   CAST_R = 46;
 /** Kare biten an (sn): altı kare dönüş, altı kare dağılma. */
@@ -43,45 +52,10 @@ const HEAD = [0.2, 0.46, 0.72, 0.94, 1.08, 1.16, 1.2, 1.22, 1.23, 1.24, 1.24, 1.
   TAIL = [0, 0, 0.02, 0.05, 0.1, 0.18, 0.32, 0.5, 0.68, 0.83, 0.96, 1.06],
   WEAR = [0, 0, 0, 0, 0, 0.05, 0.16, 0.3, 0.44, 0.58, 0.72, 0.84],
   GROW = [0.66, 0.8, 0.9, 0.96, 1, 1, 1, 1, 1, 1, 1, 1];
-/** Serkan'ın patlaması */
+const pose = (f: number) => ({ tail: TAIL[f], head: HEAD[f], wear: WEAR[f], grow: GROW[f] });
+/** Serkan'ın patlaması, Mehmet'in kopyalarının dağılışı */
 export const BLAST_T = [0.04, 0.09, 0.15, 0.22, 0.31, 0.42, 0.55] as const;
 const TAU = Math.PI * 2;
-
-interface Ribbon {
-  R: number;
-  /** başlangıç açısı ve dönüş yönü */
-  from: number;
-  dir: 1 | -1;
-  tail: number;
-  head: number;
-  /** tur başına içe sarma payı (0–1): kuyruk içeride kalır */
-  coil: number;
-  /** genişlik ve dış kenar oynaması (`s` tur) */
-  w: (s: number, q: number) => number;
-  edge?: (s: number, q: number) => number;
-}
-/** Sarmal şerit: her piksel için şeritteki yeri `q` (0 kuyruk, 1 baş), dış kenardan derinliği `v`. */
-function ribbon(p: Pad, o: Ribbon, paint: (q: number, v: number, w: number, along: number) => number) {
-  const lo = o.R * Math.min(1, 1 - o.coil * (o.head - o.tail)) + Math.min(0, o.edge?.(o.head, 1) ?? 0) - 56;
-  p.fill((x, y) => {
-    const r = Math.hypot(x, y);
-    if (r > o.R + 8 || r < lo) return 0;
-    const b = ((((Math.atan2(y, x) - o.from) * o.dir) % TAU) + TAU) % TAU;
-    for (let k = 1; k >= 0; k--) {
-      const s = b / TAU + k;
-      if (s < o.tail || s > o.head) continue;
-      const q = (s - o.tail) / (o.head - o.tail),
-        w = o.w(s, q),
-        v = o.R * (1 - o.coil * (o.head - s)) + (o.edge?.(s, q) ?? 0) - r;
-      if (v < 0 || v >= w) continue;
-      const c = paint(q, v, w, s * TAU * o.R);
-      if (c) return c;
-    }
-    return 0;
-  });
-}
-/** Baş dolu ve küt, kuyruk tel. */
-const body = (q: number) => Math.min(1, 0.12 + q * 1.5) * Math.min(1, 0.35 + (1 - q) * 9);
 
 /** Pınar: bardakta karışan soğuk latte; damlalar ve buz havada asılı kalır (zaman yavaşladı). */
 function latteSwirl(p: Pad, R: number, f: number) {
@@ -356,6 +330,12 @@ export function blastCell(R: number, f: number, half: number): Cell {
   p.clip(R + 0.5);
   return p.cell();
 }
+/** Mehmet'in kopyasının dağılışı: ışınlar tam `R`. */
+export function shadeBlastCell(R: number, f: number, half: number): Cell {
+  const p = new Pad(Math.ceil(R) + 2, half ? 0 : -Math.ceil(R) - 2, half ? Math.ceil(R) + 2 : -1);
+  shadeBlast(p, R, f);
+  return p.cell();
+}
 /** Dönen tek kart (yarım turda 8 duruş). */
 export const CARD_POSES = 8;
 export function cardCell(k: number): Cell {
@@ -367,8 +347,17 @@ export function cardCell(k: number): Cell {
 export const GUST_L = 104,
   GUST_W = 34,
   GUST_F = [2, 1, 3] as const;
+/** Dönüşün yarıçapı: etkisi bir alanla sınırlı ultide o alanın yarıçapı (data/ulti.json `r`), yoksa `SPIN_R`. */
+export const FORM_R: Partial<Record<UltiForm, number>> = {
+  bolt: CAST_R,
+  gale: CAST_R,
+  fax: 90,
+  rewind: 110,
+  shade: 128,
+  rose: 100,
+};
 export function spinCell(form: UltiForm, f: number, band: number): Cell {
-  const R = form === 'bolt' || form === 'gale' ? CAST_R : SPIN_R,
+  const R = FORM_R[form] ?? SPIN_R,
     r = R + 12,
     h = Math.ceil((2 * r + 1) / BANDS),
     y0 = band * h - r,
@@ -378,6 +367,11 @@ export function spinCell(form: UltiForm, f: number, band: number): Cell {
   else if (form === 'enso') enso(p, R, f);
   else if (form === 'hush') hushSpin(p, R, f);
   else if (form === 'bolt') boltSpin(p, R, f);
+  else if (form === 'fax') faxSpin(p, R, f, pose(f));
+  else if (form === 'rewind') rewindSpin(p, R, f, pose(f));
+  else if (form === 'shade') shadeSpin(p, R, f, pose(f));
+  else if (form === 'rose') roseSpin(p, R, f, pose(f));
+  else if (form === 'tea') teaSpin(p, R, f, pose(f));
   else galeSpin(p, R, f);
   return p.rows(y0, y1).cell();
 }
@@ -394,6 +388,13 @@ export function ultiJobs(form: UltiForm, blastR: number, pullR = 110): Job[] {
         [0, 1, 2].flatMap((v) =>
           GUST_F.map((g, f): Job => [`gust_${d}_${v}_${f}`, () => galeCell(dirAng(d), GUST_L, GUST_W, v, g)]),
         ),
+      ),
+    ];
+  if (form === 'shade')
+    return [
+      ...spin,
+      ...BLAST_T.flatMap((_, f) =>
+        [0, 1].map((h): Job => [`blast_${f}_${h}`, () => shadeBlastCell(blastR, f, h)]),
       ),
     ];
   if (form === 'cards')

@@ -6,7 +6,7 @@ import { bounceStep, flingStep, launchVel, reflectOff, viewBox, type Flight, typ
 import { SHOT_GROUND, reach } from './room-solid';
 import { addShot, convAllies } from './projectiles';
 import { S2_TEX } from '../art/s2-weapon-art';
-import { brushHit, brushMini, brushRing, brushTrail } from './brush-view';
+import { brushCut, brushHit, brushMini, brushRing, brushTrail } from './brush-view';
 
 /**
  * İmza silahı ilk dalga, sahne tarafı (Cenk 2026-12-18 "Önce Timur + Murat"; `docs/design/2026-12-18-signature-weapons.md`).
@@ -282,8 +282,9 @@ export function bounceFire(s: GameScene, id: string, i: number, dt: number): boo
     if (from) {
       traySwing(s);
       Sound.weapon(id, s.persona);
-      const hitE: Enemy = from,
-        next = A.seek > 0 ? nextFoe(s, t, hitE, A.seek) : null;
+      const hitE: Enemy = from;
+      brushCut(s, id, hitE.x, hitE.y - (hitE.boss ? 16 : 10), t.vx, t.vy, !!hitE.boss);
+      const next = A.seek > 0 ? nextFoe(s, t, hitE, A.seek) : null;
       if (next) {
         const L = Math.hypot(next.x - t.x, next.y - 6 - t.y);
         if (L > 1e-6) {
@@ -299,6 +300,7 @@ export function bounceFire(s: GameScene, id: string, i: number, dt: number): boo
       px: 'cayocagi_tray',
       sc: 2,
       tr: lineTrail(t, dt),
+      w: id,
     });
   }
   return true;

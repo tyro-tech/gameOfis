@@ -364,8 +364,6 @@ const DEATH_CAP = DEATH_FX.cap;
 const PX_HIT_CAP = 32,
   PX_HIT_LIGHT = 20;
 /** T9b Tepsi Turu izi karesi (sabit; kare başına dize/dizi yaratılmasın) */
-const TRAIL_FR = pxFrame('tepsi_trail', 0),
-  TRAIL_ORG = pxOrigin('tepsi_trail');
 import { mergeNum, mergeTarget } from '../systems/float-merge';
 import { otNeed, otNoSalary } from '../systems/xp-budget';
 import {
@@ -1053,6 +1051,8 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     tex?: string;
     /** iz: açı, yarıçap, merkez, adım başı açı farkı (işaretli) */
     tr?: { a: number; R: number; cx: number; cy: number; da: number };
+    /** fırça izinin silahı (systems/brush-view.ts) */
+    w?: string;
   }[] = [];
   orbitA = 0;
   fx: Fx[] = [];
@@ -1216,7 +1216,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
   private corpseImg!: VfxImgPool;
   /** T9b Legacy/Monolit birikintisi (zemin; Monolit levhası y sırasında) ve Tepsi Turu izi */
   private pxGround?: VfxImgPool;
-  private pxTrail?: VfxImgPool;
+
   /** fırça efektleri (Hale, Timur; art/brush-table.ts) */
   brush?: BrushView;
   /** ölüm efekti seçimi: aynı adımdaki ölüm sayısı ve oynayan efekt sayısı (`systems/death-fx.ts`) */
@@ -1639,7 +1639,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     this.corpseImg = new VfxImgPool(this, ENEMY_LOOK.corpse.depth, ENEMY_LOOK.corpse.cap, EN_TEX);
     this.pxHitImg = new VfxImgPool(this, 1e5 + 1, PX_HIT_CAP, PXFX_TEX);
     this.pxGround = new VfxImgPool(this, -8e5 + 2, 40, PXFX_TEX); // birikinti tavanı (projectiles.ts) 40
-    this.pxTrail = new VfxImgPool(this, 1e5 - 0.5, 40, PXFX_TEX);
+
     this.brush = new BrushView(this);
     this.glow = new GlowPool(this, GLOW_D);
     this.glowUnder = new GlowPool(this, 0, 4);
@@ -3745,8 +3745,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     // post-it yörüngesi: sprite havuzu
     while (this.orbitSpr.length < this.orbit.length)
       this.orbitSpr.push(this.add.image(0, 0, 'sp', 'postit_0').setDepth(1e5));
-    const T9 = this.pxTrail;
-    T9?.begin();
+
     const VA = Access.vfxAlpha; // silah efekti saydamlığı (1 = bugünkü görünüm)
     this.orbitSpr.forEach((s, i) => {
       const o = this.orbit[i];
@@ -3762,20 +3761,6 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
         if (s.originX !== ox || s.originY !== oy) s.setOrigin(ox, oy);
         const sc = o.sc ?? 1;
         if (s.scaleX !== sc) s.setScale(sc);
-        const tr = o.tr;
-        if (tr && T9)
-          for (let j = 2; j <= 4 * sc; j += 2) {
-            const b = tr.a - tr.da * j;
-            T9.add(
-              TRAIL_FR,
-              tr.cx + Math.cos(b) * tr.R,
-              tr.cy + Math.sin(b) * tr.R * 0.8 + 4,
-              sc,
-              VA,
-              false,
-              TRAIL_ORG,
-            );
-          }
       } else {
         const f = o.f ?? 'postit_0',
           tk = o.tex ?? 'sp'; // S2: kodla çizilen kare (art/s2-weapon-art.ts), yoksa atlas
@@ -3786,7 +3771,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
       }
       s.setPosition(Math.round(o.x), Math.round(o.y + 4));
     });
-    T9?.end();
+
     // oyuncu
     const heroTop = Access.heroTop;
     const P = PERSONA[this.persona];

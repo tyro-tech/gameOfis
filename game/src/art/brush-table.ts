@@ -16,6 +16,8 @@ import {
   stroke,
 } from './brush-forms';
 import type { Stuff } from './brush-forms';
+import { code, deskGround, fax, heart, rose, roseTail, shade, tea, trayArc } from './brush-desk';
+import type { DeskGround } from './brush-desk';
 
 /**
  * Fırça efektlerinin kaydı: silah başına tek satır (`BRUSH`) ve o satırdan kare üreten şekiller. Yeni silah = tabloya
@@ -30,13 +32,26 @@ export interface BrushSpec {
   ramp: Ramp;
   /**
    * ana şerit: `palm` hedefe avuç darbesi (hat + hilal), `hush` kahramandan açılan ses halkası, `latte` sıvı sıçraması,
-   * `cards` kart kesiği, `talk` söz balonu patlaması, `bolt` zincir şimşek, `gale` rüzgâr kurdelesi
+   * `cards` kart kesiği, `talk` söz balonu patlaması, `bolt` zincir şimşek, `gale` rüzgâr kurdelesi, `fax` çevreye
+   * sarılan faks kâğıdı, `code` geri sarılan kod blokları, `shade` kesik gölge, `rose` gül ve kurdele, `tea` buhar
    */
-  shape: 'palm' | 'hush' | 'latte' | 'cards' | 'talk' | 'bolt' | 'gale';
+  shape:
+    | 'palm'
+    | 'hush'
+    | 'latte'
+    | 'cards'
+    | 'talk'
+    | 'bolt'
+    | 'gale'
+    | 'fax'
+    | 'code'
+    | 'shade'
+    | 'rose'
+    | 'tea';
   /** şerit sönerken dönüştüğü malzeme */
   particle: Stuff;
   /** zemin izi: `echo` şeklin son kareleri zemine iner, ötekiler ayrı çizim */
-  ground: 'blot' | 'echo' | 'cup' | 'card' | 'dots' | 'crack';
+  ground: 'blot' | 'echo' | 'cup' | 'card' | 'dots' | 'crack' | DeskGround;
   /** art arda vuruşta sırayla dönen ayrı çizim sayısı */
   variants: number;
   /** malzemenin rampa dışı üç rengi (`ACC1`–`ACC3`: buz, kart yüzü, altın tik, yaprak) */
@@ -68,6 +83,20 @@ const CARD = ['#dcebff', '#7fb0f5', '#3f6fd0'] as const;
 /** söz: beyaz balon, nane, onay yeşili */
 const TALK: Ramp = ['#ffffff', '#c8f7df', '#45c795', '#1c7a64', '#10302f'];
 const TICK = ['#fff3b8', '#ffc93a', '#a86514'] as const;
+/** faks kâğıdı: beyaz yüz, krem kıvrım, kahverengi baskı; tarama ışığı kehribar */
+const FAX: Ramp = ['#ffffff', '#f3e6c6', '#cfb285', '#6f5a45', '#231f2b'];
+const SCAN = ['#ffd873', '#f59a23', '#96571c'] as const;
+/** kod: turkuaz gövde, gece mavisi; söz dizimi renkleri kehribar, mercan, mor */
+const CODE: Ramp = ['#f6fffc', '#a5f3df', '#34b8a6', '#1c5f73', '#10223a'];
+const SYNTAX = ['#ffd27a', '#ff9d5c', '#b58cff'] as const;
+/** gölge: beyaz kenar, çelik grisi, gece */
+const SHADE: Ramp = ['#ffffff', '#d3deee', '#8b9dbd', '#3d4a6b', '#12152a'];
+/** gül: pembe-beyaz, gül pembesi, şarap (boss kırmızısından uzak); sap yeşili, altın kurdele */
+const ROSE: Ramp = ['#fff5fb', '#ffc0de', '#ff6db2', '#b02d7e', '#451238'];
+const SILK = ['#8fd67c', '#d79a35', '#ffe08f'] as const;
+/** demli çay: tavşan kanı kehribar; buhar ve tepsi çeliği */
+const TEA: Ramp = ['#fffaf0', '#ffd79c', '#ee8a3a', '#944a22', '#35170f'];
+const STEAM = ['#ffffff', '#d6e8f2', '#8fa9bd'] as const;
 
 export const BRUSH: Partial<Record<string, BrushSpec>> = {
   avuc: { ramp: SUMI, shape: 'palm', particle: 'ink', ground: 'blot', variants: 3 },
@@ -106,6 +135,48 @@ export const BRUSH: Partial<Record<string, BrushSpec>> = {
     ground: 'dots',
     variants: 2,
     accent: TICK,
+    rich: true,
+  },
+  faks: { ramp: FAX, shape: 'fax', particle: 'paper', ground: 'scrap', variants: 3, accent: SCAN },
+  telgraf: {
+    ramp: FAX,
+    shape: 'fax',
+    particle: 'paper',
+    ground: 'scrap',
+    variants: 2,
+    accent: SCAN,
+    rich: true,
+  },
+  legacy: { ramp: CODE, shape: 'code', particle: 'code', ground: 'blocks', variants: 3, accent: SYNTAX },
+  monolit: {
+    ramp: CODE,
+    shape: 'code',
+    particle: 'code',
+    ground: 'blocks',
+    variants: 3,
+    accent: SYNTAX,
+    rich: true,
+  },
+  kopya: { ramp: SHADE, shape: 'shade', particle: 'shade', ground: 'slit', variants: 3 },
+  ajans: { ramp: SHADE, shape: 'shade', particle: 'shade', ground: 'slit', variants: 3, rich: true },
+  gul: { ramp: ROSE, shape: 'rose', particle: 'petal', ground: 'petals', variants: 3, accent: SILK },
+  buket: {
+    ramp: ROSE,
+    shape: 'rose',
+    particle: 'petal',
+    ground: 'petals',
+    variants: 3,
+    accent: SILK,
+    rich: true,
+  },
+  tepsitur: { ramp: TEA, shape: 'tea', particle: 'tea', ground: 'saucer', variants: 3, accent: STEAM },
+  cayocagi: {
+    ramp: TEA,
+    shape: 'tea',
+    particle: 'tea',
+    ground: 'saucer',
+    variants: 3,
+    accent: STEAM,
     rich: true,
   },
 };
@@ -257,6 +328,11 @@ const FLY = {
   mail: { n: 6, v: [120, 300], up: 20, g: 60, aim: false },
   card: { n: 3, v: [150, 280], up: 50, g: 240, aim: true },
   leaf: { n: 7, v: [200, 420], up: 6, g: 26, aim: true },
+  paper: { n: 7, v: [90, 210], up: 45, g: 90, aim: false },
+  code: { n: 8, v: [110, 230], up: 0, g: 0, aim: false },
+  shade: { n: 7, v: [120, 300], up: 10, g: 40, aim: false },
+  petal: { n: 7, v: [60, 170], up: 50, g: 130, aim: false },
+  tea: { n: 7, v: [70, 170], up: 80, g: 340, aim: false },
 } as const;
 function flyCell(m: Exclude<Stuff, 'ink' | 'sound'>, dir: number, seed: number, f: number): Cell {
   const F = FLY[m],
@@ -268,7 +344,7 @@ function flyCell(m: Exclude<Stuff, 'ink' | 'sound'>, dir: number, seed: number, 
         ? dirAng(dir * 3) + (hsh(s, i) - 0.5) * (m === 'leaf' ? 0.34 : 1.5)
         : ((i + hsh(s, i) * 0.8) / F.n) * Math.PI * 2 + seed,
       v = F.v[0] + (F.v[1] - F.v[0]) * hsh(s + 1, i),
-      r = m === 'leaf' ? 18 + 34 * hsh(s + 4, i) : 5;
+      r = m === 'leaf' ? 18 + 34 * hsh(s + 4, i) : m === 'paper' ? 24 + 8 * hsh(s + 4, i) : 5;
     const b: Bit = {
       x: Math.cos(a) * r,
       y: Math.sin(a) * r,
@@ -296,6 +372,7 @@ export const blotCell = (seed: number, f: number, g: BrushSpec['ground'] = 'blot
   else if (g === 'card') flatCard(p, 740 + seed, eat);
   else if (g === 'dots') dots(p, f);
   else if (g === 'crack') crack(p, 760 + seed * 9, f);
+  else if (g !== 'blot' && g !== 'echo') deskGround(p, g, seed, eat);
   else blot(p, 19 + seed * 2, 8, 700 + seed * 9, eat);
   return p.cell();
 };
@@ -303,7 +380,10 @@ export const blotCell = (seed: number, f: number, g: BrushSpec['ground'] = 'blot
 export function popCell(s: BrushSpec, R: number, v: number, f: number): Cell {
   const p = new Pad(Math.ceil(R) + 2),
     seed = 1100 + v * 37;
-  if (s.shape === 'talk') {
+  if (s.shape === 'fax') fax(p, R, v, f, !!s.rich);
+  else if (s.shape === 'code') code(p, R, v, f, !!s.rich);
+  else if (s.shape === 'shade') shade(p, R, v, f, !!s.rich);
+  else if (s.shape === 'talk') {
     bubble(
       p,
       R,
@@ -350,9 +430,29 @@ function edge(p: Pad) {
     s = d.slice();
   for (let i = n; i < d.length - n; i++) if (s[i] && (!s[i + n] || !s[i + 1])) d[i] = INK;
 }
-export function cutCell(dir: number, v: number, f: number, rich: boolean): Cell {
-  const p = new Pad(34);
-  cut(p, dirAng(dir), 1200 + v * 19, f, rich);
+export function cutCell(
+  dir: number,
+  v: number,
+  f: number,
+  rich: boolean,
+  shape: BrushSpec['shape'] = 'cards',
+): Cell {
+  const p = new Pad(56);
+  if (shape === 'rose') rose(p, dirAng(dir), v, f, rich);
+  else if (shape === 'tea') tea(p, dirAng(dir), v, f, rich);
+  else cut(p, dirAng(dir), 1200 + v * 19, f, rich);
+  return p.cell();
+}
+/** Bardağın arkasındaki yay: 10° adım, bardak çapada. */
+export const ARCS = 36;
+export function arcCell(i: number, k: number, rich: boolean): Cell {
+  const p = new Pad(48);
+  trayArc(p, (i / ARCS) * Math.PI * 2, 34, k, rich);
+  return p.cell();
+}
+export function heartCell(f: number): Cell {
+  const p = new Pad(7);
+  heart(p, f);
   return p.cell();
 }
 export function fanCell(dir: number, f: number, rich: boolean): Cell {
@@ -361,9 +461,13 @@ export function fanCell(dir: number, f: number, rich: boolean): Cell {
   return p.cell();
 }
 /** Mermi izi: kartın arkasında ince varak çizgisi (baş çapada). */
-export function tailCell(dir: number, k: number, rich: boolean): Cell {
+export function tailCell(dir: number, k: number, rich: boolean, silk = false): Cell {
   const L = rich ? 26 : 19,
     p = new Pad(L + 8);
+  if (silk) {
+    roseTail(p, dirAng(dir), k, rich);
+    return p.cell();
+  }
   dash(p, {
     L,
     w: rich ? 7 : 5,
@@ -494,6 +598,9 @@ const RADIAL: Partial<Record<BrushSpec['shape'], Radial>> = {
   hush: 'ring',
   latte: 'pop',
   talk: 'pop',
+  fax: 'pop',
+  code: 'pop',
+  shade: 'pop',
 };
 export const radialOf = (s: BrushSpec): Radial | undefined => RADIAL[s.shape];
 export function radialJobs(s: BrushSpec, kind: Radial, R: number): Job[] {
@@ -502,7 +609,7 @@ export function radialJobs(s: BrushSpec, kind: Radial, R: number): Job[] {
       HUSH_T.map((_, f): Job => [`ring_${v}_${f}`, () => ringCell(R, v, f, s.particle)]),
     );
   if (kind === 'pop')
-    return range(s.variants).flatMap((v) =>
+    return range(popVariants(s, R)).flatMap((v) =>
       POP_T.map((_, f): Job => [`pop_${v}_${f}`, () => popCell(s, R, v, f)]),
     );
   return range(DIRS).flatMap((d) =>
@@ -511,6 +618,8 @@ export function radialJobs(s: BrushSpec, kind: Radial, R: number): Job[] {
     ),
   );
 }
+/** Büyük alanda (evrim, alan kartları) tek çizim: doku büyümesin. */
+export const popVariants = (s: BrushSpec, R: number) => (R > 84 ? 1 : s.variants);
 /** Büyük halkada (evrim, alan kartları) çizim sayısı azalır: doku büyümesin; aynalama yine iki katına çıkarır. */
 export const ringVariants = (R: number) => (R > 84 ? 1 : 2);
 
@@ -535,6 +644,35 @@ export function fixedJobs(s: BrushSpec): Job[] {
       return [...bits(s, 2), ...ground(s, 3), ...range(4).map((k): Job => [`drop_${k}`, () => dropCell(k)])];
     case 'talk':
       return [...bits(s, 2), ...ground(s, 1)];
+    case 'fax':
+    case 'code':
+    case 'shade':
+      return [...bits(s, 2), ...ground(s, 3)];
+    case 'rose':
+      return [
+        ...range(DIRS).flatMap((d) => [
+          ...range(s.variants).flatMap((v) =>
+            CUT_T.map((_, f): Job => [`cut_${d}_${v}_${f}`, () => cutCell(d, v, f, rich, s.shape)]),
+          ),
+          ...range(2).map((k): Job => [`tail_${d}_${k}`, () => tailCell(d, k, rich, true)]),
+        ]),
+        ...MARK_T.map((_, f): Job => [`mark_${f}`, () => heartCell(f)]),
+        ...bits(s, 2),
+        ...ground(s, 3),
+      ];
+    case 'tea':
+      return [
+        ...range(DIRS)
+          .filter((d) => d % 3 === 0)
+          .flatMap((d) =>
+            range(s.variants).flatMap((v) =>
+              CUT_T.map((_, f): Job => [`cut_${d}_${v}_${f}`, () => cutCell(d, v, f, rich, s.shape)]),
+            ),
+          ),
+        ...range(ARCS).flatMap((i) => range(2).map((k): Job => [`arc_${i}_${k}`, () => arcCell(i, k, rich)])),
+        ...bits(s, 2),
+        ...ground(s, 3),
+      ];
     case 'cards':
       return [
         ...range(DIRS).flatMap((d) => [

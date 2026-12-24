@@ -12,10 +12,20 @@ import { heroTex } from '../art/hero-look';
 import { S2_TEX } from '../art/s2-weapon-art';
 import { aimFire, coneOn } from './aim-fire';
 import { bounceFire, charmFire, counterFire, traySwing } from './sig-fire';
-import { brushBolt, brushFan, brushGale, brushHit, brushRing, MARK_CAP } from './brush-view';
+import {
+  brushBolt,
+  brushCut,
+  brushFan,
+  brushGale,
+  brushHit,
+  brushPop,
+  brushRing,
+  brushTick,
+  MARK_CAP,
+} from './brush-view';
 import { banRange } from './mode-ban';
 import { foldFx } from './tiers';
-import { faksRingPx, pxDur, type PxfxName } from '../art/pxfx';
+import type { PxfxName } from '../art/pxfx';
 import { coneAim, facingDir } from './aim';
 
 /**
@@ -198,6 +208,7 @@ export const WEAPONS: Record<string, WeaponFn> = {
       p = s.p,
       M = modFx(s, id),
       q = RINGS.get(s);
+    for (const k of M?.rings ?? [1]) s.brush?.want(id, num(W.r, i) * p.areaMul * k);
     if (q?.length) {
       for (const r of q) r.t -= dt;
       for (const r of q.filter((r) => r.t <= 0)) faksRing(s, r.id, r.R, r.dmg, r.push, r.stun);
@@ -242,6 +253,7 @@ export const WEAPONS: Record<string, WeaponFn> = {
     const W = WD[id],
       p = s.p,
       M = modFx(s, id);
+    s.brush?.want(id, num(W.r, i) * p.areaMul * (M?.rMul ?? 1) * (M?.fuse ? 1.3 : 1));
     if (s.wt[id] > 0) return;
     const R = num(W.r, i) * p.areaMul * (M?.rMul ?? 1),
       dmg = num(W.dmg, i) * (M?.dmgMul ?? 1);
@@ -418,6 +430,7 @@ export const WEAPONS: Record<string, WeaponFn> = {
   // `push` px savrulur (boss ve kuyruk halkası hariç), aynı düşmana en sık 0,4 sn'de bir. Evrim `rings` halka
   // (ikincisi `ringR` kat dışarıda, ters yönde). Açı kendi sayacında (Post-it'le birlikte alınırsa hızı karışmaz).
   tepsitur(s, id, i, dt) {
+    s.brush?.want(id);
     if (bounceFire(s, id, i, dt)) return; // imza: Mülakat'ta seken tepsi (modes.json aims), diğer modlarda yörünge
     const W = WD[id],
       p = s.p,
@@ -438,13 +451,14 @@ export const WEAPONS: Record<string, WeaponFn> = {
           x = p.x + Math.cos(a) * R,
           y = p.y - 10 + Math.sin(a) * R * 0.8;
         // iz yalnız sayı alanı (yeni dizi yok): çizim 2 ve 4 adım önceki açıyı kendisi hesaplar
-        s.orbit.push({ x, y, f, px, tr: { a, R, cx: p.x, cy: p.y - 10, da: dir * da } });
+        s.orbit.push({ x, y, f, px, tr: { a, R, cx: p.x, cy: p.y - 10, da: dir * da }, w: id });
         s.query(x, y, 6 * p.areaMul, (e) => {
           if (e.dead || (e.pt ?? 0) > s.rt) return;
           e.pt = s.rt + 0.4;
           traySwing(s);
           Sound.weapon(id, s.persona);
           s.hit(e, dmg, e.x - p.x, e.y - p.y, id);
+          brushCut(s, id, e.x, e.y - (e.boss ? 16 : 10), e.x - p.x, e.y - p.y, !!e.boss);
           if (push && !e.boss && !e.seg && !e.dead) {
             const dx = e.x - p.x,
               dy = e.y - p.y,
@@ -750,7 +764,7 @@ export const WEAPONS: Record<string, WeaponFn> = {
   // Survivor (T26d, Cenk 2026-12-18 "alan saldırılar lodos belki yöne doğru olabilir"; nişan profili `modes.json aims`
   // `by: 'cone'`, `coneOn`): baktığı (son hareket ettiği; 8 yön / analog, dururken korunur) yöndeki konide
   // (`wd.json coneDeg`) en yakına (konide boss varsa ona); konide kimse yoksa düz baktığı yöne (etraf bomboşsa hiç: `weapon-hold.ts`),
-  // kaçarken arkaya esmez. Saf kural `systems/aim.ts` (`facingDir` + `coneAim`); şerit hedef açısında (`gustPoseCone`).
+  // kaçarken arkaya esmez. Saf kural `systems/aim.ts` (`facingDir` + `coneAim`); şerit hedef açısında (`dirOf`).
   lodos(s, id, i) {
     const W = WD[id],
       p = s.p,
@@ -832,6 +846,7 @@ export const WEAPONS: Record<string, WeaponFn> = {
       p = s.p,
       M = modFx(s, id),
       st = (CLONES.get(s) ?? CLONES.set(s, []).get(s))!;
+    s.brush?.want(id, num(W.r, i) * p.areaMul);
     for (const c of st) {
       c.t -= dt;
       c.hit -= dt;
@@ -847,7 +862,10 @@ export const WEAPONS: Record<string, WeaponFn> = {
           any = true;
           s.hit(e, num(W.dmg, i), e.x - c.x, e.y - c.y, id, true);
         });
-        if (any) playKopya(s, c.img, 'attack');
+        if (any) {
+          playKopya(s, c.img, 'attack');
+          brushTick(s, id, c.x, c.y - 8, num(W.r, i) * p.areaMul);
+        }
       }
       if (!(c.img.anims?.isPlaying && c.img.anims.currentAnim?.key === 'kopya_attack'))
         playKopya(s, c.img, M?.follow && p.moving ? 'walk' : 'idle');
@@ -858,7 +876,7 @@ export const WEAPONS: Record<string, WeaponFn> = {
       if (M?.burnMul) {
         const R = num(W.r, i) * p.areaMul * (M.burnR ?? 1.6);
         s.query(c.x, c.y - 8, R, (e) => s.hit(e, num(W.dmg, i) * M.burnMul!, e.x - c.x, e.y - c.y, id, true));
-        s.addFx({ k: 'ring', x: c.x, y: c.y - 8, R, T: 0.3, c: 0x9fb8ff });
+        brushPop(s, id, c.x, c.y - 8, R);
       }
       c.img.destroy();
     }
@@ -947,6 +965,7 @@ export const WEAPONS: Record<string, WeaponFn> = {
       p = s.p,
       M = modFx(s, id),
       C = charmFire(s, id, i, dt); // imza: Mülakat'ta dönüştürme (modes.json aims `charm`); diğer modlarda null
+    s.brush?.want(id);
     if (s.wt[id] > 0) return;
     const ts = s.nearest(p.x, p.y, nOf(s, W.n, i) + (s.perks.capkin ?? 0), 150);
     if (!ts.length) {
@@ -1087,12 +1106,7 @@ function legacyBurst(s: GameScene, id: string, R: number, dmg: number) {
   s.query(x, y, R, (e) => {
     if (!e.dead) s.hit(e, dmg, e.x - x, e.y - y, id);
   });
-  s.addFx({ k: 'ring', x, y, R, T: 0.3, c: 0xe9c46a });
-  // Faz C: halkanın çevresine kehribar kod kırıntıları (T9b: PixelLab `legacy_hit`, havuzlu; RNG yok)
-  for (let k = 0; k < 4; k++) {
-    const ang = (k / 4) * Math.PI * 2 + 0.4;
-    s.pxSpark?.('legacy_hit', x + Math.cos(ang) * R * 0.7, y + Math.sin(ang) * R * 0.55, NaN, 1);
-  }
+  brushPop(s, id, x, y, R);
   Sound.weapon(id, s.persona);
   s.attackAnim();
 }
@@ -1111,10 +1125,8 @@ function faksRing(s: GameScene, id: string, R: number, dmg: number, push: number
       if (stun > 0) e.stun = Math.max(e.stun || 0, stun);
     }
   });
-  // T9b: PixelLab halka şeridi (cızırtı + termal kâğıt), ×1, üst katman; eski `fring` elipsi ve kâğıt şeritleri kalktı.
-  // Hasar alanı R (areaMul dahil) değişmez; şerit R'ye en yakın seviye halkası (Telgraf kendi altın halkası)
-  const px = faksRingPx(id, R);
-  s.addFx({ k: 'px', px, x: p.x, y: p.y - 8, R, T: pxDur(px), layer: 'top', feet: 1e5 });
+  // çevreye sarılan faks kâğıdı, dış kenarı tam `R` (art/brush-desk.ts `fax`)
+  brushPop(s, id, p.x, p.y - 8, R);
   Sound.weapon(id, s.persona);
 }
 

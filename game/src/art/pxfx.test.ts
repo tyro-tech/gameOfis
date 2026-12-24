@@ -6,12 +6,6 @@ import { WD } from '../data';
 import {
   BULLET_PX,
   bulletPx,
-  faksRingPx,
-  gustPose,
-  gustPoseCone,
-  gustPx,
-  gustTip,
-  GUST_OVER,
   GUST_HITS,
   HERO_HIT,
   heroHit,
@@ -313,8 +307,6 @@ describe('T9b kahraman silah şeritleri (PixelLab dalga 2 + el çizimi)', () => 
     'tepsi_cay',
     'cayocagi_tray',
     'tepsi_trail',
-    'lodos_gust',
-    'poyraz_gust',
     'lodos_hit',
     'poyraz_hit',
     'cay_splash',
@@ -349,7 +341,6 @@ describe('T9b kahraman silah şeritleri (PixelLab dalga 2 + el çizimi)', () => 
     // örnekler (manifest): halka 7@24, birikinti 8@8, rüzgâr 10@24, mermiler döngü
     expect([PXFX.faks_ring_l1.frames, PXFX.faks_ring_l1.fps]).toEqual([7, 24]);
     expect([PXFX.legacy_pool.frames, PXFX.legacy_pool.fps]).toEqual([8, 8]);
-    expect([PXFX.lodos_gust.frames, PXFX.lodos_gust.fps]).toEqual([10, 24]);
     for (const n of [
       'kv_proj',
       'altinkv_proj',
@@ -381,74 +372,9 @@ describe('T9b kahraman silah şeritleri (PixelLab dalga 2 + el çizimi)', () => 
       expect(d.ring! <= Math.min(d.ax, d.w - d.ax), n).toBe(true);
     }
   });
-  it('faks halkası: seviyenin yarıçapına göre şerit, Telgraf altın halka', () => {
-    const r = WD.faks.r as number[];
-    expect(faksRingPx('faks', r[0])).toBe('faks_ring_l1');
-    expect(faksRingPx('faks', r[1])).toBe('faks_ring_l2');
-    expect(faksRingPx('faks', r[2])).toBe('faks_ring_l3');
-    expect(faksRingPx('faks', r[0] * 0.6)).toBe('faks_ring_l1'); // Tadil B küçük halkalar
-    expect(faksRingPx('telgraf', 74)).toBe('telgraf_ring');
-  });
-  it('şekil süresi: halka eski 0,3 sn halka kadar, rüzgâr menzili şerit boyunda (uç en çok ~20 px taşar)', () => {
+  it('şekil süresi: halka eski 0,3 sn halka kadar', () => {
     for (const n of ['faks_ring_l1', 'faks_ring_l2', 'faks_ring_l3', 'telgraf_ring'] as const)
       expect(Math.abs(pxDur(n) - 0.3), n).toBeLessThan(0.02);
-    // çizimin ucu hasar alanında biter: her kademede en çok GUST_OVER taşar, geride de kalmaz
-    for (const id of ['lodos', 'poyraz'] as const) {
-      for (const L of WD[id].len as number[]) {
-        const d = gustTip(gustPx(id, L)) - L;
-        expect(d, `${id} ${L}`).toBeLessThanOrEqual(GUST_OVER);
-        expect(d, `${id} ${L}`).toBeGreaterThanOrEqual(0);
-      }
-      // alan çarpanı (0,7 lanet … büyük alan): hiç taşmaz, büyüdükçe kısalmaz
-      let prev = 0;
-      for (let k = 0.7; k <= 2.5; k += 0.05) {
-        const L = (WD[id].len as number[])[0] * k,
-          tip = gustTip(gustPx(id, L));
-        expect(tip - L, `${id} ×${k.toFixed(2)}`).toBeLessThanOrEqual(GUST_OVER);
-        expect(tip).toBeGreaterThanOrEqual(prev);
-        prev = tip;
-      }
-    }
-    const reach = (n: 'lodos_gust' | 'poyraz_gust') => pxDef(n).w - pxDef(n).ax;
-    const len = WD.lodos.len as number[],
-      plen = (WD.poyraz.len as number[])[0];
-    expect(reach('lodos_gust')).toBeGreaterThanOrEqual(len[2]);
-    expect(reach('lodos_gust') - len[0]).toBeLessThanOrEqual(50); // l1 80: uç 48 px öne (manifest: kabul)
-    expect(reach('poyraz_gust')).toBeGreaterThanOrEqual(plen);
-    expect(reach('poyraz_gust') - plen).toBeLessThanOrEqual(20);
-    // rüzgâr eni şeridin yüksekliğine sığar
-    expect(pxDef('lodos_gust').h).toBeGreaterThanOrEqual((WD.lodos.w as number[])[2]);
-    expect(pxDef('poyraz_gust').h).toBeGreaterThanOrEqual((WD.poyraz.w as number[])[0]);
-  });
-  it('rüzgâr yönü (Survivor dışı, T9b): sağ/sol aynalı, aşağı/yukarı ±90°, çapraz en yakın ana yön, NaN güvenli', () => {
-    expect(gustPose(1, 0)).toEqual({ flip: false, rot: 0 });
-    expect(gustPose(-1, 0)).toEqual({ flip: true, rot: 0 });
-    expect(gustPose(0, 1)).toEqual({ flip: false, rot: Math.PI / 2 });
-    expect(gustPose(0, -1)).toEqual({ flip: false, rot: -Math.PI / 2 });
-    expect(gustPose(-0.8, 0.6)).toEqual({ flip: true, rot: 0 });
-    expect(gustPose(0.3, -0.95).rot).toBe(-Math.PI / 2);
-    expect(gustPose(NaN, NaN)).toEqual({ flip: false, rot: 0 });
-  });
-  it('rüzgâr yönü (Survivor koni, T26 tur 2): hedef açısına döner; sol yarı aynalı + açı − π, hiç baş aşağı değil, NaN güvenli', () => {
-    expect(gustPoseCone(1, 0)).toEqual({ flip: false, rot: 0 });
-    expect(gustPoseCone(-1, 0)).toEqual({ flip: true, rot: 0 });
-    expect(gustPoseCone(-1, -0)).toEqual({ flip: true, rot: 0 });
-    expect(gustPoseCone(0, 1)).toEqual({ flip: false, rot: Math.PI / 2 });
-    expect(gustPoseCone(0, -1)).toEqual({ flip: false, rot: -Math.PI / 2 });
-    expect(gustPoseCone(NaN, NaN)).toEqual({ flip: false, rot: 0 });
-    expect(gustPoseCone(0, 0)).toEqual({ flip: false, rot: 0 });
-    // her yön: aynalı şerit (−1, 0) yönünü gösterir, döndürülünce hedefle aynı; rot (−π/2, π/2]
-    for (let k = 0; k < 64; k++) {
-      const a = (k / 64) * 2 * Math.PI - Math.PI,
-        ux = Math.cos(a),
-        uy = Math.sin(a),
-        { flip, rot } = gustPoseCone(ux, uy),
-        bx = flip ? -1 : 1;
-      expect(rot, `a=${a}`).toBeGreaterThan(-Math.PI / 2 - 1e-9);
-      expect(rot, `a=${a}`).toBeLessThanOrEqual(Math.PI / 2 + 1e-9);
-      expect(bx * Math.cos(rot), `a=${a}`).toBeCloseTo(ux, 9);
-      expect(bx * Math.sin(rot), `a=${a}`).toBeCloseTo(uy, 9);
-    }
     expect(GUST_HITS).toBe(3);
   });
   it('birikinti kareleri: doğuş 0–1 bir kez, döngü 2–5, son 0,25 sn 6–7; en kısa ömre sığar', () => {
@@ -470,11 +396,7 @@ describe('T9b kahraman silah şeritleri (PixelLab dalga 2 + el çizimi)', () => 
     expect(poolPx(false)).toBe('legacy_pool');
     expect(poolPx(true)).toBe('monolit_pool');
   });
-  it('isabet eşlemesi: evrim kendi şeridi, fırça vuruşu kendisi çizer, diğer silahlar eski kıvılcım', () => {
-    expect(heroHit('faks')?.px).toBe('faks_hit');
-    expect(heroHit('telgraf')?.px).toBe('telgraf_hit');
-    expect(heroHit('monolit')?.px).toBe('legacy_hit');
-    expect(heroHit('cayocagi')?.px).toBe('cay_splash');
+  it('isabet eşlemesi: fırça vuruşu kendisi çizer, diğer silahlar eski kıvılcım', () => {
     // fırça efektinin (brush-table.ts) kendi yıldızı var: ikinci kıvılcım binmez
     for (const id of Object.keys(BRUSH)) expect(heroHit(id), id).toBeNull();
     expect(heroHit('kase')).toBeUndefined();

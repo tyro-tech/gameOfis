@@ -20,6 +20,8 @@ import {
   bitDirs,
   dashLen,
   dirOf,
+  ARCS,
+  popVariants,
   fixedJobs,
   frameAt,
   radialJobs,
@@ -32,8 +34,10 @@ import {
 import {
   BANDS,
   BLAST_T,
+  CAST_R,
   PULL_N,
   CARD_POSES,
+  FORM_R,
   SPIN_R,
   SPIN_T,
   ULTI_BRUSH,
@@ -173,10 +177,24 @@ export function brushHit(
     },
   });
 }
-/** Hedefte patlayan sıçrama / söz balonu: dış kenar tam `R` (hasar yarıçapı). */
+/** Hedefte patlayan sıçrama / söz balonu / kâğıt / blok / gölge: dış kenar tam `R` (hasar yarıçapı). */
 export function brushPop(s: GameScene, id: string, x: number, y: number, R: number, boss = false) {
-  put(s, x, y, LIFE.hit, { id, kind: 'pop', feet: y + 8, boss }, R);
+  // faks halkası bembeyaz parlar: geniş patlama karesi saniyede en çok 3
+  const lite = BRUSH[id]?.shape === 'fax' && !hotOk(s);
+  put(s, x, y, LIFE.hit, { id, kind: 'pop', feet: y + 8, boss, lite }, R);
 }
+const TICKS = new WeakMap<object, number[]>();
+/** Sık tekrarlayan alan vuruşu (kod izi tiki, kopya darbesi): `TICK_GAP` sn'de en çok `TICK_MAX` çizim. */
+export function brushTick(s: GameScene, id: string, x: number, y: number, R: number) {
+  const t = (TICKS.get(s.p) ?? []).filter((q) => q <= s.rt && s.rt - q < TICK_GAP);
+  if (t.length < TICK_MAX) {
+    t.push(s.rt);
+    brushPop(s, id, x, y, R);
+  }
+  TICKS.set(s.p, t);
+}
+export const TICK_GAP = 0.3,
+  TICK_MAX = 3;
 /** Delip geçen kartın kesiği, uçuş yönünde. Kalabalıkta saniyede onlarca isabet: `CUT_GAP` arayla. */
 export function brushCut(
   s: GameScene,
@@ -187,7 +205,7 @@ export function brushCut(
   dy: number,
   boss = false,
 ) {
-  if (s.rt - (CUTS.get(s.p) ?? -9) < CUT_GAP) return;
+  if (s.rt - (CUTS.get(s.p) ?? -9) < (BRUSH[id]?.shape === 'tea' ? TEA_GAP : CUT_GAP)) return;
   CUTS.set(s.p, s.rt);
   put(s, x, y, LIFE.hit, { id, kind: 'cut', dir: Math.atan2(dy, dx), feet: y + 8, boss });
 }
@@ -275,8 +293,9 @@ export function nearPath(pts: readonly (readonly [number, number])[]) {
   return o;
 }
 const CUTS = new WeakMap<object, number>();
-/** iki kesik çizimi arası en az (sn) */
-export const CUT_GAP = 0.045;
+/** iki kesik çizimi arası en az (sn); buhar uzun yaşar, seyrek çıkar */
+export const CUT_GAP = 0.045,
+  TEA_GAP = 0.09;
 function put(
   s: GameScene,
   x: number,
@@ -365,7 +384,13 @@ interface Set {
   done: [string, Cell][];
   /** doku genişliği */
   W: number;
+  /** son işlerin en pahalısı (ms): sığmayacak iş başlatılmaz */
+  cost: number;
+  /** dokuya dizim: kareler parça parça boyanır, en son tek hamlede yüklenir */
+  pack?: { at: ReturnType<typeof shelf>['at']; g: CanvasRenderingContext2D; im: ImageData; i: number };
 }
+/** bir adımda dokuya boyanan kare */
+const PACK_N = 24;
 const rgba = (h: string) =>
   (0xff000000 |
     (parseInt(h.slice(5, 7), 16) << 16) |
@@ -435,38 +460,50 @@ export class BrushView {
   }
   private need(key: string, b: BrushSpec, jobs: () => Job[], W: number) {
     if (this.s.textures.exists(key) || this.queue.some((q) => q.key === key)) return;
-    this.queue.push({ key, ramp: [...b.ramp, ...(b.accent ?? [])], jobs: jobs(), done: [], W });
+    this.queue.push({ key, ramp: [...b.ramp, ...(b.accent ?? [])], jobs: jobs(), done: [], W, cost: 0 });
   }
   /** Kuyruğu işle: `ms` bütçesi dolunca bırakır (`Infinity` hepsini bitirir). */
   bake(ms: number, only?: string) {
     const t0 = performance.now();
-    while (this.queue.length) {
+    for (let ran = false; this.queue.length; ran = true) {
       const i = only ? this.queue.findIndex((q) => q.key === only) : 0;
       if (i < 0) return;
-      const q = this.queue[i];
-      while (q.done.length < q.jobs.length) {
+      const q = this.queue[i],
+        t = performance.now();
+      // kalan süreye sığmayacak iş sonraki kareye kalır (ilk iş hep yapılır); yükleme tek başına bir kare
+      if (ran && (t - t0 + q.cost > ms || (ms < Infinity && q.pack && q.pack.i >= q.pack.at.length))) return;
+      if (q.done.length < q.jobs.length) {
         const [name, make] = q.jobs[q.done.length];
         q.done.push([name, make()]);
-        if (performance.now() - t0 > ms) return;
-      }
-      this.queue.splice(i, 1);
-      this.upload(q);
-      if (performance.now() - t0 > ms) return;
+      } else if (this.paint(q)) this.queue.splice(i, 1);
+      q.cost = Math.max(performance.now() - t, q.cost * 0.7);
     }
   }
-  private upload(q: Set) {
-    const { at, w, h } = shelf(q.done, q.W),
-      cv = document.createElement('canvas'),
-      g = ((cv.width = w), (cv.height = h), cv.getContext('2d'));
-    if (!g) return;
-    const im = g.createImageData(w, h),
-      px = new Uint32Array(im.data.buffer),
+  /** Dokuya dizimin bir adımı: yer → boya (`PACK_N` kare) → yükle; bitince `true`. */
+  private paint(q: Set): boolean {
+    if (!q.pack) {
+      const { at, w, h } = shelf(q.done, q.W),
+        cv = document.createElement('canvas'),
+        g = ((cv.width = w), (cv.height = h), cv.getContext('2d'));
+      if (!g) return true;
+      q.pack = { at, g, im: g.createImageData(w, h), i: 0 };
+      return false;
+    }
+    const { at, g, im } = q.pack;
+    if (q.pack.i >= at.length) {
+      this.upload(q, at, g, im);
+      return true;
+    }
+    const px = new Uint32Array(im.data.buffer),
       lut = [0, ...q.ramp.map(rgba)];
-    for (const { cell: c, x, y } of at)
+    for (const { cell: c, x, y } of at.slice(q.pack.i, (q.pack.i += PACK_N)))
       for (let j = 0, i = 0; j < c.h; j++)
-        for (let k = 0; k < c.w; k++, i++) if (c.d[i]) px[(y + j) * w + x + k] = lut[c.d[i]];
+        for (let k = 0; k < c.w; k++, i++) if (c.d[i]) px[(y + j) * im.width + x + k] = lut[c.d[i]];
+    return false;
+  }
+  private upload(q: Set, at: ReturnType<typeof shelf>['at'], g: CanvasRenderingContext2D, im: ImageData) {
     g.putImageData(im, 0, 0);
-    const tex = this.s.textures.addCanvas(q.key, cv);
+    const tex = this.s.textures.addCanvas(q.key, g.canvas);
     if (!tex) return;
     for (const { name, cell: c, x, y } of at) {
       const f = tex.add(name, 0, x, y, c.w, c.h);
@@ -656,18 +693,26 @@ export class BrushView {
       R = f.R ?? 0;
     if (!this.s.textures.exists(rad)) this.want(b.id, R);
     if (!this.ready(fix) || !this.ready(rad)) return;
-    const d = this.over(f, R),
-      k = frameAt(POP_T, b.calm ? f.t + POP_T[1] : f.t);
+    const fax = spec.shape === 'fax',
+      // geniş kâğıt halkası kahramanın dışından geçer: üstte; ince gölge ona ancak dibindeyse değer
+      d =
+        fax && R >= 46
+          ? undefined
+          : spec.shape === 'code'
+            ? f.y - 4 // zemindeki iz: üstünde duran düşman ve kahraman önde
+            : this.over(f, spec.shape === 'shade' ? R * 0.4 : R),
+      k0 = frameAt(POP_T, b.calm ? f.t + POP_T[1] : f.t),
+      k = b.lite && k0 === 1 ? 2 : k0;
     this.bitsAndGround(f, f.t, fix, f.x, f.y, b.feet, a, d);
     // tik ve balon kuyruğu ters dönmesin: söz aynalanmaz
     if (k >= 0)
       this.put(
         this.top,
         rad,
-        `pop_${b.n % spec.variants}_${k}`,
+        `pop_${b.n % popVariants(spec, Math.round(R))}_${k}`,
         f.x,
         f.y,
-        spec.shape === 'latte' && b.n % 4 > 1,
+        (spec.shape === 'latte' || spec.shape === 'shade') && b.n % 4 > 1,
         a,
         d,
       );
@@ -680,9 +725,11 @@ export class BrushView {
     const { i, flip } = dirOf(b.dir),
       d = this.over(f, 12),
       k = frameAt(CUT_T, b.calm ? f.t + CUT_T[1] : f.t);
-    // savrulan kart ve yere düşen kart her üç kesikte bir: ekran kartla dolmasın
-    if (b.n % 3 === 0) this.bitsAndGround(f, f.t, tex, f.x, f.y, b.feet, a, d);
-    if (k >= 0) this.put(this.top, tex, `cut_${i}_${b.n % spec.variants}_${k}`, f.x, f.y, flip, a, d);
+    // savrulan ve yere düşen parça her iki üç isabette bir: ekran dolmasın
+    if (b.n % (spec.shape === 'cards' ? 3 : 2) === 0) this.bitsAndGround(f, f.t, tex, f.x, f.y, b.feet, a, d);
+    // çay beş yönde yeter (buhar hep yukarı)
+    const q = spec.shape === 'tea' ? Math.round(i / 3) * 3 : i;
+    if (k >= 0) this.put(this.top, tex, `cut_${q}_${b.n % spec.variants}_${k}`, f.x, f.y, flip, a, d);
   }
   private drawFan(f: Fx, a: number) {
     const b = f.br!,
@@ -819,22 +866,24 @@ export class BrushView {
       { s } = this,
       p = s.p,
       form = ULTI_BRUSH[b.who!]!,
+      up = form.up ?? 14,
+      SR = FORM_R[form.form] ?? SPIN_R,
       R = f.R ?? SPIN_R,
       tex = `brush_ulti_${form.form}`,
       u = f.t / f.T;
     if (b.calm) {
       // sade kip: alanın yerinde tek ince halka (Erhan'ın cephesini `ulti-fx.ts` düz çizgiyle gösterir)
       if (b.kind !== 'front' && f.t < 0.6)
-        this.ring(f, b.kind === 'spin' ? p.x : f.x, b.kind === 'spin' ? p.y - 14 : f.y, R, 2, [DEEP, LIT], a);
+        this.ring(f, b.kind === 'spin' ? p.x : f.x, b.kind === 'spin' ? p.y - up : f.y, R, 2, [DEEP, LIT], a);
       return;
     }
     if (!s.textures.exists(tex)) this.wantUlti(b.who!);
     if (!this.ready(tex)) return;
     if (b.kind === 'spin') {
       const k = frameAt(SPIN_T, f.t),
-        big = form.form === 'swirl' || form.form === 'enso' || form.form === 'hush',
+        big = SR !== CAST_R,
         x = p.x,
-        y = p.y - 14;
+        y = p.y - up;
       if (k >= 0)
         for (let h = 0; h < BANDS; h++)
           // dağılırken zemine iner: boss uyarısı onun üstünde okunur; küçük dönüş kahramanın arkasında
@@ -854,7 +903,7 @@ export class BrushView {
           f,
           x,
           y,
-          SPIN_R + (s.viewR() - SPIN_R) * q,
+          SR + (s.viewR() - SR) * q,
           q < 0.35 ? 4 : q < 0.75 ? 3 : 2,
           [DEEP, q < 0.5 ? HOT : LIT],
           a,
@@ -904,7 +953,7 @@ export class BrushView {
       }
     }
   }
-  /** Uçan mermilerin izi: latte'nin süt damlaları (geçtiği yay üstünde), kartın varak çizgisi. */
+  /** Uçanların izi: latte'nin süt damlaları (geçtiği yay üstünde), kartın varak çizgisi, gülün kurdelesi, bardağın yayı. */
   private drawTails(a: number) {
     if (Access.calm) return;
     const { s } = this;
@@ -919,10 +968,29 @@ export class BrushView {
           const q = shotPose({ ...sh, t }, s.p.x);
           this.put(this.top, tex, `drop_${k}`, q.x + ((k & 1) * 2 - 1), q.y + 1 + k, false, a, 1e5 - 1);
         }
-      else if (spec.shape === 'cards' && s.textures.exists(tex)) {
+      else if ((spec.shape === 'cards' || spec.shape === 'rose') && s.textures.exists(tex)) {
         const { i, flip } = dirOf(Math.atan2(sh.vy ?? 0, sh.vx ?? 0));
         this.put(this.top, tex, `tail_${i}_${Math.floor(s.rt * 20) & 1}`, sh.x, sh.y, flip, a, 1e5 - 1);
       }
+    }
+    for (const o of s.orbit) {
+      const spec = o.tr && BRUSH[o.w ?? ''];
+      if (!spec || spec.shape !== 'tea') continue;
+      const tex = BrushView.fixKey(spec),
+        flip = o.tr!.da < 0,
+        A = (flip ? Math.PI - o.tr!.a : o.tr!.a) / (Math.PI * 2),
+        i = ((Math.round(A * ARCS) % ARCS) + ARCS) % ARCS;
+      if (s.textures.exists(tex))
+        this.put(
+          this.top,
+          tex,
+          `arc_${i}_${Math.floor(s.rt * 14) & 1}`,
+          Math.round(o.x),
+          Math.round(o.y + 4),
+          flip,
+          a,
+          1e5 - 1,
+        );
     }
   }
   private drawMini(f: Fx, a: number) {

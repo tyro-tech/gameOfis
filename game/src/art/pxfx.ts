@@ -340,62 +340,6 @@ export const PXFX = {
   tepsi_cay: { file: 'tepsi-cay.png', w: 11, h: 17, frames: 3, fps: 8, ax: 5, ay: 9, loop: true },
   cayocagi_tray: { file: 'cayocagi-tray.png', w: 15, h: 17, frames: 3, fps: 8, ax: 7, ay: 10, loop: true },
   tepsi_trail: { file: 'tepsi-trail.png', w: 4, h: 4, frames: 1, fps: 1, ax: 1, ay: 1, loop: false },
-  lodos_gust: { file: 'lodos-gust.png', w: 136, h: 64, frames: 10, fps: 24, ax: 8, ay: 32, loop: false },
-  poyraz_gust: { file: 'poyraz-gust.png', w: 172, h: 80, frames: 10, fps: 24, ax: 8, ay: 40, loop: false },
-  // kısa boylar (tools/gust-trim.mjs; seçim `gustPx`)
-  lodos_gust_52: { file: 'lodos-gust-52.png', w: 52, h: 64, frames: 10, fps: 24, ax: 8, ay: 32, loop: false },
-  lodos_gust_76: { file: 'lodos-gust-76.png', w: 76, h: 64, frames: 10, fps: 24, ax: 8, ay: 32, loop: false },
-  lodos_gust_92: { file: 'lodos-gust-92.png', w: 92, h: 64, frames: 10, fps: 24, ax: 8, ay: 32, loop: false },
-  lodos_gust_110: {
-    file: 'lodos-gust-110.png',
-    w: 110,
-    h: 64,
-    frames: 10,
-    fps: 24,
-    ax: 8,
-    ay: 32,
-    loop: false,
-  },
-  lodos_gust_124: {
-    file: 'lodos-gust-124.png',
-    w: 124,
-    h: 64,
-    frames: 10,
-    fps: 24,
-    ax: 8,
-    ay: 32,
-    loop: false,
-  },
-  poyraz_gust_100: {
-    file: 'poyraz-gust-100.png',
-    w: 100,
-    h: 80,
-    frames: 10,
-    fps: 24,
-    ax: 8,
-    ay: 40,
-    loop: false,
-  },
-  poyraz_gust_146: {
-    file: 'poyraz-gust-146.png',
-    w: 146,
-    h: 80,
-    frames: 10,
-    fps: 24,
-    ax: 8,
-    ay: 40,
-    loop: false,
-  },
-  poyraz_gust_160: {
-    file: 'poyraz-gust-160.png',
-    w: 160,
-    h: 80,
-    frames: 10,
-    fps: 24,
-    ax: 8,
-    ay: 40,
-    loop: false,
-  },
   lodos_hit: { file: 'lodos-hit.png', w: 32, h: 26, frames: 7, fps: 20, ax: 10, ay: 14, loop: false },
   poyraz_hit: { file: 'poyraz-hit.png', w: 32, h: 30, frames: 7, fps: 20, ax: 14, ay: 15, loop: false },
   cay_splash: { file: 'cay-splash.png', w: 28, h: 26, frames: 5, fps: 20, ax: 14, ay: 16, loop: false },
@@ -567,12 +511,6 @@ export const hitPxOf = (px: PxfxName | undefined): PxfxName => (px && HIT_OF[px]
  * aynalı), kıvılcım yok. Tabloda olmayan silah eski kıvılcımla kalır (`undefined`).
  */
 export const HERO_HIT: Record<string, { px: PxfxName; dy: number } | null> = {
-  faks: { px: 'faks_hit', dy: 10 },
-  telgraf: { px: 'telgraf_hit', dy: 10 },
-  legacy: { px: 'legacy_hit', dy: 8 },
-  monolit: { px: 'legacy_hit', dy: 8 },
-  tepsitur: { px: 'cay_splash', dy: 6 },
-  cayocagi: { px: 'cay_splash', dy: 6 },
   lodos: null,
   poyraz: null,
   // fırça vuruşu kendi yıldızını taşır (art/brush-table.ts): üstüne sarı kıvılcım binmesin
@@ -588,66 +526,21 @@ export const HERO_HIT: Record<string, { px: PxfxName; dy: number } | null> = {
   altinkv: null,
   hallederiz: null,
   hallettik: null,
+  faks: null,
+  telgraf: null,
+  legacy: null,
+  monolit: null,
+  kopya: null,
+  ajans: null,
+  gul: null,
+  buket: null,
+  tepsitur: null,
+  cayocagi: null,
 };
 export const heroHit = (wid?: string) => (wid && wid in HERO_HIT ? HERO_HIT[wid] : undefined);
 
-/** Faks halkası şeridi (T9b): Telgraf kendi altın halkası; Faks halka yarıçapına en yakın seviye (Tadil B küçük halkaları l1). */
-export function faksRingPx(id: string, R: number): PxfxName {
-  if (id === 'telgraf') return 'telgraf_ring';
-  return R < 44 ? 'faks_ring_l1' : R < 53 ? 'faks_ring_l2' : 'faks_ring_l3';
-}
-
 /** Rüzgâr şeridi kahramanın bu kadar önünden başlar (px, yalnız çizim): yüzü örtmez */
 export const GUST_HAND = 18;
-/** Çizimin ucu hasar alanını en çok bu kadar aşar (px) */
-export const GUST_OVER = 6;
-const GUSTS: Record<'lodos' | 'poyraz', readonly PxfxName[]> = {
-  lodos: [
-    'lodos_gust_52',
-    'lodos_gust_76',
-    'lodos_gust_92',
-    'lodos_gust_110',
-    'lodos_gust_124',
-    'lodos_gust',
-  ],
-  poyraz: ['poyraz_gust_100', 'poyraz_gust_146', 'poyraz_gust_160', 'poyraz_gust'],
-};
-/** Şeridin ucunun kahramana uzaklığı (px). */
-export const gustTip = (n: PxfxName) => GUST_HAND + def(n).w - def(n).ax;
-/** Hasar alanı `L` px iken çizilecek boy: ucu alanı en çok `GUST_OVER` aşan en uzun şerit (hiçbiri sığmazsa en kısa). */
-export function gustPx(id: 'lodos' | 'poyraz', L: number): PxfxName {
-  const g = GUSTS[id];
-  let n = g[0];
-  for (const k of g) if (gustTip(k) <= L + GUST_OVER) n = k;
-  return n;
-}
-
-/**
- * Lodos/Poyraz rüzgârının yerleşimi (T9b; Survivor dışı modlar, en yakın düşmana nişan): ekseni en yakın ana yön; sağa
- * çizili şerit, sol aynalı, aşağı/yukarı ±90°.
- */
-export function gustPose(ux: number, uy: number): { flip: boolean; rot: number } {
-  if (!Number.isFinite(ux) || !Number.isFinite(uy) || Math.abs(ux) >= Math.abs(uy))
-    return { flip: ux < 0, rot: 0 };
-  return { flip: false, rot: uy > 0 ? Math.PI / 2 : -Math.PI / 2 };
-}
-
-/**
- * Lodos/Poyraz koni yolunun yerleşimi (yalnız Survivor, `modes.json aims` `by: 'cone'`; T26 tur 2, CEO 2026-12-18:
- * rüzgâr son hareket yönüne, 8 yön / analog): şerit
- * sağa çizili; sağ yarıda (ux ≥ 0) aynasız, `rot` = hedef açısı; sol yarıda aynalı (sola bakar, `flipOx` çapayı
- * yerinde tutar) ve `rot` = açı − π. Böylece `rot` hep (−π/2, π/2]: şerit hiç baş aşağı çizilmez, çizim hasar
- * hattıyla (weapons.ts `inWind`, aynı ux/uy) tam aynı açıda. Phaser dönüşü origin (= çapa) etrafında, aynalama
- * yerel çerçevede. Eskiden (T9b) en yakın ana yöne yuvarlanıyordu (çaprazda şerit ile hasar 45° ayrık).
- */
-export function gustPoseCone(ux: number, uy: number): { flip: boolean; rot: number } {
-  if (!Number.isFinite(ux) || !Number.isFinite(uy) || (ux === 0 && uy === 0)) return { flip: false, rot: 0 };
-  const a = Math.atan2(uy, ux);
-  if (ux >= 0) return { flip: false, rot: a };
-  let r = a - Math.PI;
-  if (r <= -Math.PI) r += 2 * Math.PI;
-  return { flip: true, rot: r === 0 ? 0 : r };
-}
 /** Bu kadar yukarı esen rüzgâr (uy < bu, ~22,5°) kahramanın arkasında çizilir: başının üstünden geçer, yüzünü örtmez. */
 export const GUST_BEHIND_UY = -0.38;
 /** Bir rüzgârda en çok bu kadar isabet efekti (düşman başına bir kez). */

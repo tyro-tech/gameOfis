@@ -1,5 +1,7 @@
 import { bit, bitAt, hsh, star, Pad, HOT, LIT, MAIN, DEEP, INK } from './brush-fx';
 import type { Bit, Material } from './brush-fx';
+import { deskPiece } from './brush-desk';
+import type { DeskStuff } from './brush-desk';
 
 /**
  * Fırça efektlerinin malzeme şekilleri (grup 1): sıvı sıçraması (Pınar), kart kesiği ve yelpazesi (Serkan), söz balonu
@@ -496,7 +498,44 @@ export function dots(p: Pad, f: number) {
   });
 }
 
-export type Stuff = Material | 'latte' | 'card' | 'talk' | 'mail' | 'leaf';
+/** Sarmal şerit: ulti dönüşleri ve faks kâğıdı. */
+export interface Ribbon {
+  R: number;
+  /** başlangıç açısı ve dönüş yönü */
+  from: number;
+  dir: 1 | -1;
+  tail: number;
+  head: number;
+  /** tur başına içe sarma payı (0–1): kuyruk içeride kalır */
+  coil: number;
+  /** genişlik ve dış kenar oynaması (`s` tur) */
+  w: (s: number, q: number) => number;
+  edge?: (s: number, q: number) => number;
+}
+/** Sarmal şerit: her piksel için şeritteki yeri `q` (0 kuyruk, 1 baş), dış kenardan derinliği `v`. */
+export function ribbon(p: Pad, o: Ribbon, paint: (q: number, v: number, w: number, along: number) => number) {
+  const lo = o.R * Math.min(1, 1 - o.coil * (o.head - o.tail)) + Math.min(0, o.edge?.(o.head, 1) ?? 0) - 56;
+  p.fill((x, y) => {
+    const r = Math.hypot(x, y);
+    if (r > o.R + 8 || r < lo) return 0;
+    const b = ((((Math.atan2(y, x) - o.from) * o.dir) % TAU) + TAU) % TAU;
+    for (let k = 1; k >= 0; k--) {
+      const s = b / TAU + k;
+      if (s < o.tail || s > o.head) continue;
+      const q = (s - o.tail) / (o.head - o.tail),
+        w = o.w(s, q),
+        v = o.R * (1 - o.coil * (o.head - s)) + (o.edge?.(s, q) ?? 0) - r;
+      if (v < 0 || v >= w) continue;
+      const c = paint(q, v, w, s * TAU * o.R);
+      if (c) return c;
+    }
+    return 0;
+  });
+}
+/** Baş dolu ve küt, kuyruk tel. */
+export const body = (q: number) => Math.min(1, 0.12 + q * 1.5) * Math.min(1, 0.35 + (1 - q) * 9);
+
+export type Stuff = Material | 'latte' | 'card' | 'talk' | 'mail' | 'leaf' | DeskStuff;
 const CUBE = ['.iiiii.', 'ixxxxyi', 'ixxxyyi', 'ixxyyzi', 'iyyyzzi', 'iyyzzzi', '.iiiii.'],
   CHIP = ['.ii.', 'ixyi', 'iyzi', '.ii.'],
   LEAF = [
@@ -511,6 +550,8 @@ const CUBE = ['.iiiii.', 'ixxxxyi', 'ixxxyyi', 'ixxyyzi', 'iyyyzzi', 'iyyzzzi', 
 /** Uçan parça: malzemeye göre. Eski malzemeler (`ink`, `sound`) `brush-fx.ts bit`. */
 export function piece(p: Pad, m: Stuff, b: Bit, t: number, g: number, i: number) {
   if (m === 'ink' || m === 'sound') return bit(p, m, b, t, g);
+  if (m === 'paper' || m === 'code' || m === 'shade' || m === 'petal' || m === 'tea')
+    return deskPiece(p, m, b, t, g, i);
   const u = t / b.life;
   if (u >= 1) return;
   const [x, y] = bitAt(b, t, g),
