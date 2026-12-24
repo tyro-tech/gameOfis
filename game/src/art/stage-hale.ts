@@ -478,11 +478,10 @@ function head({ blink, lit, sway = 0, roll }: Mood): Px {
   // o kütlenin alt çizgisi
   for (let y = 134; y < 150; y++) for (let x = 104 - 19; x <= 104 + 19; x++) d[y * SW + x] = null;
   // tutamın dışına taşan kenarı: her satırda tutamın son renkli pikseli + 2 px kontur kalır
-  for (let y = 107; y < 184; y++)
+  for (let y = 107; y < 172; y++)
     for (const s of [-1, 1]) {
       let x = 104 + 60 * s;
       while (x !== 104 && [null, INK, P.hairLo as string].includes(d[y * SW + x])) x -= s;
-      if (x === 104) continue;
       for (let q = x + 3 * s; Math.abs(q - 104) < 66; q += s) d[y * SW + q] = null;
     }
   return d;
