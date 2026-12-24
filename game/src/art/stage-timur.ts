@@ -1,9 +1,9 @@
 import type { Pt } from './cel';
-import { limb, poly, sleeve, type Loc } from './ibo-ink-figure';
+import { limb, openHand, out, poly, sleeve, taper, type Loc } from './ibo-ink-figure';
 import { hold, steam } from './murat-ink-figure';
 import { INK, inOval, lee, MID, type InkFrame, type InkPad, type Mask } from './pinar-ink';
-import { cup, dish, face, timurHead, TIMUR_PAL as P } from './timur-ink-figure';
-import { curve, leg, rowOf, stageFrame, stagePad, type ClothTone } from './stage-kit';
+import { cup, dish, face, timurHead, TIMUR_PAL as P, type Face } from './timur-ink-figure';
+import { CANVAS, curve, leg, rowOf, stageFrame, stagePad, type ClothTone } from './stage-kit';
 
 /**
  * Sensei Timur, boydan (kayıt: `stage-look.ts`). Baş, topuz, sakal, yaka ve fincan onaylı büyük figürden
@@ -160,17 +160,19 @@ const LAPEL: Pt[] = [
   [-10, 1500],
   [74, 1230],
 ];
-function coat(pad: InkPad) {
+/** `blown`: kravat ceketin dışına çıkmış, pozun kendisi çizer */
+function coat(pad: InkPad, blown = false) {
   pad.shape(poly([-92, 850], [92, 850], [100, 1060], [-100, 1060]), P.skinSh, [
     [P.skin, poly([-104, 936], [-40, 936], [-46, 1070], [-110, 1070])],
   ]);
   pad.shape(poly([-150, 1000], [150, 1000], [150, 1600], [-150, 1600]), P.shirt, [
     [P.shirtSh, poly([50, 1000], [160, 1000], [160, 1610], [50, 1610])],
   ]);
-  pad.shape(poly([-28, 1110], [28, 1110], [60, 1560], [-60, 1560]), P.tie, [
-    [P.tieSh, poly([12, 1100], [68, 1100], [68, 1570], [18, 1570])],
-    [P.tieHi, poly([-26, 1130], [-10, 1130], [-22, 1330], [-38, 1330])],
-  ]);
+  if (!blown)
+    pad.shape(poly([-28, 1110], [28, 1110], [60, 1560], [-60, 1560]), P.tie, [
+      [P.tieSh, poly([12, 1100], [68, 1100], [68, 1570], [18, 1570])],
+      [P.tieHi, poly([-26, 1130], [-10, 1130], [-22, 1330], [-38, 1330])],
+    ]);
   pad.shape(poly([-34, 1040], [34, 1040], [44, 1066], [26, 1124], [-26, 1124], [-44, 1066]), P.tie, [
     [P.tieSh, poly([10, 1030], [50, 1030], [50, 1130], [14, 1130])],
   ]);
@@ -273,27 +275,68 @@ function coat(pad: InkPad) {
 /** bacaklar 8 px uzar: ayak ucunda tam, kalçada sıfır */
 const LEGS = 65,
   TALL = (x: number, y: number): Pt => [x, y - LEGS * Math.max(0, Math.min(1, (y - 2600) / 1200))];
-/** `t`: bekleyiş karesi (1 nefes: üst gövde 1 px iner) */
-export function stageTimur(t: 0 | 1 = 0): InkFrame {
-  const pad = stagePad();
+/** Bir pozun değişen yanları; boş poz bekleyişin 0. karesidir. Yüz, oran, kıyafet ve ayaklar hep aynı kalır. */
+export interface TimurPose {
+  /** gövde ve başın inişi (px) */
+  dip?: number;
+  /** omuzun yana kayması (kaynak birimi); etek ve ayaklar yerinde */
+  lean?: number;
+  face?: Face;
+  /** sakal ucunun kayması; sıcak arka ışığın eni */
+  beard?: Pt;
+  rim?: number;
+  /** ceketten sonra, baştan önce: dışarı savrulan kravat (varsa ceketin içindeki çizilmez) */
+  tie?(pad: InkPad): void;
+  /** öndeki açık avuç: `f` avuç ortası (`k` büyüdükçe bize yaklaşır), dirsek, manşetin yarı eni; yoksa el arkada */
+  palm?: { f: Loc; elbow: Pt; cuff?: number };
+  /** üst koldan sonra, ön kol ve avuçtan önce: avucun çevresindeki iz gövdenin ve omzun önünden geçer */
+  under?(pad: InkPad): void;
+  /** fincan tuvalde kıpırdamaz: gövde inse de dökülmez */
+  steady?: boolean;
+  /** buharın yatıklığı: 1 / −1 */
+  puff?: number;
+}
+const sway =
+  (lean: number) =>
+  (x: number, y: number): Pt => {
+    const t = Math.max(0, Math.min(1, (y - 1100) / 1200));
+    return [x - lean * (1 - t * t * (3 - 2 * t)), y];
+  };
+/** Tek kare. */
+export function timurPose(o: TimurPose = {}): InkFrame {
+  const pad = stagePad(),
+    dip = o.dip ?? 0,
+    lean = o.lean ?? 0,
+    body: Pt = [0, dip],
+    warp = lean ? sway(lean) : null;
   // arkadaki kol: dirsekten bele kıvrılır, el sırtın arkasında (ceket örter)
-  pad.shift = [0, t];
-  sleeve(pad, [-626, 1968], [-250, 2150], 92, 82, 0, P);
+  pad.shift = body;
+  if (!o.palm) sleeve(pad, [-626, 1968], [-250, 2150], 92, 82, 0, P);
   pad.shift = [0, 0];
   pad.warp = TALL;
   shoes(pad);
   trousers(pad);
+  pad.warp = warp;
+  pad.shift = body;
+  coat(pad, !!o.tie);
+  if (!o.palm) {
+    upperArm(pad, -1);
+    // dirsek: ön kol üst kolun devamı, dış yarıda çizgi yok (iç yarıda kıvrım kalır)
+    pad.spot(limb(34, [-598, 2046], [-556, 2010]), P.coatSh, [INK]);
+  }
   pad.warp = null;
-  pad.shift = [0, t];
-  coat(pad);
-  upperArm(pad, -1);
-  // dirsek: ön kol üst kolun devamı, dış yarıda çizgi yok (iç yarıda kıvrım kalır)
-  pad.spot(limb(34, [-598, 2046], [-556, 2010]), P.coatSh, [INK]);
-  timurHead(pad, (X, row) => face(pad, X, row, {}));
+  pad.shift = [Math.round(lean * CANVAS.k), dip];
+  o.tie?.(pad);
+  timurHead(pad, (X, row) => face(pad, X, row, o.face ?? {}), o.rim, true, o.beard);
+  pad.shift = body;
+  pad.warp = warp;
   upperArm(pad, 1);
-  const c: Pt = [736, 1500];
+  pad.warp = null;
+  const c: Pt = [736, 1500],
+    sink = o.steady ? dip / CANVAS.k : 0;
+  if (o.steady) pad.shift = [0, 0];
   // manşet el ayasının altında: bilek ön kolun devamı
-  sleeve(pad, [624, 1980], [c[0] - 168, c[1] + 238], 104, 84, 1, P);
+  sleeve(pad, [624, 1980 + sink], [c[0] - 168, c[1] + 238], 104, 84, 1, P);
   hold(
     pad,
     c,
@@ -305,9 +348,32 @@ export function stageTimur(t: 0 | 1 = 0): InkFrame {
     },
     P,
   );
-  steam(pad, [c[0] - 8, c[1] - 176], 230, t ? -1 : 1);
+  steam(pad, [c[0] - 8, c[1] - 176], 230, o.puff ?? 1);
+  pad.shift = body;
+  if (o.palm) {
+    const { f, elbow, cuff = 86 } = o.palm,
+      m = taper(
+        [
+          [MID - 478 + lean, 1180],
+          [MID + elbow[0], elbow[1]],
+        ],
+        84,
+        104,
+      );
+    pad.shape(m, P.coat, [
+      [P.coatHi, limb(12, [-530 + lean, 1200], [elbow[0] - 66, elbow[1] - 60])],
+      [P.coatSh, lee(m, 54, 10)],
+    ]);
+    pad.shift = [0, 0];
+    o.under?.(pad);
+    pad.shift = body;
+    sleeve(pad, elbow, out(f, [0, 134]), 106, cuff, 0, P);
+    openHand(pad, f, P);
+  }
   return stageFrame(pad);
 }
+/** `t`: bekleyiş karesi (1 nefes: üst gövde 1 px iner) */
+export const stageTimur = (t: 0 | 1 = 0): InkFrame => timurPose({ dip: t, puff: t ? -1 : 1 });
 /** tabanların [x, y, yarı en]i: eksene ve taban satırına göre piksel */
 export const TIMUR_FEET: [number, number, number][] = [
   [-28, 0, 19],

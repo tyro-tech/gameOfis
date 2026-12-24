@@ -14,8 +14,8 @@ import {
   type InkPad,
   type Mask,
 } from './pinar-ink';
-import { cup, face, grip, palm, sleeve, STRAW } from './pinar-ink-figure';
-import { curve, leg, rowOf, stageFrame, stagePad, type ClothTone } from './stage-kit';
+import { cup, face, grip, palm, sleeve, STRAW, type CupLook, type Face } from './pinar-ink-figure';
+import { CANVAS, curve, leg, rowOf, stageFrame, stagePad, type ClothTone } from './stage-kit';
 
 /**
  * Ice Latte Pınar, boydan (kayıt: `stage-look.ts`). Yüz, saç, kulaklık, bardak ve el onaylı büyük figürden
@@ -48,7 +48,7 @@ function fur(pad: InkPad, a: Pt, b: Pt, r: number) {
   for (const [i, [u, y]] of p.entries())
     if (i % 2) pad.spot(limb(5, [u - 6, y - r * 0.2], [u + 4, y + r * 0.7]), P.furSh);
 }
-function boots(pad: InkPad) {
+function boots(pad: InkPad, { LOOSE, STAND }: Stance) {
   const at =
     (x0: number, x1: number) =>
     (...p: Pt[]): Pt[] =>
@@ -111,7 +111,7 @@ function boots(pad: InkPad) {
   fur(pad, [-226, 3648], [-54, 3648], 60);
   pad.warp = null;
 }
-function jeans(pad: InkPad) {
+function jeans(pad: InkPad, { BODY, LOOSE, STAND }: Stance) {
   pad.warp = BODY;
   pad.shape(
     curve([-196, 1880], [196, 1880], [268, 2060], [286, 2240], [0, 2360], [-286, 2240], [-268, 2060]),
@@ -212,7 +212,7 @@ function belt(pad: InkPad) {
   pad.spot(poly([-2, 1926], [16, 1926], [16, 1942], [-2, 1942]), '#fff0b8');
 }
 
-function torso(pad: InkPad) {
+function torso(pad: InkPad, q: Stance) {
   // açık gömleğin içi: belin iki yanındaki boşluk koyu kalır, bel çizgisi okunur
   pad.shape(
     curve(
@@ -228,8 +228,8 @@ function torso(pad: InkPad) {
     P.shirtSh,
     [[SHADE, () => true]],
   );
-  jeans(pad);
-  pad.warp = BODY;
+  jeans(pad, q);
+  pad.warp = q.BODY;
   // boyun
   pad.shape(poly([-80, 860], [74, 860], [76, 1010], [39, 1050], [-46, 1050], [-82, 1010]), P.skinSh, [
     [P.skin, (x, y) => x < 396 + (y - 900) * 0.05],
@@ -556,32 +556,39 @@ const ease = (y: number, y0: number, y1: number) => {
       const u = x - MID - dx(y);
       return [u + MID, y - tilt(y) * u];
     },
-  BODY = bend(
-    (y) => HIP * ease(y, 1080, 2000),
-    (y) => SHOULDER + (PELVIS - SHOULDER) * ease(y, 1250, 1950),
-  ),
-  /** basan ayak başın altına gelir */
-  STAND = bend(
-    (y) => HIP + (HIP * -1 + 40) * ease(y, 2100, 3900),
-    (y) => PELVIS * (1 - ease(y, 2200, 3000)),
-  ),
-  /** gevşek bacak dışa açılır, diz öne düşer */
-  LOOSE = bend(
-    (y) => HIP + (HIP * -1 + 96) * ease(y, 2100, 3800) + 22 * Math.sin(Math.PI * ease(y, 2300, 3700)),
-    (y) => PELVIS * (1 - ease(y, 2200, 3000)),
-  ),
-  ARM = bend(
-    (y) => HIP * 0.35 * ease(y, 1300, 2000),
-    () => SHOULDER,
-  );
+  /** gövdenin dört bükümü; `lean` omuzun yana kayması, `knee` dizlerin açılması (kaynak birimi). 0, 0 = bekleyiş */
+  stance = (lean = 0, knee = 0) => {
+    const bow = (y: number) => knee * Math.sin(Math.PI * ease(y, 2300, 3700));
+    return {
+      BODY: bend(
+        (y) => HIP * ease(y, 1080, 2000) + lean * (1 - ease(y, 1080, 2000)),
+        (y) => SHOULDER + (PELVIS - SHOULDER) * ease(y, 1250, 1950),
+      ),
+      /** basan ayak başın altına gelir */
+      STAND: bend(
+        (y) => HIP + (HIP * -1 + 40) * ease(y, 2100, 3900) - bow(y),
+        (y) => PELVIS * (1 - ease(y, 2200, 3000)),
+      ),
+      /** gevşek bacak dışa açılır, diz öne düşer */
+      LOOSE: bend(
+        (y) =>
+          HIP + (HIP * -1 + 96) * ease(y, 2100, 3800) + 22 * Math.sin(Math.PI * ease(y, 2300, 3700)) + bow(y),
+        (y) => PELVIS * (1 - ease(y, 2200, 3000)),
+      ),
+      ARM: bend(
+        (y) => HIP * 0.35 * ease(y, 1300, 2000) + lean * (1 - ease(y, 1150, 1750)),
+        () => SHOULDER,
+      ),
+    };
+  };
+type Stance = ReturnType<typeof stance>;
 
 /**
  * Uzun saç: başın ortak tutamları (`headFront`, `headBack`) çene altında aşağı uzar, ucu göğsün altına iner; `by` uçların
  * yana kayması (kaynak birimi). Yüz ve kulaklık oynamaz.
  */
-function locks(pad: InkPad, by: number) {
+function locks(pad: InkPad, by: number, LONG = 0.44) {
   let own: InkPad['warp'] = null;
-  const LONG = 0.44;
   Object.defineProperty(pad, 'warp', {
     get: () => own,
     set: (f: InkPad['warp']) =>
@@ -615,39 +622,79 @@ function mane(pad: InkPad) {
     [P.rim, (x, y) => lee(m, 16)(x, y) && y > 900],
   ]);
 }
-/** Bekleyiş: `t` 1 nefes (gövde ve baş 1 px iner), `blink` kapak iner, `hair` tutam uçlarının kayması */
-export function stagePinar(t: 0 | 1 = 0, blink = false, hair = 0): InkFrame {
-  const pad = stagePad();
+/** Bir pozun değişen yanları; boş poz bekleyişin 0. karesidir. Yüz, oran, kıyafet ve ayaklar hep aynı kalır. */
+export interface PinarPose {
+  /** gövde ve başın inişi (px): nefes 1, çömelme 3–5, gerilip yükselme −2 */
+  dip?: number;
+  /** omuzun yana kayması ve dizlerin açılması (kaynak birimi); kalça ve ayaklar yerinde */
+  lean?: number;
+  knee?: number;
+  /** başın gövdeye göre ek kayması (px) */
+  head?: Pt;
+  face?: Face;
+  /** tutam uçlarının yana kayması; `lift` 0,44 dökülür, büyüdükçe uç kalkar */
+  hair?: number;
+  lift?: number;
+  /** latte: bardağın çerçevesi, dirsek, görünüşü (kapak, içecek, pipet) */
+  cup?: { f: Loc; elbow: Pt; look?: CupLook };
+  phone?: { f: Loc; elbow: Pt };
+  /** başın önünde, ellerin arkasında: bardaktan ya da kolun izinden kalan şey */
+  under?(pad: InkPad): void;
+  /** figürün arkasında ve her şeyin önünde */
+  behind?(pad: InkPad): void;
+  over?(pad: InkPad): void;
+}
+const CUP_ARM = {
+    f: { o: [-474, 1170], a: -0.03 } as Loc,
+    elbow: [-590, 1850] as Pt,
+    look: { straw: STRAW },
+  },
+  PHONE_ARM = { f: { o: [388, 1470], a: -0.16 } as Loc, elbow: [650, 1880] as Pt };
+/** Tek kare. */
+export function pinarPose(o: PinarPose = {}): InkFrame {
+  const pad = stagePad(),
+    q = stance(o.lean, o.knee),
+    dip = o.dip ?? 0,
+    [hx, hy] = o.head ?? [0, 0],
+    body: Pt = [0, dip],
+    head: Pt = [Math.round((o.lean ?? 0) * CANVAS.k) + hx, dip + hy],
+    cupArm: NonNullable<PinarPose['cup']> = o.cup ?? CUP_ARM,
+    phoneArm = o.phone ?? PHONE_ARM;
+  o.behind?.(pad);
   pad.slim = true;
-  pad.shift = [0, t];
+  pad.shift = head;
   headBack(pad);
   mane(pad);
-  pad.warp = BODY;
-  torso(pad);
+  pad.shift = body;
+  pad.warp = q.BODY;
+  torso(pad, q);
   pad.shift = [0, 0];
-  boots(pad);
-  pad.shift = [0, t];
-  pad.warp = ARM;
-  const L: Pt = [-346, 1176],
-    R: Pt = [346, 1176],
-    el: Pt = [-590, 1850],
-    er: Pt = [650, 1880];
-  upperArm(pad, R, er);
-  upperArm(pad, L, el);
+  boots(pad, q);
+  pad.shift = body;
+  pad.warp = q.ARM;
+  upperArm(pad, [346, 1176], phoneArm.elbow);
+  upperArm(pad, [-346, 1176], cupArm.elbow);
   pad.warp = null;
-  const w = pad;
-  locks(w, hair);
-  headFront(w, 2, (X, row) => face(w, X, row, { lids: blink }));
+  locks(pad, o.hair ?? 0, o.lift);
+  pad.shift = head;
+  headFront(pad, 2, (X, row) => face(pad, X, row, o.face ?? {}));
   // iki el de gövdenin ve saçın önünde
   pad.warp = null;
-  phoneHand(pad, { o: [388, 1470], a: -0.16 }, er);
-  const c: Loc = { o: [-474, 1170], a: -0.03 };
+  pad.shift = body;
+  o.under?.(pad);
+  phoneHand(pad, phoneArm.f, phoneArm.elbow);
+  const c = cupArm.f;
   palm(pad, c, 116, 112);
-  sleeve(pad, el, out(c, [-150, 326]), 106, 58);
-  cup(pad, c, { straw: STRAW });
+  sleeve(pad, cupArm.elbow, out(c, [-150, 326]), 106, 58);
+  cup(pad, c, cupArm.look);
   grip(pad, c, 116, 112);
+  pad.shift = [0, 0];
+  o.over?.(pad);
   return stageFrame(pad);
 }
+/** Bekleyiş: `t` 1 nefes (gövde ve baş 1 px iner), `blink` kapak iner, `hair` tutam uçlarının kayması */
+export const stagePinar = (t: 0 | 1 = 0, blink = false, hair = 0): InkFrame =>
+  pinarPose({ dip: t, face: { lids: blink }, hair });
 /** tabanların [x, y, yarı en]i: eksene ve taban satırına göre piksel */
 export const PINAR_FEET: [number, number, number][] = [
   [-13, 0, 18],
