@@ -14,6 +14,7 @@ import { glyph, panel } from './kit-parts';
 import type { Rect } from './layout';
 import { StageArt, STAGE_SIL, stageData } from './stage-art';
 import { idleFrame } from './stage-idle';
+import { MoveRun } from './stage-move';
 import { stagePanel, type PanelBox, type PanelInfo } from './stage-panel';
 import { stageCx, stagePlace, TALLEST, type StagePlace } from './stage-place';
 import { COL, FONT_BODY, FONT_PIX } from './theme';
@@ -24,8 +25,9 @@ import { mix } from './vs-fx';
  * Sahneli karakter seçimi (docs/ux/layout-system.md §6.1; Cenk 2026-12-24): her persona ekranı dolduran bir sayfa (kendi
  * sahnesi + boydan figürü), sayfalar cam panonun altında kayar; panoda künye (`ui/stage-panel.ts`) ve 11 yüz + Ayrıntı.
  * Yerleşim `ui/stage-place.ts` (saf), dokular `ui/stage-art.ts` (seçili + iki komşu). Doku gelene dek aynı yerde siluet;
- * kaydı olmayan (ya da yüklenemeyen) karakter eski büyük figürü ve sabah yolu sahnesiyle durur. Kayıt okumaz: her şey
- * çağıranın (`scenes/TitleScene.ts`) verisi.
+ * kaydı olmayan (ya da yüklenemeyen) karakter eski büyük figürü ve sabah yolu sahnesiyle durur. Karaktere geçilince imza
+ * hareketi bir kez oynar, sonra pozunda durur (`ui/stage-move.ts`). Kayıt okumaz: her şey çağıranın
+ * (`scenes/TitleScene.ts`) verisi.
  */
 export interface StagePage {
   id: PersonaId;
@@ -173,7 +175,9 @@ export class StageSelect {
   private waiting: { from: number; until: number } | null = null;
   /** ekranda yan yana duran iki sayfa (kayma sürerken) */
   private from = -1;
-  private t0 = 0;
+  private move: MoveRun;
+  /** vuruşta sahnenin üstünde kayan kopyası: asıl resim yerinde durur, kenarda boşluk açılmaz */
+  private jolt: Phaser.GameObjects.Image | null = null;
   private arrive = new Map<number, () => void>();
   private calm = reducedMotion();
 
@@ -217,11 +221,13 @@ export class StageSelect {
           floor: Math.round(p.floor / p.a),
         },
         // ayaklar düğmenin arkasında kalıyorsa figür orada biter (altındaki aralıktan ayak görünmesin)
-        rows: Math.floor((p.bottom + (p.wide ? 0 : p.start.h / 2) - (p.floor - c.foot[1] * p.a)) / p.a),
+        rows: (foot) => Math.floor((p.bottom + (p.wide ? 0 : p.start.h / 2) - (p.floor - foot * p.a)) / p.a),
       }),
       (id) => this.dress(this.page(id)),
       (id) => this.strip_(this.page(id)),
+      (id) => this.moves(this.page(id)),
     );
+    this.move = new MoveRun(s.time.now);
     this.strip = s.add.container(0, 0);
     o.ids.forEach((id, i) => this.pages.push(this.mkPage(id, i)));
     this.input();
@@ -230,7 +236,6 @@ export class StageSelect {
     this.mkFaces();
     if (o.notice) this.mkNotice(o.notice);
     this.strip.x = this.baseX(this.cur);
-    this.t0 = s.time.now;
     const tick = () => this.update();
     s.events.on('update', tick);
     s.events.once('shutdown', () => {
@@ -285,6 +290,7 @@ export class StageSelect {
     }
     pg.art = [];
     pg.fig = null;
+    if (pg.i === this.cur) this.shake(0);
     const k = `stage_fig_${pg.id}_lock`;
     if (this.s.textures.exists(k)) this.s.textures.remove(k);
   }
@@ -307,12 +313,13 @@ export class StageSelect {
     if (pg.locked && pg.art.length) pg.art[0].setTint(0xa4a3a8);
     if (this.art.failed(pg.id)) pg.fig = this.classic(pg, put);
     else if (cell) {
-      const x = this.figX(pg.id) - cell.foot[0] * p.a,
-        y = p.floor - cell.foot[1] * p.a;
+      const x = this.figX(pg.id),
+        y = p.floor;
       if (fig) {
+        // görüntünün noktası ayak: bekleyiş ve hareket şeridi (kutuları ayrı) aynı yere oturur
         const key = pg.dark ? lockTexture(this.s, fig, cell.w, cell.h, cell.rim) : fig;
         pg.fig = put(this.s.add.image(x, y, key, pg.dark ? undefined : 0))
-          .setOrigin(0)
+          .setDisplayOrigin(...cell.foot)
           .setScale(p.a);
         pg.fig.setData('stage', true).setData('y', y);
         if (!had && !this.calm)
@@ -320,10 +327,11 @@ export class StageSelect {
       } else if (this.s.textures.exists(STAGE_SIL)) {
         const T = this.s.textures.get(STAGE_SIL);
         if (!T.has(pg.id)) T.add(pg.id, 0, ...cell.sil);
-        pg.fig = put(this.s.add.image(x, y, STAGE_SIL, pg.id))
+        const top = y - cell.foot[1] * p.a;
+        pg.fig = put(this.s.add.image(x - cell.foot[0] * p.a, top, STAGE_SIL, pg.id))
           .setOrigin(0)
           .setScale(p.a * 2)
-          .setData('y', y);
+          .setData('y', top);
       }
     }
   }
@@ -459,6 +467,37 @@ export class StageSelect {
     this.s.tweens.add({ targets: this.info, alpha: 1, y: 0, duration: 140, ease: 'Cubic.Out' });
   }
 
+  // ---------- imza hareketi
+  /** bu sayfada hareket oynar mı: kaydı var, kilitli siluet değil, "hareketi azalt" kapalı */
+  private moves = (pg: Page) => !this.calm && !pg.locked && !!this.art.cell(pg.id)?.move;
+  /** figürün karesi; şerit değişince görüntünün ayak noktası da değişir */
+  private frame(im: Phaser.GameObjects.Image, key: string, f: number, foot: [number, number]) {
+    if (im.texture.key !== key) im.setTexture(key, f).setDisplayOrigin(...foot);
+    else if (String(im.frame.name) !== String(f)) im.setFrame(f, false, false);
+  }
+  /** ayrılınan sayfa: yarıda kesilen hareket pozuna döner */
+  private repose(pg: Page) {
+    const key = this.art.figKey(pg.id),
+      cell = this.art.cell(pg.id);
+    this.shake(0);
+    if (key && cell && pg.fig && pg.fig.texture.key === this.art.moveKey(pg.id))
+      this.frame(pg.fig, key, 0, cell.foot);
+  }
+  /** vuruş: sahne `dx` px kayar, pano ve düğmeler oynamaz */
+  private shake(dx: number) {
+    const bg = this.art.bgKey(this.current.id) && this.current.art[0];
+    if (!dx || !bg) {
+      this.jolt?.destroy();
+      this.jolt = null;
+      return;
+    }
+    if (!this.jolt) {
+      this.jolt = this.s.add.image(0, bg.y, bg.texture.key).setOrigin(0).setScale(bg.scaleX);
+      this.current.c.addAt(this.jolt, this.current.c.getIndex(bg) + 1);
+    }
+    this.jolt.setX(bg.x + dx);
+  }
+
   // ---------- seçim ve kayma
   /** seçili karakter küçük bir hamleyle canlanır */
   hop(px = 10) {
@@ -496,6 +535,7 @@ export class StageSelect {
       if (!this.waiting) this.glide(this.from >= 0 ? this.from : old);
       return;
     }
+    this.repose(this.current);
     this.cur = i;
     Haptic.select();
     Audio.sfx('swing');
@@ -544,6 +584,7 @@ export class StageSelect {
   private select() {
     const pg = this.current,
       near = this.near();
+    this.move.arrive(this.moves(pg));
     this.o.picked(pg);
     this.faces.forEach((f, i) => {
       const on = i === this.cur;
@@ -620,7 +661,7 @@ export class StageSelect {
   private update() {
     const now = this.s.time.now,
       still = !this.drag && !this.slide;
-    if (still) this.art.pump();
+    if (still) this.art.pump(this.move.playing);
     const w = this.waiting;
     if (w && (this.art.ready(this.current.id) || now >= w.until)) this.glide(w.from);
     // ekranda yalnız görünen sayfalar çizilir
@@ -634,8 +675,11 @@ export class StageSelect {
     const pg = this.current,
       cell = this.art.cell(pg.id);
     if (cell && pg.fig?.getData('stage') && !pg.dark && !this.calm) {
-      const f = String(idleFrame(now - this.t0, cell.n));
-      if (pg.fig.frame.name !== f) pg.fig.setFrame(f, false, false);
+      const mk = this.art.moveKey(pg.id),
+        v = this.move.step(now, still && !w && this.art.ready(pg.id), mk ? cell.move! : null);
+      if (v.f >= 0 && mk) this.frame(pg.fig, mk, v.f, cell.move!.foot);
+      else this.frame(pg.fig, this.art.figKey(pg.id)!, idleFrame(v.idle, cell.n), cell.foot);
+      if (v.jolt || this.jolt) this.shake(v.jolt);
     }
     this.probe.ready = still && !w && this.art.ready(pg.id);
   }

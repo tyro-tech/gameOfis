@@ -1,11 +1,12 @@
 // Boydan figürleri (sahneli karakter seçimi) oyunun okuduğu PNG şeritlere gömer: tek kare 0,5–5 sn çizilir, oyunda asla
 // çizilmez. Kaynak `src/art/stage-look.ts STAGE`; yeni kayıt = betiği yeniden çalıştır, oyunda kod değişmez.
 //   npm run game:stage               → game/public/assets/stage-<id>.png (bekleyiş kareleri yan yana, ortak kutuya
-//                                      kırpılmış) + stage-sil.png (yarım boy siluetler, yüklenirken) + stage.json
+//                                      kırpılmış) + kaydında `move` varsa stage-<id>-move.png (imza hareketi, kendi
+//                                      kutusuna kırpılmış) + stage-sil.png (yarım boy siluetler, yüklenirken) + stage.json
 //   npm run game:stage -- <klasör>   → aynıları, verilen klasöre
 // Güncelliği `src/ui/stage-place.test.ts` korur: json `hash` = figür kaynaklarının (sahneler hariç) paketlenmiş özeti.
 import { createHash } from 'node:crypto';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -16,12 +17,16 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'),
   entry = path.join(root, 'src/art/stage-look.ts'),
   opts = { bundle: true, format: 'esm', write: false, logLevel: 'error' };
 
-/** figür çizimlerinin özeti: sahne dosyaları dışarıda (onlar oyunda çizilir), yorum ve biçim etkisiz */
+/**
+ * figür çizimlerinin özeti: sahne dosyaları dışarıda (onlar oyunda çizilir); yorum, biçim ve tip etkisiz (adlar
+ * kısaltılmaz: esbuild kısa adları kaynaktaki harf sıklığına göre seçer, tip eklemek bile özeti değiştirirdi)
+ */
 export async function stageHash() {
   const r = await build({
     ...opts,
     entryPoints: [entry],
-    minify: true,
+    minifyWhitespace: true,
+    minifySyntax: true,
     plugins: [
       {
         name: 'scenes-out',
@@ -49,6 +54,26 @@ function boxOf(frames, w, h) {
   return [x0, y0, x1, y1];
 }
 const blank = (w, h) => ({ w, h, px: Buffer.alloc(w * h * 4) });
+/** kareler → ortak kutuya kırpılmış yan yana şerit; `foot` kırpılmış karede eksen / taban noktası */
+function stripOf(frames, foot) {
+  const { w: W, h: H } = frames[0],
+    px = frames.map((f) => f.pixels()),
+    [x0, y0, x1, y1] = boxOf(px, W, H),
+    w = x1 - x0,
+    h = y1 - y0,
+    img = blank(w * px.length, h);
+  px.forEach((d, i) => {
+    for (let y = 0; y < h; y++) {
+      const at = ((y0 + y) * W + x0) * 4;
+      img.px.set(d.subarray(at, at + w * 4), (y * img.w + i * w) * 4);
+    }
+  });
+  return { img, file: encode(img), cell: { n: px.length, w, h, foot: [foot[0] - x0, foot[1] - y0] } };
+}
+const say = (what, { img, file, cell }, t0) =>
+  console.log(
+    `${what}: ${cell.n} kare ${cell.w}×${cell.h} · ${(file.length / 1024).toFixed(0)} KB · doku ${(img.px.length / 1024 / 1024).toFixed(1)} MB · ${((Date.now() - t0) / 1000).toFixed(1)} sn`,
+  );
 
 async function main() {
   const out = path.resolve(process.argv[2] ?? path.join(root, 'public/assets')),
@@ -60,33 +85,34 @@ async function main() {
   mkdirSync(out, { recursive: true });
   for (const [id, q] of Object.entries(STAGE)) {
     const t0 = Date.now(),
-      made = q.idle.map((mk) => mk()),
-      { w: W, h: H } = made[0],
-      px = made.map((f) => f.pixels()),
-      [x0, y0, x1, y1] = boxOf(px, W, H),
-      w = x1 - x0,
-      h = y1 - y0,
-      strip = blank(w * px.length, h);
-    px.forEach((d, i) => {
-      for (let y = 0; y < h; y++) {
-        const at = ((y0 + y) * W + x0) * 4;
-        strip.px.set(d.subarray(at, at + w * 4), (y * strip.w + i * w) * 4);
-      }
-    });
-    const file = encode(strip);
-    writeFileSync(path.join(out, `stage-${id}.png`), file);
+      idle = stripOf(
+        q.idle.map((mk) => mk()),
+        q.foot,
+      ),
+      { w, h } = idle.cell,
+      { img } = idle;
+    writeFileSync(path.join(out, `stage-${id}.png`), idle.file);
     // yarım boy siluet: 2×2'nin herhangi biri doluysa dolu
     const s = blank(Math.ceil(w / 2), Math.ceil(h / 2));
     for (let y = 0; y < h; y++)
       for (let x = 0; x < w; x++)
-        if (px[0][((y0 + y) * W + x0 + x) * 4 + 3])
-          s.px.set([14, 12, 22, 255], ((y >> 1) * s.w + (x >> 1)) * 4);
-    // ayak: figürün eksen / taban noktası kırpılmış karenin içinde
-    who[id] = { n: px.length, w, h, foot: [q.foot[0] - x0, q.foot[1] - y0], cx: q.cx ?? 284, rim: q.rim };
+        if (img.px[(y * img.w + x) * 4 + 3]) s.px.set([14, 12, 22, 255], ((y >> 1) * s.w + (x >> 1)) * 4);
+    who[id] = { ...idle.cell, cx: q.cx ?? 284, rim: q.rim };
     sils.push([id, s]);
-    console.log(
-      `${id}: ${px.length} kare ${w}×${h} · ${(file.length / 1024).toFixed(0)} KB · doku ${(strip.px.length / 1024 / 1024).toFixed(1)} MB · ${((Date.now() - t0) / 1000).toFixed(1)} sn`,
+    say(id, idle, t0);
+    const file = path.join(out, `stage-${id}-move.png`),
+      t1 = Date.now();
+    if (!q.move) {
+      rmSync(file, { force: true });
+      continue;
+    }
+    const move = stripOf(
+      q.move.frames.map((mk) => mk()),
+      q.foot,
     );
+    writeFileSync(file, move.file);
+    who[id].move = { ...move.cell, ms: [...q.move.ms], hit: q.move.hit };
+    say(`${id} hareket`, move, t1);
   }
   const sil = blank(
     sils.reduce((a, [, s]) => a + s.w, 0),

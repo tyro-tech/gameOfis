@@ -43,6 +43,9 @@ import { stageTimur, TIMUR_FEET, TIMUR_SOLE } from './stage-timur';
 export interface StageLook {
   figure: () => ArtFrame;
   idle: readonly (() => ArtFrame)[];
+  /** imza hareketi: karaktere geçince bir kez; son karesinden bekleyişin 0. karesine (poz) geçilir. Kareler `figure` ile
+   *  aynı tuval ve çapada (efekt karenin içinde); `ms` toplamı 900–1200, `hit` vuruş karesinin sırası */
+  move?: { frames: readonly (() => ArtFrame)[]; ms: readonly number[]; hit: number };
   foot: Pt;
   top: number;
   /** telefon A'da (402 geniş) eksenin sütunu; yoksa 284 */

@@ -256,6 +256,7 @@ Telefon Title değişmez (güvenli alan zaten doğru), yalnız ofsetleri token'a
 - **Pano akar:** blok ölçülen yazıyla dizilir, çizgi her zaman alıntının altındadır. Sığmıyorsa sırayla ad 32 → 24, aralıklar yarıya + Can/Hız yan yana, alıntı, ulti açıklaması, rol düşer (hepsi Ayrıntı'da duruyor).
 - **Figür ölçeği** cihazda tam sayı; en az dizine kadar görünür (`KNEE`), sığmazsa ayakları BAŞLA'nın arkasında kalır, o da olmazsa bir küçük tam sayı ölçek.
 - **Kilitli:** aynı yerde koyu siluet (yalnız arka ışığı renkli), karartılmış sahne, "İK ONAYI BEKLENİYOR", panoda koşul + ilerleme.
+- **İmza hareketi (Cenk 2026-12-25: "imza hareketini yapsın sonra pozunu vererek dursun"):** karaktere geçilince (kaydırma, ok, yüz) ve ekran açılınca bir kez oynar (0,9–1,2 sn), pozuna oturur, bekleyiş oradan başlar. Sayfa oturduktan 120 ms sonra başlar; art arda geçişte ara sayfada oynamaz, yeni geçiş süreni keser, MESAİYE BAŞLA beklemez. Şerit 1,2 sn'de yetişmezse oynamaz. "Hareketi azalt"ta ve kilitli siluette yok. Vuruşta yalnız sahne 2 px kayar (80 ms). Çizelge `game/src/ui/stage-move.ts` (saf, `stage-move.test.ts`).
 - **Denetim:** `node game/tools/playtests/2026-12-25-stage-select-shots.mjs` (11 karakter × her boy: binme, taşma, görünen figür payı; kareleri de yazar; `--perf` açılış ve sayfa çevirme süresi).
 
 ### 6.2 Özlük (Shop) ve Sicil
