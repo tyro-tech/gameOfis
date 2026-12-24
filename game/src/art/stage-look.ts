@@ -35,10 +35,12 @@ import { muratStage } from './stage-murat-scene';
 import { NURI_FEET, NURI_IDLE, NURI_SOLE, stageNuri } from './stage-nuri';
 import { NURI_SHADE, nuriStage } from './stage-nuri-scene';
 import { PINAR_FEET, PINAR_SOLE, stagePinar } from './stage-pinar';
+import { PINAR_MOVE } from './stage-pinar-move';
 import { ground, pinarStage, timurStage, type Plate, type StageView } from './stage-scenes';
 import { SERKAN_FEET, SERKAN_IDLE, SERKAN_SOLE, stageSerkan } from './stage-serkan';
 import { serkanStage } from './stage-serkan-scene';
 import { stageTimur, TIMUR_FEET, TIMUR_SOLE } from './stage-timur';
+import { TIMUR_MOVE } from './stage-timur-move';
 
 export interface StageLook {
   figure: () => ArtFrame;
@@ -77,6 +79,7 @@ export const STAGE: Partial<Record<PersonaId, StageLook>> = {
       () => stagePinar(1, false, 4),
       () => stagePinar(0, true),
     ],
+    move: PINAR_MOVE,
     foot: [CANVAS.at[0], PINAR_SOLE],
     top: 8,
     scene: lit(pinarStage, PINAR_FEET, '#1d1433'),
@@ -85,6 +88,7 @@ export const STAGE: Partial<Record<PersonaId, StageLook>> = {
   timur: {
     figure: () => stageTimur(),
     idle: [() => stageTimur(), () => stageTimur(1)],
+    move: TIMUR_MOVE,
     foot: [CANVAS.at[0], TIMUR_SOLE],
     top: 9,
     cx: 279,
