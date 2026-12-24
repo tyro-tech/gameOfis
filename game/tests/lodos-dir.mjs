@@ -7,10 +7,11 @@
 // kutusunda aynalar → sola esen rüzgâr kahramanın SAĞINDA, geriye doğru çiziliyordu (hasar doğru tarafta).
 // Senaryolar (Erhan, Lodos 3 ve Poyraz 1): klavyeyle sağa yürü (düşman önde), sola yürü (düşman önde), dur (son yön
 // korunur), joystick'le (fare) sağa sürükle + bırak (son yön korunur); T26 koni: sağa kaçarken düşman arkada
-// (rüzgâr önde, hasar yok), sola dönüp dur + düşman arkada, konide düşman yok (yanda: yine eser; hiç yok: esmez). Her rüzgârda ölçülür: hız vektörü (ux), fx pozu (flip/rot), çizilen görüntünün kutusu ve çapa
-// pikselinin ekrandaki yeri, hasar alan düşmanın tarafı, kahramanın face/flipX'i. Tur 2 (CEO 2026-12-18): nişan son
-// hareket vektörü (`p.dx/dy`, 8 yön / analog); şerit hedef açısına döner (aynalı + döndürülmüş çapa ve uç ölçülür):
-// yukarı / aşağı / çapraz yürü, üstte/altta/çaprazda düşman, yukarı yürürken yandaki düşmana esmez.
+// (rüzgâr önde, hasar yok), sola dönüp dur + düşman arkada, konide düşman yok (yanda: yine eser; hiç yok: esmez). Her
+// rüzgârda ölçülür: kurdelenin yönü, ÇİZİLEN satırların ucu / başı / eni (fırça efekti, 2026-12-24; eskiden sprite kutusu),
+// katmanı, hasar alan düşmanın tarafı, kahramanın face/flipX'i. Tur 2 (CEO 2026-12-18): nişan son hareket vektörü
+// (`p.dx/dy`, 8 yön / analog): yukarı / aşağı / çapraz yürü, üstte/altta/çaprazda düşman, yukarı yürürken yandaki
+// düşmana esmez.
 // T26d (Cenk 2026-12-18 "alan saldırılar lodos belki yöne doğru olabilir"): koni YALNIZ Survivor'da (`modes.json aims`
 // `skill.lodos/poyraz: { by: 'cone' }`, Mülakat Günü `iv`). Koni vakaları Survivor run'ında; Hikâye run'ında eski kural:
 // en yakın düşmana (kaçarken arkaya da) eser, düşman yoksa esmez.
@@ -102,55 +103,60 @@ const HELPERS = () => {
     ready() {
       for (const k in G.w) G.wt[k] = 0;
     },
-    /** son rüzgârın ölçümü: fx pozu, çizilen görüntü kutusu, çapa pikseli, hasar alanların tarafı */
-    gust() {
+    /** canlı rüzgâr efekti (fırça kurdelesi, art/brush-line.ts `gale`) */
+    gale: () => [...G.fx].reverse().find((x) => x.k === 'brush' && x.br?.kind === 'gale') ?? null,
+    /**
+     * son rüzgârın ölçümü: ÇİZİLEN satırlardan (`br.runs`: [renk, adet, x, y, en, …], dünya px) hat boyu ve hattan
+     * sapma, çizildiği katman, hasar alanların tarafı. (ux, uy) beklenen yön; konumlar ateş anındaki el hizasına göre.
+     */
+    gust(ux, uy) {
       const p = G.p,
-        f = [...G.fx].reverse().find((x) => x.k === 'px' && /_gust(_\d+)?$/.test(x.px));
+        f = window.__t25.gale();
       if (!f) return null;
-      const img = G.pxTop.imgs.find((m) => m.visible && m.frame.name.startsWith(f.px + '_'));
-      let anchor = null,
-        tip = null;
-      if (img) {
-        // Phaser 4.2.1 (TransformerImage): flipX görüntüyü origin kutusunun içinde aynalar (kaynak sütunu c, aynalıyken
-        // kutunun W − c. sütunu), sonra origin (= çapa) etrafında döndürür. Çapa (kaynak ax) ve uç (son sütun) nerede?
-        const W = img.width,
-          ox = img.originX,
-          cs = Math.cos(img.rotation),
-          sn = Math.sin(img.rotation),
-          at = (c) => {
-            const lx = (img.flipX ? W - c : c) - ox * W;
-            return [img.x + lx * cs - p.x, img.y + lx * sn - (p.y - 8)];
-          };
-        anchor = at(window.__t25.ax);
-        tip = at(W - 1);
-      }
-      const hit = [...mine]
-        .filter((e) => e.hp < e.maxhp)
-        .map((e) => {
-          const dx = e.x - p.x,
-            dy = e.y - p.y,
-            L = Math.hypot(dx, dy) || 1;
-          return [dx / L, dy / L];
-        });
+      let near = Infinity,
+        tip = -Infinity,
+        side = 0,
+        n = 0;
+      for (const r of f.br.runs?.values() ?? [])
+        for (let i = 0; i < r.length;) {
+          i++;
+          for (let c = r[i++]; c > 0; c--, i += 3)
+            for (const x of [r[i], r[i] + r[i + 2]]) {
+              const dx = x - f.x,
+                dy = r[i + 1] + 0.5 - (f.y - 8),
+                u = dx * ux + dy * uy;
+              near = Math.min(near, u);
+              tip = Math.max(tip, u);
+              side = Math.max(side, Math.abs(dy * ux - dx * uy));
+              n++;
+            }
+        }
+      const [top, back] = G.brush.ink,
+        hit = [...mine]
+          .filter((e) => e.hp < e.maxhp)
+          .map((e) => {
+            const dx = e.x - p.x,
+              dy = e.y - p.y,
+              L = Math.hypot(dx, dy) || 1;
+            return [dx / L, dy / L];
+          });
       return {
-        px: f.px,
-        flip: !!f.flip,
-        rot: f.rot ?? 0,
-        // ateş anındaki kahraman y'si = fx y + 8 - uy * 18 (GUST_HAND; kahraman yürürken sonraki adımda ilerler)
-        feet: f.feet ?? null,
-        fxY: f.y,
-        area: p.areaMul,
-        imgFlip: img ? img.flipX : null,
-        imgRot: img ? img.rotation : null,
-        anchor,
+        dir: f.br.dir,
+        n,
+        near,
         tip,
+        side,
+        // yukarı esen kahramanın arkasındaki katmanda, diğerleri üstte
+        behind: !!back?.visible && back.depth < G.ps.depth && !top?.visible,
+        above: !!top?.visible && top.depth > G.ps.depth,
+        from: [f.x - p.x, f.y - p.y],
+        area: p.areaMul,
         hit,
         face: p.face,
         heroFlip: G.ps.flipX,
         aim: [p.dx, p.dy],
       };
     },
-    ax: 8, // çapa sütunu, bütün boylarda aynı (art/pxfx.ts)
   };
 };
 
@@ -182,13 +188,27 @@ async function scenario(pg, name, w, opts) {
   await pg.evaluate((d) => {
     // T26: rüzgâr konide hedef yokken de eser; yürürken esmiş eski şerit ölçülen şeridin yerine sayılmasın
     const G = window.__t25.G;
-    G.fx = G.fx.filter((x) => !(x.k === 'px' && /_gust(_\d+)?$/.test(x.px)));
+    G.fx = G.fx.filter((x) => !(x.k === 'brush' && x.br?.kind === 'gale'));
     if (d) window.__t25.foe(d[0], d[1]);
     window.__t25.ready();
     window.__t25.steps(2);
   }, opts.foe);
-  await pg.evaluate(() => window.__t25.raf());
-  const m = await pg.evaluate(() => window.__t25.gust());
+  const L0 = opts.dir ? Math.hypot(opts.dir[0], opts.dir[1]) : 1,
+    [ux, uy] = opts.dir ? [opts.dir[0] / L0, opts.dir[1] / L0] : [opts.want ?? 1, 0];
+  // kurdele iki karede tam boya açılır: her kare çizilsin (`br.runs` kare kare birikir), sonra ölç
+  const m = await pg.evaluate(
+    async ([ux, uy]) => {
+      const T = window.__t25;
+      await T.raf();
+      if (T.gale())
+        for (let i = 0; i < 3; i++) {
+          T.steps(1);
+          await T.raf();
+        }
+      return T.gust(ux, uy);
+    },
+    [ux, uy],
+  );
   if (!opts.release) {
     for (const k of keys) await pg.keyboard.up(k);
     if (opts.joy) await pg.mouse.up();
@@ -196,36 +216,35 @@ async function scenario(pg, name, w, opts) {
   console.log(`▶ ${name}`, JSON.stringify(m));
   if (opts.none) return ok(!m, `${name}: hedef yok, rüzgâr esmedi`);
   if (!m) return ok(false, `${name}: rüzgâr esmedi`);
-  const L0 = opts.dir ? Math.hypot(opts.dir[0], opts.dir[1]) : 1,
-    [ux, uy] = opts.dir ? [opts.dir[0] / L0, opts.dir[1] / L0] : [opts.want, 0],
-    dot = (v) => v[0] * ux + v[1] * uy,
+  const dot = (v) => v[0] * ux + v[1] * uy,
     tag = `(${ux.toFixed(2)}, ${uy.toFixed(2)})`;
   if (opts.noHit) ok(m.hit.length === 0, `${name}: rüzgâr arkaya/yana esmedi, hasar yok (${m.hit})`);
   else ok(m.hit.length > 0 && m.hit.every((h) => dot(h) > 0.9), `${name}: hasar ${tag} yönünde (${m.hit})`);
-  // poz: aynalı şerit (−1, 0) gösterir; döndürülünce rüzgâr yönüyle aynı (tur 2: hedef açısı, sol yarı aynalı)
-  const bx = m.flip ? -1 : 1;
   ok(
-    Math.abs(bx * Math.cos(m.rot) - ux) < 1e-3 &&
-      Math.abs(bx * Math.sin(m.rot) - uy) < 1e-3 &&
-      m.flip === ux < -1e-9,
-    `${name}: fx pozu ${tag} flip=${m.flip} rot=${m.rot.toFixed(3)}`,
+    Math.abs(Math.cos(m.dir) - ux) < (opts.tol ?? 1e-3) &&
+      Math.abs(Math.sin(m.dir) - uy) < (opts.tol ?? 1e-3),
+    `${name}: kurdele yönü ${tag} (${m.dir.toFixed(3)} rad)`,
   );
-  ok(
-    !!m.tip && dot(m.tip) / Math.hypot(m.tip[0], m.tip[1]) > 0.98 && Math.hypot(m.tip[0], m.tip[1]) > 60,
-    `${name}: çizilen şeridin ucu rüzgâr yönünde (uç ${JSON.stringify(m.tip?.map((v) => +v.toFixed(1)))})`,
-  );
-  // uç hasar alanında biter (wd.json len × alan çarpanı): en çok 8 px taşar, 1 px'ten çok geride kalmaz
+  // çizilen satırlar: ucu hasar alanında biter (wd.json len × alan çarpanı), eni hasar şeridi kadar, 18 px önden başlar
+  // (GUST_HAND: yüzü örtmez) ve hattan kaymaz. Arkaya ya da yana çizilen tek piksel `near`/`side` ile yakalanır.
   const [id, lv] = Object.entries(w)[0],
-    L = WDJ[id].len[Math.min(lv, WDJ[id].len.length) - 1] * m.area,
-    over = m.tip ? Math.hypot(m.tip[0], m.tip[1]) - L : NaN;
-  ok(over <= 8 && over >= -1, `${name}: şeridin ucu hasar alanında (alan ${L}, taşma ${over.toFixed(1)} px)`);
-  // çapa kahramanın önünde (weapons.ts GUST_HAND), hasar hattının üstünde: yüzü örtmez, hattan kaymaz
+    at = (a) => a[Math.min(lv, a.length) - 1] * m.area,
+    L = at(WDJ[id].len),
+    H = at(WDJ[id].w) / 2,
+    over = m.tip - L;
   ok(
-    !!m.anchor && Math.hypot(m.anchor[0] - ux * 18, m.anchor[1] - uy * 18) <= 1.5,
-    `${name}: şeridin çapası kahramanın 18 px önünde (çapa ${JSON.stringify(m.anchor?.map((v) => +v.toFixed(2)))})`,
+    m.n > 40 && over <= 1.5 && over >= -6,
+    `${name}: kurdelenin ucu hasar alanında (alan ${L}, fark ${over.toFixed(1)} px, ${m.n} satır)`,
   );
-  const feetBehind = m.feet !== null && m.feet < m.fxY + 8 - uy * 18;
-  ok(feetBehind === uy < -0.38, `${name}: derinlik (yukarı esen kahramanın arkasında) ${feetBehind}`);
+  ok(
+    m.near >= 16 && m.near <= 26 && m.side <= H + 1.5 && Math.hypot(m.from[0], m.from[1]) < 20,
+    `${name}: kahramanın önünden başlar, hatta kalır (baş ${m.near.toFixed(1)}, yan ${m.side.toFixed(1)}/${H})`,
+  );
+  const up = uy < -0.38;
+  ok(
+    up ? m.behind : m.above && !m.behind,
+    `${name}: derinlik (yukarı esen kahramanın arkasında) ${m.behind}`,
+  );
   if (opts.face)
     ok(m.face === opts.face && m.heroFlip === opts.face < 0, `${name}: yön korunur face=${m.face}`);
   if (opts.aim)
@@ -428,6 +447,7 @@ try {
       face: 1,
     });
     await scenario(pg, `${tag} sağa yürü, düşman yanda (altta): en yakına eser`, w, {
+      tol: 0.03, // en yakına tam açıyla eser; kahraman bir adım yürüdüğü için ~1° kayar
       walk: 'ArrowRight',
       foe: [0, 70],
       dir: [0, 1],
