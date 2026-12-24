@@ -1,4 +1,5 @@
 import { hsh, Pad, HOT, LIT, MAIN, DEEP, INK } from './brush-fx';
+import type { Cell } from './brush-fx';
 
 /**
  * Gerçek açıda ve boyda çizilen fırça efektleri: Gruba Yaz şimşeği (düşmandan düşmana tam uç uca) ve Lodos kurdelesi
@@ -36,7 +37,14 @@ export function runsOf(p: Pad, ox: number, oy: number): Runs {
 }
 
 /** Kare uçlu kalın kırık çizgi: `w` px; `keep` parça parça kalma payı. */
-function fat(p: Pad, P: readonly (readonly [number, number])[], w: number, c: number, keep = 1, seed = 0) {
+export function fat(
+  p: Pad,
+  P: readonly (readonly [number, number])[],
+  w: number,
+  c: number,
+  keep = 1,
+  seed = 0,
+) {
   const k = Math.max(1, Math.round(w)),
     o = (k - 1) / 2;
   let run = 0;
@@ -197,7 +205,7 @@ const strands = (v: number, rich: boolean): Strand[] => {
  * Rüzgâr kurdelesi: `(x, y)`'den birim `(ux, uy)` yönünde, ucu tam `L`, eni tam `W` (hasar şeridi). `near` kahramanın
  * önünden başlama payı (px). Kare `f` (`GALE_T`).
  */
-export function gale(
+function galePad(
   x: number,
   y: number,
   ux: number,
@@ -208,7 +216,7 @@ export function gale(
   v: number,
   f: number,
   rich: boolean,
-): Runs {
+): readonly [p: Pad, cx: number, cy: number] {
   const p = new Pad(Math.ceil(Math.hypot(L / 2, W / 2)) + 3),
     cx = Math.round(x + (ux * L) / 2),
     cy = Math.round(y + (uy * L) / 2),
@@ -275,5 +283,14 @@ export function gale(
     pass(true);
     pass(false);
   });
-  return runsOf(p, cx, cy);
+  return [p, cx, cy];
+}
+export const gale = (...a: Parameters<typeof galePad>): Runs => runsOf(...galePad(...a));
+/** Aynı kurdele, ucu çapada (ulti cephesi: dokuya alınır, ön çizgide koşar). */
+export function galeCell(ang: number, L: number, W: number, v: number, f: number): Cell {
+  const c = Math.cos(ang),
+    s = Math.sin(ang),
+    [p, cx, cy] = galePad(-c * L, -s * L, c, s, L, W, 2, v, f, false),
+    o = p.cell();
+  return { ...o, ax: o.ax - cx, ay: o.ay - cy };
 }

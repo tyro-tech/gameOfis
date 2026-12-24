@@ -23,6 +23,9 @@ import {
 } from './ulti';
 import { readTime } from './speech';
 import { camZoom, snapDev } from './pixel-cam';
+import { ULTI_BRUSH } from '../art/brush-ulti';
+import { Access } from '../ui/access';
+import { brushBolt, brushUlti, MARK_CAP, nearPath } from './brush-view';
 
 /**
  * Persona ultilerinin sahnedeki davranışı (tablo docs/design/ulti-and-choices.md §2). A dalgası (Kart T5): Pınar,
@@ -82,7 +85,7 @@ const IMPL: Partial<Record<PersonaId, Impl>> = {
   pinar: {
     slow: (u) => ({ e: num(u, 'slow', 0.35), b: num(u, 'bossSlow', 0.6) }),
     fire(s) {
-      s.addFx({ k: 'ring', x: s.p.x, y: s.p.y - 8, R: 70, T: 0.6, c: 0x8fb8ff });
+      brushUlti(s, 'pinar', 'spin'); // latte sarmalı: buz havada asılı, halka görüşün kenarına yürür
     },
   },
   // Mahmut: 3 sn dokunulmaz + anlık iten halka (sıradan: itme + sersem + hasar; boss: yalnız hasar)
@@ -132,7 +135,8 @@ const IMPL: Partial<Record<PersonaId, Impl>> = {
     fire(s, u) {
       const p = s.p;
       s.ultiPt = { x: p.x + p.dx * num(u, 'ahead', 60), y: p.y + p.dy * num(u, 'ahead', 60) };
-      s.addFx({ k: 'ring', x: s.ultiPt.x, y: s.ultiPt.y, R: num(u, 'r', 140) * 0.5, T: u.dur, c: 0x7fe0ff });
+      // çekim alanı: kartlar gerçek yarıçaptan noktaya döner
+      brushUlti(s, 'serkan', 'pull', { x: s.ultiPt.x, y: s.ultiPt.y - 6, R: num(u, 'r', 140), T: u.dur });
     },
     step(s, u, dt) {
       const q = s.ultiPt;
@@ -159,8 +163,7 @@ const IMPL: Partial<Record<PersonaId, Impl>> = {
       around(s, q.x, q.y - 6, R, (e) => {
         s.ultiHit(e, num(u, 'dmg', 0.7), num(u, 'boss', 0.05));
       });
-      s.addFx({ k: 'burst', x: q.x, y: q.y, R: R * 1.4, T: 0.55, c: 0x7fe0ff });
-      s.addFx({ k: 'pop', x: q.x, y: q.y, R: 30, T: 0.4 });
+      brushUlti(s, 'serkan', 'blast', { x: q.x, y: q.y - 6, R }); // dış ışınlar tam hasar yarıçapı
       Audio.sfx('boom');
       Haptic.medium();
     },
@@ -183,7 +186,7 @@ const IMPL: Partial<Record<PersonaId, Impl>> = {
       const st = num(u, 'stun', 2.5);
       for (const e of del) if (!e.dead) rest.push(e); // tavanı aşan bildirimler de susar
       for (const e of rest) e.stun = Math.max(e.stun || 0, st);
-      s.addFx({ k: 'ring', x: p.x, y: p.y - 8, R: 120, T: 0.7, c: 0xb48cff });
+      brushUlti(s, 'hale', 'spin', { marks: nearestFirst(rest, p.x, p.y, MARK_CAP) });
     },
   },
   // Hüseyin (toplu duyuru): görüşteki düşmanlara en yakından zincir (en çok `n`), hedef başı maxHp × `dmg`; boss
@@ -201,18 +204,21 @@ const IMPL: Partial<Record<PersonaId, Impl>> = {
         s.ultiHit(e, num(u, 'dmg', 0.5), num(u, 'boss', 0.05));
         if (!e.dead) e.mark = until;
       }
-      if (pts.length > 1) s.addFx({ k: 'chain', x: p.x, y: p.y, T: 0.5, pts });
+      brushUlti(s, 'huseyin', 'spin');
+      brushBolt(s, s.w?.herkese ? 'herkese' : 'grup', nearPath(pts)); // yalnız vurulanlara gider
     },
   },
   // Erhan (fırtına uyarısı): bakış yönünde ekranı arkadan öne `dur` sn'de süpüren rüzgâr; değdiği tüm düşman mermileri
   // silinir (boss'unkiler dahil), sıradanlar `push` px itilir ve maxHp × `dmg` yer; boss itilmez, hasar ≤ `boss`
   erhan: {
-    fire(s) {
+    fire(s, u) {
       const p = s.p,
         L = Math.hypot(p.dx, p.dy),
         dx = L > 0.01 ? p.dx / L : p.face < 0 ? -1 : 1,
         dy = L > 0.01 ? p.dy / L : 0;
       s.ultiSt.wind = { x: p.x, y: p.y - 8, dx, dy, R: s.viewR(), hit: new Set() };
+      brushUlti(s, 'erhan', 'spin');
+      brushUlti(s, 'erhan', 'front', { y: p.y - 8, dir: Math.atan2(dy, dx), R: s.viewR(), T: u.dur });
     },
     step(s, u) {
       const w = s.ultiSt.wind;
@@ -272,7 +278,7 @@ const IMPL: Partial<Record<PersonaId, Impl>> = {
       s.ultiSt.last = { x: s.p.x, y: s.p.y };
       s.ultiSt.speed = 0;
       s.ultiSt.moved = 0;
-      s.addFx({ k: 'ring', x: s.p.x, y: s.p.y - 8, R: 60, T: 0.8, c: 0xe8d8a8 });
+      brushUlti(s, 'timur', 'spin'); // tek hamlede çekilen mürekkep çemberi
     },
     step(s, u, dt) {
       const st = s.ultiSt,
@@ -433,7 +439,8 @@ export function fireUlti(s: GameScene): boolean {
   // his: kısa vuruş donması (headless'ta yok), persona renginde flaş, ışık patlaması, ağır titreşim
   if (!s.manual) s.hitStop = Math.max(s.hitStop, ULTI.bar.hitStop);
   s.flash(col);
-  s.addFx({ k: 'burst', x: p.x, y: p.y - 10, R: 90, T: 0.6, c: colN, under: true }); // kahramanın arkasında
+  if (!ULTI_BRUSH[s.persona])
+    s.addFx({ k: 'burst', x: p.x, y: p.y - 10, R: 90, T: 0.6, c: colN, under: true }); // kahramanın arkasında
   Haptic.heavy();
   Audio.sfx('evo');
   const T = ultiText(s.persona),
@@ -498,7 +505,8 @@ export function drawUlti(s: GameScene, g: Phaser.GameObjects.Graphics) {
   if (!bar || bar.active <= 0) return;
   const st = s.ultiSt,
     w = st.wind;
-  if (w) {
+  // sade kip: rüzgârın ön çizgisi düz tel (yoksa kancalı şeritler: brush-view.ts `front`)
+  if (w && Access.calm) {
     const f = windFront(st.t, ultiDef(s.persona)?.dur ?? 1, w.R),
       cx = w.x + w.dx * f,
       cy = w.y + w.dy * f,

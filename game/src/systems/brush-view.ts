@@ -1,5 +1,6 @@
 import type Phaser from 'phaser';
 import type { Enemy, Fx, GameScene } from '../scenes/GameScene';
+import { DEEP, HOT, LIT, MAIN } from '../art/brush-fx';
 import type { Cell } from '../art/brush-fx';
 import {
   BITS_DT,
@@ -28,6 +29,19 @@ import {
   type Job,
   type Radial,
 } from '../art/brush-table';
+import {
+  BANDS,
+  BLAST_T,
+  PULL_N,
+  CARD_POSES,
+  SPIN_R,
+  SPIN_T,
+  ULTI_BRUSH,
+  ringRuns,
+  ultiJobs,
+} from '../art/brush-ulti';
+import { num, ultiDef, windFront } from './ulti';
+import type { PersonaId } from '../data';
 import { BOLT_T, GALE_T, HOP_DT, bolt, boltW, gale, type Runs } from '../art/brush-line';
 import { Access } from '../ui/access';
 import { GUST_BEHIND_UY, GUST_HAND, GUST_HITS } from '../art/pxfx';
@@ -61,7 +75,20 @@ export const BAKE_MS = 2,
 /** `Fx.br`: fırça efekti isteği. */
 export interface BrushFx {
   id: string;
-  kind: 'hit' | 'ring' | 'trail' | 'mini' | 'pop' | 'cut' | 'fan' | 'bolt' | 'gale';
+  kind:
+    | 'hit'
+    | 'ring'
+    | 'trail'
+    | 'mini'
+    | 'pop'
+    | 'cut'
+    | 'fan'
+    | 'bolt'
+    | 'gale'
+    | 'spin'
+    | 'pull'
+    | 'blast'
+    | 'front';
   /** gidiş yönü (rad) */
   dir: number;
   /** kahramana uzaklık (hat boyu) */
@@ -82,6 +109,8 @@ export interface BrushFx {
   lite?: boolean;
   /** şimşeğin durakları (dünya px) */
   pts?: readonly (readonly [number, number])[];
+  /** ultinin sahibi (`ULTI_BRUSH`) */
+  who?: string;
   /** rüzgâr şeridinin eni (boyu `Fx.R`) */
   w?: number;
   /** çizilmiş kareler (`parça × 8 + kare`) */
@@ -194,6 +223,56 @@ export function brushGale(
     { id, kind: 'gale', dir: Math.atan2(u[1], u[0]), w: W, marks: list, calm: Access.calm || !hotOk(s) },
     L,
   );
+}
+/**
+ * Ultinin büyük hâli (art/brush-ulti.ts), patlatınca bir kez: `spin` kahramanın çevresinde tam dönüş (`marks` susturulan
+ * düşmanlar), `pull` Serkan'ın çekimi (`R` çekim yarıçapı, `T` süresi), `blast` patlaması (`R` hasar yarıçapı), `front`
+ * Erhan'ın süpürmesi (`dir` yön, `R` yarı boy, `T` süresi). Sade kipte tek sakin halka.
+ */
+export function brushUlti(
+  s: GameScene,
+  who: string,
+  kind: 'spin' | 'pull' | 'blast' | 'front',
+  o: { x?: number; y?: number; R?: number; T?: number; dir?: number; marks?: Enemy[] } = {},
+) {
+  const u = ULTI_BRUSH[who];
+  if (!u) return;
+  const T = o.T ?? (kind === 'blast' ? BLAST_T[BLAST_T.length - 1] : SPIN_T[SPIN_T.length - 1]);
+  put(
+    s,
+    o.x ?? s.p.x,
+    o.y ?? s.p.y - 14,
+    T,
+    { id: u.of, kind, who, dir: o.dir ?? 0, marks: o.marks, calm: Access.calm },
+    o.R ?? SPIN_R,
+  );
+}
+/**
+ * Toplu Duyuru'nun şimşeği yolu: hedef listesi aynı, çizim sırası en kısa gezinti (ilk nokta kahraman). Önce en yakından
+ * en yakına, sonra kesişen parçalar ters çevrilir: şimşek ekranı baştan başa çaprazlamaz.
+ */
+export function nearPath(pts: readonly (readonly [number, number])[]) {
+  const len = (a: readonly number[], b?: readonly number[]) => (b ? Math.hypot(a[0] - b[0], a[1] - b[1]) : 0),
+    o = pts.slice(0, 1),
+    left = pts.slice(1);
+  while (left.length) {
+    const at = o[o.length - 1];
+    let b = 0;
+    left.forEach((q, i) => {
+      if (len(at, q) < len(at, left[b])) b = i;
+    });
+    o.push(left.splice(b, 1)[0]);
+  }
+  for (let pass = 0, cut = true; cut && pass < 8; pass++) {
+    cut = false;
+    for (let i = 1; i < o.length - 1; i++)
+      for (let k = i + 1; k < o.length; k++)
+        if (len(o[i - 1], o[k]) + len(o[i], o[k + 1]) < len(o[i - 1], o[i]) + len(o[k], o[k + 1]) - 0.01) {
+          o.splice(i, k - i + 1, ...o.slice(i, k + 1).reverse());
+          cut = true;
+        }
+  }
+  return o;
 }
 const CUTS = new WeakMap<object, number>();
 /** iki kesik çizimi arası en az (sn) */
@@ -322,6 +401,24 @@ export class BrushView {
   private static radKey = (b: BrushSpec, kind: Radial, R: number) =>
     `${BrushView.fixKey(b)}_${kind}_${Math.round(R)}`;
 
+  /** Oynanan karakterin ulti takımı: silahından sonra kuyruğa girer, çubuk dolmadan çok önce hazır. */
+  private wantUlti(who: string) {
+    const u = ULTI_BRUSH[who],
+      b = u && BRUSH[u.of];
+    if (!b) return;
+    this.need(
+      `brush_ulti_${u.form}`,
+      b,
+      () =>
+        ultiJobs(
+          u.form,
+          num(ultiDef(who as PersonaId), 'blastR', 70),
+          num(ultiDef(who as PersonaId), 'r', 110),
+        ),
+      1024,
+    );
+  }
+  private asked = false;
   /** Bu yarıçapın kareleri lazım olacak: yoksa kuyruğa al (silah her adım sorar; varsa bedeli bir arama). */
   want(id: string, R = 0, kind?: Radial) {
     const b = BRUSH[id];
@@ -411,6 +508,10 @@ export class BrushView {
   draw() {
     const { s } = this,
       a = Access.vfxAlpha;
+    if (!this.asked && s.ultiBar && s.rt > 0.2) {
+      this.asked = true;
+      this.wantUlti(s.persona);
+    }
     if (this.queue.length) this.bake(s.rt < 1.5 ? BAKE_FIRST_MS : BAKE_MS);
     this.top.begin();
     this.low.begin();
@@ -427,6 +528,7 @@ export class BrushView {
       else if (f.br.kind === 'fan') this.drawFan(f, a);
       else if (f.br.kind === 'bolt') this.drawBolt(f, a);
       else if (f.br.kind === 'gale') this.drawGale(f, a);
+      else if (f.br.kind !== 'hit') this.drawUlti(f, a);
       else this.drawHit(f, a);
     }
     this.drawTails(a);
@@ -701,6 +803,106 @@ export class BrushView {
       b.marks!.slice(0, GUST_HITS).forEach((e, q) => {
         if (!e.dead) this.put(this.top, tex, `curl_${(b.n + q) & 1}_${c}`, e.x, e.y - 12, ux < 0, a);
       });
+  }
+  private ring(f: Fx, x: number, y: number, R: number, w: number, c: readonly [number, number], a: number) {
+    const v = this.s.view(),
+      p = this.s.p;
+    this.lines(
+      2,
+      ringRuns(x, y, R, w, c, [p.x - v.w / 2 - 8, p.y - v.h / 2 - 40, p.x + v.w / 2 + 8, p.y + v.h / 2 + 40]),
+      BRUSH[f.br!.id]!.ramp,
+      a,
+    );
+  }
+  private drawUlti(f: Fx, a: number) {
+    const b = f.br!,
+      { s } = this,
+      p = s.p,
+      form = ULTI_BRUSH[b.who!]!,
+      R = f.R ?? SPIN_R,
+      tex = `brush_ulti_${form.form}`,
+      u = f.t / f.T;
+    if (b.calm) {
+      // sade kip: alanın yerinde tek ince halka (Erhan'ın cephesini `ulti-fx.ts` düz çizgiyle gösterir)
+      if (b.kind !== 'front' && f.t < 0.6)
+        this.ring(f, b.kind === 'spin' ? p.x : f.x, b.kind === 'spin' ? p.y - 14 : f.y, R, 2, [DEEP, LIT], a);
+      return;
+    }
+    if (!s.textures.exists(tex)) this.wantUlti(b.who!);
+    if (!this.ready(tex)) return;
+    if (b.kind === 'spin') {
+      const k = frameAt(SPIN_T, f.t),
+        big = form.form === 'swirl' || form.form === 'enso' || form.form === 'hush',
+        x = p.x,
+        y = p.y - 14;
+      if (k >= 0)
+        for (let h = 0; h < BANDS; h++)
+          // dağılırken zemine iner: boss uyarısı onun üstünde okunur; küçük dönüş kahramanın arkasında
+          this.put(
+            k < 6 ? this.top : this.low,
+            tex,
+            `spin_${k}_${h}`,
+            x,
+            y,
+            false,
+            a,
+            k < 6 && !big ? p.y - 0.02 : undefined,
+          );
+      if (form.wide && f.t > 0.3 && f.t < 0.85) {
+        const q = 1 - (1 - (f.t - 0.3) / 0.55) ** 1.7;
+        this.ring(
+          f,
+          x,
+          y,
+          SPIN_R + (s.viewR() - SPIN_R) * q,
+          q < 0.35 ? 4 : q < 0.75 ? 3 : 2,
+          [DEEP, q < 0.5 ? HOT : LIT],
+          a,
+        );
+      }
+      const m = frameAt(MARK_T, f.t - 0.12),
+        fix = BrushView.fixKey(BRUSH[b.id]!);
+      if (b.marks?.length && f.t > 0.12 && m >= 0 && s.textures.exists(fix))
+        for (const e of b.marks) if (!e.dead) this.put(this.mark, fix, `mark_${m}`, e.x, e.y - 43, false, a);
+    } else if (b.kind === 'pull') {
+      // çekim alanı: dış halka tam `R`; içinde noktaya akan yaldız sarmal (zeminde), üstünde kartlar
+      this.ring(f, f.x, f.y, R, 2, [DEEP, MAIN], a);
+      const k = Math.min(PULL_N - 1, Math.floor(u * PULL_N)),
+        N = 9;
+      for (let h = 0; h < BANDS; h++) this.put(this.low, tex, `pull_${k}_${h}`, f.x, f.y, false, a);
+      for (let i = 0; i < N; i++) {
+        const lag = (i % 3) * 0.12,
+          q = Math.max(0, Math.min(1, (u - lag * 0.4) / (1 - lag * 0.4))),
+          r = 9 + (R - 14) * (1 - q ** 1.5) * (0.72 + (0.28 * ((i * 5) % 7)) / 6),
+          w = (i / N + 0.55 * q + 1.25 * q * q) * Math.PI * 2,
+          x = f.x + Math.cos(w) * r,
+          y = f.y + Math.sin(w) * r,
+          // gidiş: teğet + içeri
+          dir = w + Math.PI / 2 + 0.35 + 0.5 * q,
+          d = dirOf(dir);
+        this.put(this.top, tex, `tail_${d.i}`, x, y, d.flip, a);
+        this.put(this.top, tex, `card_${(Math.floor(f.t * 16) + i * 3) % CARD_POSES}`, x, y, false, a);
+      }
+    } else if (b.kind === 'blast') {
+      const k = frameAt(BLAST_T, f.t);
+      if (k < 0) return;
+      for (const h of [0, 1]) this.put(this.top, tex, `blast_${k}_${h}`, f.x, f.y, false, a);
+      if (k > 1) this.ring(f, f.x, f.y, R, k < 4 ? 3 : 1, [DEEP, k < 4 ? LIT : MAIN], a);
+    } else {
+      // cephe: kancalı şeritler ön çizgide yan yana; en öndekinin ucu tam çizgide
+      const c = Math.cos(b.dir),
+        z = Math.sin(b.dir),
+        at = windFront(f.t, f.T, R),
+        { i: d, flip } = dirOf(b.dir),
+        v = s.view();
+      for (let i = 0, q = -R + 10; q < R; i++, q += 26 + ((i * 5) % 3) * 6) {
+        const back = [0, 26, 9, 38, 16, 3, 30][i % 7],
+          x = f.x + c * (at - back) - z * q,
+          y = f.y + z * (at - back) + c * q;
+        if (Math.abs(x - p.x) > v.w / 2 + 70 || Math.abs(y - p.y) > v.h / 2 + 90) continue;
+        this.put(this.top, tex, `gust_${d}_${(i * 2) % 3}_${(Math.floor(f.t * 14) + i) % 3}`, x, y, flip, a);
+      }
+    }
   }
   /** Uçan mermilerin izi: latte'nin süt damlaları (geçtiği yay üstünde), kartın varak çizgisi. */
   private drawTails(a: number) {

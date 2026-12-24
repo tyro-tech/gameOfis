@@ -46,7 +46,12 @@ export class Pad {
   private y0 = 1e9;
   private x1 = -1;
   private y1 = -1;
-  constructor(readonly r: number) {
+  /** `top`–`bot`: yalnız bu satırlar çizilir (büyük kare şerit şerit üretilir) */
+  constructor(
+    readonly r: number,
+    private top = -r,
+    private bot = r,
+  ) {
     this.n = r * 2 + 1;
     this.d = new Uint8Array(this.n * this.n);
   }
@@ -59,7 +64,7 @@ export class Pad {
   set(x: number, y: number, c: number) {
     x = Math.round(x) + this.r;
     y = Math.round(y) + this.r;
-    if (x < 0 || y < 0 || x >= this.n || y >= this.n) return;
+    if (x < 0 || x >= this.n || y < this.top + this.r || y > this.bot + this.r) return;
     this.d[y * this.n + x] = c;
     this.grow(x, y);
   }
@@ -73,8 +78,8 @@ export class Pad {
     const { n, r, d } = this,
       x0 = Math.max(-r, Math.floor(ax)),
       x1 = Math.min(r, Math.ceil(bx)),
-      y1 = Math.min(r, Math.ceil(by));
-    for (let y = Math.max(-r, Math.floor(ay)); y <= y1; y++)
+      y1 = Math.min(this.bot, Math.ceil(by));
+    for (let y = Math.max(this.top, Math.floor(ay)); y <= y1; y++)
       for (let x = x0; x <= x1; x++) {
         const c = f(x, y);
         if (!c) continue;
@@ -88,6 +93,18 @@ export class Pad {
     const { n, r, d } = this;
     for (let y = -r, i = 0; y <= r; y++)
       for (let x = -r; x < n - r; x++, i++) if (x * x + y * y > R * R) d[i] = 0;
+    return this;
+  }
+  /** Yalnız bu satırlar kalır (şerit üretiminde komşu payını at). */
+  rows(top: number, bot: number) {
+    const { n, r, d } = this,
+      a = Math.max(0, top + r),
+      b = Math.min(n - 1, bot + r);
+    d.fill(0, 0, a * n);
+    d.fill(0, (b + 1) * n);
+    this.y0 = Math.max(this.y0, a);
+    this.y1 = Math.min(this.y1, b);
+    if (this.y0 > this.y1) this.x1 = -1;
     return this;
   }
   line(x0: number, y0: number, x1: number, y1: number, c: number) {
