@@ -524,7 +524,10 @@ try {
     pg.setDefaultNavigationTimeout(120000);
     pg.on('pageerror', (e) => errs.push(`${name} PAGE ${e.message}`));
     pg.on('console', (m) => m.type() === 'error' && errs.push(`${name} CONSOLE ${m.text()}`));
-    await pg.goto(`http://localhost:${PORT}/?test&modes&agenda=kopru&curse=kamera${q}`);
+    // personalar baştan açık (2026-12-24); açılma töreni (F6T) eski kilit kuralıyla sınanır: `?locks`
+    await pg.goto(
+      `http://localhost:${PORT}/?test&modes&agenda=kopru&curse=kamera${q}${F6T.includes(name) ? '&locks' : ''}`,
+    );
     await pg.waitForFunction(() => window.__ofis?.scene.getScenes(true).length > 0, null, { timeout: 30000 });
     await pg.evaluate(
       ([sv, ls]) => {

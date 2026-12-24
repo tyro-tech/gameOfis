@@ -530,8 +530,8 @@ const saved = (pg) => pg.evaluate(() => JSON.parse(localStorage.getItem('of_save
   ok(DESK.handbook.intro.includes(q.desk.intro), `pc: El Kitabı girişi onaylı (${q.desk.intro})`);
   ok(q.desk.tab === 'staff' && q.desk.rows.length >= 2, `pc: Personel sekmesi (${q.desk.rows.length} satır)`);
   ok(
-    q.desk.rows.includes('???') && !q.desk.rows.includes('Lodos Erhan'),
-    'pc: kilitli persona adı gizli (???)',
+    !q.desk.rows.includes('???') && q.desk.rows.includes('Lodos Erhan'),
+    'pc: bütün personalar açık, adları yazılı (Cenk 2026-12-24)',
   );
   const en = q.desk.tabs.find((t) => t.id === 'enemies');
   await pg.mouse.click(mid(en, q.s).x, mid(en, q.s).y);

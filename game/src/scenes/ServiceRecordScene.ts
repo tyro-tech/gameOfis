@@ -515,7 +515,8 @@ export class ServiceRecordScene extends Phaser.Scene {
     sv: SaveData,
     areaH: number,
   ) {
-    const done = goalsOf(sv)?.done.length ?? 0,
+    const got = new Set(goalsOf(sv)?.done ?? []),
+      done = F3_GOALS.goals.filter((g) => got.has(g.id)).length, // eski kayıttaki persona hedefleri sayılmaz (herkes açık)
       unseen = unseenGoals(sv),
       un = achUnseen(sv).length,
       // sekmenin sağındaki çipler: HEDEFLER sayaç (+ görülmemiş), BAŞARIMLAR görülmemiş

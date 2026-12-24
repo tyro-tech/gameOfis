@@ -2,7 +2,7 @@
 title: OF!İŞ GDD
 owner: game-designer
 status: living
-updated: 2026-12-13
+updated: 2026-12-24
 ---
 
 # OF!İŞ GDD
@@ -608,6 +608,7 @@ Pixel artist için ayrı brief: [OF!İŞ — Pixel Artist Brief](https://claude.
 - (2026-11-29) **Başlangıç personaları Ice Latte Pınar ve Hallederiz Serkan.** EYT Mahmut ilk Fesih Bildirimi'nde, Demirbaş İbrahim ilk kez 18:00'e ulaşınca açılır (erken ve tematik; tür pratiği: ilk açılma 1–3 run içinde). İlk ekranda yalnızca açık personalar (Pınar, Serkan) büyük kartla; kilitliler "İK onayı bekleyenler" başlığının altında, aşağı kaydırınca (siluet + "İK ONAYI BEKLENİYOR" + koşul). Açılan persona üst bölüme geçer, başlıkta bir kez "İK ONAYLADI". Persona kartı şablonlu: lakap, rol · yaş, silah + etkiler (veriden), Can/Hız çubukları, alıntı. Başlıktaki ayarlar ⚙️ paneline taşındı; mesai süresi başlat düğmesinin altında.
 - (2026-11-29) **Mesai başı kahraman cut-in'i:** seçilen kahraman boss gelişi gibi tanıtılır (eğik şerit, önden büst, lakap, rol, silah, alıntı); her persona ilk kez tam, sonraki günler kısa, dokununca geçilir. Kahraman sprite'larında ince işçilik turu: imza eşyası büyük ve kıyafetten 1 px ayrı (Pınar'ın ice latte'si, Mahmut'un gazetesi, Serkan'ın telefonu, İbo'nun laptop/kulaklığı), ayakkabılar karaktere özel (Pınar kürklü kışlık bot, Mahmut loafer, İbo sneaker).
 - (2026-11-29, 7. faz) **8 açılacak persona, sırayla:** EYT Mahmut (ilk Fesih), Demirbaş İbrahim (ilk 18:00), Neyse Hale (3 Fesih), Kurumsal Hüseyin (8 mesai), Lodos Erhan (bir Cuma), Ajan Mehmet (tek mesaide 1.500 etkisiz), Sensei Timur (üç mesai kazancı; ilk kuralda tam mesai kazancıydı, tempo seçimi 2026-12-10'da kalktı), Don Juan Nuri (tek mesaide ₺250). Tür pratiği: ilkler 1–3 mesaide ve öğretici, sonrakiler oyun stiline bağlı, hiçbiri grind değil. Açılan ama henüz oynanamayan persona (silah/sprite yok) kartta "YAKINDA" der, seçilmez. Nuri'nin unvanından "Latin" çıkarıldı (kimlik esprisi yok).
+- (2026-12-24) **Bütün personalar baştan herkese açık** (Cenk: "Evet, hepsi açılsın"), gizli Murat Bey dahil. 2026-11-29'daki "8 açılacak persona" kararı askıda: kural kodda duruyor, `goals.json openRoster: false` ile geri gelir. "Persona aç" hedefleri ve açılış töreni kalktı; başarımlar koşulunu yazar.
 - (2026-11-29) **İşe alışma dönemi:** 09:00–11:24 (ilk 240 oyun saniyesi) temas hasarı %40'tan %100'e, düşman doğma sıklığı da aynı oranda doğrusal artar (`EASE`). Ölçüm (karışık oyun, 11:00'de ortalama can): Pınar %70→81, İbo %50→76, Serkan %32→78; yürüyen İbo ölümleri 4/6→0/6. 11:24'ten sonrası değişmedi. Tamamen hareketsiz kalan kırılgan personalar (Pınar, Serkan) hâlâ 6'da 2 ölebiliyor: tür gereği hareket şart.
 - (2026-11-29) Kahraman duruma göre anlık, persona sesine uygun kara ofis/IT mizahı yapıyor (bkz. "Ana karakter cevap veriyor").
 

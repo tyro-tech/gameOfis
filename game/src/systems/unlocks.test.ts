@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { PERSONA, ROSTER, SURVIVOR } from '../data';
+import { ACH, F3_GOALS, PERSONA, ROSTER, SURVIVOR, openGoals, openRoster } from '../data';
+import { achBand, achHint } from './achievements';
 import { bars, effects, nameLine, roleLine } from '../ui/persona-info';
 import { ORDER, UNLOCK, freshUnlocks, isPlayable, isUnlocked, progress, unlockHint } from './unlocks';
 import type { SaveData } from './save';
@@ -18,6 +19,33 @@ const sv = (o: Partial<SaveData> = {}) =>
     ...o,
   }) as SaveData;
 const unlocked = (s: SaveData) => ORDER.filter((id) => isUnlocked(id, s));
+
+describe('bütün personalar açık (Cenk 2026-12-24 "Evet, hepsi açılsın")', () => {
+  it('oyunda açık; `?locks` ve veri bayrağı eski kilitleri geri getirir', () => {
+    expect(openRoster('')).toBe(true);
+    expect(openRoster('?test&iv=1')).toBe(true);
+    expect(openRoster('?test&locks')).toBe(false);
+    expect(openRoster('', false)).toBe(false);
+    expect(openRoster(null)).toBe(false); // birim testi: aşağıdaki kilit kuralları sınanmaya devam eder
+  });
+  it('yeni oyuncuda 11 persona da açık (gizli Murat Bey dahil), açılış töreni yok', () => {
+    expect(ORDER.every((id) => isUnlocked(id, sv(), true))).toBe(true);
+    expect(freshUnlocks(sv({ runs: 9, wins: 4, fesih: 3 }), true)).toEqual([]);
+  });
+  it('"persona aç" hedefleri düşer, ötekiler kalır', () => {
+    const g = openGoals(F3_GOALS, true).goals;
+    expect(g.some((x) => x.cat === 'persona')).toBe(false);
+    expect(g).toHaveLength(F3_GOALS.goals.filter((x) => x.cat !== 'persona').length);
+    expect(openGoals(F3_GOALS, false)).toBe(F3_GOALS);
+  });
+  it('yalnız persona açan başarım "… başvurdu" demez, koşulunu yazar; başka şey de açan aynı kalır', () => {
+    const only = ACH.goals.filter((d) => d.unlock.every((u) => u.persona));
+    expect(only.length).toBeGreaterThan(0);
+    for (const d of only) expect(achBand(d, ACH, true)).toBe(achHint(d));
+    const mixed = ACH.goals.filter((d) => !only.includes(d));
+    for (const d of mixed) expect(achBand(d, ACH, true)).toBe(achBand(d, ACH, false));
+  });
+});
 
 describe('persona kilitleri', () => {
   it('baştan yalnızca Pınar ve Serkan; 8 persona + gizli Murat Bey açılacak', () => {

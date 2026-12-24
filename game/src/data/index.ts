@@ -1205,6 +1205,8 @@ export interface AchData {
 }
 /** R16 Yıllık Hedefler (`goals.json`): kapı + hedef listesi + metin (`text`, onay akışından; yoksa nötr) */
 export interface GoalsData extends F3ItemData {
+  /** bütün personalar baştan açık (`openRoster()`) */
+  openRoster?: boolean;
   /** Survivor başarımları (ayrı kapı `survivor.approved`; R16 kapısından bağımsız) */
   survivor?: AchData;
   v: number;
@@ -1224,7 +1226,18 @@ export interface ContractData extends F3ItemData {
   /** Narrative: title, row, sub, `<tip>.name`, `<tip>.desc` */
   text?: Record<string, string>;
 }
-export const F3_GOALS = F3_GOALS_ as GoalsData;
+/**
+ * Bütün personalar baştan açık mı (Cenk 2026-12-24 "Evet, hepsi açılsın"; `goals.json openRoster`). `?locks` eski
+ * kilitleri geri getirir (kilit kurallarını sınayan testler). Tarayıcı dışında (birim testi) kapalı: `q` null.
+ */
+export const openRoster = (
+  q: string | null = typeof location !== 'undefined' ? location.search : null,
+  on = (F3_GOALS_ as GoalsData).openRoster === true,
+) => on && q !== null && !/[?&]locks\b/.test(q);
+/** Hedef tablosu; personalar açıkken "persona aç" hedefleri düşer (ödülü kalmadı) */
+export const openGoals = (d: GoalsData, open: boolean): GoalsData =>
+  open ? { ...d, goals: d.goals.filter((g) => g.cat !== 'persona') } : d;
+export const F3_GOALS = openGoals(F3_GOALS_ as GoalsData, openRoster());
 /** Survivor başarımları (`goals.json survivor`) */
 export const ACH = (F3_GOALS_ as GoalsData).survivor as AchData;
 export const F3_TADIL = F3_TADIL_ as TadilData;

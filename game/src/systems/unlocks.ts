@@ -1,10 +1,11 @@
-import { ACH, PERSONA, SURVIVOR, type AnyPersonaId, type PersonaId } from '../data';
+import { ACH, PERSONA, SURVIVOR, openRoster, type AnyPersonaId, type PersonaId } from '../data';
 import { achHint, achPersonaOpen, achStat, bridged, personaAch } from './achievements';
 import { ivOn } from './interview';
 import type { SaveData } from './save';
 
 /**
- * Persona kilitleri. Baştan 2 oynanabilir persona (Pınar, Serkan), 8 açılacak (2026-11-29, Cenk) + gizli Murat Bey
+ * Persona kilitleri. **2026-12-24'ten beri kapalı** (Cenk "Evet, hepsi açılsın"; `data openRoster()`): herkes baştan
+ * açık, tören yok. Aşağıdaki kural `goals.json openRoster: false` ya da `?locks` ile geri gelir. Eski kural: baştan 2 oynanabilir persona (Pınar, Serkan), 8 açılacak (2026-11-29, Cenk) + gizli Murat Bey
  * (FK2: Faz E hediyesi `murat10`; açılana kadar "???").
  * Tür pratiği: ilk açılmalar 1–3 mesaide gelir ve oyunu öğretir (kaybetmek, 18:00'e ulaşmak), sonrakiler
  * oyun stiline bağlanır (Cuma, tam mesai, tek mesaide çok etkisiz / prim); hiçbiri uzun tekrar istemez.
@@ -125,7 +126,8 @@ const bridgeUnlocked = (id: AnyPersonaId, sv: SaveData) => {
  */
 export const achRegime = (q: string | null = typeof location !== 'undefined' ? location.search : null) =>
   q !== null && ACH.approved && ivOn(q);
-export function isUnlocked(id: AnyPersonaId, sv: SaveData) {
+export function isUnlocked(id: AnyPersonaId, sv: SaveData, open = openRoster()) {
+  if (open) return true;
   if (achRegime()) {
     const r = achPersonaOpen(id, sv, () => bridgeUnlocked(id, sv));
     if (r !== null) return r;
@@ -167,7 +169,8 @@ export function unlockGoal(id: AnyPersonaId, sv: SaveData): { hint: string; frac
   const n = Math.min(u.have(sv), u.need);
   return { hint: u.hint, frac: n / u.need, text: u.hidden ? '' : u.fmt ? u.fmt(n, sv) : `${n}/${u.need}` };
 }
-/** Açılmış ama töreni henüz gösterilmemiş personalar. */
-export function freshUnlocks(sv: SaveData): AnyPersonaId[] {
+/** Açılmış ama töreni henüz gösterilmemiş personalar (herkes baştan açıkken tören yok). */
+export function freshUnlocks(sv: SaveData, open = openRoster()): AnyPersonaId[] {
+  if (open) return [];
   return ORDER.filter((id) => UNLOCK[id] && isUnlocked(id, sv) && !sv.seenUnlock.includes(id));
 }

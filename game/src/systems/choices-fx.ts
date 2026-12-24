@@ -1,4 +1,4 @@
-import { CHOICES, ED, type Choice, type ChoiceScene, type DayEvent } from '../data';
+import { CHOICES, ED, openRoster, type Choice, type ChoiceScene, type DayEvent } from '../data';
 import type { GameScene, Enemy } from '../scenes/GameScene';
 import {
   CH,
@@ -95,7 +95,8 @@ export function startChoiceRun(g: GameScene) {
       do: 'banner',
       keep: true, // T21: kalıcı hediye haberi boss sırasında düşmez (systems/boss-hush.ts)
       title: `YENİ: ${d.name.toLocaleUpperCase('tr')}`,
-      sub: `${d.desc ?? ''}${toast ? ` ${d.by ?? ''}: "${toast}"` : ''}`.trim(),
+      // personalar baştan açıkken "karakter seçiminde açıldı" cümlesi düşer, Murat'ın sözü kalır
+      sub: `${d.fx.unlock && openRoster() ? '' : (d.desc ?? '')}${toast ? ` ${d.by ?? ''}: "${toast}"` : ''}`.trim(),
     } as DayEvent);
   });
   if (fresh.length) {
