@@ -17,7 +17,13 @@
 import type { PersonaId } from '../data';
 import type { Pt } from './cel';
 import type { ArtFrame } from './hero-look';
+import { HALE_FEET, HALE_FOOT, HALE_IDLE, HALE_SHADE, stageHale } from './stage-hale';
+import { haleStage } from './stage-hale-scene';
+import { HUSEYIN_FEET, HUSEYIN_FOOT, HUSEYIN_IDLE, HUSEYIN_SHADE, stageHuseyin } from './stage-huseyin';
+import { huseyinStage } from './stage-huseyin-scene';
 import { CANVAS } from './stage-kit';
+import { MURAT_FEET, MURAT_FOOT, MURAT_IDLE, MURAT_SHADE, stageMurat } from './stage-murat';
+import { muratStage } from './stage-murat-scene';
 import { PINAR_FEET, PINAR_SOLE, stagePinar } from './stage-pinar';
 import { ground, pinarStage, timurStage, type Plate, type StageView } from './stage-scenes';
 import { stageTimur, TIMUR_FEET, TIMUR_SOLE } from './stage-timur';
@@ -66,5 +72,29 @@ export const STAGE: Partial<Record<PersonaId, StageLook>> = {
     top: 9,
     scene: lit(timurStage, TIMUR_FEET, '#071a22'),
     rim: '#ffc94d',
+  },
+  hale: {
+    figure: () => stageHale(),
+    idle: HALE_IDLE,
+    foot: HALE_FOOT,
+    top: 17,
+    scene: lit(haleStage, HALE_FEET, HALE_SHADE),
+    rim: '#b48cff',
+  },
+  huseyin: {
+    figure: () => stageHuseyin(),
+    idle: HUSEYIN_IDLE,
+    foot: HUSEYIN_FOOT,
+    top: 25,
+    scene: lit(huseyinStage, HUSEYIN_FEET, HUSEYIN_SHADE),
+    rim: '#ff9a3c',
+  },
+  murat: {
+    figure: () => stageMurat(),
+    idle: MURAT_IDLE,
+    foot: MURAT_FOOT,
+    top: 28,
+    scene: lit(muratStage, MURAT_FEET, MURAT_SHADE),
+    rim: '#ff9a7a',
   },
 };
