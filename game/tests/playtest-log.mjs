@@ -183,8 +183,10 @@ try {
     };
     const objs = () => all(T.children.list);
     const txt = (s) => objs().find((o) => o.type === 'Text' && o.text === s && o.visible);
-    // başlıktaki Ayarlar düğmesi (container: çerçeve + yazı)
-    const btn = T.children.list.find((c) => c.list?.some((o) => o.type === 'Text' && o.text === 'Ayarlar'));
+    // Ayarlar düğmesi (container: çerçeve + yazı): telefonda sağ üstte dişli, geniş ekranda alt sırada yazılı
+    const btn =
+      T.children.getByName('gearBtn') ??
+      T.children.list.find((c) => c.list?.some((o) => o.type === 'Text' && o.text === 'Ayarlar'));
     btn.list[0].emit('pointerup');
     const head = objs()
       .filter((o) => o.type === 'Text' && o.text === 'Ayarlar')

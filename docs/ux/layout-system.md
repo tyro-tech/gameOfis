@@ -244,7 +244,7 @@ Telefon Title değişmez (güvenli alan zaten doğru), yalnız ofsetleri token'a
 **Sadeleşme (Cenk 2026-12-23: "karakter seçim ekranları çok kalabalık günün vakası..vb çok yoğun gözle rahat seçemiyorum").** Yukarıdaki tablonun yerine geçer:
 
 - **Kadro yüzleri:** telefonda iki sıra (6 + 5), yüz 44–56 pt (eskiden 32); iki sütunda tek sıra.
-- **Künye:** yalnız silah ve ulti. Etkiler, hayatta kalma aracı, Can/Hız ve dosya satırı "Ayrıntı" kâğıdında (`ui/dossier-rows.ts`): telefonda dosyanın ikinci sekmesi, iki sütunda künyenin altındaki düğme. Kilitli personada yok.
+- **Künye:** silah, ulti ve Can/Hız (Cenk aynı akşam: "karakter ekranına can ve hızı koyabilirsin"). Etkiler, hayatta kalma aracı ve dosya satırı "Ayrıntı" kâğıdında (`ui/dossier-rows.ts`): telefonda dosyanın ikinci sekmesi, iki sütunda künyenin altındaki düğme. Kilitli personada yok.
 - **Günün Vakası:** büyük satır yok; alt sırada "Vaka" düğmesi (oynanmadıysa kırmızı nokta), kural ve durum kendi kartında (`ui/daily-ui.ts dailySheet`).
 - **Ayarlar:** telefonda ve dar iki sütunda sağ üstte dişli (mod ekranıyla aynı yer), geniş PC'de alt sırada.
 

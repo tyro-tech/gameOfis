@@ -365,7 +365,8 @@ export class TitleScene extends Phaser.Scene {
       PLATE = tight ? 44 : split ? 58 : (small ? 46 : 56) - OVER, // lakap + rol
       /** iki sütunda künyenin altındaki Ayrıntı düğmesi (telefonda dosya sekmesi) */
       DETAIL = split ? (LT.input === 'touch' ? 44 : 34) : 0,
-      INFO = 2 * ROW + (split ? 24 + DETAIL : 12), // silah, ulti (açıklaması alt satıra inebilir)
+      // silah, ulti (açıklaması alt satıra inebilir; en kısa telefonda yer yoksa düşer), Can/Hız
+      INFO = 3 * ROW + 4 + (split ? 24 + DETAIL : small ? 2 : 20),
       // 320×568: fotoğraf okunur kalsın diye alıntı düşer; kompakt iki sütunda başlıkla başlat arasına sığmıyorsa da
       noQuote = small || (tight && btnY - START_H / 2 - 12 - (top + 40) < PLATE + 8 + 54 + 8 + INFO),
       BUBBLE = noQuote ? 0 : split ? 54 : 44,
