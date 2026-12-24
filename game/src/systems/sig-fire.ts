@@ -87,7 +87,7 @@ function flyStep(s: GameScene, list: Fling[], A: AimCounter, areaMul: number, dt
         e.y += st.dy;
       }
     }
-    e.flash = Math.max(e.flash, 0.05); // uçan düşman beyaz: mermi olduğu okunur
+    // beyaz parlama yalnız fırlatma anında (`launch`): uçarken rengiyle görünür, uçtuğunu arkasındaki tel söyler
     if (l.left > 0)
       s.query(e.x, e.y - 6, A.hitR * areaMul, (o) => {
         if (l.left <= 0 || l.hit.has(o) || o === e || o.dead) return;
@@ -153,7 +153,7 @@ export function counterFire(s: GameScene, id: string, i: number, dt: number, M: 
       });
       brushRing(s, id, t.x, t.y - 8, R2, true);
     }
-    brushHit(s, id, t.x, t.y - 8, R, dx, dy, !!t.boss);
+    brushHit(s, id, t.x, t.y - 8, R, dx, dy, !!t.boss, t !== ts[0]);
   }
   Sound.weapon(id, s.persona);
   s.attackAnim();

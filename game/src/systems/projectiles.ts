@@ -5,6 +5,7 @@ import type { GameScene, Enemy } from '../scenes/GameScene';
 import { slowBy } from './faz2';
 import { shotPasses } from './boss-lead';
 import { boomStep, type Boom } from './aim-modes';
+import { brushCut, brushPop } from './brush-view';
 import { SHOT_GROUND } from './room-solid';
 import { Access } from '../ui/access';
 import { S2_TEX } from '../art/s2-weapon-art';
@@ -323,13 +324,13 @@ export function updateShots(s: GameScene, dt: number) {
         const tx = sh.tx!,
           ty = sh.ty!;
         const got = new Set<Enemy>();
+        let boss = false;
         s.query(tx, ty, sh.r!, (e) => {
           got.add(e);
+          boss ||= !!e.boss;
           s.hit(e, sh.dmg, e.x - tx, e.y - ty, sh.w ?? 'latte');
         });
-        // hedef noktası düşmanın 8 px üstü (`weapons.ts` latte `ty`), hedef uçuşta birkaç px kayar: ayak sırası ty + 16
-        // → vurulan düşmanın önünde (sıçrama okunur), ayağı daha aşağıdaki düşman/kahramanın arkasında
-        hitPx(s, shotPx(sh) === 'venti_proj' ? 'venti_hit' : 'latte_hit', tx, ty, sh.r!, ty + 16);
+        brushPop(s, sh.w ?? 'latte', tx, ty, sh.r!, boss); // sıçrama: dış kenarı hasar yarıçapı
         if (sh.pud)
           addPuddle(s, {
             x: tx,
@@ -364,9 +365,12 @@ export function updateShots(s: GameScene, dt: number) {
       else {
         const x = sh.x,
           y = sh.y;
-        s.query(x, y, sh.r!, (e) => s.hit(e, sh.dmg, e.x - x, e.y - y, sh.w ?? 'hallederiz'));
-        // T9b: halka + konfeti + onay şeridi (eski beyaz `ring` yerine); balonun hedefi ayaktan 8 px yukarı
-        hitPx(s, popPx(sh.w), x, y, sh.r!, y + 8);
+        let boss = false;
+        s.query(x, y, sh.r!, (e) => {
+          boss ||= !!e.boss;
+          s.hit(e, sh.dmg, e.x - x, e.y - y, sh.w ?? 'hallederiz');
+        });
+        brushPop(s, sh.w ?? 'hallederiz', x, y, sh.r!, boss); // balon patlar, onay tiki kalır
         if (s.rng.next() < 0.1) s.floatText(x, y - 12, 'Hallettik', '#5be0a3');
       }
       continue;
@@ -429,6 +433,8 @@ function shotTouch(s: GameScene, sh: Shot) {
     if (sh.dead || sh.hit!.has(e)) return;
     sh.hit!.add(e);
     s.hit(e, sh.dmg, sh.vx!, sh.vy!, sh.w);
+    if (sh.k === 'kv' || sh.k === 'altinkv')
+      brushCut(s, sh.w ?? 'kartvizit', e.x, e.y - (e.boss ? 16 : 10), sh.vx!, sh.vy!, !!e.boss);
     if (sh.conv) convert(s, e, sh.conv, sh.w);
     if (sh.pull) pullTo(s, e.x, e.y, sh.pull, e);
     if (shotPasses(e)) return; // BL3: maiyet mermiyi yemez (delip geçer), boss kalkansız

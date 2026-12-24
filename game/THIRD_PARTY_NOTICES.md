@@ -1,1 +1,5 @@
 Kod ve sprite'lar bu projeye özgüdür. Phaser MIT lisanslıdır. Fontlar (Pixelify Sans, Rubik, Tiny5, VT323) SIL Open Font License ile `@fontsource` paketlerinden oyunla birlikte paketlenir (çevrimdışı çalışır).
+
+Saldırı efektlerinin bazı şekil tarifleri (sıvı sıçraması, kıymık, şimşek, rüzgâr telleri; `src/art/brush-forms.ts`, `src/art/brush-line.ts`) slashfx projesinden uyarlanmıştır; aracın kendisi ve görselleri oyunda yoktur: slashfx, Copyright (c) 2026 KanghyuckMoon, MIT (https://github.com/KanghyuckMoon/slashfx).
+
+> Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions: The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software. THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.

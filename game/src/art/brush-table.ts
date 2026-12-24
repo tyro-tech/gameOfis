@@ -1,35 +1,113 @@
 import { arc, bit, blot, dash, hsh, star, wave, wire, Pad, HOT, LIT, MAIN, DEEP, INK } from './brush-fx';
-import type { Bit, Cell, Material, Ramp } from './brush-fx';
+import type { Bit, Cell, Ramp } from './brush-fx';
+import {
+  bubble,
+  clean,
+  crack,
+  cupRing,
+  curl,
+  cut,
+  dots,
+  fan,
+  flatCard,
+  mail,
+  piece,
+  splash,
+  stroke,
+} from './brush-forms';
+import type { Stuff } from './brush-forms';
 
 /**
  * Fırça efektlerinin kaydı: silah başına tek satır (`BRUSH`) ve o satırdan kare üreten şekiller. Yeni silah = tabloya
- * satır; yeni malzeme = `brush-fx.ts` `bit`'e biçim; yeni ana şerit = burada bir `*Jobs`.
+ * satır; yeni malzeme = `brush-forms.ts` `piece`'e biçim; yeni ana şerit = burada bir `*Jobs`.
  *
  * Kare adları: `blade` hilal + yıldız (yön, varyant, kare; yarıçapa bağlı) · `dash` avuç çıkışı (boy, yön, kavis,
- * kare) · `bits` parçacık (yön, tohum, kare) · `blot` leke · `mini` çarpma yıldızı · `ring` halka (varyant, kare; yarıçapa bağlı) · `mark`.
+ * kare) · `bits` parçacık (yön, tohum, kare) · `blot` zemin izi · `mini` çarpma yıldızı · `ring` halka (varyant, kare;
+ * yarıçapa bağlı) · `mark` · `pop` sıçrama / balon (varyant, kare; yarıçapa bağlı) · `cut` kart kesiği · `fan` kart
+ * yelpazesi · `tail` mermi izi · `mail` zarf · `curl` rüzgâr kıvrımı. Şimşek ve rüzgâr kurdelesi: `brush-line.ts`.
  */
 export interface BrushSpec {
   ramp: Ramp;
-  /** ana şerit: `palm` hedefe avuç darbesi (hat + hilal), `hush` kahramandan açılan ses halkası */
-  shape: 'palm' | 'hush';
+  /**
+   * ana şerit: `palm` hedefe avuç darbesi (hat + hilal), `hush` kahramandan açılan ses halkası, `latte` sıvı sıçraması,
+   * `cards` kart kesiği, `talk` söz balonu patlaması, `bolt` zincir şimşek, `gale` rüzgâr kurdelesi
+   */
+  shape: 'palm' | 'hush' | 'latte' | 'cards' | 'talk' | 'bolt' | 'gale';
   /** şerit sönerken dönüştüğü malzeme */
-  particle: Material;
-  /** zemin izi: `blot` leke, `echo` halkanın soluk izi (şeklin son kareleri zemine iner) */
-  ground: 'blot' | 'echo';
+  particle: Stuff;
+  /** zemin izi: `echo` şeklin son kareleri zemine iner, ötekiler ayrı çizim */
+  ground: 'blot' | 'echo' | 'cup' | 'card' | 'dots' | 'crack';
   /** art arda vuruşta sırayla dönen ayrı çizim sayısı */
   variants: number;
+  /** malzemenin rampa dışı üç rengi (`ACC1`–`ACC3`: buz, kart yüzü, altın tik, yaprak) */
+  accent?: readonly [string, string, string];
+  /** evrim: daha zengin çizim, kendi dokusu */
+  rich?: boolean;
 }
 
-/** sumi mürekkebi: krem çekirdek, altın gövde, koyu mürekkep */
-const SUMI: Ramp = ['#fff8e6', '#ffe39a', '#e0a63a', '#6b4a2a', '#1d1a22'];
+/** sumi mürekkebi: krem çekirdek, bej kâğıt gövde, koyu mürekkep (Hayro'nun sarı kepçe uyarısından ayrı) */
+const SUMI: Ramp = ['#fff9ee', '#f3dfb8', '#c79f6b', '#64492f', '#1d1a22'];
 /** ses: beyaza yakın lila, mor-pembe gövde, gece moru */
 const HUSH: Ramp = ['#fbf5ff', '#f2a7ff', '#b48cff', '#5c35aa', '#2a1a4e'];
+/** soğuk latte: süt köpüğü, krem, karamel, kahve, espresso */
+const LATTE: Ramp = ['#fffaf0', '#f6d6a4', '#c98748', '#7a4526', '#33190f'];
+/** demleme: daha koyu kahve, kehribar dudak */
+const BREW: Ramp = ['#fff6e2', '#f0b468', '#a85f2c', '#5c2f1c', '#26110c'];
+const ICE = ['#f4fdff', '#bfe9fb', '#79b9e6'] as const;
+/** grup mesajı: beyaz çekirdek, buz mavisi, mesaj mavisi, gece */
+const CHAT: Ramp = ['#ffffff', '#b8ecff', '#3fa2ff', '#1f4fc4', '#101a48'];
+/** lodos: köpük beyazı, turkuaz, deniz */
+const WIND: Ramp = ['#ffffff', '#c4f8f0', '#5fd6d2', '#24808e', '#123845'];
+const LEAVES = ['#ffd98a', '#d98f3a', '#8a4f22'] as const,
+  PINE = ['#d6f59a', '#7dbb4c', '#2f6b38'] as const;
+/** yaldız: kart kenarındaki varak; yüz kurumsal mavi */
+const FOIL: Ramp = ['#fffdf2', '#ffe6a3', '#e0ac45', '#8a5c22', '#1b1a2c'];
+/** altın kart: yüzü de altın */
+const GOLD: Ramp = ['#fffbe0', '#ffdf70', '#f0ac2c', '#95581a', '#2b170c'];
+const CARD = ['#dcebff', '#7fb0f5', '#3f6fd0'] as const;
+/** söz: beyaz balon, nane, onay yeşili */
+const TALK: Ramp = ['#ffffff', '#c8f7df', '#45c795', '#1c7a64', '#10302f'];
+const TICK = ['#fff3b8', '#ffc93a', '#a86514'] as const;
 
 export const BRUSH: Partial<Record<string, BrushSpec>> = {
   avuc: { ramp: SUMI, shape: 'palm', particle: 'ink', ground: 'blot', variants: 3 },
   tekders: { ramp: SUMI, shape: 'palm', particle: 'ink', ground: 'blot', variants: 3 },
   sessiz: { ramp: HUSH, shape: 'hush', particle: 'sound', ground: 'echo', variants: 3 },
   dnd: { ramp: HUSH, shape: 'hush', particle: 'sound', ground: 'echo', variants: 3 },
+  latte: { ramp: LATTE, shape: 'latte', particle: 'latte', ground: 'cup', variants: 3, accent: ICE },
+  venti: {
+    ramp: BREW,
+    shape: 'latte',
+    particle: 'latte',
+    ground: 'cup',
+    variants: 3,
+    accent: ICE,
+    rich: true,
+  },
+  grup: { ramp: CHAT, shape: 'bolt', particle: 'mail', ground: 'crack', variants: 2 },
+  herkese: { ramp: CHAT, shape: 'bolt', particle: 'mail', ground: 'crack', variants: 2, rich: true },
+  lodos: { ramp: WIND, shape: 'gale', particle: 'leaf', ground: 'echo', variants: 3, accent: LEAVES },
+  poyraz: {
+    ramp: WIND,
+    shape: 'gale',
+    particle: 'leaf',
+    ground: 'echo',
+    variants: 3,
+    accent: PINE,
+    rich: true,
+  },
+  kartvizit: { ramp: FOIL, shape: 'cards', particle: 'card', ground: 'card', variants: 3, accent: CARD },
+  altinkv: { ramp: GOLD, shape: 'cards', particle: 'card', ground: 'card', variants: 3, rich: true },
+  hallederiz: { ramp: TALK, shape: 'talk', particle: 'talk', ground: 'dots', variants: 2 },
+  hallettik: {
+    ramp: TALK,
+    shape: 'talk',
+    particle: 'talk',
+    ground: 'dots',
+    variants: 2,
+    accent: TICK,
+    rich: true,
+  },
 };
 
 // ---------- zaman: karelerin bittiği an (sn, simülasyon saati)
@@ -46,6 +124,12 @@ export const BITS_T0 = PALM_T[0],
 /** leke: iner, kurur */
 export const BLOT_T = [0.2, 0.36, 0.5, 0.62] as const;
 export const MARK_T = [0.09, 0.16, 0.23, 0.5] as const;
+/** sıvı sıçraması ve söz balonu: hazırlık → PATLAMA → içi boşalır → kopar → damlalar */
+export const POP_T = [0.033, 0.083, 0.14, 0.2, 0.27, 0.36] as const;
+/** kart kesiği, zarf, kıvrım */
+export const CUT_T = [0.04, 0.085, 0.15, 0.22] as const;
+/** kart yelpazesi (atışta, elde) */
+export const FAN_T = [0.04, 0.09, 0.15, 0.21, 0.28] as const;
 
 /** `t` anındaki kare; bittiyse −1. */
 export const frameAt = (T: readonly number[], t: number): number => {
@@ -118,6 +202,7 @@ export function bladeCell(R: number, dir: number, v: number, f: number): Cell {
       seed,
       f === 1 ? 0 : f === 2 ? 0.5 : 0.8,
       f === 1 ? 0.75 : 0.4,
+      0.66,
     );
   return p.cell();
 }
@@ -144,7 +229,8 @@ export function dashCell(li: number, dir: number, bow: number, f: number): Cell 
 export const DASH_N = 5;
 
 /** Vuruş parçacıkları: yöne savrulan damla ve kopuk fırça telleri. */
-export function bitsCell(m: Material, dir: number, seed: number, f: number): Cell {
+export function bitsCell(m: Stuff, dir: number, seed: number, f: number): Cell {
+  if (m !== 'ink' && m !== 'sound') return flyCell(m, dir, seed, f);
   const p = new Pad(66),
     a0 = dirAng(dir * 3),
     t = f * BITS_DT + 0.012;
@@ -164,6 +250,37 @@ export function bitsCell(m: Material, dir: number, seed: number, f: number): Cel
   }
   return p.cell();
 }
+/** Malzemenin uçuşu: adet, hız, yayılma, yer çekimi. `aim` yöne uçar, yoksa çevreye saçılıp yukarı sıçrar. */
+const FLY = {
+  latte: { n: 8, v: [70, 190], up: 85, g: 330, aim: false },
+  talk: { n: 7, v: [90, 190], up: 40, g: 120, aim: false },
+  mail: { n: 6, v: [120, 300], up: 20, g: 60, aim: false },
+  card: { n: 3, v: [150, 280], up: 50, g: 240, aim: true },
+  leaf: { n: 7, v: [200, 420], up: 6, g: 26, aim: true },
+} as const;
+function flyCell(m: Exclude<Stuff, 'ink' | 'sound'>, dir: number, seed: number, f: number): Cell {
+  const F = FLY[m],
+    p = new Pad(m === 'leaf' ? 120 : 70),
+    t = f * BITS_DT + 0.012,
+    s = 1400 + seed * 50 + dir;
+  for (let i = 0; i < F.n; i++) {
+    const a = F.aim
+        ? dirAng(dir * 3) + (hsh(s, i) - 0.5) * (m === 'leaf' ? 0.34 : 1.5)
+        : ((i + hsh(s, i) * 0.8) / F.n) * Math.PI * 2 + seed,
+      v = F.v[0] + (F.v[1] - F.v[0]) * hsh(s + 1, i),
+      r = m === 'leaf' ? 18 + 34 * hsh(s + 4, i) : 5;
+    const b: Bit = {
+      x: Math.cos(a) * r,
+      y: Math.sin(a) * r,
+      vx: Math.cos(a) * v,
+      vy: Math.sin(a) * v * (F.aim ? 1 : 0.7) - F.up * (0.6 + 0.8 * hsh(s + 5, i)),
+      life: (m === 'leaf' ? 0.3 : 0.24) + 0.2 * hsh(s + 2, i),
+      k: hsh(s + 3, i),
+    };
+    piece(p, m, b, t, F.g, i);
+  }
+  return p.cell();
+}
 /** Çarpma yıldızı (uçan düşman birine değince): küçük, üç kare. */
 export const MINI_T = [0.05, 0.1, 0.16] as const;
 export function miniCell(v: number, f: number): Cell {
@@ -171,17 +288,125 @@ export function miniCell(v: number, f: number): Cell {
   star(p, 11, 9, v * 0.9, 300 + v * 13, [0, 0.45, 0.75][f], [0.8, 0.4, 0.2][f]);
   return p.cell();
 }
-export const blotCell = (seed: number, f: number): Cell => {
-  const p = new Pad(26);
-  blot(p, 19 + seed * 2, 8, 700 + seed * 9, [0, 0.35, 0.62, 0.86][f]);
+/** Zemin izi: malzemeye göre leke, bardak dibi, düşen kart, üç nokta, çatlak. */
+export const blotCell = (seed: number, f: number, g: BrushSpec['ground'] = 'blot'): Cell => {
+  const p = new Pad(26),
+    eat = [0, 0.35, 0.62, 0.86][f];
+  if (g === 'cup') cupRing(p, 13 + seed, 720 + seed * 9, eat);
+  else if (g === 'card') flatCard(p, 740 + seed, eat);
+  else if (g === 'dots') dots(p, f);
+  else if (g === 'crack') crack(p, 760 + seed * 9, f);
+  else blot(p, 19 + seed * 2, 8, 700 + seed * 9, eat);
   return p.cell();
 };
+/** Sıçrama / balon: hedefte patlar, dış kenarı tam `R` (hasar yarıçapı). */
+export function popCell(s: BrushSpec, R: number, v: number, f: number): Cell {
+  const p = new Pad(Math.ceil(R) + 2),
+    seed = 1100 + v * 37;
+  if (s.shape === 'talk') {
+    bubble(
+      p,
+      R,
+      seed,
+      [0.55, 0.88, 0.9, 1, 1, 1][f],
+      [0, 0, R * 0.26, R * 0.17, R * 0.13, 2.4][f],
+      [1, 1, 1, 0.8, 0.5, 0.24][f],
+      f < 2 ? 0.4 : 0,
+    );
+    // onay darbesi: tek hamlede çekilir, balondan uzun yaşar
+    const k = R * (s.rich ? 0.62 : 0.56);
+    if (f)
+      stroke(
+        p,
+        [
+          [-k * 0.72, -k * 0.02],
+          [-k * 0.16, k * 0.5],
+          [k * 0.86, -k * 0.66],
+        ],
+        Math.max(4, R * 0.2),
+        0,
+        [0, 0.55, 1, 1, 1, 1][f],
+        s.rich ? [6, 7, INK] : [MAIN, DEEP, INK],
+        seed,
+        [0, 0, 0, 0, 0.35, 0.8][f],
+      );
+  } else {
+    splash(p, R, seed, {
+      size: [0.6, 1, 1, 1, 1, 1][f],
+      hole: [0, 0, 0.26, 0.5, 0.7, 0.86][f],
+      neck: [0, 0, 0, 0.35, 0.75, 1][f],
+      tear: [0, 0, 0, 0.12, 0.34, 0.6][f],
+      heat: [0.42, 0.3, 0.02, -0.04, -0.1, -0.18][f],
+    });
+    clean(p, 7);
+    edge(p);
+  }
+  p.clip(R + 0.5);
+  return p.cell();
+}
+/** Sağ alt kenara koyu kontur (şeklin içinden): açık zeminde de okunur, sınır büyümez. */
+function edge(p: Pad) {
+  const { n, d } = p,
+    s = d.slice();
+  for (let i = n; i < d.length - n; i++) if (s[i] && (!s[i + n] || !s[i + 1])) d[i] = INK;
+}
+export function cutCell(dir: number, v: number, f: number, rich: boolean): Cell {
+  const p = new Pad(34);
+  cut(p, dirAng(dir), 1200 + v * 19, f, rich);
+  return p.cell();
+}
+export function fanCell(dir: number, f: number, rich: boolean): Cell {
+  const p = new Pad(48);
+  fan(p, dirAng(dir), [0.25, 1, 1.06, 1.1, 1.1][f], [0, 0, 0.12, 0.45, 0.85][f], f === 1, rich);
+  return p.cell();
+}
+/** Mermi izi: kartın arkasında ince varak çizgisi (baş çapada). */
+export function tailCell(dir: number, k: number, rich: boolean): Cell {
+  const L = rich ? 26 : 19,
+    p = new Pad(L + 8);
+  dash(p, {
+    L,
+    w: rich ? 7 : 5,
+    dir: dirAng(dir),
+    bow: (k ? -1 : 1) * 1.5,
+    seed: 1300 + dir + k * 7,
+    tail: 0.8,
+    dry: 0.7,
+    core: 0.4,
+    a: 0.05,
+    b: 1,
+    wear: 0.12 + k * 0.16,
+    heat: 0,
+  });
+  return p.cell();
+}
+/** Süt izi: havada asılı kalan damlalar, geriye doğru küçülür. */
+export function dropCell(k: number): Cell {
+  const p = new Pad(5),
+    r = [2.4, 1.7, 1.2, 0.8][k];
+  p.fill((x, y) => {
+    const q = Math.hypot(x, y);
+    return q > r + 0.9 ? 0 : q > r ? (x + y > 0 ? DEEP : LIT) : x + y < 0 ? HOT : LIT;
+  });
+  return p.cell();
+}
+export function mailCell(v: number, f: number, last: boolean, rich: boolean): Cell {
+  const p = new Pad(26);
+  mail(p, v, f, last, rich);
+  return p.cell();
+}
+export function curlCell(v: number, f: number): Cell {
+  const p = new Pad(14);
+  if (f === 0) star(p, 10, 8, v ? 0.4 : -0.4, 1500 + v, 0.2, 0.6);
+  else curl(p, v, f - 1);
+  return p.cell();
+}
 
 /**
  * Halka: dış kenarı tam `R`, iç halka önce söner. Malzeme `sound`: kenarda dikenli ses dalgası sakin çizgiye iner,
  * kırılan çubuklar düşer; `ink`: tek fırçada çekilmiş mürekkep halkası, kenarda düz tel.
  */
-export function ringCell(R: number, v: number, f: number, m: Material = 'sound'): Cell {
+export function ringCell(R: number, v: number, f: number, m: Stuff = 'sound'): Cell {
   const p = new Pad(Math.ceil(R) + 1),
     s = v % 2 ? -1 : 1,
     seed = 900 + v * 41,
@@ -262,13 +487,23 @@ export function markCell(f: number): Cell {
 }
 
 const range = (n: number) => Array.from({ length: n }, (_, i) => i);
-/** Yarıçapa bağlı kare takımı: `blade` hilal, `ring` halka. */
-export type Radial = 'blade' | 'ring';
-export const radialOf = (s: BrushSpec): Radial => (s.shape === 'hush' ? 'ring' : 'blade');
+/** Yarıçapa bağlı kare takımı: `blade` hilal, `ring` halka, `pop` sıçrama / balon. */
+export type Radial = 'blade' | 'ring' | 'pop';
+const RADIAL: Partial<Record<BrushSpec['shape'], Radial>> = {
+  palm: 'blade',
+  hush: 'ring',
+  latte: 'pop',
+  talk: 'pop',
+};
+export const radialOf = (s: BrushSpec): Radial | undefined => RADIAL[s.shape];
 export function radialJobs(s: BrushSpec, kind: Radial, R: number): Job[] {
   if (kind === 'ring')
     return range(ringVariants(R)).flatMap((v) =>
       HUSH_T.map((_, f): Job => [`ring_${v}_${f}`, () => ringCell(R, v, f, s.particle)]),
+    );
+  if (kind === 'pop')
+    return range(s.variants).flatMap((v) =>
+      POP_T.map((_, f): Job => [`pop_${v}_${f}`, () => popCell(s, R, v, f)]),
     );
   return range(DIRS).flatMap((d) =>
     range(s.variants).flatMap((v) =>
@@ -279,9 +514,55 @@ export function radialJobs(s: BrushSpec, kind: Radial, R: number): Job[] {
 /** Büyük halkada (evrim, alan kartları) çizim sayısı azalır: doku büyümesin; aynalama yine iki katına çıkarır. */
 export const ringVariants = (R: number) => (R > 84 ? 1 : 2);
 
+/** Parçacığın yön sayısı: yöne uçan malzeme 5 (30°), çevreye saçılan 1. */
+export const bitDirs = (m: Stuff) => (m === 'ink' || m === 'card' || m === 'leaf' ? 5 : 1);
+const bits = (s: BrushSpec, seeds: number): Job[] =>
+  range(bitDirs(s.particle)).flatMap((d) =>
+    range(seeds).flatMap((k) =>
+      range(BITS_N).map((f): Job => [`bits_${d}_${k}_${f}`, () => bitsCell(s.particle, d, k, f)]),
+    ),
+  );
+const ground = (s: BrushSpec, n: number): Job[] =>
+  range(n).flatMap((k) => BLOT_T.map((_, f): Job => [`blot_${k}_${f}`, () => blotCell(k, f, s.ground)]));
+
 /** Yarıçaptan bağımsız kareler (run başında bir kez). */
 export function fixedJobs(s: BrushSpec): Job[] {
-  if (s.shape === 'hush') return MARK_T.map((_, f): Job => [`mark_${f}`, () => markCell(f)]);
+  const rich = !!s.rich;
+  switch (s.shape) {
+    case 'hush':
+      return MARK_T.map((_, f): Job => [`mark_${f}`, () => markCell(f)]);
+    case 'latte':
+      return [...bits(s, 2), ...ground(s, 3), ...range(4).map((k): Job => [`drop_${k}`, () => dropCell(k)])];
+    case 'talk':
+      return [...bits(s, 2), ...ground(s, 1)];
+    case 'cards':
+      return [
+        ...range(DIRS).flatMap((d) => [
+          ...range(s.variants).flatMap((v) =>
+            CUT_T.map((_, f): Job => [`cut_${d}_${v}_${f}`, () => cutCell(d, v, f, rich)]),
+          ),
+          ...FAN_T.map((_, f): Job => [`fan_${d}_${f}`, () => fanCell(d, f, rich)]),
+          ...range(2).map((k): Job => [`tail_${d}_${k}`, () => tailCell(d, k, rich)]),
+        ]),
+        ...bits(s, 2),
+        ...ground(s, 3),
+      ];
+    case 'bolt':
+      return [
+        ...range(2).flatMap((v) =>
+          range(2).flatMap((l) =>
+            CUT_T.map((_, f): Job => [`mail_${v}_${l}_${f}`, () => mailCell(v, f, !!l, rich)]),
+          ),
+        ),
+        ...bits(s, 2),
+        ...ground(s, 3),
+      ];
+    case 'gale':
+      return [
+        ...range(2).flatMap((v) => CUT_T.map((_, f): Job => [`curl_${v}_${f}`, () => curlCell(v, f)])),
+        ...bits(s, 3),
+      ];
+  }
   return [
     ...range(DASH_L.length).flatMap((l) =>
       range(DIRS).flatMap((d) =>
@@ -290,12 +571,8 @@ export function fixedJobs(s: BrushSpec): Job[] {
         ),
       ),
     ),
-    ...range(5).flatMap((d) =>
-      range(2).flatMap((k) =>
-        range(BITS_N).map((f): Job => [`bits_${d}_${k}_${f}`, () => bitsCell(s.particle, d, k, f)]),
-      ),
-    ),
+    ...bits(s, 2),
     ...range(2).flatMap((v) => MINI_T.map((_, f): Job => [`mini_${v}_${f}`, () => miniCell(v, f)])),
-    ...range(3).flatMap((k) => BLOT_T.map((_, f): Job => [`blot_${k}_${f}`, () => blotCell(k, f)])),
+    ...ground(s, 3),
   ];
 }

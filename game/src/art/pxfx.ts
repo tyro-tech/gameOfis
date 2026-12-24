@@ -571,8 +571,6 @@ export const HERO_HIT: Record<string, { px: PxfxName; dy: number } | null> = {
   telgraf: { px: 'telgraf_hit', dy: 10 },
   legacy: { px: 'legacy_hit', dy: 8 },
   monolit: { px: 'legacy_hit', dy: 8 },
-  kartvizit: { px: 'kv_hit', dy: 8 },
-  altinkv: { px: 'altinkv_hit', dy: 8 },
   tepsitur: { px: 'cay_splash', dy: 6 },
   cayocagi: { px: 'cay_splash', dy: 6 },
   lodos: null,
@@ -582,6 +580,14 @@ export const HERO_HIT: Record<string, { px: PxfxName; dy: number } | null> = {
   tekders: null,
   sessiz: null,
   dnd: null,
+  latte: null,
+  venti: null,
+  grup: null,
+  herkese: null,
+  kartvizit: null,
+  altinkv: null,
+  hallederiz: null,
+  hallettik: null,
 };
 export const heroHit = (wid?: string) => (wid && wid in HERO_HIT ? HERO_HIT[wid] : undefined);
 

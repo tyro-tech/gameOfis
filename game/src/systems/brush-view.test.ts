@@ -9,6 +9,7 @@ import {
   HUSH_LOW,
   HUSH_T,
   PALM_T,
+  POP_T,
   bitsCell,
   bladeCell,
   dashLen,
@@ -16,11 +17,13 @@ import {
   dirOf,
   fixedJobs,
   frameAt,
+  popCell,
   radialJobs,
   radialOf,
   ringCell,
   type BrushSpec,
 } from '../art/brush-table';
+import { GALE_T, bolt, boltW, gale, type Runs } from '../art/brush-line';
 import { WD } from '../data';
 import { HOT_GAP, KEEP, LOW_CAP, MARK_CAP, TOP_CAP, hitDepth, hotOk, shelf } from './brush-view';
 
@@ -31,13 +34,28 @@ const reach = (c: Cell) => {
     for (let x = 0; x < c.w; x++, i++) if (c.d[i]) m = Math.max(m, Math.hypot(x - c.ax, y - c.ay));
   return m;
 };
+/** satır listesinin pikselleri */
+const dots = (r: Runs) => {
+  const o: [number, number][] = [];
+  for (let i = 0; i < r.length;) {
+    i++;
+    for (let n = r[i++]; n > 0; n--, i += 3) for (let k = 0; k < r[i + 2]; k++) o.push([r[i] + k, r[i + 1]]);
+  }
+  return o;
+};
 const has = (c: Cell, v: number) => c.d.includes(v);
 const SPECS = Object.entries(BRUSH) as [string, BrushSpec][];
 const radii = (id: string) => (WD[id].r as number[]).flatMap((r) => [r, Math.round(r * 1.45)]);
 
 describe('fırça efektleri: kayıt', () => {
-  it('Hale ve Timur (evrimleriyle) kayıtlı; rampa beş ayrı renk, parlaktan koyuya', () => {
-    expect(SPECS.map(([id]) => id).sort()).toEqual(['avuc', 'dnd', 'sessiz', 'tekders']);
+  it('altı karakterin silahları (evrimleriyle) kayıtlı; rampa beş ayrı renk, parlaktan koyuya', () => {
+    expect(SPECS.map(([id]) => id).sort()).toEqual(
+      ['avuc', 'tekders', 'sessiz', 'dnd', 'latte', 'venti', 'grup', 'herkese', 'lodos', 'poyraz']
+        .concat(['kartvizit', 'altinkv', 'hallederiz', 'hallettik'])
+        .sort(),
+    );
+    // evrim kendi silahının şeklini taşır, dokusu ayrıysa `rich`
+    for (const [id, s] of SPECS) if (WD[id].base) expect(BRUSH[WD[id].base!]!.shape, id).toBe(s.shape);
     const lum = (h: string) =>
       0.3 * parseInt(h.slice(1, 3), 16) +
       0.59 * parseInt(h.slice(3, 5), 16) +
@@ -50,7 +68,7 @@ describe('fırça efektleri: kayıt', () => {
   });
   it('dost rengi: hiçbir ton boss uyarısı kırmızısına yakın değil', () => {
     for (const [, s] of SPECS)
-      for (const h of s.ramp) {
+      for (const h of [...s.ramp, ...(s.accent ?? [])]) {
         const [r, g, b] = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
         expect(r > 150 && g < r * 0.55 && b < r * 0.62, h).toBe(false);
       }
@@ -79,16 +97,84 @@ describe('fırça efektleri: çizim', () => {
               if (f === 2) expect(m).toBeGreaterThan(R - 1.6);
             }
   });
+  it('sıçrama ve söz balonu: dış kenar tam hasar yarıçapı; sıvıda tek başına piksel yok', () => {
+    for (const id of ['latte', 'venti', 'hallederiz', 'hallettik'])
+      for (const R of radii(id))
+        for (let v = 0; v < BRUSH[id]!.variants; v++)
+          for (let f = 0; f < POP_T.length; f++) {
+            const c = popCell(BRUSH[id]!, R, v, f),
+              m = reach(c);
+            expect(m, `${id} R${R} v${v} f${f}`).toBeLessThanOrEqual(R + 0.75);
+            if (f >= 1 && f <= 2) expect(m, `${id} R${R} v${v} f${f}`).toBeGreaterThan(R * 0.88 - 1.5);
+            if (BRUSH[id]!.shape !== 'latte') continue;
+            for (let i = 0; i < c.d.length; i++) {
+              if (!c.d[i]) continue;
+              const x = i % c.w,
+                y = Math.floor(i / c.w);
+              let n = 0;
+              for (let b = -1; b <= 1; b++)
+                for (let a = -1; a <= 1; a++)
+                  if ((a || b) && x + a >= 0 && x + a < c.w && y + b >= 0 && y + b < c.h)
+                    n += c.d[(y + b) * c.w + x + a] ? 1 : 0;
+              expect(n, `${id} R${R} v${v} f${f} yalnız piksel`).toBeGreaterThan(0);
+            }
+          }
+  });
+  it('rüzgâr: ucu tam menzil, yanı tam en; hiçbir karede hasar şeridinin dışına taşmaz', () => {
+    for (const [L, W, rich] of [
+      [80, 32, false],
+      [96 * 1.45, 36 * 1.45, false],
+      [150, 56, true],
+    ] as const)
+      for (const a of [0, 0.4, -1.3, 2.5])
+        for (let v = 0; v < 3; v++)
+          for (let f = 0; f < GALE_T.length; f++) {
+            const ux = Math.cos(a),
+              uy = Math.sin(a);
+            let tip = 0,
+              near = 1e9,
+              side = 0;
+            for (const [x, y] of dots(gale(500, 400, ux, uy, L, W, 18, v, f, rich))) {
+              const u = (x - 500) * ux + (y - 400) * uy;
+              tip = Math.max(tip, u);
+              side = Math.max(side, Math.abs(-(x - 500) * uy + (y - 400) * ux));
+              near = Math.min(near, u);
+            }
+            expect(near).toBeGreaterThan(16);
+            expect(tip).toBeLessThanOrEqual(L + 1);
+            expect(side).toBeLessThanOrEqual(W / 2 + 1);
+            if (f >= 1 && f <= 2) {
+              expect(tip, `L${L} a${a} v${v} f${f}`).toBeGreaterThan(L - 4);
+              expect(side).toBeGreaterThan(W / 2 - 2.5);
+            }
+          }
+  });
+  it('şimşek iki düşmanı uç uca bağlar; her iletilişte kalınlaşır', () => {
+    for (const [x, y] of [
+      [70, -20],
+      [-3, 44],
+      [-60, -60],
+    ])
+      for (let k = 0; k < 3; k++) {
+        const P = dots(bolt(10, 20, 10 + x, 20 + y, 3, 5, k)),
+          near = (a: number, b: number) => Math.min(...P.map(([q, w]) => Math.hypot(q - a, w - b)));
+        expect(near(10, 20)).toBeLessThan(2);
+        expect(near(10 + x, 20 + y)).toBeLessThan(2);
+      }
+    const w = Array.from({ length: 7 }, (_, j) => boltW(j, true, false));
+    for (let j = 1; j < w.length; j++) expect(w[j]).toBeGreaterThanOrEqual(w[j - 1]);
+    expect(w[4]).toBeGreaterThan(w[0]);
+  });
   it('piksel yalnız rampa indisi; aynı girdi aynı kare; boş takım karesi yok', () => {
     for (const [, s] of SPECS)
-      for (const [name, make] of [...fixedJobs(s), ...radialJobs(s, radialOf(s), 26)]) {
+      for (const [name, make] of [...fixedJobs(s), ...(radialOf(s) ? radialJobs(s, radialOf(s)!, 26) : [])]) {
         const c = make();
         expect(
-          c.d.every((v) => v <= INK),
+          c.d.every((v) => v <= INK + (s.accent?.length ?? 0)),
           name,
         ).toBe(true);
         expect(c.d.length).toBe(c.w * c.h);
-        if (!name.startsWith('bits'))
+        if (!/^(bits|blot)/.test(name))
           expect(
             c.d.some((v) => v > 0),
             name,
@@ -166,8 +252,12 @@ describe('fırça efektleri: bütçe', () => {
           expect(c.x + c.cell.w <= Math.max(W, c.cell.w) && c.y + c.cell.h <= r.h).toBe(true);
         return r.w * r.h;
       };
+      const kind = radialOf(s);
+      if (!kind) {
+        expect(px(1024, fixedJobs(s)), id).toBeLessThan(1024 * 1024);
+        continue;
+      }
       const R = Math.round(Math.max(...(WD[id].r as number[])) * 1.3),
-        kind = radialOf(s),
         W = kind === 'ring' ? Math.min(2048, (R * 2 + 4) * 4) : 1024;
       expect(px(1024, fixedJobs(s)) + KEEP * px(W, radialJobs(s, kind, R)), id).toBeLessThan(2048 * 2048);
     }

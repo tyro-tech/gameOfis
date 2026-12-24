@@ -1,18 +1,22 @@
 import type Phaser from 'phaser';
 import type { Enemy, Fx, GameScene } from '../scenes/GameScene';
-import type { Cell, Ramp } from '../art/brush-fx';
+import type { Cell } from '../art/brush-fx';
 import {
   BITS_DT,
   BITS_N,
   BITS_T0,
   BLOT_T,
   BRUSH,
+  CUT_T,
   DASH_N,
+  FAN_T,
   HUSH_LOW,
   HUSH_T,
   MARK_T,
   MINI_T,
   PALM_T,
+  POP_T,
+  bitDirs,
   dashLen,
   dirOf,
   fixedJobs,
@@ -24,7 +28,10 @@ import {
   type Job,
   type Radial,
 } from '../art/brush-table';
+import { BOLT_T, GALE_T, HOP_DT, bolt, boltW, gale, type Runs } from '../art/brush-line';
 import { Access } from '../ui/access';
+import { GUST_BEHIND_UY, GUST_HAND, GUST_HITS } from '../art/pxfx';
+import { isArc, shotPose } from './projectiles';
 import { VfxImgPool } from './vfx';
 
 /**
@@ -36,6 +43,8 @@ import { VfxImgPool } from './vfx';
  *   (kademe / alan kartı yarıçapı değiştirince yenisi) + ortak doku; en çok `KEEP` yarıçap dokusu durur.
  * - **Çizim:** vuruş başına en çok 4 görüntü (hat, hilal, parçacık, leke), halka başına 1; havuzlar `TOP_CAP` /
  *   `LOW_CAP` / `MARK_CAP` ile sınırlı, dolunca en eski efekt düşer. Filter, shader, parıltı (glow) yok.
+ * - **Şimşek ve rüzgâr** (art/brush-line.ts) hedefe uç uca ve gerçek menzilde: şekil karesi değişince bir kez piksele
+ *   çevrilir, `Fx.br.runs`'ta durur, iki Graphics'e yatay satırlarla çizilir (doku yok).
  * - **Sakin kip** (`Access.calm`): patlama karesi, yıldız, parçacık ve hat çizilmez. Geniş patlama karesi saniyede
  *   en çok 3 (`HOT_GAP`); fazlası patlamasız başlar.
  */
@@ -52,7 +61,7 @@ export const BAKE_MS = 2,
 /** `Fx.br`: fırça efekti isteği. */
 export interface BrushFx {
   id: string;
-  kind: 'hit' | 'ring' | 'trail' | 'mini';
+  kind: 'hit' | 'ring' | 'trail' | 'mini' | 'pop' | 'cut' | 'fan' | 'bolt' | 'gale';
   /** gidiş yönü (rad) */
   dir: number;
   /** kahramana uzaklık (hat boyu) */
@@ -69,6 +78,14 @@ export interface BrushFx {
   on?: Enemy;
   /** halkanın yakaladıkları ("susturuldu" işareti) */
   marks?: Enemy[];
+  /** aynı salvoda ilk hedef değil: patlama karesi yok (hasar sayıları okunur) */
+  lite?: boolean;
+  /** şimşeğin durakları (dünya px) */
+  pts?: readonly (readonly [number, number])[];
+  /** rüzgâr şeridinin eni (boyu `Fx.R`) */
+  w?: number;
+  /** çizilmiş kareler (`parça × 8 + kare`) */
+  runs?: Map<number, Runs>;
 }
 
 /** Efektin toplam ömrü (sn). */
@@ -88,7 +105,6 @@ export function hotOk(s: { p: object; rt: number }): boolean {
   return true;
 }
 
-/** Hedefe darbe: hat + hilal (dış kenar `R`) + damla + leke. `(x, y)` hilalin merkezi, `(dx, dy)` darbe yönü. */
 /**
  * Vuruş izinin derinliği: kahramana değiyorsa onun arkasında (silüet hep okunur), değilse en üstte. Boss kahramanı
  * zaten örter; iz onun da arkasında kalırsa vuruş hiç görünmez, o yüzden boss'un hemen önüne alınır.
@@ -97,6 +113,7 @@ export function hitDepth(near: boolean, heroY: number, feet: number, boss: boole
   if (!near) return undefined;
   return boss && feet > heroY ? feet + 0.02 : heroY - 0.02;
 }
+/** Hedefe darbe: hat + hilal (dış kenar `R`) + damla + leke. `(x, y)` hilalin merkezi, `(dx, dy)` darbe yönü. */
 export function brushHit(
   s: GameScene,
   id: string,
@@ -106,6 +123,7 @@ export function brushHit(
   dx: number,
   dy: number,
   boss = false,
+  lite = false,
 ) {
   s.addFx({
     k: 'brush',
@@ -122,8 +140,73 @@ export function brushHit(
       n: next(s),
       calm: Access.calm,
       boss,
+      lite,
     },
   });
+}
+/** Hedefte patlayan sıçrama / söz balonu: dış kenar tam `R` (hasar yarıçapı). */
+export function brushPop(s: GameScene, id: string, x: number, y: number, R: number, boss = false) {
+  put(s, x, y, LIFE.hit, { id, kind: 'pop', feet: y + 8, boss }, R);
+}
+/** Delip geçen kartın kesiği, uçuş yönünde. Kalabalıkta saniyede onlarca isabet: `CUT_GAP` arayla. */
+export function brushCut(
+  s: GameScene,
+  id: string,
+  x: number,
+  y: number,
+  dx: number,
+  dy: number,
+  boss = false,
+) {
+  if (s.rt - (CUTS.get(s.p) ?? -9) < CUT_GAP) return;
+  CUTS.set(s.p, s.rt);
+  put(s, x, y, LIFE.hit, { id, kind: 'cut', dir: Math.atan2(dy, dx), feet: y + 8, boss });
+}
+/** Kartlar elden çıkar: yelpaze, kahramanla birlikte yürür. */
+export function brushFan(s: GameScene, id: string, a: number) {
+  if (Access.calm) return;
+  put(s, s.p.x, s.p.y, FAN_T[FAN_T.length - 1], { id, kind: 'fan', dir: a });
+}
+/** Mesaj şimşeği: `pts` kahramandan başlar, her durak bir düşman. */
+export function brushBolt(s: GameScene, id: string, pts: readonly (readonly [number, number])[]) {
+  if (pts.length < 2) return;
+  const [[x0, y0], [x1, y1]] = pts,
+    D = Math.hypot(x1 - x0, y1 - y0) || 1,
+    k = Math.min(13, D * 0.4) / D, // elden çıkar: yüzü örtmez
+    P = [[x0 + (x1 - x0) * k, y0 + (y1 - y0) * k] as const, ...pts.slice(1)],
+    T = (P.length - 2) * HOP_DT + LIFE.hit;
+  put(s, x0, y0, T, { id, kind: 'bolt', pts: P, calm: Access.calm || !hotOk(s) });
+}
+/** Rüzgâr: `(x, y)`'den birim `(ux, uy)` yönünde, ucu tam `L`, eni tam `W`. `list` savrulanlar. */
+export function brushGale(
+  s: GameScene,
+  id: string,
+  u: readonly [number, number],
+  L: number,
+  W: number,
+  list: Enemy[],
+) {
+  put(
+    s,
+    s.p.x,
+    s.p.y,
+    Math.max(GALE_T[GALE_T.length - 1], BITS_N * BITS_DT),
+    { id, kind: 'gale', dir: Math.atan2(u[1], u[0]), w: W, marks: list, calm: Access.calm || !hotOk(s) },
+    L,
+  );
+}
+const CUTS = new WeakMap<object, number>();
+/** iki kesik çizimi arası en az (sn) */
+export const CUT_GAP = 0.045;
+function put(
+  s: GameScene,
+  x: number,
+  y: number,
+  T: number,
+  b: Partial<BrushFx> & Pick<BrushFx, 'id' | 'kind'>,
+  R?: number,
+) {
+  s.addFx({ k: 'brush', x, y, R, T, br: { dir: 0, dist: 0, feet: y, n: next(s), calm: Access.calm, ...b } });
 }
 /** Alan halkası: dış kenar tam `R`. `marks`: işaret konacak düşmanlar (en çok `MARK_CAP`). */
 export function brushRing(
@@ -198,7 +281,7 @@ export function shelf(cells: readonly (readonly [string, Cell])[], W: number) {
 
 interface Set {
   key: string;
-  ramp: Ramp;
+  ramp: readonly string[];
   jobs: Job[];
   done: [string, Cell][];
   /** doku genişliği */
@@ -211,6 +294,10 @@ const rgba = (h: string) =>
     parseInt(h.slice(1, 3), 16)) >>>
   0; // ImageData küçük uçlu: ABGR
 
+/** rüzgâr ekseni ayaktan bu kadar yukarıda (px); hasar şeridi ayak hizasında, gövdeler onun üstünde durur */
+const GALE_UP = 8,
+  /** rüzgârın zemine indiği kare */
+  GALE_LOW = 5;
 const TOP_D = 1e5 + 2,
   /** zemin: `groundLayer` uyarılarının altında, gölgenin üstünde */
   LOW_D = -8e5 - 0.3;
@@ -222,6 +309,8 @@ export class BrushView {
   private top: VfxImgPool;
   private low: VfxImgPool;
   private mark: VfxImgPool;
+  /** şimşek ve rüzgâr: üstte, kahramanın arkasında, zeminde */
+  private ink: Phaser.GameObjects.Graphics[] = [];
   constructor(private s: GameScene) {
     this.top = new VfxImgPool(s, TOP_D, TOP_CAP, 'vfx');
     this.low = new VfxImgPool(s, LOW_D, LOW_CAP, 'vfx');
@@ -229,16 +318,17 @@ export class BrushView {
     // dokular run'lar arasında durur; sayı sınırı eskiden kalanları da kapsar
     this.radial = s.textures.getTextureKeys().filter((k) => /^brush_.*_\d+$/.test(k));
   }
-  private static fixKey = (b: BrushSpec) => `brush_${b.shape}`;
+  private static fixKey = (b: BrushSpec) => `brush_${b.shape}${b.rich ? 'x' : ''}`;
   private static radKey = (b: BrushSpec, kind: Radial, R: number) =>
-    `brush_${b.shape}_${kind}_${Math.round(R)}`;
+    `${BrushView.fixKey(b)}_${kind}_${Math.round(R)}`;
 
   /** Bu yarıçapın kareleri lazım olacak: yoksa kuyruğa al (silah her adım sorar; varsa bedeli bir arama). */
-  want(id: string, R: number, kind?: Radial) {
+  want(id: string, R = 0, kind?: Radial) {
     const b = BRUSH[id];
-    if (!b || !(R > 0) || !Number.isFinite(R)) return;
+    if (!b) return;
     const k = kind ?? radialOf(b);
     this.need(BrushView.fixKey(b), b, () => fixedJobs(b), 1024);
+    if (!k || !(R > 0) || !Number.isFinite(R)) return;
     this.need(
       BrushView.radKey(b, k, R),
       b,
@@ -248,7 +338,7 @@ export class BrushView {
   }
   private need(key: string, b: BrushSpec, jobs: () => Job[], W: number) {
     if (this.s.textures.exists(key) || this.queue.some((q) => q.key === key)) return;
-    this.queue.push({ key, ramp: b.ramp, jobs: jobs(), done: [], W });
+    this.queue.push({ key, ramp: [...b.ramp, ...(b.accent ?? [])], jobs: jobs(), done: [], W });
   }
   /** Kuyruğu işle: `ms` bütçesi dolunca bırakır (`Infinity` hepsini bitirir). */
   bake(ms: number, only?: string) {
@@ -300,7 +390,7 @@ export class BrushView {
   }
   private texOf(f: Fx): string {
     const b = BRUSH[f.br!.id]!;
-    return BrushView.radKey(b, f.br!.kind === 'ring' ? 'ring' : 'blade', f.R ?? 0);
+    return BrushView.radKey(b, f.br!.kind === 'ring' ? 'ring' : (radialOf(b) ?? 'blade'), f.R ?? 0);
   }
   private put(
     p: VfxImgPool,
@@ -325,14 +415,21 @@ export class BrushView {
     this.top.begin();
     this.low.begin();
     this.mark.begin();
+    this.ink.forEach((g) => g.visible && g.clear().setVisible(false)); // seyrek dizi: ilk çizimde kurulur
     for (let i = s.fx.length - 1; i >= 0; i--) {
       const f = s.fx[i];
       if (f.k !== 'brush' || !f.br || !BRUSH[f.br.id]) continue;
       if (f.br.kind === 'trail') this.drawTrail(f, a);
       else if (f.br.kind === 'ring') this.drawRing(f, a);
       else if (f.br.kind === 'mini') this.drawMini(f, a);
+      else if (f.br.kind === 'pop') this.drawPop(f, a);
+      else if (f.br.kind === 'cut') this.drawCut(f, a);
+      else if (f.br.kind === 'fan') this.drawFan(f, a);
+      else if (f.br.kind === 'bolt') this.drawBolt(f, a);
+      else if (f.br.kind === 'gale') this.drawGale(f, a);
       else this.drawHit(f, a);
     }
+    this.drawTails(a);
     this.top.end();
     this.low.end();
     this.mark.end();
@@ -359,7 +456,8 @@ export class BrushView {
       d = hitDepth(near, p.y, b.feet, !!b.boss);
     // sakin kip: patlama ve hazırlık atlanır, renkli kareden başlar
     const t = b.calm ? f.t + PALM_T[1] : f.t,
-      k = frameAt(PALM_T, t);
+      k0 = frameAt(PALM_T, t),
+      k = b.lite && k0 === 1 ? 2 : k0;
     if (!b.calm) {
       const n = Math.floor((f.t - BITS_T0) / BITS_DT);
       if (n >= 0 && n < BITS_N)
@@ -405,6 +503,225 @@ export class BrushView {
     if (b.marks?.length && m >= 0 && this.ready(BrushView.fixKey(spec)))
       for (const e of b.marks)
         if (!e.dead) this.put(this.mark, BrushView.fixKey(spec), `mark_${m}`, e.x, e.y - 43, false, a);
+  }
+  /** Kahramana değen iz onun arkasında. */
+  private over(f: Fx, r: number) {
+    const p = this.s.p;
+    return hitDepth(
+      Math.abs(f.x - p.x) < r + 9 && Math.abs(f.y - (p.y - 14)) < r + 15,
+      p.y,
+      f.br!.feet,
+      !!f.br!.boss,
+    );
+  }
+  /** Parçacık ve zemin izi: patlama karesiyle başlar. */
+  private bitsAndGround(
+    f: Fx,
+    t: number,
+    tex: string,
+    x: number,
+    y: number,
+    feet: number,
+    a: number,
+    d?: number,
+  ) {
+    const b = f.br!,
+      spec = BRUSH[b.id]!,
+      n = Math.floor((t - BITS_T0) / BITS_DT);
+    if (!b.calm && n >= 0 && n < BITS_N) {
+      const { i, flip } = dirOf(b.dir),
+        dirs = bitDirs(spec.particle) > 1;
+      this.put(
+        this.top,
+        tex,
+        `bits_${dirs ? Math.round(i / 3) : 0}_${b.n & 1}_${n}`,
+        x,
+        y,
+        dirs ? flip : b.n % 4 > 1,
+        a,
+        d,
+      );
+    }
+    const g = t < BITS_T0 ? -1 : frameAt(BLOT_T, t - BITS_T0);
+    if (g >= 0)
+      this.put(this.low, tex, `blot_${spec.ground === 'dots' ? 0 : b.n % 3}_${g}`, x, feet, b.n % 2 > 0, a);
+  }
+  private drawPop(f: Fx, a: number) {
+    const b = f.br!,
+      spec = BRUSH[b.id]!,
+      fix = BrushView.fixKey(spec),
+      rad = this.texOf(f),
+      R = f.R ?? 0;
+    if (!this.s.textures.exists(rad)) this.want(b.id, R);
+    if (!this.ready(fix) || !this.ready(rad)) return;
+    const d = this.over(f, R),
+      k = frameAt(POP_T, b.calm ? f.t + POP_T[1] : f.t);
+    this.bitsAndGround(f, f.t, fix, f.x, f.y, b.feet, a, d);
+    // tik ve balon kuyruğu ters dönmesin: söz aynalanmaz
+    if (k >= 0)
+      this.put(
+        this.top,
+        rad,
+        `pop_${b.n % spec.variants}_${k}`,
+        f.x,
+        f.y,
+        spec.shape === 'latte' && b.n % 4 > 1,
+        a,
+        d,
+      );
+  }
+  private drawCut(f: Fx, a: number) {
+    const b = f.br!,
+      spec = BRUSH[b.id]!,
+      tex = BrushView.fixKey(spec);
+    if (!this.ready(tex)) return;
+    const { i, flip } = dirOf(b.dir),
+      d = this.over(f, 12),
+      k = frameAt(CUT_T, b.calm ? f.t + CUT_T[1] : f.t);
+    // savrulan kart ve yere düşen kart her üç kesikte bir: ekran kartla dolmasın
+    if (b.n % 3 === 0) this.bitsAndGround(f, f.t, tex, f.x, f.y, b.feet, a, d);
+    if (k >= 0) this.put(this.top, tex, `cut_${i}_${b.n % spec.variants}_${k}`, f.x, f.y, flip, a, d);
+  }
+  private drawFan(f: Fx, a: number) {
+    const b = f.br!,
+      p = this.s.p,
+      tex = BrushView.fixKey(BRUSH[b.id]!),
+      k = frameAt(FAN_T, f.t);
+    if (k < 0 || !this.ready(tex)) return;
+    const { i, flip } = dirOf(b.dir);
+    // gövdenin dışına: silüet elips, yelpaze onun kenarında açılır; kahramanın arkasında
+    this.put(
+      this.top,
+      tex,
+      `fan_${i}_${k}`,
+      p.x + Math.cos(b.dir) * 4,
+      p.y - 17 + Math.sin(b.dir) * 14,
+      flip,
+      a,
+      p.y - 0.02,
+    );
+  }
+  /** Satır listesini çiz: `at` 0 üstte, 1 kahramanın arkasında, 2 zeminde. */
+  private lines(at: 0 | 1 | 2, r: Runs, ramp: readonly string[], a: number) {
+    const g = (this.ink[at] ??= this.s.add.graphics().setDepth(at === 2 ? LOW_D : TOP_D - 1));
+    if (at === 1) g.setDepth(this.s.p.y - 0.03);
+    g.setVisible(true);
+    for (let i = 0; i < r.length;) {
+      g.fillStyle(parseInt(ramp[r[i++] - 1].slice(1), 16), a);
+      for (let n = r[i++]; n > 0; n--, i += 3) g.fillRect(r[i], r[i + 1], r[i + 2], 1);
+    }
+  }
+  private runs(b: BrushFx, key: number, make: () => Runs): Runs {
+    const m = (b.runs ??= new Map());
+    let r = m.get(key);
+    if (!r) m.set(key, (r = make()));
+    return r;
+  }
+  private drawBolt(f: Fx, a: number) {
+    const b = f.br!,
+      spec = BRUSH[b.id]!,
+      P = b.pts!,
+      last = P.length - 1,
+      tex = BrushView.fixKey(spec),
+      ok = this.ready(tex);
+    for (let j = 1; j <= last; j++) {
+      const t = f.t - (j - 1) * HOP_DT;
+      if (t < 0) break;
+      const [x, y] = P[j],
+        k = frameAt(BOLT_T, b.calm ? t + BOLT_T[0] : t);
+      if (k >= 0)
+        this.lines(
+          0,
+          this.runs(b, j * 8 + k, () =>
+            bolt(
+              P[j - 1][0],
+              P[j - 1][1],
+              x,
+              y,
+              boltW(j - 1, true, !!spec.rich),
+              b.n * 31 + j * 3,
+              k,
+              b.calm,
+            ),
+          ),
+          spec.ramp,
+          a,
+        );
+      if (!ok) continue;
+      const m = frameAt(CUT_T, b.calm ? t + CUT_T[1] : t);
+      if (m >= 0) this.put(this.top, tex, `mail_${(b.n + j) & 1}_${j === last ? 1 : 0}_${m}`, x, y, false, a);
+      // kıvılcım ve çatlak ilk durakta ve zincirin ucunda
+      if (j === 1 || j === last) this.bitsAndGround(f, t, tex, x, y, y + 8, a);
+    }
+  }
+  private drawGale(f: Fx, a: number) {
+    const b = f.br!,
+      spec = BRUSH[b.id]!,
+      tex = BrushView.fixKey(spec),
+      k = frameAt(GALE_T, b.calm ? f.t + GALE_T[1] : f.t),
+      ux = Math.cos(b.dir),
+      uy = Math.sin(b.dir),
+      up = uy < GUST_BEHIND_UY;
+    if (k >= 0)
+      this.lines(
+        k >= GALE_LOW ? 2 : up ? 1 : 0,
+        this.runs(b, k, () =>
+          gale(
+            f.x,
+            f.y - GALE_UP,
+            ux,
+            uy,
+            f.R ?? 0,
+            b.w ?? 0,
+            GUST_HAND,
+            b.n % spec.variants,
+            k,
+            !!spec.rich,
+          ),
+        ),
+        spec.ramp,
+        a,
+      );
+    if (!this.ready(tex)) return;
+    const { i, flip } = dirOf(b.dir),
+      n = Math.floor((f.t - BITS_T0) / BITS_DT),
+      c = frameAt(CUT_T, f.t);
+    if (!b.calm && n >= 0 && n < BITS_N)
+      this.put(
+        this.top,
+        tex,
+        `bits_${Math.round(i / 3)}_${b.n % 3}_${n}`,
+        f.x,
+        f.y - GALE_UP,
+        flip,
+        a,
+        up ? this.s.p.y - 0.02 : undefined,
+      );
+    if (c >= (b.calm ? 1 : 0))
+      b.marks!.slice(0, GUST_HITS).forEach((e, q) => {
+        if (!e.dead) this.put(this.top, tex, `curl_${(b.n + q) & 1}_${c}`, e.x, e.y - 12, ux < 0, a);
+      });
+  }
+  /** Uçan mermilerin izi: latte'nin süt damlaları (geçtiği yay üstünde), kartın varak çizgisi. */
+  private drawTails(a: number) {
+    if (Access.calm) return;
+    const { s } = this;
+    for (const sh of s.shots) {
+      const spec = sh.dead ? undefined : BRUSH[sh.w ?? ''];
+      if (!spec) continue;
+      const tex = BrushView.fixKey(spec);
+      if (spec.shape === 'latte' && isArc(sh) && s.textures.exists(tex))
+        for (let k = 0; k < 4; k++) {
+          const t = Math.floor(((sh.t ?? 0) - 0.03 - k * 0.042) * 60) / 60;
+          if (t <= 0.02) break;
+          const q = shotPose({ ...sh, t }, s.p.x);
+          this.put(this.top, tex, `drop_${k}`, q.x + ((k & 1) * 2 - 1), q.y + 1 + k, false, a, 1e5 - 1);
+        }
+      else if (spec.shape === 'cards' && s.textures.exists(tex)) {
+        const { i, flip } = dirOf(Math.atan2(sh.vy ?? 0, sh.vx ?? 0));
+        this.put(this.top, tex, `tail_${i}_${Math.floor(s.rt * 20) & 1}`, sh.x, sh.y, flip, a, 1e5 - 1);
+      }
+    }
   }
   private drawMini(f: Fx, a: number) {
     const b = f.br!,

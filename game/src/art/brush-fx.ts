@@ -232,7 +232,17 @@ export function dash(p: Pad, k: Dash) {
 }
 
 /** Düzensiz uzun-kısa ışınlı yıldız. `gap` içi boşalma (ışınlar uçlarına çekilir). */
-export function star(p: Pad, len: number, rays: number, dir: number, seed: number, gap: number, hot: number) {
+export function star(
+  p: Pad,
+  len: number,
+  rays: number,
+  dir: number,
+  seed: number,
+  gap: number,
+  hot: number,
+  /** yukarı bakan ışınların boyu (hasar sayısı üstte okunsun) */
+  up = 1,
+) {
   const A: { c: number; s: number; l: number; w: number }[] = [];
   for (let i = 0; i < rays; i++) {
     const a = dir + ((i + (hsh(seed, i) - 0.5) * 0.7) / rays) * TAU,
@@ -240,7 +250,11 @@ export function star(p: Pad, len: number, rays: number, dir: number, seed: numbe
     A.push({
       c: Math.cos(a),
       s: Math.sin(a),
-      l: len * (i % 2 ? 0.42 + 0.2 * hsh(seed + 3, i) : 0.75 + 0.25 * hsh(seed + 5, i)) * fwd,
+      l:
+        len *
+        (i % 2 ? 0.42 + 0.2 * hsh(seed + 3, i) : 0.75 + 0.25 * hsh(seed + 5, i)) *
+        fwd *
+        (Math.sin(a) < -0.5 ? up : 1),
       w: 1.5 + hsh(seed + 9, i) * 1.1,
     });
   }

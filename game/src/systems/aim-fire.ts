@@ -1,6 +1,7 @@
 import { WD, type ModFx } from '../data';
 import type { GameScene } from '../scenes/GameScene';
 import { addShot } from './projectiles';
+import { brushFan } from './brush-view';
 import { facingDir } from './aim';
 import { Sound } from './sound';
 import {
@@ -70,6 +71,7 @@ export function aimFire(s: GameScene, id: string, i: number, M: ModFx | undefine
     // Kartvizit: baktığı yöne yelpaze; yavaşlar, kahramana döner, gidişte ve dönüşte vurur
     const n = Math.max(1, Math.round((lv(W.n, i) + (s.p.nAdd ?? 0)) * (M?.nMul ?? 1))),
       pierce = lv(W.pierce, i) + (M?.pierceAdd ?? 0);
+    brushFan(s, id, base);
     for (let k = 0; k < n; k++) {
       const a = fanAngle(base, k, n, A.fan),
         bo = boomOf(A, a, pierce);

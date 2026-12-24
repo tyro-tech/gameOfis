@@ -12,20 +12,10 @@ import { heroTex } from '../art/hero-look';
 import { S2_TEX } from '../art/s2-weapon-art';
 import { aimFire, coneOn } from './aim-fire';
 import { bounceFire, charmFire, counterFire, traySwing } from './sig-fire';
-import { brushHit, brushRing, MARK_CAP } from './brush-view';
+import { brushBolt, brushFan, brushGale, brushHit, brushRing, MARK_CAP } from './brush-view';
 import { banRange } from './mode-ban';
 import { foldFx } from './tiers';
-import {
-  faksRingPx,
-  GUST_BEHIND_UY,
-  GUST_HAND,
-  gustPose,
-  gustPoseCone,
-  gustPx,
-  GUST_HITS,
-  pxDur,
-  type PxfxName,
-} from '../art/pxfx';
+import { faksRingPx, pxDur, type PxfxName } from '../art/pxfx';
 import { coneAim, facingDir } from './aim';
 
 /**
@@ -143,6 +133,7 @@ export const WEAPONS: Record<string, WeaponFn> = {
     const W = WD[id],
       p = s.p,
       M = modFx(s, id);
+    s.brush?.want(id, num(W.r, i) * p.areaMul);
     if (s.wt[id] > 0 || aimFire(s, id, i, M)) return; // mod nişanı (modes.json aims): yay
     const R = banRange(id, s.ban, 140); // S2 Karar 1: Mülakat'ta menzil tavanı yok (modes.json banRules range)
     const ts = M?.crowd
@@ -285,6 +276,7 @@ export const WEAPONS: Record<string, WeaponFn> = {
   hallederiz(s, id, i) {
     const W = WD[id],
       p = s.p;
+    s.brush?.want(id, num(W.r, i) * p.areaMul);
     if (s.wt[id] > 0) return;
     // "Müdürüm, hallederiz": menzilde boss varsa ilk balon ona (nearest boss önceliği)
     const ts = s.nearest(p.x, p.y, nOf(s, W.n, i), 160);
@@ -518,6 +510,7 @@ export const WEAPONS: Record<string, WeaponFn> = {
     const W = WD[id],
       p = s.p,
       M = modFx(s, id);
+    s.brush?.want(id);
     if (s.wt[id] > 0 || aimFire(s, id, i, M)) return; // mod nişanı: bumerang
     const boom = !!W.boom || !!M?.boom, // Faz D m3 Dönüş Yaparız: kart geri döner (Altın Kartvizit gibi)
       n = Math.max(1, Math.round(nOf(s, W.n, i) * (M?.nMul ?? 1)));
@@ -541,6 +534,7 @@ export const WEAPONS: Record<string, WeaponFn> = {
     }
     for (let k = 0; k < n; k++) {
       const a = dir(k);
+      if (!k) brushFan(s, id, a);
       addShot(s, {
         k: W.boom ? 'altinkv' : 'kv',
         w: id,
@@ -703,6 +697,7 @@ export const WEAPONS: Record<string, WeaponFn> = {
     const W = WD[id],
       p = s.p,
       M = modFx(s, id);
+    s.brush?.want(id);
     if (s.wt[id] > 0) return;
     let cur: Enemy | null = s.nearest(p.x, p.y, 1, 140)[0] ?? null;
     if (!cur) {
@@ -744,7 +739,7 @@ export const WEAPONS: Record<string, WeaponFn> = {
       s.query(L0.x, L0.y - 4, R, (e) => s.hit(e, dmg * (M.lastMul ?? 1), e.x - L0.x, e.y - L0.y, id, true));
       s.addFx({ k: 'ring', x: L0.x, y: L0.y - 4, R, T: 0.3, c: 0x8fb8ff });
     }
-    s.addFx({ k: 'chain', x: p.x, y: p.y, T: 0.3, pts });
+    brushBolt(s, id, pts); // mesaj şimşeği: her iletilişte kalınlaşır
     Sound.weapon(id, s.persona);
     s.attackAnim();
     s.wt[id] = num(W.cd, i) * p.cdMul;
@@ -760,6 +755,7 @@ export const WEAPONS: Record<string, WeaponFn> = {
     const W = WD[id],
       p = s.p,
       M = modFx(s, id);
+    s.brush?.want(id);
     if (s.wt[id] > 0) return;
     const L = num(W.len, i) * p.areaMul,
       Wd = num(W.w, i) * p.areaMul,
@@ -822,22 +818,9 @@ export const WEAPONS: Record<string, WeaponFn> = {
           b.vx = ux * sp * 1.2;
           b.vy = uy * sp * 1.2;
         }
-    // T9b: PixelLab rüzgâr şeridi kahramandan öne (eski beyaz `arc` yayı kalktı); en yakın ana yöne aynala / ±90°.
-    // Survivor konisi (T26): hedef açısına döner (sol yarıda aynalı + açı − π; `gustPoseCone`), hasar hattıyla aynı açı.
-    // İsabet efekti rüzgârdaki ilk GUST_HITS düşmana, rüzgâr yönünde aynalı (kıvılcım/kritik yıldızı yok: hitFeel).
-    const gust = gustPx(W.evo ? 'poyraz' : 'lodos', L), // ucu hasar alanında biten boy
-      hitPx: PxfxName = W.evo ? 'poyraz_hit' : 'lodos_hit',
-      pose = cone ? gustPoseCone(ux, uy) : gustPose(ux, uy);
-    // yukarı esen rüzgâr kahramanın arkasında (başının üstünden geçer, yüzünü örtmez); diğer yönler üstte
-    const feet = (cone ? uy < GUST_BEHIND_UY : pose.rot < 0) ? p.y - 1 : 1e5;
-    // kahramanın `GUST_HAND` px önünden başlar: yüzü açık kalır, şerit hasar hattından kaymaz (yalnız çizim; alan `inWind`)
-    const gx = p.x + ux * GUST_HAND,
-      gy = p.y - 8 + uy * GUST_HAND;
-    s.addFx({ k: 'px', px: gust, x: gx, y: gy, T: pxDur(gust), layer: 'top', feet, ...pose });
-    for (let k = 0; k < hitList.length && k < GUST_HITS; k++) {
-      const e = hitList[k];
-      s.pxSpark?.(hitPx, e.x, e.y - 10, e.y, 1, ux < 0);
-    }
+    // rüzgâr kurdelesi (art/brush-line.ts): hasar hattıyla aynı açı, ucu tam `L`, eni tam `Wd`; kahramanın önünden başlar,
+    // yukarı eserken arkasında kalır (yüzü örtmez). Savrulanların ilk birkaçında kıvrım.
+    brushGale(s, id, [ux, uy], L, Wd, hitList);
     if (any) Sound.weapon(id, s.persona);
     s.attackAnim();
     s.wt[id] = num(W.cd, i) * p.cdMul;

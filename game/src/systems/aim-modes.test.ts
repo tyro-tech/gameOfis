@@ -316,14 +316,18 @@ describe('silah tarafı (Mülakat Günü)', () => {
         expect(e.wt[id]).toBe(0.2);
       }
   });
-  it('Lodos şeridi: Hikâye en yakın ana yöne (±90°), Survivor konisi hedef açısında', () => {
+  it('Lodos kurdelesi hasar hattıyla aynı açı, boy ve ende (Hikâye en yakına, Survivor konisi hedefe)', () => {
     const foe = { x: 30, y: -40, r: 6, hp: 1e9 };
     const st = scene({ mode: 'story' }, [foe]);
     weaponFn('lodos')!(G(st), 'lodos', 0, 0.05);
-    expect((st.fx[0] as { rot: number }).rot).toBe(-Math.PI / 2);
+    const gale = (q: unknown) => q as { R: number; br: { kind: string; dir: number; w: number } };
+    expect(gale(st.fx[0]).br.kind).toBe('gale');
+    expect(gale(st.fx[0]).br.dir).toBeCloseTo(Math.atan2(-40, 30));
+    expect(gale(st.fx[0]).R).toBe((WD.lodos.len as number[])[0] * st.p.areaMul);
+    expect(gale(st.fx[0]).br.w).toBe((WD.lodos.w as number[])[0] * st.p.areaMul);
     const iv = scene(IV, [foe], { dx: 0.6, dy: -0.8 });
     weaponFn('lodos')!(G(iv), 'lodos', 0, 0.05);
-    expect((iv.fx[0] as { rot: number }).rot).toBeCloseTo(Math.atan2(-0.8, 0.6));
+    expect(gale(iv.fx[0]).br.dir).toBeCloseTo(Math.atan2(-0.8, 0.6));
   });
   it('profildeki silahlar her seviye ve Tadil dalında sonlu çizilir', () => {
     for (const id of Object.keys(SKILL).filter((w) => MISSILE.has(SKILL[w].by)))

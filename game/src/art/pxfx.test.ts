@@ -1,3 +1,4 @@
+import { BRUSH } from './brush-table';
 import { readFileSync, readdirSync } from 'node:fs';
 import { inflateSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
@@ -469,14 +470,13 @@ describe('T9b kahraman silah şeritleri (PixelLab dalga 2 + el çizimi)', () => 
     expect(poolPx(false)).toBe('legacy_pool');
     expect(poolPx(true)).toBe('monolit_pool');
   });
-  it('isabet eşlemesi: evrim kendi şeridi, rüzgâr kendisi çizer, diğer silahlar eski kıvılcım', () => {
+  it('isabet eşlemesi: evrim kendi şeridi, fırça vuruşu kendisi çizer, diğer silahlar eski kıvılcım', () => {
     expect(heroHit('faks')?.px).toBe('faks_hit');
     expect(heroHit('telgraf')?.px).toBe('telgraf_hit');
     expect(heroHit('monolit')?.px).toBe('legacy_hit');
-    expect(heroHit('altinkv')?.px).toBe('altinkv_hit');
     expect(heroHit('cayocagi')?.px).toBe('cay_splash');
-    expect(heroHit('lodos')).toBeNull();
-    expect(heroHit('poyraz')).toBeNull();
+    // fırça efektinin (brush-table.ts) kendi yıldızı var: ikinci kıvılcım binmez
+    for (const id of Object.keys(BRUSH)) expect(heroHit(id), id).toBeNull();
     expect(heroHit('kase')).toBeUndefined();
     expect(heroHit(undefined)).toBeUndefined();
     // her evrim tabloda, temeliyle aynı kahramanın şeridinde
