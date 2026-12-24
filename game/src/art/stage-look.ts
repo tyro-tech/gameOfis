@@ -12,20 +12,32 @@
  *                         h = css boy / k (k = bir çizim pikselinin css boyu: telefon 1, 1440×900 1,5), cx ve floor
  *                         figürün yeri. 40–110 ms: ekran boyu değişince bir kez çizilir, gerilmez.
  *
- * Telefon A (402×874, k 1): panel x 10–192, cx 284 (Timur 279), floor 702. PC (1440×900, k 1,5): cx 604, floor 583.
+ * Telefon A (402×874, k 1): panel x 10–192, cx 284 (kayıttaki `cx` başka derse o), floor 702. PC (1440×900, k 1,5): cx 604, floor 583.
  */
 import type { PersonaId } from '../data';
 import type { Pt } from './cel';
 import type { ArtFrame } from './hero-look';
+import { ERHAN_FEET, ERHAN_IDLE, ERHAN_SOLE, stageErhan } from './stage-erhan';
+import { ERHAN_SHADE, erhanStage } from './stage-erhan-scene';
 import { HALE_FEET, HALE_FOOT, HALE_IDLE, HALE_SHADE, stageHale } from './stage-hale';
 import { haleStage } from './stage-hale-scene';
 import { HUSEYIN_FEET, HUSEYIN_FOOT, HUSEYIN_IDLE, HUSEYIN_SHADE, stageHuseyin } from './stage-huseyin';
 import { huseyinStage } from './stage-huseyin-scene';
+import { IBO_FEET, IBO_IDLE, IBO_SOLE, stageIbo } from './stage-ibo';
+import { iboStage } from './stage-ibo-scene';
 import { CANVAS } from './stage-kit';
+import { MAHMUT_FEET, MAHMUT_IDLE, MAHMUT_SOLE, stageMahmut } from './stage-mahmut';
+import { mahmutStage } from './stage-mahmut-scene';
+import { MEHMET_FEET, MEHMET_IDLE, MEHMET_SOLE, stageMehmet } from './stage-mehmet';
+import { MEHMET_SHADE, mehmetStage } from './stage-mehmet-scene';
 import { MURAT_FEET, MURAT_FOOT, MURAT_IDLE, MURAT_SHADE, stageMurat } from './stage-murat';
 import { muratStage } from './stage-murat-scene';
+import { NURI_FEET, NURI_IDLE, NURI_SOLE, stageNuri } from './stage-nuri';
+import { NURI_SHADE, nuriStage } from './stage-nuri-scene';
 import { PINAR_FEET, PINAR_SOLE, stagePinar } from './stage-pinar';
 import { ground, pinarStage, timurStage, type Plate, type StageView } from './stage-scenes';
+import { SERKAN_FEET, SERKAN_IDLE, SERKAN_SOLE, stageSerkan } from './stage-serkan';
+import { serkanStage } from './stage-serkan-scene';
 import { stageTimur, TIMUR_FEET, TIMUR_SOLE } from './stage-timur';
 
 export interface StageLook {
@@ -33,6 +45,8 @@ export interface StageLook {
   idle: readonly (() => ArtFrame)[];
   foot: Pt;
   top: number;
+  /** telefon A'da (402 geniş) eksenin sütunu; yoksa 284 */
+  cx?: number;
   scene: (v: StageView) => ArtFrame;
   /** arka ışığın rengi: kilitli siluette yalnız bu kalır */
   rim: string;
@@ -70,6 +84,7 @@ export const STAGE: Partial<Record<PersonaId, StageLook>> = {
     idle: [() => stageTimur(), () => stageTimur(1)],
     foot: [CANVAS.at[0], TIMUR_SOLE],
     top: 9,
+    cx: 279,
     scene: lit(timurStage, TIMUR_FEET, '#071a22'),
     rim: '#ffc94d',
   },
@@ -96,5 +111,55 @@ export const STAGE: Partial<Record<PersonaId, StageLook>> = {
     top: 28,
     scene: lit(muratStage, MURAT_FEET, MURAT_SHADE),
     rim: '#ff9a7a',
+  },
+  erhan: {
+    figure: () => stageErhan(),
+    idle: ERHAN_IDLE,
+    foot: [CANVAS.at[0], ERHAN_SOLE],
+    top: 17,
+    cx: 286,
+    scene: lit(erhanStage, ERHAN_FEET, ERHAN_SHADE),
+    rim: '#4fd3ff',
+  },
+  mehmet: {
+    figure: () => stageMehmet(),
+    idle: MEHMET_IDLE,
+    foot: [CANVAS.at[0], MEHMET_SOLE],
+    top: 7,
+    scene: lit(mehmetStage, MEHMET_FEET, MEHMET_SHADE),
+    rim: '#aab6cc',
+  },
+  nuri: {
+    figure: () => stageNuri(),
+    idle: NURI_IDLE,
+    foot: [CANVAS.at[0], NURI_SOLE],
+    top: 30,
+    cx: 287,
+    scene: lit(nuriStage, NURI_FEET, NURI_SHADE),
+    rim: '#ffc4d6',
+  },
+  mahmut: {
+    figure: () => stageMahmut(),
+    idle: MAHMUT_IDLE,
+    foot: [CANVAS.at[0], MAHMUT_SOLE],
+    top: 29,
+    scene: lit(mahmutStage, MAHMUT_FEET, '#1c2a14'),
+    rim: '#ffb347',
+  },
+  ibo: {
+    figure: () => stageIbo(),
+    idle: IBO_IDLE,
+    foot: [CANVAS.at[0], IBO_SOLE],
+    top: 29,
+    scene: lit(iboStage, IBO_FEET, '#070b10'),
+    rim: '#5be0a3',
+  },
+  serkan: {
+    figure: () => stageSerkan(),
+    idle: SERKAN_IDLE,
+    foot: [CANVAS.at[0], SERKAN_SOLE],
+    top: 9,
+    scene: lit(serkanStage, SERKAN_FEET, '#141d40'),
+    rim: '#6ea8ff',
   },
 };
