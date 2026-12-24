@@ -401,12 +401,12 @@ export function stageHuseyin(t: 0 | 1 = 0, o: Mood = {}): InkFrame {
   phoneArm(pad, !!o.sent, 9 + t);
   return stageFrame(pad);
 }
-/** kayıt: eksen sütunu ve taban satırı */
-export const HUSEYIN_FOOT: Pt = [CANVAS.at[0], 575];
+/** kayıt: eksen sütunu (figür 5 px sağa oturur, ajanda panele değmez) ve taban satırı */
+export const HUSEYIN_FOOT: Pt = [CANVAS.at[0] - 5, 575];
 /** tabanların [x, y, yarı en]i: eksene ve taban satırına göre piksel */
 export const HUSEYIN_FEET: [number, number, number][] = [
-  [-27, 0, 20],
-  [55, -2, 27],
+  [-22, 0, 20],
+  [60, -2, 27],
 ];
 export const HUSEYIN_SHADE = '#1c0f12';
 /** bekleyiş: nefes, kaş, telefonda onay; sonuncusu kırpma */

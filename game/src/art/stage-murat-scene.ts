@@ -2,7 +2,7 @@ import type { Pt } from './cel';
 import { Plate, type StageView } from './stage-scenes';
 
 /**
- * Murat Bey'in sahnesi: çay ocağı (kayıt: `stage-look.ts`). Sarkıt lambanın sıcak ışığı fayansa ve tezgâha düşer,
+ * Murat Bey'in sahnesi: çay ocağı (kayıt: `stage-look.ts`). Sarkıt lambanın ışığı fayansa ve tezgâha düşer,
  * çaydanlıktan buhar kalkar. Işığın öbür yanı ayrı bir hikâye: gölgesi duvarda kendinden büyük, arkadaki aralık kapının
  * loşunda sırtı dönük yüksek bir koltuk seçilir, kapının üstünde katın bütün anahtarları asılı. Hiçbiri yazıyla
  * söylenmez. Saf (DOM yok).
@@ -69,9 +69,9 @@ export function muratStage(v: StageView): Plate {
     g = new Plate(w, h),
     base = floor - 146,
     top = Math.max(0, floor - 640),
-    /** lamba: figürün solunda, tezgâhın üstünde */
-    lx = cx - 116,
-    ly = floor - 520;
+    /** lamba: panel ile baş arasındaki boşlukta, tezgâhın üstünde */
+    lx = cx - 64,
+    ly = Math.max(36, floor - 596);
   // duvar: zeytin fayans, üstte boya
   g.ramp(0, base, [
     [Math.min(-1, floor - 760), '#1b2017'],
@@ -94,7 +94,7 @@ export function muratStage(v: StageView): Plate {
   g.rect(0, tl - 6, w, 6, WOOD).rect(0, tl - 6, w, 1, WOOD_HI);
   // lambanın ışığı: ince basamaklı halkalar
   for (const n of [262, 226, 192, 160, 130, 102, 76, 52]) g.oval(lx, ly + 62, n, n * 0.94, '#ffc45e', 0.056);
-  // gölgesi: lamba solda ve alçakta, gölge sağa ve yukarı büyür; tepsisiz, dimdik
+  // gölgesi: ocağın alevi solda ve alçakta, gölge sağa ve yukarı büyür; tepsisiz, dimdik
   const S = 1.42,
     P = (u: number, y: number): Pt => [cx + 26 + u * S, floor - 146 - y * S],
     side: Pt[] = [
@@ -204,7 +204,7 @@ export function muratStage(v: StageView): Plate {
   g.rect(dx + dw - 18, dt + 10, 1, dh - 22, WOOD_HI).rect(dx + dw - 15, dt + dh * 0.54, 3, 9, '#e0b45a');
   // kapının üstünde anahtar tablası: bütün katın anahtarları
   const bx = cx + 58,
-    by = floor - 556;
+    by = Math.max(60, floor - 556);
   g.rect(bx - 1, by - 1, 58, 58, DARK)
     .rect(bx, by, 56, 56, WOOD)
     .rect(bx, by, 56, 1, WOOD_HI);
