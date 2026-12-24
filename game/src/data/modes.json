@@ -152,6 +152,62 @@
         "hitCd": 0.25,
         "edge": 8,
         "seek": 110
+      },
+      "hallederiz": {
+        "by": "promise",
+        "reach": 160,
+        "T": 1.5,
+        "rMul": 1.8,
+        "near": 1,
+        "miss": 0.2,
+        "chain": 0,
+        "chainMul": 0,
+        "seek": 0,
+        "cap": 16,
+        "say": 10
+      },
+      "hallettik": {
+        "by": "promise",
+        "reach": 160,
+        "T": 1.5,
+        "rMul": 1.5,
+        "near": 1,
+        "miss": 0,
+        "chain": 2,
+        "chainMul": 0.6,
+        "seek": 120,
+        "cap": 24,
+        "say": 10
+      },
+      "sessiz": {
+        "by": "sign",
+        "n": 2,
+        "life": 8,
+        "every": 3,
+        "near": 110,
+        "gap": 0.8,
+        "rMul": 1,
+        "slowT": 1.4,
+        "lit": 0.25,
+        "link": 0,
+        "lineW": 0,
+        "lineEvery": 0,
+        "lineMul": 0
+      },
+      "dnd": {
+        "by": "sign",
+        "n": 3,
+        "life": 9,
+        "every": 2.5,
+        "near": 130,
+        "gap": 0.8,
+        "rMul": 1,
+        "slowT": 1.4,
+        "lit": 0.25,
+        "link": 280,
+        "lineW": 8,
+        "lineEvery": 0.3,
+        "lineMul": 0.35
       }
     }
   },
@@ -186,7 +242,8 @@
         "faks": 1.8,
         "telgraf": 1.8,
         "tepsitur": 4.5,
-        "cayocagi": 4.5
+        "cayocagi": 4.5,
+        "dnd": 0.6
       },
       "cd": { "faks": 0.7, "telgraf": 0.7 },
       "range": { "latte": 400, "venti": 400 },

@@ -82,13 +82,14 @@ describe('etrafta kimse yokken silah bekler', () => {
       expect(fired).toEqual([]);
     });
   it('kural olmadan Mülakat’ta Lodos ve Ataş boşa atıyordu (test duyarlı)', () => {
-    for (const id of ['lodos', 'atas', 'kart', 'sessiz', 'faks'])
+    // Sessize Al Mülakat'ta levha diker: boş sahada kendisi dikmez (sig-place.test.ts)
+    for (const id of ['lodos', 'atas', 'kart', 'faks'])
       expect(scene(true, [], false).run(id, 5), id).toBeGreaterThan(0);
   });
   it('biri yaklaşınca aynı karede atar; arkadaki de sayılır (yön kuralı silahın kendisinde)', () => {
     for (const id of ['lodos', 'atas', 'kart', 'sessiz', 'faks', 'kartvizit', 'legacy']) {
       for (const x of [NEAR - 10, -(NEAR - 10)]) {
-        const t = scene(true);
+        const t = scene(id !== 'sessiz'); // Mülakat'ta levhanın kendi tehdit menzili var
         expect(t.run(id, 1), id).toBe(0);
         t.s.en.push({ x, y: 0, r: 6, hp: 10 });
         expect(t.run(id, 1 / 60), `${id} ${x}`).toBeGreaterThan(0);

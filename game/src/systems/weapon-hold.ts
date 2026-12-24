@@ -1,5 +1,6 @@
 import { WD } from '../data';
 import type { GameScene } from '../scenes/GameScene';
+import { aimDef, aimFor } from './aim-modes';
 import { banRange } from './mode-ban';
 import { modFx } from './weapons';
 
@@ -28,6 +29,7 @@ export function holdFire(s: GameScene, id: string, i: number): boolean {
       banRange(id, s.ban, 140) > 140 && !s.en.some((e) => !e.dead && !e.ally && !e.hidden && s.onScreen(e))
     );
   if (!BLIND.has(base)) return false;
+  if (aimDef(aimFor(s.cfg), id)?.by === 'sign') return false; // levhalar geride çalışır; boş alanda nabız atmaz (sig-place.ts)
   const R = Math.max(NEAR, (top(W.len, i) || top(W.r, i)) * p.areaMul + 20);
   if (s.nearest(p.x, p.y, 1, R).length) return false;
   // mermi silen / geri savuran dallar (Sessize Al m3, Lodos m3): yakındaki düşman mermisi de sebeptir
