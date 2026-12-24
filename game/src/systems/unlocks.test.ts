@@ -146,7 +146,7 @@ describe('Survivor rejiminde Nuri köprüsü (survivor.json bridge.nuri)', () =>
   });
   it('rejimde köprü Mülakat sayısıyla açılır; Hikâye kuralı aynı', () => {
     expect(isUnlocked('nuri', sv({ bestPay: N }))).toBe(false); // ?test yok: eski kural (₺200)
-    vi.stubGlobal('location', { search: '?iv=1' });
+    vi.stubGlobal('location', { search: '?iv=1&locks' }); // kilit kuralı: oyunda herkes açık
     expect(isUnlocked('nuri', sv({ bestPay: N - 1 }))).toBe(false);
     expect(isUnlocked('nuri', sv({ bestPay: N }))).toBe(true);
     expect(progress('nuri', sv({ bestPay: 9999 }))).toBe(`₺${N}/₺${N}`);
