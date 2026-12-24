@@ -95,6 +95,29 @@ export class Fig {
     this.pad.stamp(Math.round(CANVAS.at[0] + u + sx), Math.round(y + sy), rows, key);
     return this;
   }
+  /** `draw` nefesle oynamadan, yerinde çizilir */
+  still(draw: () => void) {
+    const s = this.pad.shift;
+    this.pad.shift = [0, 0];
+    draw();
+    this.pad.shift = s;
+    return this;
+  }
+  /** Taban düz basar: `u0`–`u1` arasında dolgu tam `row` satırında biter, altı 2 px mürekkep (el titremesi silinir). */
+  plant(u0: number, u1: number, row: number) {
+    const { d, w } = this.pad,
+      solid = (c: string | null) => c !== null && c !== INK;
+    for (let x = CANVAS.at[0] + u0; x <= CANVAS.at[0] + u1; x++) {
+      const at = (y: number) => y * w + x,
+        c = d[at(row - 3)];
+      for (let y = row + 1; y < row + 5; y++) if (at(y) < d.length) d[at(y)] = null;
+      if (solid(c)) {
+        for (let y = row - 2; y <= row; y++) if (!solid(d[at(y)])) d[at(y)] = d[at(y - 1)];
+        d[at(row + 1)] = d[at(row + 2)] = INK;
+      } else if (d[at(row)] !== null) d[at(row + 1)] = INK;
+    }
+    return this;
+  }
   /** iç mürekkep çizgi (dikiş, kıvrım) */
   cut(r: number, ...p: Pt[]) {
     return this.shape(limb(r, ...p), INK, [], 0);
@@ -644,8 +667,10 @@ export function stageMahmut(t: 0 | 1 = 0, shut = false, by = 0, pull = 0): InkFr
   const g = new Fig();
   g.bend = STAND;
   shoe(g, 'stand');
+  g.plant(-60, 0, MAHMUT_SOLE);
   g.bend = LOOSE;
   shoe(g, 'loose');
+  g.plant(14, 92, MAHMUT_SOLE - 3);
   trousers(g);
   g.pad.shift = [0, t];
   g.bend = BODY;

@@ -201,7 +201,7 @@ const tag = (g: Fig, u: number, y: number) => g.stamp(u, y, TAG, { l: INK, p: P.
 function torso(g: Fig) {
   // ceketin içi, arkada
   g.shape(poly([-46, 200], [46, 200], [50, 312], [-50, 312]), P.coatSh);
-  jeans(g);
+  g.still(() => jeans(g));
   g.shape(poly([-13.4, 108], [13.4, 108], [14, 136], [-14, 136]), P.skinSh, [
     [P.skin, poly([-14, 120], [-5, 120], [-6, 137], [-15, 137])],
   ]);
@@ -396,7 +396,7 @@ const DIGIT: [Pt[], number, number][] = [
   ],
 ];
 function under(g: Fig) {
-  const palm = soft([46, 232], [30, 226], [18, 228], [14, 238], [18, 249], [30, 254], [46, 256]);
+  const palm = soft([46, 236], [30, 226], [18, 228], [14, 238], [18, 249], [30, 254], [46, 256]);
   g.shape(palm, P.skin, [[P.skinSh, (u, y) => y > 246 + (u - 14) * 0.08]]);
   const m = DIGIT.map(([p, a, b]) => taper(p, a, b));
   g.shape(any(...m), P.skin);
@@ -474,8 +474,9 @@ const EDGE: Local = { o: [-43, 184], a: 0.06 },
 export function stageIbo(t: 0 | 1 = 0, shut = false, tap = 0, look = 0): InkFrame {
   const g = new Fig();
   shoes(g);
+  g.plant(-96, -16, IBO_SOLE - 3).plant(0, 70, IBO_SOLE);
   g.bend = BODY;
-  // kot yerinde durur; nefes yalnız üst gövdede (paça ve ayak oynamaz)
+  // nefes yalnız üst gövdede: kot ve ayak oynamaz
   g.pad.shift = [0, t];
   torso(g);
   arm(g, { ...R, only: 'upper' }, COAT);
