@@ -41,6 +41,7 @@ import {
   brushTick,
   hitDepth,
   hotOk,
+  paperFloor,
   shelf,
 } from './brush-view';
 
@@ -363,5 +364,23 @@ describe('fırça efektleri: bütçe', () => {
   it('tohumlu karma oyunun RNG’sinden ayrı ve sabit', () => {
     expect(hsh(1, 2, 3)).toBe(hsh(1, 2, 3));
     expect(hsh(1, 2, 3)).not.toBe(hsh(1, 2, 4));
+  });
+});
+
+describe('okunurluk düzeltmeleri (Cenk 2026-12-25 "kusurlar basitse düzelt")', () => {
+  it('faks kâğıdı boss sahadayken yere serilir; başka malzeme ve bosssuz saha değişmez', () => {
+    expect(paperFloor('fax', [{}])).toBe(true);
+    expect(paperFloor('fax', [])).toBe(false);
+    expect(paperFloor('fax', [{ dead: true }, { seg: {} }])).toBe(false);
+    expect(paperFloor('rose', [{}])).toBe(false);
+  });
+  it('evrim gülünün goncası vurulan düşmanı kapatmaz: dolu alan ≤ 1050 px² (eskiden 1356), erişimi (kurdele) normalden uzun', () => {
+    const at = (id: string) =>
+      fixedJobs(BRUSH[id]!)
+        .filter(([n]) => /^cut_0_\d_[12]$/.test(n))
+        .map(([, make]) => make());
+    const area = (c: Cell) => c.d.reduce((n: number, v) => n + (v ? 1 : 0), 0);
+    for (const c of at('buket')) expect(area(c)).toBeLessThanOrEqual(1050);
+    expect(Math.max(...at('buket').map(reach))).toBeGreaterThan(Math.max(...at('gul').map(reach)));
   });
 });

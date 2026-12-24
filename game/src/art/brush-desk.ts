@@ -640,6 +640,7 @@ function roseHeart(p: Pad, r: number, v: number) {
 export function rose(p: Pad, dir: number, v: number, f: number, rich: boolean) {
   const seed = 3800 + v * 13,
     z = rich ? 1.6 : 1.25,
+    b = rich ? 1.3 : 1.25, // gonca: evrimde yaprak sayısı ve kurdele büyür, çiçek vurulan düşmanı kapatmaz
     c = Math.cos(dir),
     s = Math.sin(dir),
     side = v % 2 ? 1 : -1;
@@ -665,8 +666,8 @@ export function rose(p: Pad, dir: number, v: number, f: number, rich: boolean) {
       },
     );
   const n = rich ? 7 : 5,
-    out = [0, 2, 5.5, 10][f] * z,
-    L = [6, 12, 10.5, 7][f] * z;
+    out = [0, 2, 5.5, 10][f] * b,
+    L = [6, 12, 10.5, 7][f] * b;
   for (let i = 0; i < n; i++) {
     if (f === 3 && i % 3 === 1) continue;
     const a = dir + v + ((i + 0.3 * hsh(seed, i)) / n) * TAU + f * 0.22;
@@ -681,7 +682,7 @@ export function rose(p: Pad, dir: number, v: number, f: number, rich: boolean) {
       rich && i % 2 > 0,
     );
   }
-  if (f === 1 || f === 2) roseHeart(p, (f === 1 ? 5 : 3.6) * z, v);
+  if (f === 1 || f === 2) roseHeart(p, (f === 1 ? 5 : 3.6) * b, v);
 }
 /** Mermi izi: gülün sapına bağlı ince kurdele (baş çapada). */
 export function roseTail(p: Pad, dir: number, k: number, rich: boolean) {

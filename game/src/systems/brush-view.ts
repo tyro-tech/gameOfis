@@ -121,6 +121,12 @@ export interface BrushFx {
   runs?: Map<number, Runs>;
 }
 
+/**
+ * Faks kâğıdı opak: sahada boss varken yere serilir (karakterlerin ve boss uyarılarının altında, `TELL_GROUND_D`),
+ * saldırı çizgisi kesintisiz okunur. Efekt boyunca katman değişmesin diye uyarıya değil boss'un varlığına bakar.
+ */
+export const paperFloor = (shape: string, bosses: readonly { dead?: boolean; seg?: unknown }[]): boolean =>
+  shape === 'fax' && bosses.some((e) => !e.dead && !e.seg);
 /** Efektin toplam ömrü (sn). */
 const LIFE = { hit: BITS_T0 + BLOT_T[BLOT_T.length - 1], ring: HUSH_T[HUSH_T.length - 1] };
 
@@ -698,8 +704,9 @@ export class BrushView {
     if (!this.ready(fix) || !this.ready(rad)) return;
     const fax = spec.shape === 'fax',
       // geniş kâğıt halkası kahramanın dışından geçer: üstte; ince gölge ona ancak dibindeyse değer
-      d =
-        fax && R >= 46
+      d = paperFloor(spec.shape, this.s.bosses)
+        ? LOW_D
+        : fax && R >= 46
           ? undefined
           : spec.shape === 'code'
             ? Math.min(f.y - 4, this.over(f, R) ?? 1e9) // zemindeki iz: üstünde duran düşman ve kahraman hep önde
@@ -885,6 +892,7 @@ export class BrushView {
     if (b.kind === 'spin') {
       const k = frameAt(SPIN_T, f.t),
         big = SR !== CAST_R,
+        floor = paperFloor(form.form, s.bosses),
         x = p.x,
         y = p.y - up;
       if (k >= 0)
@@ -898,7 +906,7 @@ export class BrushView {
             y,
             false,
             a,
-            k < 6 && !big ? p.y - 0.02 : undefined,
+            k < 6 && floor ? LOW_D : k < 6 && !big ? p.y - 0.02 : undefined,
           );
       if (form.wide && f.t > 0.3 && f.t < 0.85) {
         const q = 1 - (1 - (f.t - 0.3) / 0.55) ** 1.7;
