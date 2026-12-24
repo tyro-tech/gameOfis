@@ -2,7 +2,7 @@
 title: Düzen sistemi (FB1): profiller, ölçek, HUD bölgeleri, terfi/Title yerleşimi, dünya zoom'u
 owner: ux-designer
 status: draft
-updated: 2026-12-23
+updated: 2026-12-25
 ---
 
 # Düzen sistemi (Faz B, madde 8)
@@ -247,6 +247,16 @@ Telefon Title değişmez (güvenli alan zaten doğru), yalnız ofsetleri token'a
 - **Künye:** silah, ulti ve Can/Hız (Cenk aynı akşam: "karakter ekranına can ve hızı koyabilirsin"). Etkiler, hayatta kalma aracı ve dosya satırı "Ayrıntı" kâğıdında (`ui/dossier-rows.ts`): telefonda dosyanın ikinci sekmesi, iki sütunda künyenin altındaki düğme. Kilitli personada yok.
 - **Günün Vakası:** büyük satır yok; alt sırada "Vaka" düğmesi (oynanmadıysa kırmızı nokta), kural ve durum kendi kartında (`ui/daily-ui.ts dailySheet`).
 - **Ayarlar:** telefonda ve dar iki sütunda sağ üstte dişli (mod ekranıyla aynı yer), geniş PC'de alt sırada.
+
+**"Telefon A" sahneli seçim (Cenk 2026-12-24: "bu tarza benzer karakter seçim ekranları … özellikle mobilde sonra pcde").** Geçerli düzen budur; yukarıdaki tablo ve sadeleşme maddeleri geçmiştir (Ayrıntı kâğıdı, Vaka kartı ve dişli sürüyor). Ölçülerin kaynağı `game/src/ui/stage-place.ts` (saf, `stage-place.test.ts`):
+
+- **Sayfa:** karakterin kendi sahnesi ekranı doldurur, önünde boydan figür; pano ve düğmeler üstte sabit, sayfalar altından kayar. Bütün karakterler aynı zeminde, aynı ölçekte.
+- **Telefon (dikey):** solda cam pano (genişliğin ~%45'i, 152–182), içinde ad → rol → alıntı → çizgi → silah → ulti + açıklama → Can/Hız → çizgi → 11 yüz + Ayrıntı (3 sütun, yüz 44–50). Altta tam genişlik MESAİYE BAŞLA (58, kısa ekranda 48), altında Vaka · Özlük · Sicil. Üstte Modlar · sayaç · dişli; figürün başı sayaca çıkıyorsa sayaç gizlenir. Tablette pano 264, yüzler 4 sütun.
+- **Yatay telefon ve PC:** pano solda (303–380), yüzler 6 sütun × 2 sıra, BAŞLA panonun içinde; Vaka · Özlük · Sicil · dişli sağ üstte. Figür panonun sağında; başı düğmelere değecekse sola kayar.
+- **Pano akar:** blok ölçülen yazıyla dizilir, çizgi her zaman alıntının altındadır. Sığmıyorsa sırayla ad 32 → 24, aralıklar yarıya + Can/Hız yan yana, alıntı, ulti açıklaması, rol düşer (hepsi Ayrıntı'da duruyor).
+- **Figür ölçeği** cihazda tam sayı; en az dizine kadar görünür (`KNEE`), sığmazsa ayakları BAŞLA'nın arkasında kalır, o da olmazsa bir küçük tam sayı ölçek.
+- **Kilitli:** aynı yerde koyu siluet (yalnız arka ışığı renkli), karartılmış sahne, "İK ONAYI BEKLENİYOR", panoda koşul + ilerleme.
+- **Denetim:** `node game/tools/playtests/2026-12-25-stage-select-shots.mjs` (11 karakter × her boy: binme, taşma, görünen figür payı; kareleri de yazar; `--perf` açılış ve sayfa çevirme süresi).
 
 ### 6.2 Özlük (Shop) ve Sicil
 
