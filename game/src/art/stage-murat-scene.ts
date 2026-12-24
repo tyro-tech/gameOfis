@@ -3,9 +3,8 @@ import { Plate, type StageView } from './stage-scenes';
 
 /**
  * Murat Bey'in sahnesi: çay ocağı (kayıt: `stage-look.ts`). Sarkıt lambanın ışığı fayansa ve tezgâha düşer,
- * çaydanlıktan buhar kalkar. Işığın öbür yanı ayrı bir hikâye: gölgesi duvarda kendinden büyük, arkadaki aralık kapının
- * loşunda sırtı dönük yüksek bir koltuk seçilir, kapının üstünde katın bütün anahtarları asılı. Hiçbiri yazıyla
- * söylenmez. Saf (DOM yok).
+ * çaydanlıktan buhar kalkar. Işığın öbür yanında gölgesi duvarda kendinden büyüktür, aralık kapının loşundan ince bir
+ * kızıllık sızar; fazlası söylenmez. Saf (DOM yok).
  */
 const DARK = '#14160f',
   WOOD = '#4a2f1e',
@@ -158,39 +157,6 @@ export function muratStage(v: StageView): Plate {
     0.9,
   );
   g.rect(dx, base - 34, dw, 1, '#2a1212').rect(dx, base - 33, dw, 37, '#3a1712', 0.45);
-  // koltuk: sırtı bize dönük, boş mu dolu mu belli değil
-  const kx = dx + 32,
-    ky = base - 128,
-    K = '#0a0808';
-  g.oval(kx + 21, base - 8, 30, 5, K, 0.5);
-  g.poly(
-    [
-      [kx + 7, ky],
-      [kx + 35, ky],
-      [kx + 41, ky + 7],
-      [kx + 43, ky + 74],
-      [kx - 1, ky + 74],
-      [kx + 1, ky + 7],
-    ],
-    K,
-  );
-  g.rect(kx - 7, ky + 50, 56, 30, K)
-    .rect(kx + 18, ky + 80, 6, 34, K)
-    .rect(kx + 1, ky + 112, 40, 4, K)
-    .rect(kx, ky + 115, 4, 4, K)
-    .rect(kx + 38, ky + 115, 4, 4, K);
-  g.rect(kx + 8, ky, 27, 1, CORAL, 0.9)
-    .rect(kx + 41, ky + 8, 1, 42, CORAL, 0.95)
-    .rect(kx + 42, ky + 50, 7, 1, CORAL, 0.95)
-    .rect(kx + 48, ky + 51, 1, 28, CORAL, 0.7);
-  for (const [a, b] of [
-    [13, 18],
-    [28, 18],
-    [20, 28],
-    [13, 38],
-    [28, 38],
-  ])
-    g.rect(kx + a, ky + b, 2, 2, '#4a1f1a');
   // kapı kanadı: içeri açık, sağ kenarda dar
   g.poly(
     [
@@ -202,25 +168,6 @@ export function muratStage(v: StageView): Plate {
     '#3a2416',
   );
   g.rect(dx + dw - 18, dt + 10, 1, dh - 22, WOOD_HI).rect(dx + dw - 15, dt + dh * 0.54, 3, 9, '#e0b45a');
-  // kapının üstünde anahtar tablası: bütün katın anahtarları
-  const bx = cx + 58,
-    by = Math.max(60, floor - 556);
-  g.rect(bx - 1, by - 1, 58, 58, DARK)
-    .rect(bx, by, 56, 56, WOOD)
-    .rect(bx, by, 56, 1, WOOD_HI);
-  for (let j = 0; j < 3; j++)
-    for (let i = 0; i < 6; i++) {
-      const x = bx + 5 + i * 9,
-        y = by + 6 + j * 17;
-      g.rect(x, y, 2, 1, '#e8d6a0');
-      if ((i * 5 + j * 3) % 11 === 4) continue;
-      const c = (i + j) % 3 ? '#e0b45a' : '#c9ccb4';
-      g.rect(x - 1, y + 2, 4, 4, c)
-        .rect(x, y + 3, 2, 1, WOOD)
-        .rect(x, y + 6, 2, 5, c);
-      g.rect(x + 2, y + 8, 1, 1, c).rect(x + 2, y + 10, 1, 1, c);
-    }
-
   // raf: bardaklar dizili
   const shelf = (x: number, y: number, n: number, full = -1) => {
     g.rect(x, y, n * 13 + 8, 4, WOOD)
