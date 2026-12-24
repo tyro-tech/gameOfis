@@ -6,6 +6,7 @@
 // - × ile kapatılan sürüm yeniden yüklemede sorulmaz; Yenile sayfayı yeniden yükler, kayıt yerinde kalır
 // Ekran görüntüsü: `node game/tests/update.mjs --shots <klasör>` (telefon 402×874, PC 1280×800; başlık + mola).
 // Koşul + üst sınır beklemeleri; sabit süre bütçesi yok. Geçme şartı: tüm kontroller OK ve "ERR []".
+import { isDeepStrictEqual } from 'node:util';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { mkdirSync } from 'node:fs';
@@ -206,8 +207,10 @@ try {
     await pg.mouse.click(p5.refreshAt.x, p5.refreshAt.y);
     await nav;
     await title(pg);
+    // içerik karşılaştırılır: yükleme alanları standart sıraya koyar (eskiden açılma töreni kaydı önceden yazıyordu)
+    const save1 = await pg.evaluate(() => localStorage.getItem('of_save_phaser_v1'));
     ok(
-      (await pg.evaluate(() => localStorage.getItem('of_save_phaser_v1'))) === save0 && !!save0,
+      !!save0 && !!save1 && isDeepStrictEqual(JSON.parse(save1), JSON.parse(save0)),
       'Yenile sayfayı yeniden yükledi, kayıt aynı',
     );
     await pg.close();
