@@ -1,5 +1,5 @@
 import { frame, pressable } from './frames';
-import { BTN_DROP } from './kit-ink';
+import { BTN_DROP, KIT } from './kit-ink';
 import { confirmable, focusable } from './keys';
 import type { TapGuard } from './tap-guard';
 
@@ -43,22 +43,23 @@ export function button(
   h: number,
   label: string,
   onTap: () => void,
-  /** true: sarı ana düğme · false: krem ikincil · 'danger': kırmızı ana düğme (Fazla Mesai'ye başla) */
-  primary: boolean | 'danger' = true,
+  /** true: sarı ana düğme · false: krem ikincil · 'danger': kırmızı ana düğme · 'dark': koyu ikincil (sahne üstünde) */
+  primary: boolean | 'danger' | 'dark' = true,
   /** solda pixel ikon (ui/icons.ts ICONS anahtarı) */
   icon?: string,
   /** seçmeli dokunuş koruması (ara sahne, diyalog seçimi) */
   guard?: TapGuard,
 ) {
   const c = scene.add.container(x, y);
-  const danger = primary === 'danger';
-  const bg = frame(scene, 0, 0, w, h, danger ? 'danger' : primary ? 'btn' : 'cream');
+  const danger = primary === 'danger',
+    dark = primary === 'dark';
+  const bg = frame(scene, 0, 0, w, h, danger ? 'danger' : dark ? 'btn2' : primary ? 'btn' : 'cream');
   const t = scene.add
     .text(0, 0, label, {
       fontFamily: FONT_BODY,
       fontSize: '16px',
       fontStyle: '800',
-      color: danger ? '#ffffff' : COL.paperInk,
+      color: danger ? '#ffffff' : dark ? KIT.paper : COL.paperInk,
     })
     .setOrigin(0.5);
   // yüzün ortası: sert gölge payı (sağ + alt) düşülür; çağıranlar yazıyı (0, 0)'a koysa da ortada kalır
@@ -87,7 +88,7 @@ export function button(
   if (guard) guard.add(bg, onTap);
   else bg.on('pointerup', onTap);
   pressable(c, bg);
-  if (primary) confirmable(scene, c, onTap); // PC: Enter / Space (ui/keys.ts)
+  if (primary && !dark) confirmable(scene, c, onTap); // PC: Enter / Space (ui/keys.ts)
   focusable(scene, bg, onTap, { box: c, id: `btn:${label}` }); // PC: oklarla gezilir
   return c;
 }

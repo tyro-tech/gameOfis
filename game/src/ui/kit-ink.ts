@@ -345,6 +345,17 @@ export const KIT_ART: Record<string, () => Art> = {
       sh: '#1a1830',
       dropC: '#0b0b10',
     }).art(15),
+  /** koyu cam pano (karakter seçimi): sahne altından hafif geçer; mürekkep kontur, içte ince mor çizgi, kesik köşe */
+  glass: () => {
+    const n = 40,
+      p = new Pad(n, n),
+      cut = (x: number, y: number) => Math.min(x, n - 1 - x) + Math.min(y, n - 1 - y),
+      edge = (x: number, y: number) => Math.min(x, y, n - 1 - x, n - 1 - y, cut(x, y) - 5);
+    p.fill((x, y) => edge(x, y) >= 0, KIT.ink);
+    p.fill((x, y) => edge(x, y) >= 3, '#6a6298', 235);
+    p.fill((x, y) => edge(x, y) >= 4, '#1b172e', 226);
+    return p.art(12);
+  },
   /** karton dosya */
   folder: () =>
     sheet({

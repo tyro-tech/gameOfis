@@ -13,6 +13,7 @@ import { Funnel } from '../systems/funnel';
 import { buildPxfx, loadPxfx } from '../art/pxfx';
 import { buildBosses } from '../art/boss-look';
 import { preloadBosses } from '../art/boss-pages';
+import { STAGE_JSON, STAGE_SIL } from '../ui/stage-art';
 
 /** açılışın gittiği ana menü: mod seçimi ya da (`?modes=0`) Personel Dosyası */
 const MENU = ['Modes', 'Title'];
@@ -28,6 +29,8 @@ export class BootScene extends Phaser.Scene {
     this.load.atlas('sp', 'assets/sprites.png', 'assets/sprites.json');
     this.load.atlas(EN_TEX, 'assets/enemies.png', 'assets/enemies.json'); // düşman v2 (npm run game:enemies)
     this.load.multiatlas(HERO_TEX, 'assets/heroes.json', 'assets'); // mürekkep kahramanlar (npm run game:heroes)
+    this.load.json(STAGE_JSON, 'assets/stage.json'); // boydan figürler (npm run game:stage): şeritler seçim ekranında yüklenir
+    this.load.image(STAGE_SIL, 'assets/stage-sil.png');
     preloadBosses(this); // ince piksel bosslar: saha + büst sayfaları (npm run game:bosses, art/boss-pages.ts)
     loadPxfx(this); // PixelLab efekt şeritleri (art/pxfx.ts), create'te tek `pxfx` dokusu
     // ses dosyaları burada değil: decode açılışı yavaşlatmasın, Personel Dosyası'nda yüklenir (Audio.loadMusic)
