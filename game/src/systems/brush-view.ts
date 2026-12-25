@@ -117,7 +117,7 @@ export interface BrushFx {
   lite?: boolean;
   /** şimşeğin durakları (dünya px) */
   pts?: readonly (readonly [number, number])[];
-  /** şimşek dalının kuşağı (kalınlık) */
+  /** şimşek dalının (kalınlık) ya da söz mührünün kuşağı; 0 elden */
   gen?: number;
   /** ultinin sahibi (`ULTI_BRUSH`) */
   who?: string;
@@ -125,8 +125,6 @@ export interface BrushFx {
   w?: number;
   /** çizilmiş kareler (`parça × 8 + kare`) */
   runs?: Map<number, Runs>;
-  /** söz mührünün zincir kuşağı (0 elden) */
-  gen?: number;
 }
 
 /**

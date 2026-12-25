@@ -7,6 +7,9 @@
 export const MERGE_AGE = 0.3;
 export const MERGE_DX = 18;
 export const MERGE_DY = 16;
+/** Ekranda bu kadar yazı varken (zincir patlama, kalabalık) sayılar daha geniş alanda toplanır. */
+export const MERGE_BUSY = 8;
+export const MERGE_WIDE = 2.2;
 
 export interface NumFloat {
   x: number;
@@ -25,12 +28,13 @@ export function mergeTarget(list: readonly NumFloat[], f: NumFloat, life: number
   if (!f.k || !Number.isFinite(f.n)) return -1;
   let best = -1,
     bestD = Infinity;
+  const w = list.length >= MERGE_BUSY ? MERGE_WIDE : 1;
   for (let i = 0; i < list.length; i++) {
     const o = list[i];
     if (o.k !== f.k || o.c !== f.c || !Number.isFinite(o.n) || life - o.t > MERGE_AGE) continue;
     const dx = Math.abs(o.x - f.x),
       dy = Math.abs(o.y - f.y);
-    if (dx > MERGE_DX || dy > MERGE_DY) continue;
+    if (dx > MERGE_DX * w || dy > MERGE_DY * w) continue;
     const d = dx + dy;
     if (d < bestD) {
       bestD = d;

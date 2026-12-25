@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { CLEAR_GAP, MERGE_AGE, clearY, mergeNum, mergeTarget, type NumFloat } from './float-merge';
+import {
+  CLEAR_GAP,
+  MERGE_AGE,
+  MERGE_BUSY,
+  clearY,
+  mergeNum,
+  mergeTarget,
+  type NumFloat,
+} from './float-merge';
 
 const N = (x: number, y: number, n: number, t = 0.7, k: 'num' | 'crit' = 'num', c = '#fff'): NumFloat => ({
   x,
@@ -24,6 +32,13 @@ describe('float-merge: hasar sayısı yığılmaz', () => {
     expect(list).toHaveLength(1);
     expect(list[0].v).toBe('71');
     expect(list[0].t).toBe(0.7);
+  });
+  it('kalabalık ekranda daha geniş alanda toplanır, boş ekranda dar', () => {
+    const near = N(128, 80, 5),
+      far = Array.from({ length: MERGE_BUSY - 1 }, (_, i) => N(1000 + i * 100, 80, 1));
+    expect(mergeTarget([N(100, 80, 10)], near, 0.7)).toBe(-1);
+    expect(mergeTarget([N(100, 80, 10), ...far], near, 0.7)).toBe(0);
+    expect(mergeTarget([N(100, 80, 10), ...far], N(140, 80, 5), 0.7)).toBe(-1);
   });
   it('uzak, eski, başka tür ya da renkteki sayı birleşmez', () => {
     const list = [N(100, 80, 10)];
