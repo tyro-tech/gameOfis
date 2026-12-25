@@ -32,7 +32,6 @@ import type { GameScene } from '../scenes/GameScene';
 import type { RunConfig } from './run-config';
 import { addPick } from './pickups';
 import { ivDiff } from './interview';
-import { venueRush } from './venue';
 import { facingDir } from './aim';
 import { guaranteeSpot, propsFor } from './loot';
 import { clearY } from './float-merge';
@@ -175,8 +174,7 @@ function breakProp(s: GameScene, L: LootRun, p: PropState) {
   L.broken.set(p.id, s.rt);
   L.stats.broke++;
   const def = LOOT.props[p.k];
-  // K2 simidi azaltır; düşük can telafisi ve mekân akını (Yemekhane) artırır
-  const heal = (s.form?.tea ?? 1) * lowHeal(L.rule, s.p.hp / s.p.maxHp) * venueRush(s.venue, s.t).food;
+  const heal = (s.form?.tea ?? 1) * lowHeal(L.rule, s.p.hp / s.p.maxHp); // K2 simidi azaltır; düşük can telafisi artırır
   const k = dropOf(L.rule, bossOn(s), L.rng.next(), s.t, heal, luckK(s.pas, s.tier, 'strong'));
   if (k === 'gem')
     s.addGem(p.x, p.y + 4, Math.max(1, Math.round((L.rule.gemXp ?? 10) * ivDiff(s.t, false).xp)), true);

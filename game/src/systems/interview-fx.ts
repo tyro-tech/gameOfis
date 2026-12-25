@@ -15,6 +15,7 @@ import { BAL, bossHpW, bossRampMul, waveSize } from './balance';
 import { streamRng } from './gen';
 import type { Rng } from './rng';
 import { readTime } from './speech';
+import { sweepable } from './loot';
 import { spawnDist } from './spawn-ring';
 import { warnIcon } from './waves';
 import type { WarnSrc } from './waves-fx';
@@ -23,6 +24,8 @@ import {
   cardDur,
   ivEventDef,
   formStep,
+  queuePlan,
+  queueWay,
   ringPlan,
   rowAt,
   rowDeficit,
@@ -177,9 +180,22 @@ export { rowAt };
 /** Oyuncunun hareket açısı (duruyorsa baktığı yön). */
 const moveAng = (g: GameScene) => Math.atan2(g.p.dy || 0, g.p.dx || g.p.face || 1);
 
-/** İmza olayı (`do: 'iv'`): süpürme / kuşatma / akın. Uyarı rozeti görüşe girişten `warn` sn önce yanar. */
+/** Tavanda `n` kişilik yer açar: görüş dışındaki sıradan düşmanların en uzağı sessizce çekilir. */
+function makeRoom(g: GameScene, n: number) {
+  const over = g.en.filter((e) => !e.dead).length + n - BAL.enemy.cap;
+  if (over <= 0) return;
+  const d2 = (e: Enemy) => (e.x - g.p.x) ** 2 + (e.y - g.p.y) ** 2;
+  g.en
+    .filter((e) => sweepable(e) && !e.line && !e.form && !e.lead && !e.chain && !e.took && !e.stolen)
+    .filter((e) => !g.onScreen(e, 20))
+    .sort((a, b) => d2(b) - d2(a))
+    .slice(0, over)
+    .forEach((e) => g.kill(e, true));
+}
+
+/** İmza olayı (`do: 'iv'`): süpürme / kuşatma / akın / kuyruk. Uyarı rozeti görüşe girişten `warn` sn önce yanar. */
 export function ivEvent(g: GameScene, iv: IvRun, ev: DayEvent) {
-  const d = ivEventDef(ev.id);
+  const d = ivEventDef(ev.id, g.ivS);
   if (!d) return;
   const v = g.view(),
     S = SURVIVOR,
@@ -202,6 +218,22 @@ export function ivEvent(g: GameScene, iv: IvRun, ev: DayEvent) {
       }
       iv.warns.push({ members, from: g.rt, until: g.rt + S.warn + 1, t0: g.rt, icon, n: members.length });
     }
+  } else if (d.form === 'queue') {
+    const Q = d.queue;
+    if (!Q) return;
+    const { dir, side } = queueWay(g.rng.seed, Q.i, v.w, v.h, Q.off),
+      plan = queuePlan(v.w, v.h, dir, side, Q, S.warn),
+      members: Enemy[] = [];
+    makeRoom(g, plan.length);
+    for (const m of plan) {
+      const e = g.spawn(m.type, g.p.x + m.x, g.p.y + m.y);
+      e.line = { vx: dir.x * Q.spd, vy: dir.y * Q.spd };
+      e.life = m.life;
+      e.wob = 0;
+      if (m.tail) e.tail = { food: Q.food[Q.i % Q.food.length], ring: parseInt(Q.ring.slice(1), 16) };
+      members.push(e);
+    }
+    iv.warns.push({ members, from: g.rt, until: g.rt + S.warn + 1, t0: g.rt, icon, n: members.length });
   } else if (d.form === 'ring' || d.form === 'wall') {
     // kuşatma içe yürür ve serbest kalır; duvar hızlı kapanır, durur, süresi dolunca dağılır (işaret ayakta kalır)
     const wall = d.form === 'wall',
@@ -263,9 +295,13 @@ export function ivElite(g: GameScene, ev: DayEvent) {
   e.hp = e.maxhp *= E.hp;
 }
 
-/** Ölüm kancası (GameScene.kill, sessiz değilse): elit zarfı, mülakatçı, Sizi Ararız. */
+/** Ölüm kancası (GameScene.kill, sessiz değilse): elit zarfı, kuyruğun sonundaki yiyecek, mülakatçı, Sizi Ararız. */
 export function ivKilled(g: GameScene, iv: IvRun, e: Enemy) {
   if (e.elite) g.dropPick('zarf', e.x, e.y, 'elite');
+  if (e.tail) {
+    g.dropPick(e.tail.food, e.x, e.y);
+    iv.log.push({ id: 'tail', at: g.t, t: g.t });
+  }
   if (e === iv.final) iv.met = true;
   if (e.sizi && !iv.hidden) {
     iv.hidden = true;
@@ -466,7 +502,7 @@ export function ivWarnings(g: GameScene, iv: IvRun): WarnSrc[] {
   return out;
 }
 
-/** Yer çizimi (render): kuşatma işareti (kesik çizgili halka, boşluklar açık) ve elit halkaları. */
+/** Yer çizimi (render): kuşatma işareti (kesik çizgili halka, boşluklar açık), elit ve kuyruk sonu halkaları. */
 export function ivDraw(g: GameScene, iv: IvRun, gr: Phaser.GameObjects.Graphics) {
   gr.clear();
   for (const m of iv.marks) {
@@ -485,8 +521,10 @@ export function ivDraw(g: GameScene, iv: IvRun, gr: Phaser.GameObjects.Graphics)
   }
   const col = parseInt(SURVIVOR.elite.ring.slice(1), 16);
   for (const e of g.en) {
-    if (e.dead || !e.elite) continue;
-    gr.lineStyle(2, col, 0.9);
+    if (e.dead || !(e.elite || e.tail)) continue;
+    // elit: kalın halka; kuyruğun sonundaki kişi: ince, kendi rengi
+    if (e.tail) gr.lineStyle(1, e.tail.ring, 0.95);
+    else gr.lineStyle(2, col, 0.9);
     gr.strokeEllipse(e.x, e.y + 2, e.r * 2.4, e.r * 1.1);
   }
 }

@@ -9,7 +9,6 @@ import type { GameScene } from '../scenes/GameScene';
 import { teaBase } from './lines/day-log';
 import { foeDrops, lowFoe, swapPick } from './loot';
 import { lootApply } from './loot-fx';
-import { venueRush } from './venue';
 import { LOOT_TEX } from '../art/loot-art';
 import { PICK_GLOW, pickFrameAt } from '../art/pickup-art';
 
@@ -67,8 +66,7 @@ export function rollDrop(s: GameScene, x: number, y: number) {
     // loot paketi (Mülakat): sıradan düşman yalnız XP gem bırakır; zar yine çekildi. Düşük can telafisi: aynı zarla simit,
     // oyuncunun ayağına (kaçarken geri dönüp toplamak gerekmesin; zayıf oyuncu baskı altında yerdekine gitmez)
     const L = s.loot;
-    const food = venueRush(s.venue, s.t).food; // mekân akını
-    if (L && r < food * lowFoe(rule, s.p.hp / s.p.maxHp, s.t, L.stats.pity ?? 0, s.p.level)) {
+    if (L && r < lowFoe(rule, s.p.hp / s.p.maxHp, s.t, L.stats.pity ?? 0, s.p.level)) {
       addPick(s, 'simit', s.p.x, s.p.y);
       L.stats.pity = (L.stats.pity ?? 0) + 1;
     }

@@ -9,7 +9,6 @@ import { withHitap } from './cuts';
 import { muratTags, pickMurat, pickMuratDry } from './muhabbet';
 import { layerRng } from './gen';
 import { Save } from './save';
-import { venueRush } from './venue';
 import { camZoom, snapDev } from './pixel-cam';
 
 /**
@@ -121,8 +120,8 @@ export function updateNpcs(s: GameScene, dt: number) {
       } else {
         n.st = 'drop';
         n.t = 0;
-        // K2 Masa Başında Öğle: çay ×tea (2 → 1); mekân akını × food; ikisi de yokken iki çay, bugünkü
-        const cups = Math.round(2 * s.form.tea * venueRush(s.venue, s.t).food);
+        // K2 Masa Başında Öğle: çay ×tea (2 → 1); K0'da iki çay, bugünkü
+        const cups = s.form.tea === 1 ? 2 : Math.round(2 * s.form.tea);
         if (cups >= 1) addPick(s, 'cay', n.x + n.face * 8, n.y).byMurat = true; // `murat.kus` kapsamı (elden çay)
         if (cups >= 2) addPick(s, 'cay', n.x - n.face * 4, n.y + 6).byMurat = true;
         talk(s, n);

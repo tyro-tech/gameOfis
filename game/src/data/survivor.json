@@ -169,8 +169,41 @@
     "yemekhane": {
       "top": "Tepsi Operasyonları Stajyeri · KAT -1 · Hayro Şef",
       "q": "5 yıl sonra kendinizi nerede görüyorsunuz? Sırada.",
-      "_rush": "Öğle akını (survivor-mode.md §5; systems/venue.ts venueRush): from–to oyun saatinde (to hariç) dalga doğuş hızı × spawn (tavan 220 aynı), çay/simit düşüşü × food (kırılabilirin simit ağırlığı, düşük can simidi, o saatte gelirse Murat'ın çayı). title/sub: from saatinde olay bandı; ikisi de boşken bant yok (metin Narrative'in).",
-      "rush": { "from": "12:00", "to": "13:00", "spawn": 1.5, "food": 2, "title": "", "sub": "" },
+      "_start": "açılış bandı (events.json q start yerine; onaylı 2026-12-25, approvals/2026-12-25-yemekhane-lines.json)",
+      "start": {
+        "sub": "Yemekhane, kat -1. Zombiler günlük, yemek dünden. 18:00'e kadar dayan.",
+        "subBy": {
+          "pinar": "Yemeği story'ye attın. İlk gören zombi oldu. Okdir. 18:00'e kadar dayan.",
+          "mahmut": "Köşe masa yıllardır senin. Zombiler bunu duymamış. 18:00'e kadar dayan.",
+          "ibo": "Tuz için ticket açtın. Sana zombiler atandı. 18:00'e kadar dayan.",
+          "serkan": "Müşteri yemeği diye yazdın abi. Müşteriler zombi. 18:00'e kadar dayan.",
+          "hale": "Kimse yokken yiyecektin. Zombiler de öyle düşünmüş. 18:00'e kadar dayan.",
+          "huseyin": "Yemek için komite kurdun. Zombiler de üye çıktı. 18:00'e kadar dayan.",
+          "erhan": "Mutfakta buhar yükseldi. Zombi olarak yağacak. 18:00'e kadar dayan.",
+          "mehmet": "Kat -1. Kaşık sayımı tuttu, zombi sayımı tutmadı. 18:00'e kadar dayan.",
+          "timur": "Dolu tepsiyle koşulmaz. Bunu zombiler de bilir. 18:00'e kadar dayan.",
+          "nuri": "Kaşığa bakıp saçını düzelttin. Arkanda zombi vardı. 18:00'e kadar dayan.",
+          "murat": "Karnı şef doyurur abim, kulağı çay. 18:00'e kadar dayan."
+        }
+      },
+      "_rush": "Öğle akını (survivor-mode.md §5). at: olay bandı saati; title ve sub boşken bant yok. queues: yemek kuyruğu (systems/venue.ts venueData → imza olay `form: queue`; interview.ts queuePlan): `at` saatlerinde cols sıra × len kişi, spd birim/sn, oyuncunun off [en az, en çok] birim yanından düz geçer; yön ve yan her kuyrukta değişir, ilki tohumdan. types sırayla dizilir. En sonda tek kişi: ring renkli ince halka, devrilince food'dan sıradaki eşya. Saha doluysa (tavan 220) uzaktaki sıradan düşmanlar yer açar.",
+      "rush": {
+        "at": "12:00",
+        "title": "KUYRUK YOLA ÇIKTI",
+        "sub": "Sahayı boydan boya geçiyor. Sondakini devirene simit ya da çay.",
+        "queues": {
+          "at": ["12:10", "12:20", "12:40", "12:50"],
+          "cols": 2,
+          "len": 10,
+          "types": ["zombie", "zombie", "zombie", "hediye", "zombie"],
+          "gapX": 14,
+          "gapY": 15,
+          "spd": 65,
+          "off": [40, 100],
+          "ring": "#8ce99a",
+          "food": ["simit", "cay"]
+        }
+      },
       "_mix": "Düşman karışımı (alanlar Otopark `_mix` ile aynı): 11:30'a kadar Açık Ofis satırları; sonra zombie ve wa ağırlıkta, hediye (12:30), hamam (14:00, tavanı 4) ve sinek sürüsü (45 sn'de bir) arada. fikir, onay, kidemli yalnız imza olaylarını tanıtmak için birer satırda.",
       "mix": {
         "rows": {

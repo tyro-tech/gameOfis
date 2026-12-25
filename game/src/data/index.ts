@@ -1448,11 +1448,13 @@ export interface IvRow {
 export interface IvEventDef {
   id: string;
   at: string;
-  form: 'sweep' | 'ring' | 'wall' | 'stream';
+  form: 'sweep' | 'ring' | 'wall' | 'stream' | 'queue';
   type: string;
   n: number;
   doors?: number;
   gaps?: number;
+  /** kuyruk (`form: queue`): kaçıncı kuyruk ve verisi */
+  queue?: VenueQueue & { i: number };
 }
 export interface IvFinale {
   clear: number;
@@ -1492,17 +1494,30 @@ export interface VenueDark {
   /** oyuncunun çevresi (dünya birimi): [tam aydınlık yarıçap, tam karanlık yarıçap] */
   ring: [number, number];
 }
-/** Mekân akını (systems/venue.ts `venueRush`): `from`–`to` oyun saatinde ("HH:MM", `to` hariç) çarpanlar */
+/** Yemek kuyruğu (systems/interview.ts `queuePlan`): dar ve uzun sıra, sonundaki kişi yiyecek bırakır */
+export interface VenueQueue {
+  /** geçiş saatleri ("HH:MM") */
+  at: string[];
+  cols: number;
+  len: number;
+  /** üyelere sırayla dağıtılan tipler */
+  types: string[];
+  gapX: number;
+  gapY: number;
+  spd: number;
+  /** kuyruğun oyuncuya yan uzaklığı [en az, en çok] (dünya birimi) */
+  off: [number, number];
+  /** son kişinin yer halkası */
+  ring: string;
+  /** son kişinin bıraktığı, kuyruk sırasıyla */
+  food: ('simit' | 'cay')[];
+}
+/** Mekân akını: `at` saatinde bant (`title`/`sub` ikisi de boşsa yok) + kuyruklar */
 export interface VenueRush {
-  from: string;
-  to: string;
-  /** dalga doğuş hızı çarpanı (düşman tavanı aynı) */
-  spawn: number;
-  /** çay/simit düşüş çarpanı */
-  food: number;
-  /** başlangıç bandı; ikisi de boş/yoksa bant yok */
+  at: string;
   title?: string;
   sub?: string;
+  queues?: VenueQueue;
 }
 /** Survivor mekânı: kart metni + kendi kuralı (alan yoksa Açık Ofis davranışı) */
 export interface IvVenue {

@@ -36,7 +36,7 @@ import {
   firedZone,
 } from '../systems/fired';
 import { blockOf, nearestDoor, zoneAt } from '../systems/floor-plan';
-import { runVenue, venueData, venueEw, venueMap, venueRush } from '../systems/venue';
+import { runVenue, venueData, venueEw, venueMap } from '../systems/venue';
 import type { FiredSceneData } from './FiredScene';
 import { ALIASED } from '../ui/frame-alias';
 import { Audio } from '../systems/audio';
@@ -611,6 +611,8 @@ export interface Enemy {
   form?: FormState;
   /** elit: renk halkalı, büyük, zarf düşürür */
   elite?: boolean;
+  /** yemek kuyruğunun son kişisi: ince halka, devrilince yiyecek bırakır (elit değil) */
+  tail?: { food: PickKind; ring: number };
   /** vuruş başına hasar tavanı (can) */
   cap?: number;
   /** Sizi Ararız */
@@ -3093,7 +3095,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
       // yetişemiyorsun"); işe alışma temas hasarını kısar, doğmayı az kısar
       const spawnEase = this.ws.ease ? spawnEaseMul(this.t) : 1; // ilk dakikalar biraz seyrek (Cenk: "bir tık daha kolay, abartmadan")
       this.spawnT = row
-        ? ivGap(this, row) / venueRush(this.venue, this.t).spawn
+        ? ivGap(this, row)
         : spawnGap(this.t) /
           spawnEase /
           this.ws.spawn /

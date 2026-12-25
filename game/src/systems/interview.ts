@@ -1,4 +1,11 @@
-import { SURVIVOR, type DayEvent, type IvRow, type IvVenue, type SurvivorData } from '../data';
+import {
+  SURVIVOR,
+  type DayEvent,
+  type IvRow,
+  type IvVenue,
+  type SurvivorData,
+  type VenueQueue,
+} from '../data';
 import { minT } from './boss-schedule';
 import { streamRng } from './gen';
 import { edgeDist } from './spawn-ring';
@@ -159,7 +166,7 @@ export function ivEvents(
   const bossT = [...S.bosses.at, S.bosses.finalAt].map(hm);
   const day: readonly DayEvent[] =
     rush && (rush.title || rush.sub)
-      ? [...base, { t: hm(rush.from), do: 'banner', title: rush.title ?? '', sub: rush.sub ?? '' }]
+      ? [...base, { t: hm(rush.at), do: 'banner', title: rush.title ?? '', sub: rush.sub ?? '' }]
       : base;
   for (const e of day) {
     if (S.skip.includes(e.do)) continue;
@@ -269,6 +276,61 @@ export function sweepPlan(
     });
   }
   return out;
+}
+
+export interface QueueMember extends SweepMember {
+  type: string;
+  /** kuyruğun sonundaki kişi */
+  tail: boolean;
+}
+
+/**
+ * Yemek kuyruğu (`VenueQueue`): `cols` × `len` düz sıra, arkasında ortada tek kişi (en son eleman). Süpürme gibi görüş
+ * dışından girer, karşı kenarı geçince silinir. `side` oyuncuya yan uzaklık (işaretli).
+ */
+export function queuePlan(
+  w: number,
+  h: number,
+  dir: Vec,
+  side: number,
+  Q: Pick<VenueQueue, 'cols' | 'len' | 'types' | 'gapX' | 'gapY' | 'spd'>,
+  warn: number,
+): QueueMember[] {
+  const along = dir.x !== 0 ? w / 2 : h / 2,
+    start = along + 8 + Q.spd * warn,
+    // son kişi de karşı kenarı geçsin
+    life = (start + (Q.len + 1) * Q.gapY + along + 24) / Math.max(1e-6, Q.spd),
+    out: QueueMember[] = [],
+    put = (back: number, off: number, type: string, tail: boolean) =>
+      out.push({
+        x: -dir.x * back + (dir.x === 0 ? off : 0),
+        y: -dir.y * back + (dir.y === 0 ? off : 0),
+        life,
+        type,
+        tail,
+      });
+  for (let i = 0; i < Q.cols * Q.len; i++)
+    put(
+      start + Math.floor(i / Q.cols) * Q.gapY,
+      side + ((i % Q.cols) - (Q.cols - 1) / 2) * Q.gapX,
+      Q.types[i % Q.types.length],
+      false,
+    );
+  put(start + (Q.len + 0.5) * Q.gapY, side, Q.types[0], true);
+  return out;
+}
+
+/** Kuyruğun yönü ve yanı: run tohumunun ayrı akışından; ikisi de her kuyrukta (`i`) terse döner. */
+export function queueWay(seed: number, i: number, w: number, h: number, [a, b]: [number, number]) {
+  const flip = i % 2 ? 1 : 0,
+    s = streamRng(seed, 'iv:queue'),
+    up = s.next() < 0.5 ? 0 : 1,
+    left = s.next() < 0.5 ? 0 : 1,
+    k = streamRng(seed, `iv:queue:${i}`).next();
+  return {
+    dir: sweepDir(w, h, up === flip ? 0 : 1),
+    side: (left === flip ? -1 : 1) * (a + (b - a) * k),
+  };
 }
 
 /** Kuşatma boşluklarının açıları: ilki hareket yönünde, kalanlar çember üstünde eşit aralıkla. */

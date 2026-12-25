@@ -4,7 +4,6 @@
  * Seçim kayıtta (`SaveData.venue`), run başında GameScene `venue` alanına kilitlenir; herkes oradan okur.
  */
 import { ACH, SURVIVOR, type SurvivorData } from '../data';
-import { hm } from './interview';
 import type { SaveData } from './save';
 
 /** seçilebilir mekânlar, veri sırasıyla */
@@ -52,12 +51,31 @@ export const venueMap = (id: string, map: string | null): string | null =>
   map ? (SURVIVOR.venues[id]?.map ?? map) : null;
 
 /**
- * Mekânın Mülakat verisi: `mix.rows` saat satırının ana tiplerini değiştirir; saat, sayı, aralık, nefes, imza olay ve
- * boss sırası aynı kalır. Karışımı olmayan mekânda (Açık Ofis) verinin kendisi döner.
+ * Mekânın Mülakat verisi: `mix.rows` saat satırının ana tiplerini değiştirir (saat, sayı, aralık, nefes, boss sırası
+ * aynı), `rush.queues` imza olaylara kuyruk ekler (`q0`, `q1`…). Kuralı olmayan mekânda (Açık Ofis) verinin kendisi döner.
  */
 export function venueData(id: string, S: SurvivorData = SURVIVOR): SurvivorData {
-  const rows = S.venues[id]?.mix?.rows;
-  return rows ? { ...S, rows: S.rows.map((r) => (rows[r.at] ? { ...r, types: rows[r.at] } : r)) } : S;
+  const V = S.venues[id],
+    rows = V?.mix?.rows,
+    Q = V?.rush?.queues;
+  if (!rows && !Q) return S;
+  return {
+    ...S,
+    rows: rows ? S.rows.map((r) => (rows[r.at] ? { ...r, types: rows[r.at] } : r)) : S.rows,
+    events: Q
+      ? [
+          ...S.events,
+          ...Q.at.map((at, i) => ({
+            id: `q${i}`,
+            at,
+            form: 'queue' as const,
+            type: Q.types[0],
+            n: Q.cols * Q.len + 1,
+            queue: { ...Q, i },
+          })),
+        ]
+      : S.events,
+  };
 }
 
 /** Günün tip ağırlığı × mekânınki (`mix.ew`); mekân ağırlığı yoksa günün nesnesi aynen. */
@@ -67,17 +85,4 @@ export function venueEw(id: string, ew: Record<string, number>): Record<string, 
   const out = { ...ew };
   for (const k in w) out[k] = (ew[k] ?? 1) * w[k];
   return out;
-}
-
-/** Akın dışındaki çarpanlar */
-const CALM = { spawn: 1, food: 1 };
-
-/** Mekân akını (`rush`): `t` (oyun sn) akın saatindeyse doğuş ve çay/simit çarpanı, değilse 1. */
-export function venueRush(
-  id: string,
-  t: number,
-  S: Pick<SurvivorData, 'venues'> = SURVIVOR,
-): { spawn: number; food: number } {
-  const r = S.venues[id]?.rush;
-  return r && t >= hm(r.from) && t < hm(r.to) ? r : CALM;
 }

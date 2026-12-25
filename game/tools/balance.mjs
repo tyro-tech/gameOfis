@@ -1223,6 +1223,7 @@ for (const K of STRESS)
             evo: (noteEvo(), Math.max(evoTaken, evoSeenRun.size)),
             evoCard: evoTaken,
             evoZarf: (G.evoLog ?? []).filter((x) => x.src === 'zarf').length,
+            picked: { ...(G.picked ?? {}) }, // yerden alınan eşya sayıları (can: simit, cay)
             loot: G.loot ? structuredClone(G.loot.stats) : null, // C kırılabilir/eşya sayacı (yalnız loot profili açık mod)
             evoAt,
             evoRt, // T30g: ilk evrimin gerçek sn'si
