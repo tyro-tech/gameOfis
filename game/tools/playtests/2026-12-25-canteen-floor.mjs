@@ -3,7 +3,7 @@
 // yan yana (aynı tohum, aynı kalabalık). Telefon 402×874 (DPR 3), PC 1440×900. Sonraki mekân için SPOTS, ROOM_SPOT ve
 // YAN'a satır ekle (Sunucu Odası: VENUE=sunucu).
 // Önce derle (`npm run game:build`). Sessiz (?test, --mute-audio, of_mute=1).
-//   npx vite-node game/tools/playtests/2026-12-25-canteen-floor.mjs [klasör]   (VENUE=yemekhane|sunucu, DIST=<dist>,
+//   npx vite-node game/tools/playtests/2026-12-25-canteen-floor.mjs [klasör]   (VENUE=yemekhane|sunucu|toplanti, DIST=<dist>,
 //   SEED=7, ONLY=yer,kalabalik,ozet,kus,kapi,yan,kart)
 import { spawn } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -30,11 +30,22 @@ const SPOTS = {
     klima: ['cool-b', 150, 160],
     kablo: ['cable-b', 144, 150],
   },
+  toplanti: {
+    salon: ['salon-a', 96, 172],
+    fuaye: ['foyer-a', 144, 150],
+    sunum: ['stage-a', 144, 200],
+    uzun: ['salon-c', 104, 210],
+    kabin: ['phone-a', 136, 130],
+    ayakustu: ['talk-a', 150, 176],
+  },
 }[VENUE];
 const CROWD = Object.values(SPOTS)[0];
 /** duvarlı odanın karesi (kapı kareleri buradan) ve yan yana karşılaştırılan mekânlar */
-const ROOM_SPOT = { yemekhane: 'mutfak', sunucu: 'izleme' }[VENUE];
-const YAN = VENUE === 'yemekhane' ? ['acik', 'otopark', VENUE] : ['otopark', 'yemekhane', VENUE];
+const ROOM_SPOT = { yemekhane: 'mutfak', sunucu: 'izleme', toplanti: 'salon' }[VENUE];
+const YAN =
+  VENUE === 'yemekhane'
+    ? ['acik', 'otopark', VENUE]
+    : [...(VENUE === 'sunucu' ? ['otopark', 'yemekhane'] : ['yemekhane', 'sunucu']), VENUE];
 const here = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const OUT = path.resolve(process.argv[2] || path.join(here, `../docs/generated/mekan-${VENUE}`));
 mkdirSync(OUT, { recursive: true });
@@ -291,6 +302,15 @@ if (want('kapi') && ROOM_SPOT) {
     );
     await shot(pg, `6-kapi-${open ? 'acik' : 'kapali'}`);
   }
+  // kapı kuralının kapalı karesi (`_2`) olan mekân: aynı oda, kapılar kilitli
+  const shut = await pg.evaluate((id) => {
+    const b = window.__ofis.scene.getScene('Game').office.blocks.get(id);
+    return [...b.doors.values()].filter((m) => {
+      const k = m.getData('door').replace(/_0$/, '_2');
+      return m.texture.has(k) && m.setFrame(k);
+    }).length;
+  }, `${bi},${bj}`);
+  if (shut) await shot(pg, '6-kapi-kilitli');
   await ctx.close();
 }
 

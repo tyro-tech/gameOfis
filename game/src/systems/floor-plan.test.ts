@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { officeArtPixels, ZONE_ICON_FRAMES } from '../art/office-art';
 import { CANTEEN_DOORS, CANTEEN_MARKS } from '../art/canteen-art';
 import { PARKING_DOORS, PARKING_MARKS, markStyle } from '../art/parking-art';
+import { MEETING_DOORS, MEETING_MARKS } from '../art/meeting-art';
 import { SERVER_MARKS } from '../art/server-art';
 import { VENUE_PAINT } from '../art/venue-paint';
 import {
@@ -35,7 +36,7 @@ import {
 
 const SEEDS = Array.from({ length: 500 }, (_, k) => (k * 2654435761 + 12345) >>> 0);
 /** kendi haritası ve zemin resmi olan Survivor mekânları (veri sırasıyla) */
-const VENUES = ['otopark', 'yemekhane', 'sunucu'];
+const VENUES = ['otopark', 'yemekhane', 'sunucu', 'toplanti'];
 const R = 6; // her tohumda (−6..6)² = 169 blok
 
 describe('kat planı (F6M)', () => {
@@ -582,6 +583,87 @@ describe('Sunucu Odası (kat 23, maps.sunucu)', () => {
       for (const pd of e.pads)
         if (/^(duct|mat|vent)$/.test(pd.style))
           for (const t of things) expect(hit(pd, t), `${v.id} ${pd.style} × ${t.id}`).toBe(false);
+    }
+  });
+});
+
+describe('Toplantı Katı (kat 22, maps.toplanti)', () => {
+  const V = allVariants('toplanti'),
+    M = mapOf('toplanti')!,
+    SALONS = V.filter(({ v }) => v.rooms?.length);
+
+  it('zemin işaretleri çizilebilir ve yazısız; doluluk ≤ %35, 64×64 boş cep; süste kırılabilir türü yok', () => {
+    for (const { v } of V)
+      for (const mirror of [false, true]) {
+        const loc = expandVariant(v, mirror),
+          p = { ...planBlock(0, 0, 1), ...loc, room: { x: 0, y: 0, w: ROOM, h: ROOM } };
+        expect(fillRatio(p), v.id).toBeLessThanOrEqual(FLOOR.fillMax);
+        expect(hasPocket(p), v.id).toBe(true);
+        for (const pd of loc.pads) {
+          expect(MEETING_MARKS, `${v.id} ${pd.style}`).toContain(pd.style);
+          expect(pd.t, v.id).toBeUndefined();
+        }
+      }
+    for (const k of M.decor!.keys) expect(k).not.toMatch(/bin|cop|sebil|cooler|print|yazici|koli/);
+    expect(M.obstacle.areaMax).toBeLessThanOrEqual(0.03);
+  });
+  it('salon: cam, karşılıklı iki cam kapı aynı hizada; tek katı masa, dört yanı camdan ≥ 48; kapı ile masa üst üste değil', () => {
+    expect(SALONS.map(({ zone }) => zone)).toEqual(['salon', 'salon', 'salon']);
+    for (const { v } of SALONS) {
+      const [rm] = v.rooms!,
+        e = expandVariant(v, false, 'toplanti'),
+        ds = e.doors.filter((d) => d.room),
+        tables = solidItems(e as unknown as BlockPlan, 'toplanti');
+      expect(v.rooms, v.id).toHaveLength(1);
+      expect(rm.wall).toBe('glass');
+      expect(ds.map((d) => d.dir).sort(), v.id).toEqual(['n', 's']);
+      expect(ds[0].x, v.id).toBe(ds[1].x);
+      expect(
+        e.walls.filter((w) => w.door).map((w) => w.key),
+        v.id,
+      ).toEqual(['mt_door_h_0', 'mt_door_h_0']);
+      expect(tables, v.id).toHaveLength(1);
+      const [t] = tables,
+        C = FLOOR.cell;
+      for (const gap of [
+        t.x - rm.x - C,
+        rm.x + rm.w - C - t.x - t.w,
+        t.y - rm.y - C,
+        rm.y + rm.h - C - t.y - t.h,
+      ])
+        expect(gap, v.id).toBeGreaterThanOrEqual(48);
+      // kapıdan kapıya düz geçiş: ağız masanın yanında kalır
+      expect(ds[0].x + C / 2 <= t.x || ds[0].x - C / 2 >= t.x + t.w, v.id).toBe(true);
+    }
+    for (const k of ['mt_door_h_0', 'mt_door_h_1', 'mt_door_h_2']) expect(MEETING_DOORS).toContain(k);
+  });
+  it('salonlar omurgada değil; blokların payı %12–45 (4 tohum, 25×25 blok)', () => {
+    let n = 0,
+      all = 0;
+    for (const seed of SEEDS.slice(0, 4))
+      for (let i = -12; i <= 12; i++)
+        for (let j = -12; j <= 12; j++) {
+          const z = zoneAt(i, j, seed, 'toplanti');
+          all++;
+          if (z !== 'salon') continue;
+          n++;
+          expect(Math.abs(i) % M.spine!.every).not.toBe(0);
+        }
+    expect(n / all).toBeGreaterThanOrEqual(0.12);
+    expect(n / all).toBeLessThanOrEqual(0.45);
+  });
+  it('kapı eşiği ve köşe halısı duvara, eşik eşyaya da binmez', () => {
+    const hit = (a: PlanRect, b: PlanRect) =>
+      a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+    for (const { v } of V) {
+      const e = expandVariant(v, false, 'toplanti');
+      for (const pd of e.pads) {
+        if (!/^(step|rug)$/.test(pd.style)) continue;
+        for (const w of e.walls)
+          expect(hit(pd, { x: w.x, y: w.y, w: 16, h: 22 }), `${v.id} ${pd.style} × duvar`).toBe(false);
+        if (pd.style === 'step')
+          for (const it of e.items) expect(hit(pd, itemRect(it)), `${v.id} eşik × ${it.key}`).toBe(false);
+      }
     }
   });
 });

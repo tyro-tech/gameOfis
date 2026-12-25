@@ -367,7 +367,8 @@
     },
     "toplanti": {
       "top": "Toplantı Sonrası Toplantı Koordinatörü · KAT 22 · İK",
-      "q": "Zayıf yönünüz? 'Mükemmeliyetçilik' alındı."
+      "q": "Zayıf yönünüz? 'Mükemmeliyetçilik' alındı.",
+      "map": "toplanti"
     },
     "arsiv": {
       "top": "Islak İmza Sorumlusu (Kadrosuz) · KAT -2 · Arşiv Kurulu",
