@@ -38,8 +38,10 @@ describe('bütün personalar açık (Cenk 2026-12-24 "Evet, hepsi açılsın")',
     expect(g).toHaveLength(F3_GOALS.goals.filter((x) => x.cat !== 'persona').length);
     expect(openGoals(F3_GOALS, false)).toBe(F3_GOALS);
   });
-  it('yalnız persona açan başarım "… başvurdu" demez, koşulunu yazar; başka şey de açan aynı kalır', () => {
-    const only = ACH.goals.filter((d) => d.unlock.every((u) => u.persona));
+  it('yalnız persona ya da açık mekân açan başarım "… başvurdu/açıldı" demez, koşulunu yazar; başka şey de açan aynı kalır', () => {
+    const only = ACH.goals.filter((d) =>
+      d.unlock.every((u) => u.persona || (!!u.stage && !!SURVIVOR.venues[u.stage]?.open)),
+    );
     expect(only.length).toBeGreaterThan(0);
     for (const d of only) expect(achBand(d, ACH, true)).toBe(achHint(d));
     const mixed = ACH.goals.filter((d) => !only.includes(d));
