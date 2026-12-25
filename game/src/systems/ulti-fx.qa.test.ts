@@ -6,7 +6,7 @@ vi.mock('../platform/haptics', () => ({
 }));
 // ulti-fx (B dalgası) GameScene'den NOTIFY değerini alıyor; sahneyi (Phaser) yüklememek için sahte
 vi.mock('../scenes/GameScene', () => ({ NOTIFY: new Set<string>() }));
-vi.mock('./speech', () => ({ readTime: () => 1 }));
+vi.mock('./speech', async (orig) => ({ ...(await orig<typeof import('./speech')>()), readTime: () => 1 }));
 vi.mock('../ui/heroArt', () => ({ HERO_COL: { pinar: '#ffaacc', mahmut: '#ccaa88' } }));
 
 import { ULTI, type PersonaId } from '../data';
