@@ -73,10 +73,9 @@
     "cn_stove": [50, 34],
     "cn_fridge": [28, 44],
     "cn_prep": [44, 28],
-    "sv_row_a": [32, 80],
-    "sv_row_b": [32, 64],
-    "sv_row_c": [32, 80],
-    "sv_pair": [48, 48],
+    "sv_row_a": [32, 96],
+    "sv_row_b": [32, 96],
+    "sv_bank": [80, 48],
     "sv_crac": [32, 48],
     "sv_ups": [48, 32],
     "sv_reel": [28, 26],
@@ -96,8 +95,7 @@
     "cn_counter": 3,
     "sv_row_a": 3,
     "sv_row_b": 3,
-    "sv_row_c": 3,
-    "sv_pair": 3,
+    "sv_bank": 3,
     "sv_screens": 3
   },
   "glow": {
@@ -2326,16 +2324,20 @@
       }
     },
     "sunucu": {
-      "_doc": "Sunucu Odası, kat 23 (docs/design/survivor-mode.md §5). Alanlar otopark ile aynı; paint = art/server-art.ts serverFloor (kayıt art/venue-paint.ts), pads = SERVER_MARKS (lamp ışık havuzu, glow-b|g rafın yere vuran ışığı, mist soğuk hava, bay boş raf yeri, duct yatay kablo kanalı, vent klima ızgarası, mat paspas, noc izleme odası halısı; oda koordinatı). Dikey eksen: raf hatları hep oda x = 64 ve 224 (dünyada 160 birimde bir, ayna altında aynı; kablo kanalı tabanda oradan kesintisiz geçer), aradaki koridor 128 birim; spine her ikinci sütunu raf koridoru yapar. Metin yok, yalnız kat numarası. Seçim: survivor.json venues.sunucu.",
-      "_density": "Engel az ve büyük: raf sırası (2–3 kabin tek küme, en çok 80 birim), iki kabin, klima, UPS; hepsi 16'lık ızgaraya oturur. Eşya payı ≤ %3, duvar + eşya ≤ %4, ekran başına küme modern katın en çok 1,5 katı (floor-density.test). Katılar arası ≤ 8 ya da ≥ 44 birim (floor-plan.test). Süste çöp kovası ve sebil yok: kırılabilir (loot.json) sanılmasın.",
-      "pic": { "at": "cable-b", "x": 216, "y": 196 },
+      "_doc": "Sunucu Odası, kat 23 (docs/design/survivor-mode.md §5). Alanlar otopark ile aynı; paint = art/server-art.ts serverFloor (kayıt art/venue-paint.ts), pads = SERVER_MARKS (lamp ışık havuzu, spill rafın önüne düşen ışık lekesi, mist soğuk hava, duct yatay kablo kanalı, vent klima ızgarası, mat paspas, noc izleme odası halısı; oda koordinatı). Dikey eksen: raf hatları hep oda x = 64 ve 224 (dünyada 160 birimde bir, ayna altında aynı; kablo kanalı tabanda oradan kesintisiz geçer), aradaki koridor 128 birim; spine her ikinci sütunu raf koridoru yapar. Metin yok, yalnız kat numarası. Seçim: survivor.json venues.sunucu.",
+      "_density": "Engel az ve büyük: raf sırası (dört kabin tek küme, 96 birim), yan yana üç kabin, klima, UPS; hepsi 16'lık ızgaraya oturur. Eşya payı ≤ %3, duvar + eşya ≤ %4, ekran başına küme modern katın altında (floor-density.test). Katılar arası ≤ 8 ya da ≥ 44 birim (floor-plan.test). Süste çöp kovası ve sebil yok: kırılabilir (loot.json) sanılmasın.",
+      "pic": {
+        "at": "cable-b",
+        "x": 208,
+        "y": 196
+      },
       "paint": "server",
       "sign": "sv_sign",
       "spine": {
         "every": 2,
         "zone": "aisle"
       },
-      "solid": ["sv_row_a", "sv_row_b", "sv_row_c", "sv_pair", "sv_crac", "sv_ups"],
+      "solid": ["sv_row_a", "sv_row_b", "sv_bank", "sv_crac", "sv_ups"],
       "decor": {
         "alpha": 0.86,
         "tint": "#b4c0d2",
@@ -2358,8 +2360,8 @@
       "lobby": {
         "floor": {
           "pattern": "tile",
-          "a": "#5f7392",
-          "b": "#687d9b"
+          "a": "#939da9",
+          "b": "#9da7b3"
         },
         "variant": {
           "id": "lobby",
@@ -2377,13 +2379,6 @@
               "w": 128,
               "h": 14,
               "style": "mat"
-            },
-            {
-              "x": 96,
-              "y": 214,
-              "w": 150,
-              "h": 52,
-              "style": "mist"
             }
           ],
           "items": [
@@ -2413,159 +2408,92 @@
       },
       "corridor": {
         "pattern": "tile",
-        "a": "#5f7392",
-        "b": "#687d9b"
+        "a": "#939da9",
+        "b": "#9da7b3"
       },
       "zones": {
         "aisle": {
           "weight": 0,
           "floor": {
             "pattern": "tile",
-            "a": "#5f7392",
-            "b": "#687d9b"
+            "a": "#939da9",
+            "b": "#9da7b3"
           },
           "variants": [
             {
               "id": "aisle-a",
               "pads": [
                 {
-                  "x": 84,
+                  "x": 96,
                   "y": 196,
-                  "w": 120,
-                  "h": 60,
+                  "w": 110,
+                  "h": 44,
                   "style": "mist"
                 },
                 {
-                  "x": 30,
-                  "y": 14,
-                  "w": 68,
-                  "h": 116,
-                  "style": "glow-b"
+                  "x": 46,
+                  "y": 160,
+                  "w": 36,
+                  "h": 18,
+                  "style": "spill"
                 },
                 {
-                  "x": 190,
-                  "y": 158,
-                  "w": 68,
-                  "h": 100,
-                  "style": "glow-g"
-                },
-                {
-                  "x": 49,
-                  "y": 161,
-                  "w": 30,
-                  "h": 62,
-                  "style": "bay"
-                },
-                {
-                  "x": 209,
-                  "y": 49,
-                  "w": 30,
-                  "h": 62,
-                  "style": "bay"
+                  "x": 206,
+                  "y": 160,
+                  "w": 36,
+                  "h": 18,
+                  "style": "spill"
                 }
               ],
               "items": [
-                ["sv_row_a", 64, 72],
-                ["sv_row_b", 224, 208]
+                ["sv_row_a", 64, 112],
+                ["sv_row_b", 224, 112]
               ]
             },
             {
               "id": "aisle-b",
               "pads": [
                 {
-                  "x": 90,
-                  "y": 40,
-                  "w": 120,
-                  "h": 56,
-                  "style": "mist"
-                },
-                {
-                  "x": 30,
-                  "y": 158,
-                  "w": 68,
-                  "h": 100,
-                  "style": "glow-g"
-                },
-                {
-                  "x": 190,
-                  "y": 30,
-                  "w": 68,
-                  "h": 116,
-                  "style": "glow-b"
-                },
-                {
-                  "x": 49,
-                  "y": 65,
-                  "w": 30,
-                  "h": 62,
-                  "style": "bay"
-                },
-                {
-                  "x": 209,
-                  "y": 193,
-                  "w": 30,
-                  "h": 62,
-                  "style": "bay"
+                  "x": 46,
+                  "y": 256,
+                  "w": 36,
+                  "h": 18,
+                  "style": "spill"
                 }
               ],
               "items": [
                 ["sv_row_b", 64, 208],
-                ["sv_row_c", 224, 88],
-                ["sv_cone", 150, 236]
+                ["sv_cone", 150, 96]
               ]
             },
             {
               "id": "aisle-c",
               "pads": [
                 {
-                  "x": 70,
-                  "y": 150,
-                  "w": 150,
-                  "h": 64,
+                  "x": 86,
+                  "y": 60,
+                  "w": 110,
+                  "h": 44,
                   "style": "mist"
                 },
                 {
-                  "x": 30,
-                  "y": 46,
-                  "w": 68,
-                  "h": 100,
-                  "style": "glow-b"
-                },
-                {
-                  "x": 190,
-                  "y": 46,
-                  "w": 68,
-                  "h": 100,
-                  "style": "glow-g"
-                },
-                {
-                  "x": 49,
-                  "y": 193,
-                  "w": 30,
-                  "h": 62,
-                  "style": "bay"
-                },
-                {
-                  "x": 209,
-                  "y": 193,
-                  "w": 30,
-                  "h": 62,
-                  "style": "bay"
+                  "x": 206,
+                  "y": 144,
+                  "w": 36,
+                  "h": 18,
+                  "style": "spill"
                 }
               ],
-              "items": [
-                ["sv_row_b", 64, 96],
-                ["sv_row_b", 224, 96]
-              ]
+              "items": [["sv_row_a", 224, 96]]
             }
           ]
         },
         "service": {
-          "weight": 38,
+          "weight": 44,
           "floor": {
             "pattern": "tile",
-            "a": "#5f7392",
-            "b": "#687d9b"
+            "a": "#939da9",
+            "b": "#9da7b3"
           },
           "variants": [
             {
@@ -2577,13 +2505,6 @@
                   "w": 210,
                   "h": 190,
                   "style": "lamp"
-                },
-                {
-                  "x": 209,
-                  "y": 33,
-                  "w": 30,
-                  "h": 62,
-                  "style": "bay"
                 }
               ],
               "items": [
@@ -2601,20 +2522,6 @@
                   "w": 200,
                   "h": 190,
                   "style": "lamp"
-                },
-                {
-                  "x": 49,
-                  "y": 65,
-                  "w": 30,
-                  "h": 62,
-                  "style": "bay"
-                },
-                {
-                  "x": 120,
-                  "y": 30,
-                  "w": 130,
-                  "h": 56,
-                  "style": "mist"
                 }
               ],
               "items": [
@@ -2629,45 +2536,30 @@
           "weight": 22,
           "floor": {
             "pattern": "tile",
-            "a": "#5f7392",
-            "b": "#687d9b"
+            "a": "#939da9",
+            "b": "#9da7b3"
           },
           "variants": [
             {
               "id": "cool-a",
               "pads": [
                 {
-                  "x": 112,
+                  "x": 128,
                   "y": 84,
-                  "w": 64,
+                  "w": 32,
                   "h": 20,
                   "style": "vent"
                 },
                 {
-                  "x": 60,
-                  "y": 84,
-                  "w": 176,
-                  "h": 104,
+                  "x": 70,
+                  "y": 104,
+                  "w": 150,
+                  "h": 64,
                   "style": "mist"
-                },
-                {
-                  "x": 49,
-                  "y": 193,
-                  "w": 30,
-                  "h": 62,
-                  "style": "bay"
-                },
-                {
-                  "x": 209,
-                  "y": 193,
-                  "w": 30,
-                  "h": 62,
-                  "style": "bay"
                 }
               ],
               "items": [
-                ["sv_crac", 128, 56],
-                ["sv_crac", 160, 56],
+                ["sv_crac", 144, 56],
                 ["sv_gas", 226, 60]
               ]
             },
@@ -2682,18 +2574,11 @@
                   "style": "vent"
                 },
                 {
-                  "x": 120,
-                  "y": 168,
-                  "w": 160,
-                  "h": 96,
+                  "x": 136,
+                  "y": 200,
+                  "w": 140,
+                  "h": 60,
                   "style": "mist"
-                },
-                {
-                  "x": 49,
-                  "y": 65,
-                  "w": 30,
-                  "h": 62,
-                  "style": "bay"
                 }
               ],
               "items": [
@@ -2704,11 +2589,11 @@
           ]
         },
         "cable": {
-          "weight": 28,
+          "weight": 22,
           "floor": {
             "pattern": "tile",
-            "a": "#5f7392",
-            "b": "#687d9b"
+            "a": "#939da9",
+            "b": "#9da7b3"
           },
           "variants": [
             {
@@ -2722,11 +2607,11 @@
                   "style": "duct"
                 },
                 {
-                  "x": 30,
-                  "y": 46,
-                  "w": 68,
-                  "h": 100,
-                  "style": "glow-g"
+                  "x": 46,
+                  "y": 144,
+                  "w": 36,
+                  "h": 18,
+                  "style": "spill"
                 },
                 {
                   "x": 110,
@@ -2753,11 +2638,11 @@
                   "style": "duct"
                 },
                 {
-                  "x": 174,
-                  "y": 158,
+                  "x": 166,
+                  "y": 224,
                   "w": 84,
-                  "h": 84,
-                  "style": "glow-b"
+                  "h": 18,
+                  "style": "spill"
                 },
                 {
                   "x": 10,
@@ -2768,7 +2653,7 @@
                 }
               ],
               "items": [
-                ["sv_pair", 216, 200],
+                ["sv_bank", 208, 200],
                 ["sv_reel", 112, 72],
                 ["sv_cart", 104, 150]
               ]
@@ -2779,8 +2664,8 @@
           "weight": 11,
           "floor": {
             "pattern": "tile",
-            "a": "#5f7392",
-            "b": "#687d9b"
+            "a": "#939da9",
+            "b": "#9da7b3"
           },
           "variants": [
             {
@@ -2792,13 +2677,6 @@
                   "w": 148,
                   "h": 113,
                   "style": "noc"
-                },
-                {
-                  "x": 30,
-                  "y": 18,
-                  "w": 132,
-                  "h": 72,
-                  "style": "glow-b"
                 },
                 {
                   "x": 72,
@@ -2813,13 +2691,6 @@
                   "w": 180,
                   "h": 146,
                   "style": "lamp"
-                },
-                {
-                  "x": 209,
-                  "y": 65,
-                  "w": 30,
-                  "h": 62,
-                  "style": "bay"
                 }
               ],
               "items": [

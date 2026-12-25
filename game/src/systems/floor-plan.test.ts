@@ -538,21 +538,27 @@ describe('Sunucu Odası (kat 23, maps.sunucu)', () => {
       }
     for (const k of M.decor!.keys) expect(k).not.toMatch(/bin|cop|sebil|cooler|print|yazici|box|koli/);
   });
-  it('dikey eksen: raf hatları dünyada 160 birimde bir, sıra en çok 96 birim, koridor ≥ 120, sırada geçit', () => {
+  it('dikey eksen: raf hatları dünyada 160 birimde bir, sıra dört kabin (96 birim), koridor ≥ 120, sırada geçit', () => {
     expect(M.obstacle.areaMax).toBeLessThanOrEqual(0.03);
     for (const seed of SEEDS.slice(0, 8)) {
-      const all: PlanRect[] = [];
+      const all: PlanRect[] = [],
+        banks: PlanRect[] = [];
       for (let i = -3; i <= 3; i++)
         for (let j = -3; j <= 3; j++) {
           const p = planBlock(i, j, seed, 'sunucu');
-          if (p.zone === 'aisle') expect(racks(p), p.variant).toHaveLength(2);
+          if (p.zone === 'aisle') expect(racks(p).length, p.variant).toBeGreaterThan(0);
           all.push(...racks(p));
+          banks.push(...p.items.filter((it) => it.key === 'sv_bank').map(itemRect));
         }
       for (const r of all) {
         expect((((r.x + r.w / 2 - 80) % 160) + 160) % 160, 'hat').toBe(0);
-        expect(r.h).toBeGreaterThan(r.w);
-        expect(r.h).toBeLessThanOrEqual(96);
+        expect([r.w, r.h]).toEqual([32, 96]);
       }
+      // yan yana kabinler de yandaki sıraya koridor bırakır
+      for (const b of banks)
+        for (const a of all)
+          if (a.y < b.y + b.h && b.y < a.y + a.h)
+            expect(Math.max(a.x - b.x - b.w, b.x - a.x - a.w), 'koridor').toBeGreaterThanOrEqual(120);
       for (const a of all)
         for (const b of all) {
           if (b.x > a.x) expect(b.x - a.x - a.w, 'koridor').toBeGreaterThanOrEqual(120);
@@ -560,7 +566,7 @@ describe('Sunucu Odası (kat 23, maps.sunucu)', () => {
         }
     }
   });
-  it('izleme odası cam ve cam kapılı; yer işareti (kanal, raf yeri, paspas, ızgara) eşyaya ve duvara binmez', () => {
+  it('izleme odası cam ve cam kapılı; yer işareti (kanal, paspas, ızgara) eşyaya ve duvara binmez', () => {
     const rooms = V.filter(({ v }) => v.rooms?.length);
     expect(rooms.map(({ zone }) => zone)).toEqual(['noc']);
     const keys = expandVariant(rooms[0].v, false, 'sunucu').walls.filter((w) => w.door);
@@ -574,7 +580,7 @@ describe('Sunucu Odası (kat 23, maps.sunucu)', () => {
           ...e.items.map((it) => ({ ...itemRect(it), id: it.key })),
         ];
       for (const pd of e.pads)
-        if (/^(duct|bay|mat|vent)$/.test(pd.style))
+        if (/^(duct|mat|vent)$/.test(pd.style))
           for (const t of things) expect(hit(pd, t), `${v.id} ${pd.style} × ${t.id}`).toBe(false);
     }
   });

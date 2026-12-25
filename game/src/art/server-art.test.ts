@@ -49,7 +49,7 @@ describe('server-art (Sunucu Odası, kat 23)', () => {
     }
   });
   it('ışık değişimi hafif: üç kare, kare başına piksellerin ≤ %3ü değişir, siluet aynı', () => {
-    for (const k of ['sv_row_a', 'sv_row_b', 'sv_row_c', 'sv_pair', 'sv_screens']) {
+    for (const k of ['sv_row_a', 'sv_row_b', 'sv_bank', 'sv_screens']) {
       expect(FLOOR.anim[k]).toBe(3);
       const f = [0, 1, 2].map((i) => officeArtPixels(`${k}_${i}`)!.px);
       for (const [a, b] of [
@@ -64,21 +64,26 @@ describe('server-art (Sunucu Odası, kat 23)', () => {
       }
     }
   });
-  it('zemin: soğuk mavi, Otopark betonundan açık ve mavi; dış çizgiden açık, beyaz mermiden koyu', () => {
+  it('zemin: çelik grisi, Otopark betonundan açık; dış çizgiden açık, beyaz mermiden koyu', () => {
     for (const h of TONES) {
       const c = ch(h);
       expect(Math.max(...c) - Math.min(...c), `${h} doygunluk`).toBeLessThanOrEqual(92);
       expect(lum(h), `${h} dış çizgiden açık`).toBeGreaterThan(lum(OUTLINE.slice(1)) + 25);
       expect(lum(h), `${h} beyazdan koyu`).toBeLessThan(lum('f4f0e6') - 25);
     }
-    // oynanan alan (düz ve delikli karo) daha da sakin
+    // oynanan alan (düz ve delikli karo): soğuk ama düşük doygun çelik grisi, Otopark'tan belirgin açık
     for (const r of [RAMPS.plate, RAMPS.perf]) {
-      const [R, , B] = ch(r[3]),
-        [r0, , b0] = ch(PALETTE.parking.concrete[3]);
-      expect(B - R).toBeGreaterThan(b0 - r0 + 25);
-      expect(lum(r[3])).toBeGreaterThan(lum(PALETTE.parking.concrete[3]) + 8);
-      expect(lum(r[7]) - lum(r[0])).toBeLessThan(75);
+      const c = ch(r[3]);
+      expect(c[2]).toBeGreaterThan(c[0]);
+      expect(Math.max(...c) - Math.min(...c), 'doygunluk').toBeLessThanOrEqual(32);
+      expect(lum(r[3])).toBeGreaterThan(lum(PALETTE.parking.concrete[3]) + 40);
+      expect(lum(r[7]) - lum(r[0])).toBeLessThan(80);
     }
+  });
+  it('lacivert takım zeminden Yemekhane tepsi yolundaki kadar ayrışır (parlaklık farkı ≥ %85)', () => {
+    const navy = lum('435a99'), // takım elbiseli düşmanın ekrandaki ana tonu
+      far = (h: string) => lum(h) - navy;
+    expect(far(RAMPS.plate[3])).toBeGreaterThanOrEqual(far(PALETTE.canteen.sage[3]) * 0.85);
   });
   it('blok resimleri: rampa renginde, belirlenimci; kenar bütün varyantlarda aynı (dikiş yok)', () => {
     const ok = new Set(TONES.map((h) => parseInt(h, 16))),

@@ -24,7 +24,7 @@ const SPOTS = {
     iade: ['dish-a', 150, 150],
   },
   sunucu: {
-    raf: ['aisle-b', 144, 150],
+    raf: ['aisle-a', 144, 150],
     bakim: ['service-a', 144, 196],
     izleme: ['noc-a', 110, 170],
     klima: ['cool-b', 150, 160],

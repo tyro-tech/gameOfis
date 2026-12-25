@@ -10,8 +10,8 @@ const measure = (seed: number, map: string | null) =>
 
 const VENUES = ['otopark', 'yemekhane', 'sunucu'],
   MAPS = ['modern', ...VENUES];
-/** kendi tavanı olan mekân (raf sıraları engelin kendisi): duvar + katı payı ve modern kata göre küme katsayısı */
-const CAPS: Record<string, { area: number; per: number }> = { sunucu: { area: 0.04, per: 1.5 } };
+/** kendi tavanı olan mekân (raf sıraları engelin kendisi: az ama uzun küme): duvar + katı payı */
+const CAPS: Record<string, { area: number }> = { sunucu: { area: 0.04 } };
 const CASES = MAPS.flatMap((m) => SEEDS.map((s) => [m, s] as const));
 
 describe('engel yoğunluğu (modern kat kabul ölçütü, Survivor mekânları aynı kapıdan)', () => {
@@ -24,7 +24,7 @@ describe('engel yoğunluğu (modern kat kabul ölçütü, Survivor mekânları a
     expect(gap).toBeGreaterThanOrEqual(lim.gapMin);
   });
   it.each(VENUES)(
-    '%s: duvar + katı payı ve ekran başına küme modern katın (ya da kendi tavanının) altında (4 tohum)',
+    '%s: duvar + katı payı modern katın (ya da kendi tavanının), ekran başına küme modern katın altında (4 tohum)',
     (venue) => {
       const avg = (map: string) => {
         const d = SEEDS.map((s) => measure(s, map));
@@ -35,9 +35,9 @@ describe('engel yoğunluğu (modern kat kabul ölçütü, Survivor mekânları a
       };
       const m = avg('modern'),
         o = avg(venue),
-        cap = CAPS[venue] ?? { area: m.area, per: 1 };
+        cap = CAPS[venue] ?? { area: m.area };
       expect(o.area).toBeLessThanOrEqual(cap.area);
-      expect(o.per).toBeLessThanOrEqual(m.per * cap.per);
+      expect(o.per).toBeLessThanOrEqual(m.per);
     },
   );
   it('bugünkü kat: katı eşya yok (Hikâye/FM bugünkü)', () => {

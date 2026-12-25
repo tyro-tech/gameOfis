@@ -1,12 +1,12 @@
 /**
  * Sunucu Odası (kat 23) çizimleri: Survivor'ın üçüncü yeni mekânı (`docs/design/survivor-mode.md` §5). Kodla çizilir.
  *
- * - Eşya kareleri (`sv_*`): dikey raf sırası (tepeden kabinler, ucunda bize dönük ağ kabini; 3 kare yavaş ışık), yan yana
- *   iki kabin, klima ünitesi, UPS dolabı; süsler ve izleme odasının ekran duvarı. Kural `office-art.ts` ile aynı: 1 px
+ * - Eşya kareleri (`sv_*`): dikey raf sırası (dört bitişik kabin, ışıkları iki koridora bakar; 3 kare yavaş ışık), yan yana
+ *   üç kabin, klima ünitesi, UPS dolabı; süsler ve izleme odasının ekran duvarı. Kural `office-art.ts` ile aynı: 1 px
  *   `#15171c`, ışık sol üst, alt orta çapa. Yazı, marka, işletim sistemi ekranı yok (ekranlarda yalnız soyut grafik).
  * - Zemin: `block-floor.ts` motoru. 32'lik yükseltilmiş karo; blok ortasında delikli soğuk koridor, raf hattının altında
  *   kablo kanalı: ikisi de yukarı-aşağı kesintisiz sürer (mekânın dikey ekseni). Üstüne varyantın `pads` işaretleri (raf
- *   ışığı, soğuk hava, boş raf yeri, yatay kanal…). Renk `palette.json server` rampaları.
+ *   önü ışığı, soğuk hava, yatay kanal…). Renk `palette.json server` rampaları.
  *
  * Oyuna `venue-paint.ts` kaydıyla girer (yalnız sunucu haritasında).
  */
@@ -20,9 +20,7 @@ import {
   inB,
   layFloor,
   noise,
-  pool,
   rampRgb,
-  stain,
   type Floor,
   type FloorBody,
   type FloorMark,
@@ -37,6 +35,10 @@ const T = PALETTE.server;
 /** Işık çiftleri [yanık, kısık]: kare değişiminde ışık sönmez, bir kademe kısılır (yanıp sönme hafif kalsın). */
 const LED: [string, string][] = [
   [C.mint, C.green],
+  [C.mint, C.green],
+  [C.cyan, C.blue],
+  [C.mint, C.green],
+  [C.mint, C.green],
   [C.cyan, C.blue],
   [C.mint, C.green],
   [C.amber, C.goldDk],
@@ -48,97 +50,71 @@ const led = (n: number, f: number) => {
   return p[h % 2 && h % 3 === f ? 1 : 0];
 };
 
-/** Kabin ön yüzü (bize dönük): çerçeve, cam kapı ardında raf birimleri ve ışıklar, kulp, süpürgelik. */
+/** Işık: iki piksel eninde, telefonda da seçilir. */
+const lamp2 = (g: Grid, x: number, y: number, n: number, f: number) => rect(g, x, y, 2, 1, led(n, f));
+
+/** Kabin ön yüzü (bize dönük): çelik çerçeve, koyu kapı ardında raf birimleri, sağda alt alta ışık sırası. */
 function face(g: Grid, x: number, y: number, w: number, h: number, seed: number, f: number) {
-  slab(g, x, y, w, h, C.slate, C.gray, C.night);
-  rect(g, x + 2, y + 3, w - 4, h - 7, C.night);
-  rect(g, x + 2, y + 1, w - 4, 1, C.skyLo); // üst ışık çubuğu
-  const units = Math.floor((h - 8) / 3);
+  slab(g, x, y, w, h, C.slate, C.steelLo, C.night);
+  rect(g, x + 2, y + 2, w - 4, h - 6, C.ink);
+  const units = Math.floor((h - 7) / 4);
   for (let u = 0; u < units; u++) {
-    const Y = y + 4 + u * 3,
-      kind = Math.floor(h2(u, seed, 5) * 4);
-    rect(g, x + 3, Y, w - 6, 2, kind === 3 ? C.deep : C.char);
-    if (kind === 3) continue; // boş göz
+    const Y = y + 3 + u * 4,
+      empty = h2(u, seed, 5) > 0.84;
+    rect(g, x + 3, Y, w - 6, 3, empty ? C.night : C.char);
+    if (empty) continue; // boş göz
     rect(g, x + 3, Y, w - 6, 1, C.slate);
-    // solda disk yuvası çizgileri, sağda ışıklar
-    for (let k = 0; k < Math.floor((w - 16) / 2); k++) put(g, x + 5 + k * 2, Y + 1, kind ? C.gray : C.plum);
-    for (let k = 0; k < 3; k++)
-      if (k !== kind) put(g, x + w - 5 - k * 2, Y + 1, led(seed * 40 + u * 7 + k, f));
+    for (let k = 0; k < Math.floor((w - 17) / 2); k++) put(g, x + 5 + k * 2, Y + 1, C.gray); // disk yuvaları
+    for (let k = 0; k < 2; k++) lamp2(g, x + w - 6 - k * 3, Y + 1, seed * 40 + u * 7 + k, f);
   }
-  rect(g, x + w - 2, y + Math.floor(h / 2) - 3, 1, 6, C.steelLo); // kulp
   rect(g, x, y + h - 3, w, 3, C.char);
   rect(g, x + 1, y + h - 3, w - 2, 1, C.night);
 }
 
-/** Yandan görülen kabinin tepesi (30×h): solda ön yüzün ışık şeridi, ortada havalandırma, sağda arka kablolar. */
+/** Sırt sırta kabin çifti, tepeden (30×h): iki yanda koridora bakan ışıklı ön yüz, ortada açık çelik tepe ve kablo tavası. */
 function top(g: Grid, y: number, h: number, seed: number, f: number) {
-  rect(g, 1, y, 30, h, C.slate);
-  rect(g, 6, y, 20, h, C.gray);
-  rect(g, 6, y, 20, 1, C.steelLo);
-  rect(g, 6, y, 1, h, C.steelLo);
-  rect(g, 25, y + 1, 1, h - 1, C.slate);
-  rect(g, 6, y + h - 1, 20, 1, C.slate);
-  // havalandırma: ya ızgara ya iki fan
-  if (seed % 2)
-    for (let j = y + 3; j < y + h - 3; j += 3) {
-      rect(g, 9, j, 14, 1, C.night);
-      rect(g, 9, j + 1, 14, 1, C.plum);
+  rect(g, 10, y, 12, h, C.gray);
+  rect(g, 10, y, 12, 1, C.steelLo);
+  rect(g, 10, y + h - 1, 12, 1, C.slate);
+  for (let j = y + 3; j < y + h - 3; j += 3) for (const x of [11, 18]) rect(g, x, j, 3, 1, C.night);
+  // kablo tavası: sıranın boyunca kesintisiz
+  rect(g, 15, y, 2, h, C.night);
+  rect(g, 15, y, 1, h, seed % 2 ? C.blue : C.green);
+  for (const x of [1, 22]) {
+    rect(g, x, y, 9, h, C.ink);
+    rect(g, x, y, 9, 1, C.steelLo); // kabin çerçevesi: dört kabin sayılsın
+    rect(g, x, y + h - 1, 9, 1, C.slate);
+    rect(g, x === 1 ? 9 : 22, y, 1, h, C.slate);
+    const x0 = x === 1 ? 2 : 24;
+    for (let u = 0; u < Math.floor((h - 3) / 3); u++) {
+      const Y = y + 2 + u * 3;
+      rect(g, x0, Y, 6, 2, C.char);
+      for (let k = 0; k < 2; k++)
+        if (h2(u, seed + k + x, 8) > 0.12)
+          lamp2(g, x0 + k * 3 + (x === 1 ? 0 : 1), Y, seed * 31 + u * 5 + k + x, f);
     }
-  else
-    for (const cx of [9, 17]) {
-      const cy = y + Math.floor((h - 7) / 2);
-      rect(g, cx, cy + 1, 7, 5, C.night);
-      rect(g, cx + 1, cy, 5, 7, C.night);
-      rect(g, cx + 3, cy + 1, 1, 5, C.plum);
-      rect(g, cx + 1, cy + 3, 5, 1, C.plum);
-      put(g, cx + 3, cy + 3, C.steelLo);
-    }
-  // ön şerit: ışıklar koridora bakar
-  rect(g, 1, y, 5, h, C.night);
-  rect(g, 1, y, 1, h, C.plum);
-  for (let j = 0; j < Math.floor((h - 2) / 3); j++)
-    for (let k = 0; k < 2; k++)
-      if (h2(j, seed + k, 8) > 0.24) put(g, 2 + k * 2, y + 2 + j * 3, led(seed * 31 + j * 5 + k, f));
-  // arka şerit: demetlenmiş kablo
-  rect(g, 26, y, 5, h, C.night);
-  rect(g, 27, y, 1, h, C.blue);
-  rect(g, 28, y, 1, h, C.tea);
-  rect(g, 29, y, 1, h, C.green);
-  for (let j = y + 4; j < y + h; j += 7) rect(g, 26, j, 5, 1, C.gray);
-  // kabin eki
-  rect(g, 1, y + h - 1, 5, 1, C.char);
+  }
 }
 
-/** Dikey raf sırası (32×h): tepeden `racks` kabin, en önde bize dönük ağ kabini. */
-function row(h: number, racks: number[], seed: number, f: number): Grid {
-  const g = grid(32, h),
-    FH = 32,
-    each = (h - 2 - FH) / racks.length;
-  racks.forEach((s, k) => {
-    const y0 = 1 + Math.round(k * each),
-      y1 = 1 + Math.round((k + 1) * each);
-    top(g, y0, y1 - y0, s, f);
-  });
-  face(g, 1, h - 1 - FH, 30, FH, seed, f);
+/** Dikey raf sırası (32×96): bitişik dört kabin; üçü tepeden (ışıklar iki koridora bakar), en öndeki bize dönük. */
+function row(seed: number, f: number): Grid {
+  const g = grid(32, 96);
+  for (let k = 0; k < 3; k++) top(g, 1 + k * 21, 21, seed + k, f);
+  face(g, 1, 64, 30, 31, seed, f);
   return outline(g);
 }
 
-/** Yan yana iki kabin (48×48), ikisi de bize dönük; sağdakinin kapısı aralık. */
-function pair(f: number): Grid {
-  const g = grid(48, 48);
-  for (const [x, s] of [
-    [1, 4],
-    [24, 9],
-  ]) {
-    rect(g, x, 1, 23, 11, C.gray);
-    rect(g, x, 1, 23, 1, C.steelLo);
-    rect(g, x, 1, 1, 11, C.steelLo);
-    rect(g, x + 22, 2, 1, 10, C.slate);
-    for (let j = 4; j < 10; j += 3) {
-      rect(g, x + 4, j, 14, 1, C.night);
-      rect(g, x + 4, j + 1, 14, 1, C.plum);
-    }
-    face(g, x, 12, 23, 35, s, f);
+/** Yan yana üç kabin (80×48), hepsi bize dönük: tepe + ön yüz. */
+function bank(f: number): Grid {
+  const g = grid(80, 48);
+  for (let k = 0; k < 3; k++) {
+    const x = 1 + k * 26;
+    rect(g, x, 1, 26, 9, C.gray);
+    rect(g, x, 1, 26, 1, C.steelLo);
+    rect(g, x, 1, 1, 9, C.steelLo);
+    rect(g, x + 25, 2, 1, 8, C.slate);
+    for (let j = 4; j < 9; j += 3) rect(g, x + 4, j, 17, 1, C.night);
+    face(g, x, 10, 26, 37, 4 + k * 3, f);
   }
   return outline(g);
 }
@@ -482,10 +458,9 @@ function floorSign(): Grid {
 const three = (k: string, fn: (f: number) => Grid): Record<string, () => Grid> =>
   Object.fromEntries([0, 1, 2].map((f) => [`${k}_${f}`, () => fn(f)]));
 const FRAMES: Record<string, () => Grid> = {
-  ...three('sv_row_a', (f) => row(80, [1, 2], 1, f)),
-  ...three('sv_row_b', (f) => row(64, [3], 2, f)),
-  ...three('sv_row_c', (f) => row(80, [4, 5], 3, f)),
-  ...three('sv_pair', pair),
+  ...three('sv_row_a', (f) => row(1, f)),
+  ...three('sv_row_b', (f) => row(6, f)),
+  ...three('sv_bank', bank),
   sv_crac_0: crac,
   sv_ups_0: ups,
   sv_reel_0: reel,
@@ -514,28 +489,13 @@ const enum M {
   plate,
   perf,
   ice,
-  mint,
-  mist,
   duct,
   rubber,
-  line,
   blue,
   amber,
   green,
 }
-const RGB = rampRgb([
-  T.plate,
-  T.perf,
-  T.ice,
-  T.mint,
-  T.mist,
-  T.duct,
-  T.rubber,
-  T.line,
-  T.blue,
-  T.amber,
-  T.green,
-]);
+const RGB = rampRgb([T.plate, T.perf, T.ice, T.duct, T.rubber, T.blue, T.amber, T.green]);
 
 /** Kanal kesiti (merkezden `d` piksel, boyuna `a`): kenar profili, dipte üç kablo, seyrek köprü çubuğu. */
 function channel(d: number, a: number): [M, number] {
@@ -575,23 +535,22 @@ function base(): Floor {
   }));
 }
 
-/** raf ışığının dışa yayılması: `glow` işareti raf kutusundan bu kadar taşar */
-const SPILL = 18;
-/** Raf ışığı: rafın iki yanına ve önüne vurur, arkasına vurmaz (çepeçevre halka seçim/alan işareti sanılır). */
-const glow =
-  (m: M): Painter =>
-  (f, p) => {
-    for (let y = Math.max(1, p.y); y < Math.min(PK - 1, p.y + p.h); y++)
-      for (let x = Math.max(1, p.x); x < Math.min(PK - 1, p.x + p.w); x++) {
-        const i = idx(x, y),
-          dx = Math.max(p.x + SPILL - x, x - (p.x + p.w - 1 - SPILL), 0),
-          dy = Math.max((p.y + SPILL + 10 - y) * 1.6, y - (p.y + p.h - 1 - SPILL), 0),
-          q = 1 - Math.hypot(dx, dy) / SPILL;
-        if (q <= 0 || f.mat[i] >= M.duct) continue;
-        f.lvl[i] += q > 0.66 ? 0.9 : q > 0.33 ? 0.4 : 0;
-        f.mat[i] = m;
-      }
-  };
+/** Raf ışığı: rafın önüne düşen kısa, soluk leke; dibi dolu, kenarı 2 px'lik seyrek benekle erir (sınır çizgisi yok). */
+const spill: Painter = (f, p) => {
+  for (let y = 0; y < p.h; y++)
+    for (let x = 0; x < p.w; x++) {
+      const cx = x >> 1,
+        cy = y >> 1,
+        dx = Math.abs((4 * cx + 2) / p.w - 1),
+        q = 1 - Math.hypot(dx, (2 * cy) / p.h);
+      // dolu dip → dama → dörtte bir benek → yok
+      if (q < 0.12 || (q < 0.28 && (cx % 2 || cy % 2)) || (q < 0.45 && (cx + cy) % 2)) continue;
+      if (!inB(p.x + x, p.y + y)) continue;
+      const i = idx(p.x + x, p.y + y);
+      if (f.mat[i] === M.plate || f.mat[i] === M.perf) f.mat[i] = M.ice;
+      f.lvl[i] += 0.3;
+    }
+};
 const fill = (f: Floor, p: FloorMark, m: M, lvl: (x: number, y: number, i: number) => number) => {
   for (let y = 0; y < p.h; y++)
     for (let x = 0; x < p.w; x++) {
@@ -603,46 +562,34 @@ const fill = (f: Floor, p: FloorMark, m: M, lvl: (x: number, y: number, i: numbe
 };
 
 const PAINTERS: Record<string, Painter> = {
-  lamp: pool(1.9),
-  'glow-b': glow(M.ice),
-  'glow-g': glow(M.mint),
-  // soğuk hava: delikli karodan süzülen, üst üste ince yatay buğu çizgileri (uçları sivri, konumdan belirli)
+  // tavan ışığı karo karo açar: yuvarlak kademe çizgisi (halka) yok, ızgara düzenli kalır
+  lamp: (f, p) => {
+    const lo = (v: number) => Math.max(1, Math.floor(v / TILE) * TILE),
+      hi = (v: number) => Math.min(PK - 1, Math.ceil(v / TILE) * TILE); // yarım karo kalmaz
+    for (let y = lo(p.y); y < hi(p.y + p.h); y++)
+      for (let x = lo(p.x); x < hi(p.x + p.w); x++) {
+        const cx = (Math.floor(x / TILE) + 0.5) * TILE,
+          cy = (Math.floor(y / TILE) + 0.5) * TILE,
+          q = Math.hypot((cx - p.x - p.w / 2) / (p.w / 2), (cy - p.y - p.h / 2) / (p.h / 2));
+        if (q < 1 && f.mat[idx(x, y)] < M.duct) f.lvl[idx(x, y)] += 1.5 * (1 - q * q);
+      }
+  },
+  spill,
+  // soğuk hava: zemini yalnız bir ton açan, uçları eriyen birkaç yumuşak şerit (rengi değiştirmez)
   mist: (f, p) => {
-    for (let k = 0, y0 = p.y + 5; y0 < p.y + p.h - 5; k++, y0 += 9) {
-      const t = (2 * (y0 - p.y)) / p.h - 1,
-        L = Math.round((p.w / 2) * Math.sqrt(1 - t * t) * (0.45 + h2(k, p.y, 31) * 0.5)),
-        cx = Math.round(p.x + p.w / 2 + (h2(k, p.x, 32) - 0.5) * (p.w - 2 * L) * 0.8),
-        y1 = y0 + Math.round(h2(k, p.w, 33) * 3);
-      for (let x = cx - L; x <= cx + L; x++) {
+    for (let k = 0, y0 = p.y + 8; y0 < p.y + p.h - 6; k++, y0 += 17) {
+      const L = (p.w / 2) * (0.5 + h2(k, p.y, 31) * 0.4),
+        cx = p.x + p.w / 2 + (h2(k, p.x, 32) - 0.5) * (p.w - 2 * L);
+      for (let x = Math.round(cx - L); x <= cx + L; x++) {
         const e = 1 - Math.abs(x - cx) / L,
-          up = 1 + Math.round(e * 1.6 + noise(x, y1, 10, 34) * 1.2),
-          dn = Math.round(e * 1.5);
-        for (let y = y1 - up; y <= y1 + dn; y++) {
-          if (x < 1 || y < 1 || x >= PK - 1 || y >= PK - 1) continue;
-          const i = idx(x, y);
-          if (f.mat[i] >= M.duct)
-            f.lvl[i] += 1.2; // kanalın üstünde yalnız açar
-          else if (f.mat[i] !== M.mist) {
-            f.mat[i] = M.mist;
-            f.lvl[i] += y === y1 - up || e < 0.3 ? -0.5 : 0.3;
-          }
-        }
+          mid = y0 + noise(x, y0, 26, 34) * 5,
+          half = 1 + e * 2.4;
+        if (e < 0.35 && h2(x >> 1, k, 35) > e * 2.6) continue; // uçta seyrelir
+        for (let y = Math.round(mid - half); y <= mid + half; y++)
+          if (x > 0 && y > 0 && x < PK - 1 && y < PK - 1 && f.mat[idx(x, y)] < M.duct)
+            f.lvl[idx(x, y)] += 0.95;
       }
     }
-  },
-  // boş raf yeri: karonun köşelerinde L işareti
-  bay: (f, p) => {
-    for (const [x, y, sx, sy] of [
-      [p.x, p.y, 1, 1],
-      [p.x + p.w - 1, p.y, -1, 1],
-      [p.x, p.y + p.h - 1, 1, -1],
-      [p.x + p.w - 1, p.y + p.h - 1, -1, -1],
-    ])
-      for (let k = 0; k < 9; k++)
-        for (const t of [0, 1]) {
-          stain(f, x + sx * k, y + sy * t, M.line, 0.9);
-          stain(f, x + sx * t, y + sy * k, M.line, 0.9);
-        }
   },
   // yatay kablo kanalı: raf hattındaki kanala bağlanır
   duct: (f, p) => {
