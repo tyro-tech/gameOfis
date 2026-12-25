@@ -52,7 +52,7 @@ describe('office-art (F6N kat planı seti)', () => {
         n,
       ).toBe(true);
     }
-    expect(ZONE_ICON_FRAMES.length).toBe(8);
+    expect(ZONE_ICON_FRAMES.length).toBe(9);
     for (const n of ZONE_ICON_FRAMES)
       expect([officeArtPixels(n)!.w, officeArtPixels(n)!.h], n).toEqual([12, 12]);
   });

@@ -260,7 +260,8 @@
     "print": "print",
     "storage": "storage",
     "stair": "stairs",
-    "wc": "stairs"
+    "wc": "stairs",
+    "bus": "bus"
   },
   "lobby": {
     "floor": {

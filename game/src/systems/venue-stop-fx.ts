@@ -10,7 +10,7 @@ import type { VenueStop } from '../data';
 import type { Enemy, GameScene } from '../scenes/GameScene';
 import { BAL } from './balance';
 import { bossUp } from './boss-hush';
-import { doorCells, planCached, blockOf } from './floor-plan';
+import { blockOf, doorCells, doorIcon, planCached } from './floor-plan';
 import type { IvRun } from './interview-fx';
 import { Sound } from './sound';
 import { busDoor, busesNear, exitTo, inBus, stepOff, stopAt, type Bus } from './venue-stop';
@@ -129,7 +129,14 @@ export function stopWarnings(g: GameScene, iv: IvRun): WarnSrc[] {
   if (!B || B.est < 1 || stopAt(B.T, B.D).open) return [];
   return B.buses.map((b) => {
     const { door: d } = busDoor(b, g.p);
-    return { x: d.x, y: d.y, n: B.est, icon: warnIcon('zombie'), label: null, age: B.T };
+    return {
+      x: d.x,
+      y: d.y,
+      n: B.est,
+      icon: doorIcon(B.D.kind) ?? warnIcon('zombie'),
+      label: null,
+      age: B.T,
+    };
   });
 }
 

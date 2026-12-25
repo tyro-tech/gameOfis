@@ -472,6 +472,19 @@ const ICONS: Record<string, string[]> = {
     'nnnnnnnnnN',
     'NNNNNNNNNN',
   ],
+  // metrobüs durağı: önden araç (tabela, geniş cam, farlar, teker)
+  zone_bus_0: [
+    '.dddddddd.', //
+    'ddYYYYYYdd',
+    'dbbbbbbbbd',
+    'dbWbbbbbbd',
+    'dbbbbbbbbd',
+    'deeeeeeeed',
+    'deeeeeeeed',
+    'dYeeeeeeYd',
+    'dddddddddd',
+    '.kk....kk.',
+  ],
   // merdiven: yükselen basamaklar
   zone_stairs_0: [
     '........WW', //
