@@ -20,8 +20,10 @@ import type { ArtFrame } from './hero-look';
 import { ERHAN_FEET, ERHAN_IDLE, ERHAN_SOLE, stageErhan } from './stage-erhan';
 import { ERHAN_SHADE, erhanStage } from './stage-erhan-scene';
 import { HALE_FEET, HALE_FOOT, HALE_IDLE, HALE_SHADE, stageHale } from './stage-hale';
+import { HALE_MOVE } from './stage-hale-move';
 import { haleStage } from './stage-hale-scene';
 import { HUSEYIN_FEET, HUSEYIN_FOOT, HUSEYIN_IDLE, HUSEYIN_SHADE, stageHuseyin } from './stage-huseyin';
+import { HUSEYIN_MOVE } from './stage-huseyin-move';
 import { huseyinStage } from './stage-huseyin-scene';
 import { IBO_FEET, IBO_IDLE, IBO_SOLE, stageIbo } from './stage-ibo';
 import { iboStage } from './stage-ibo-scene';
@@ -31,6 +33,7 @@ import { mahmutStage } from './stage-mahmut-scene';
 import { MEHMET_FEET, MEHMET_IDLE, MEHMET_SOLE, stageMehmet } from './stage-mehmet';
 import { MEHMET_SHADE, mehmetStage } from './stage-mehmet-scene';
 import { MURAT_FEET, MURAT_FOOT, MURAT_IDLE, MURAT_SHADE, stageMurat } from './stage-murat';
+import { MURAT_MOVE } from './stage-murat-move';
 import { muratStage } from './stage-murat-scene';
 import { NURI_FEET, NURI_IDLE, NURI_SOLE, stageNuri } from './stage-nuri';
 import { NURI_SHADE, nuriStage } from './stage-nuri-scene';
@@ -98,6 +101,7 @@ export const STAGE: Partial<Record<PersonaId, StageLook>> = {
   hale: {
     figure: () => stageHale(),
     idle: HALE_IDLE,
+    move: HALE_MOVE,
     foot: HALE_FOOT,
     top: 17,
     scene: lit(haleStage, HALE_FEET, HALE_SHADE),
@@ -106,6 +110,7 @@ export const STAGE: Partial<Record<PersonaId, StageLook>> = {
   huseyin: {
     figure: () => stageHuseyin(),
     idle: HUSEYIN_IDLE,
+    move: HUSEYIN_MOVE,
     foot: HUSEYIN_FOOT,
     top: 25,
     scene: lit(huseyinStage, HUSEYIN_FEET, HUSEYIN_SHADE),
@@ -114,6 +119,7 @@ export const STAGE: Partial<Record<PersonaId, StageLook>> = {
   murat: {
     figure: () => stageMurat(),
     idle: MURAT_IDLE,
+    move: MURAT_MOVE,
     foot: MURAT_FOOT,
     top: 28,
     scene: lit(muratStage, MURAT_FEET, MURAT_SHADE),
