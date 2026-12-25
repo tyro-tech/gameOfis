@@ -154,7 +154,7 @@ export const POSES: SerkanStance[] = [
     hair: 5,
     flare: 6,
     face: { look: 1, flash: true, mouth: 'grin' },
-    hand: { f: { o: [39, 204], a: 0 }, elbow: [88, 242], k: 1.26, fan: [2.45, 1.05] },
+    hand: { f: { o: [38, 204], a: 0 }, elbow: [88, 242], k: 1.26, fan: [2.45, 1.05] },
   },
   {
     dip: 2,
