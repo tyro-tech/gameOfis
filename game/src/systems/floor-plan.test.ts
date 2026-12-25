@@ -1,3 +1,4 @@
+import { ARCHIVE_MARKS } from '../art/archive-art';
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { officeArtPixels, ZONE_ICON_FRAMES } from '../art/office-art';
@@ -36,7 +37,7 @@ import {
 
 const SEEDS = Array.from({ length: 500 }, (_, k) => (k * 2654435761 + 12345) >>> 0);
 /** kendi haritası ve zemin resmi olan Survivor mekânları (veri sırasıyla) */
-const VENUES = ['otopark', 'yemekhane', 'sunucu', 'toplanti'];
+const VENUES = ['otopark', 'yemekhane', 'sunucu', 'toplanti', 'arsiv'];
 const R = 6; // her tohumda (−6..6)² = 169 blok
 
 describe('kat planı (F6M)', () => {
@@ -664,6 +665,84 @@ describe('Toplantı Katı (kat 22, maps.toplanti)', () => {
         if (pd.style === 'step')
           for (const it of e.items) expect(hit(pd, itemRect(it)), `${v.id} eşik × ${it.key}`).toBe(false);
       }
+    }
+  });
+});
+
+describe('Arşiv Bodrumu (kat −2, maps.arsiv)', () => {
+  const V = allVariants('arsiv'),
+    M = mapOf('arsiv')!,
+    shelf = (k: string) => /^ar_(shelf|side)_/.test(k),
+    hit = (a: PlanRect, b: PlanRect) =>
+      a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+
+  it('zemin işaretleri çizilebilir ve yazısız; doluluk ≤ %35, 64×64 boş cep; süste kırılabilir türü yok', () => {
+    for (const { v } of V)
+      for (const mirror of [false, true]) {
+        const loc = expandVariant(v, mirror),
+          p = { ...planBlock(0, 0, 1), ...loc, room: { x: 0, y: 0, w: ROOM, h: ROOM } };
+        expect(fillRatio(p), v.id).toBeLessThanOrEqual(FLOOR.fillMax);
+        expect(hasPocket(p), v.id).toBe(true);
+        for (const pd of loc.pads) {
+          expect(ARCHIVE_MARKS, `${v.id} ${pd.style}`).toContain(pd.style);
+          expect(pd.t, v.id).toBeUndefined();
+        }
+      }
+    for (const k of M.decor!.keys) expect(k).not.toMatch(/bin|cop|sebil|cooler|print|yazici|box|koli/);
+  });
+  it('raf sokakları: iki raf arası ≥ 100 birim (komşu blok dahil); yalnız corner bölgesinde iki raf L yapar', () => {
+    expect(M.obstacle.areaMax).toBeLessThanOrEqual(0.03);
+    let flat = 0,
+      side = 0;
+    for (const seed of SEEDS.slice(0, 8)) {
+      const all: (PlanRect & { b: string; z: string })[] = [];
+      for (let i = -3; i <= 3; i++)
+        for (let j = -3; j <= 3; j++) {
+          const p = planBlock(i, j, seed, 'arsiv');
+          for (const it of p.items)
+            if (shelf(it.key)) all.push({ ...itemRect(it), b: `${i},${j}`, z: p.zone });
+        }
+      flat += all.filter((r) => r.w > r.h).length;
+      side += all.filter((r) => r.w <= r.h).length;
+      for (let a = 0; a < all.length; a++)
+        for (let b = a + 1; b < all.length; b++) {
+          const A = all[a],
+            B = all[b],
+            gap = Math.hypot(
+              Math.max(0, A.x - B.x - B.w, B.x - A.x - A.w),
+              Math.max(0, A.y - B.y - B.h, B.y - A.y - A.h),
+            );
+          if (A.b === B.b && A.z === 'corner') expect(gap, 'L bitişik').toBe(0);
+          else
+            expect(gap, `${A.z} ${A.b} · ${B.z} ${B.b}`).toBeGreaterThanOrEqual(
+              A.z === LOBBY || B.z === LOBBY ? 80 : 100,
+            );
+        }
+    }
+    // kısmen yatay, kısmen dikey
+    expect(Math.min(flat, side) / (flat + side)).toBeGreaterThan(0.3);
+  });
+  it('lobide raf görünür (kimlik ilk karede), kahramanın çevresi boş', () => {
+    const p = planBlock(0, 0, 7, 'arsiv');
+    expect(p.items.filter((it) => shelf(it.key))).toHaveLength(2);
+    for (const r of solidItems(p, 'arsiv')) expect(hit(r, { x: -44, y: -44, w: 88, h: 88 })).toBe(false);
+  });
+  it('imza odası duvarlı ve ahşap kapılı; ray, paspas ve yaprak eşyaya ve duvara binmez', () => {
+    const rooms = V.filter(({ v }) => v.rooms?.length);
+    expect(rooms.map(({ zone }) => zone)).toEqual(['seal']);
+    const keys = expandVariant(rooms[0].v, false, 'arsiv').walls.filter((w) => w.door);
+    expect([...new Set(keys.map((w) => w.key))].sort()).toEqual(['door_h_0', 'door_v_0']);
+    for (const { v } of V) {
+      const e = expandVariant(v, false, 'arsiv'),
+        things = [
+          ...e.walls.map((w) => ({ x: w.x, y: w.y, w: 16, h: 22, id: 'duvar' })),
+          ...e.items
+            .filter((it) => it.key !== 'ar_compact') // ray, üstünde yürüdüğü rafın altından geçer
+            .map((it) => ({ ...itemRect(it), id: it.key })),
+        ];
+      for (const pd of e.pads)
+        if (/^(rail|mat|paper)$/.test(pd.style))
+          for (const t of things) expect(hit(pd, t), `${v.id} ${pd.style} × ${t.id}`).toBe(false);
     }
   });
 });

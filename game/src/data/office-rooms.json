@@ -104,7 +104,21 @@
     "mt_pouf": [20, 17],
     "mt_plant": [26, 38],
     "mt_flip": [28, 40],
-    "mt_proj": [30, 30]
+    "mt_proj": [30, 30],
+    "ar_shelf_a": [96, 48],
+    "ar_shelf_b": [96, 48],
+    "ar_side_a": [32, 96],
+    "ar_side_b": [32, 96],
+    "ar_compact": [80, 48],
+    "ar_desk": [80, 48],
+    "ar_table": [64, 32],
+    "ar_seal": [48, 32],
+    "ar_spill": [32, 20],
+    "ar_stack": [38, 34],
+    "ar_cart": [34, 34],
+    "ar_steps": [24, 30],
+    "ar_stool": [16, 18],
+    "ar_drawer": [34, 38]
   },
   "anim": {
     "prack": 2,
@@ -115,7 +129,11 @@
     "sv_row_b": 3,
     "sv_bank": 3,
     "sv_screens": 3,
-    "mt_screen": 3
+    "mt_screen": 3,
+    "ar_shelf_a": 3,
+    "ar_shelf_b": 3,
+    "ar_side_a": 3,
+    "ar_side_b": 3
   },
   "glow": {
     "pdesk": -17,
@@ -3297,6 +3315,624 @@
                 ["mt_pouf", 96, 212],
                 ["mt_pouf", 128, 212],
                 ["mt_proj", 176, 206]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "arsiv": {
+      "_doc": "Arşiv Bodrumu, kat −2 (docs/design/survivor-mode.md §5). Alanlar otopark ile aynı; paint = art/archive-art.ts archiveFloor (kayıt art/venue-paint.ts), pads = ARCHIVE_MARKS (bulb ampul lekesi, water eski su izi, worn aşınmış geçit, rail kompakt raf rayı, mat paspas, paper yere saçılmış yapraklar, rug imza odası halısı; oda koordinatı). Dosya rafı sokakları: uzun raflar kısmen yatay (ar_shelf_*, 96×48) kısmen dikey (ar_side_*, 32×96); iki raf arası ≥ 100 birim, yalnız corner bölgesinde iki raf L yapar. Aşınmış yol tabanda, blokların arasındaki koridordan kesintisiz geçer. Metin yok, yalnız kat numarası. Seçim: survivor.json venues.arsiv.",
+      "_density": "Engel az ve büyük: bir blokta en çok bir raf kümesi (sokak bloğunda karşılıklı iki dikey raf); hepsi 16'lık ızgaraya oturur. Eşya payı ≤ %3, duvar + eşya ≤ %4, ekran başına küme ≤ 0,8 (floor-density.test). Katılar arası ≤ 8 ya da ≥ 44 birim (floor-plan.test). Süste çöp kovası yok: kırılabilir (loot.json) sanılmasın.",
+      "pic": {
+        "at": "corner-b",
+        "x": 146,
+        "y": 176
+      },
+      "paint": "archive",
+      "sign": "ar_sign",
+      "spine": {
+        "every": 2,
+        "zone": "stacks"
+      },
+      "solid": [
+        "ar_shelf_a",
+        "ar_shelf_b",
+        "ar_side_a",
+        "ar_side_b",
+        "ar_compact",
+        "ar_desk",
+        "ar_table",
+        "ar_seal"
+      ],
+      "decor": {
+        "alpha": 0.86,
+        "tint": "#c6c4b8",
+        "keys": ["ar_spill", "ar_stack", "ar_cart", "ar_steps", "ar_stool", "ar_drawer"]
+      },
+      "obstacle": {
+        "areaMax": 0.03,
+        "gapMin": 200
+      },
+      "lobby": {
+        "floor": {
+          "pattern": "tile",
+          "a": "#a3a893",
+          "b": "#abb09b"
+        },
+        "variant": {
+          "id": "lobby",
+          "pads": [
+            {
+              "x": 34,
+              "y": 54,
+              "w": 220,
+              "h": 180,
+              "style": "bulb"
+            },
+            {
+              "x": 80,
+              "y": 50,
+              "w": 128,
+              "h": 14,
+              "style": "mat"
+            },
+            {
+              "x": -44,
+              "y": 170,
+              "w": 376,
+              "h": 52,
+              "style": "worn"
+            },
+            {
+              "x": 120,
+              "y": 226,
+              "w": 40,
+              "h": 28,
+              "style": "paper"
+            }
+          ],
+          "items": [
+            ["elevator", 96, 28],
+            ["elevator", 144, 28],
+            ["elevator", 192, 28],
+            ["ar_drawer", 36, 38],
+            ["ar_stack", 256, 40],
+            ["ar_side_a", 48, 128],
+            ["ar_shelf_a", 208, 232],
+            ["ar_cart", 252, 176]
+          ],
+          "lines": [
+            {
+              "x": 64,
+              "y": 0,
+              "w": 160,
+              "h": 16,
+              "wall": "wall"
+            }
+          ],
+          "doors": [
+            [96, 48, "s", "elevator"],
+            [144, 48, "s", "elevator"],
+            [192, 48, "s", "elevator"]
+          ]
+        }
+      },
+      "corridor": {
+        "pattern": "tile",
+        "a": "#a3a893",
+        "b": "#abb09b"
+      },
+      "zones": {
+        "stacks": {
+          "weight": 0,
+          "floor": {
+            "pattern": "tile",
+            "a": "#a3a893",
+            "b": "#abb09b"
+          },
+          "variants": [
+            {
+              "id": "stacks-a",
+              "pads": [
+                {
+                  "x": -44,
+                  "y": 122,
+                  "w": 376,
+                  "h": 48,
+                  "style": "worn"
+                },
+                {
+                  "x": 184,
+                  "y": 210,
+                  "w": 48,
+                  "h": 28,
+                  "style": "paper"
+                }
+              ],
+              "items": [
+                ["ar_shelf_a", 112, 88],
+                ["ar_steps", 190, 96]
+              ]
+            },
+            {
+              "id": "stacks-b",
+              "pads": [
+                {
+                  "x": 96,
+                  "y": -16,
+                  "w": 96,
+                  "h": 320,
+                  "style": "worn"
+                },
+                {
+                  "x": 70,
+                  "y": 60,
+                  "w": 148,
+                  "h": 150,
+                  "style": "bulb"
+                }
+              ],
+              "items": [
+                ["ar_side_a", 64, 144],
+                ["ar_side_b", 224, 144],
+                ["ar_spill", 130, 238]
+              ]
+            },
+            {
+              "id": "stacks-c",
+              "pads": [
+                {
+                  "x": 0,
+                  "y": 20,
+                  "w": 160,
+                  "h": 120,
+                  "style": "water"
+                },
+                {
+                  "x": 96,
+                  "y": 182,
+                  "w": 48,
+                  "h": 28,
+                  "style": "paper"
+                }
+              ],
+              "items": [
+                ["ar_cart", 196, 120],
+                ["ar_stack", 60, 226]
+              ]
+            },
+            {
+              "id": "stacks-d",
+              "pads": [
+                {
+                  "x": -44,
+                  "y": 212,
+                  "w": 376,
+                  "h": 48,
+                  "style": "worn"
+                },
+                {
+                  "x": 20,
+                  "y": 40,
+                  "w": 150,
+                  "h": 140,
+                  "style": "bulb"
+                }
+              ],
+              "items": [
+                ["ar_side_b", 208, 144],
+                ["ar_stack", 92, 112]
+              ]
+            },
+            {
+              "id": "stacks-e",
+              "pads": [
+                {
+                  "x": -44,
+                  "y": 96,
+                  "w": 376,
+                  "h": 48,
+                  "style": "worn"
+                },
+                {
+                  "x": 60,
+                  "y": 150,
+                  "w": 48,
+                  "h": 28,
+                  "style": "paper"
+                }
+              ],
+              "items": [
+                ["ar_shelf_b", 176, 200],
+                ["ar_cart", 92, 212]
+              ]
+            },
+            {
+              "id": "stacks-f",
+              "pads": [
+                {
+                  "x": 110,
+                  "y": 110,
+                  "w": 170,
+                  "h": 150,
+                  "style": "bulb"
+                },
+                {
+                  "x": 150,
+                  "y": 20,
+                  "w": 130,
+                  "h": 110,
+                  "style": "water"
+                }
+              ],
+              "items": [
+                ["ar_steps", 92, 90],
+                ["ar_spill", 186, 190]
+              ]
+            }
+          ]
+        },
+        "read": {
+          "weight": 42,
+          "floor": {
+            "pattern": "tile",
+            "a": "#a3a893",
+            "b": "#abb09b"
+          },
+          "variants": [
+            {
+              "id": "read-a",
+              "pads": [
+                {
+                  "x": 64,
+                  "y": 60,
+                  "w": 170,
+                  "h": 160,
+                  "style": "bulb"
+                },
+                {
+                  "x": -44,
+                  "y": 186,
+                  "w": 376,
+                  "h": 48,
+                  "style": "worn"
+                }
+              ],
+              "items": [
+                ["ar_table", 144, 128],
+                ["ar_stool", 150, 160],
+                ["ar_drawer", 250, 60]
+              ]
+            },
+            {
+              "id": "read-b",
+              "pads": [
+                {
+                  "x": 110,
+                  "y": 90,
+                  "w": 170,
+                  "h": 160,
+                  "style": "bulb"
+                },
+                {
+                  "x": 0,
+                  "y": 20,
+                  "w": 150,
+                  "h": 130,
+                  "style": "water"
+                },
+                {
+                  "x": 66,
+                  "y": 206,
+                  "w": 48,
+                  "h": 28,
+                  "style": "paper"
+                }
+              ],
+              "items": [
+                ["ar_table", 192, 160],
+                ["ar_stool", 190, 192],
+                ["ar_steps", 84, 80]
+              ]
+            }
+          ]
+        },
+        "sort": {
+          "weight": 46,
+          "floor": {
+            "pattern": "tile",
+            "a": "#a3a893",
+            "b": "#abb09b"
+          },
+          "variants": [
+            {
+              "id": "sort-a",
+              "pads": [
+                {
+                  "x": -44,
+                  "y": 196,
+                  "w": 376,
+                  "h": 48,
+                  "style": "worn"
+                },
+                {
+                  "x": 120,
+                  "y": 112,
+                  "w": 48,
+                  "h": 28,
+                  "style": "paper"
+                }
+              ],
+              "items": [
+                ["ar_cart", 96, 132],
+                ["ar_stack", 200, 120],
+                ["ar_spill", 150, 156]
+              ]
+            },
+            {
+              "id": "sort-b",
+              "pads": [
+                {
+                  "x": 120,
+                  "y": 40,
+                  "w": 170,
+                  "h": 140,
+                  "style": "water"
+                },
+                {
+                  "x": 20,
+                  "y": 90,
+                  "w": 170,
+                  "h": 160,
+                  "style": "bulb"
+                }
+              ],
+              "items": [
+                ["ar_steps", 120, 150],
+                ["ar_spill", 86, 176],
+                ["ar_drawer", 236, 64]
+              ]
+            }
+          ]
+        },
+        "corner": {
+          "weight": 6,
+          "floor": {
+            "pattern": "tile",
+            "a": "#a3a893",
+            "b": "#abb09b"
+          },
+          "variants": [
+            {
+              "id": "corner-a",
+              "pads": [
+                {
+                  "x": -44,
+                  "y": 156,
+                  "w": 190,
+                  "h": 50,
+                  "style": "worn"
+                },
+                {
+                  "x": 186,
+                  "y": 206,
+                  "w": 48,
+                  "h": 28,
+                  "style": "paper"
+                }
+              ],
+              "items": [
+                ["ar_shelf_b", 112, 72],
+                ["ar_side_a", 176, 96],
+                ["ar_cart", 84, 150]
+              ]
+            },
+            {
+              "id": "corner-b",
+              "pads": [
+                {
+                  "x": 0,
+                  "y": 10,
+                  "w": 160,
+                  "h": 120,
+                  "style": "water"
+                },
+                {
+                  "x": 110,
+                  "y": 50,
+                  "w": 160,
+                  "h": 140,
+                  "style": "bulb"
+                },
+                {
+                  "x": 168,
+                  "y": 122,
+                  "w": 48,
+                  "h": 28,
+                  "style": "paper"
+                }
+              ],
+              "items": [
+                ["ar_side_b", 96, 176],
+                ["ar_shelf_a", 160, 200],
+                ["ar_steps", 140, 148]
+              ]
+            }
+          ]
+        },
+        "intake": {
+          "weight": 9,
+          "floor": {
+            "pattern": "tile",
+            "a": "#a3a893",
+            "b": "#abb09b"
+          },
+          "variants": [
+            {
+              "id": "intake-a",
+              "pads": [
+                {
+                  "x": -44,
+                  "y": 122,
+                  "w": 376,
+                  "h": 50,
+                  "style": "worn"
+                },
+                {
+                  "x": 200,
+                  "y": 216,
+                  "w": 48,
+                  "h": 28,
+                  "style": "paper"
+                }
+              ],
+              "items": [
+                ["ar_desk", 152, 88],
+                ["ar_stack", 232, 92]
+              ]
+            },
+            {
+              "id": "intake-b",
+              "pads": [
+                {
+                  "x": 70,
+                  "y": 60,
+                  "w": 170,
+                  "h": 150,
+                  "style": "bulb"
+                },
+                {
+                  "x": -44,
+                  "y": 222,
+                  "w": 376,
+                  "h": 50,
+                  "style": "worn"
+                }
+              ],
+              "items": [
+                ["ar_desk", 168, 184],
+                ["ar_drawer", 66, 190]
+              ]
+            }
+          ]
+        },
+        "compact": {
+          "weight": 9,
+          "floor": {
+            "pattern": "tile",
+            "a": "#a3a893",
+            "b": "#abb09b"
+          },
+          "variants": [
+            {
+              "id": "compact-a",
+              "pads": [
+                {
+                  "x": 120,
+                  "y": 88,
+                  "w": 152,
+                  "h": 12,
+                  "style": "rail"
+                },
+                {
+                  "x": -44,
+                  "y": 112,
+                  "w": 376,
+                  "h": 48,
+                  "style": "worn"
+                }
+              ],
+              "items": [
+                ["ar_compact", 184, 72],
+                ["ar_steps", 84, 72]
+              ]
+            },
+            {
+              "id": "compact-b",
+              "pads": [
+                {
+                  "x": 26,
+                  "y": 192,
+                  "w": 152,
+                  "h": 12,
+                  "style": "rail"
+                },
+                {
+                  "x": 140,
+                  "y": 60,
+                  "w": 150,
+                  "h": 140,
+                  "style": "bulb"
+                }
+              ],
+              "items": [
+                ["ar_compact", 104, 176],
+                ["ar_cart", 206, 120]
+              ]
+            }
+          ]
+        },
+        "seal": {
+          "weight": 9,
+          "floor": {
+            "pattern": "tile",
+            "a": "#a3a893",
+            "b": "#abb09b"
+          },
+          "variants": [
+            {
+              "id": "seal-a",
+              "pads": [
+                {
+                  "x": 22,
+                  "y": 20,
+                  "w": 148,
+                  "h": 113,
+                  "style": "rug"
+                },
+                {
+                  "x": 72,
+                  "y": 138,
+                  "w": 32,
+                  "h": 12,
+                  "style": "mat"
+                },
+                {
+                  "x": 100,
+                  "y": 150,
+                  "w": 170,
+                  "h": 130,
+                  "style": "bulb"
+                }
+              ],
+              "items": [
+                ["ar_seal", 56, 48],
+                ["ar_drawer", 146, 52],
+                ["ar_spill", 118, 102],
+                ["ar_stack", 244, 220]
+              ],
+              "rooms": [
+                {
+                  "x": 16,
+                  "y": 16,
+                  "w": 160,
+                  "h": 112,
+                  "wall": "wall",
+                  "doors": [
+                    {
+                      "side": "s",
+                      "at": 0.4,
+                      "kind": "exec"
+                    },
+                    {
+                      "side": "e",
+                      "at": 0.75,
+                      "kind": "exec",
+                      "spawn": false
+                    }
+                  ]
+                }
               ]
             }
           ]

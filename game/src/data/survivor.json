@@ -436,7 +436,8 @@
     },
     "arsiv": {
       "top": "Islak İmza Sorumlusu (Kadrosuz) · KAT -2 · Arşiv Kurulu",
-      "q": "CV'nizi aldık. Üç nüsha, ıslak imzalı istemiştik."
+      "q": "CV'nizi aldık. Üç nüsha, ıslak imzalı istemiştik.",
+      "map": "arsiv"
     },
     "cati": {
       "top": "Mola Kotası Planlama Uzmanı · ÇATI · CEO",
