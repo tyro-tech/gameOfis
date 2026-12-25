@@ -71,6 +71,7 @@ import { isSelfMurat, selfMod, selfMuratEvents } from '../systems/self-murat';
 import { KUS, dayTags, teaMod } from '../systems/lines/day-log';
 import { pickType } from '../systems/spawner';
 import { dossierOf, moodOf, pickMood } from '../systems/dossier';
+import { drawPlaced } from '../systems/sig-place';
 import { holdFire } from '../systems/weapon-hold';
 import { inkMul, kopyaLure, modFx, weaponFn } from '../systems/weapons';
 import { Rng } from '../systems/rng';
@@ -3844,6 +3845,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     S.end();
     gl.fillStyle(0x000000, 0.28).fillEllipse(p.x, p.y, 12, 5);
     if (!this.dying) gl.lineStyle(1, 0xffd84d, 0.75).strokeEllipse(p.x, p.y, 16, 7);
+    drawPlaced(this, gl); // Mülakat: Serkan'ın yerdeki sözleri, Hale'nin levhaları
     // boss zemin halkası (rengi `bossHex`), GM hazırlanırken kırmızı halka; Sizi Ararız da (`marked`)
     for (const e of this.marked) {
       if (e.dead) continue;

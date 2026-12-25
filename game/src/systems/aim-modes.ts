@@ -129,9 +129,10 @@ export interface AimFork {
 }
 /**
  * İzini süren dublör (imza ikinci dalga, Mehmet Kopyalar / Ajans; `systems/sig-spread.ts shadowFire`): `n` dublör (kademe;
- * + Adet, en çok `max`) kahramanın yürüdüğü yolda geride: ilki `gap0` px, sonrakiler `gap` px arayla; `every` sn'de bir çevresine vurur. `life`
- * sn yaşar, her atışta yenilenir (0 = kalıcı). Vuruş `wd.json dmg` × `mul` (kademe): eski kopyalar üst üste birikirdi
- * (sv 3'te ~5, Ajans'ta ~11 birden), dublör sayısı sabit. Yarıçap `wd.json r` × `rMul`; değen sıradan düşman `push` px savrulur (0 = yok). Yakın Takip dalı: aralık × `closeGap`, vuruş arası × `closeEvery`.
+ * + Adet, en çok `max`) kahramanın yürüdüğü yolda geride: ilki `gap0` px, sonrakiler `gap` px arayla; `every` sn'de bir
+ * çevresine vurur. `life` sn yaşar, her atışta yenilenir (0 = kalıcı). Vuruş `wd.json dmg` × `mul` (kademe): eski
+ * kopyalar üst üste birikirdi (sv 3'te ~5, Ajans'ta ~11 birden), dublör sayısı sabit. Yarıçap `wd.json r` × `rMul`;
+ * değen sıradan düşman `push` px savrulur (0 = yok). Yakın Takip dalı: aralık × `closeGap`, vuruş arası × `closeEvery`.
  */
 export interface AimShadow {
   by: 'shadow';
@@ -147,8 +148,59 @@ export interface AimShadow {
   closeGap: number;
   closeEvery: number;
 }
+/**
+ * Gecikmeli söz (ikinci dalga, Serkan Hallederiz / Hallettik; `systems/sig-place.ts`): `reach` px içindeki en yakınlara
+ * (boss önce) yere söz konur, `T` sn sonra patlar; yarıçap silahınki × `rMul`, kahramana yarıçap × `near`'dan yakın
+ * konmaz. `miss` olasılıkla hiç patlamaz (evrim `sure`: hiç). `chain` > 0: patlayan söz `seek` px içindeki en yakına
+ * hasarı × `chainMul` yeni söz doğurur, en çok `chain` kuşak. `cap` yerdeki söz tavanı, `say` kaç tutulan sözde bir yazı.
+ */
+export interface AimPromise {
+  by: 'promise';
+  reach: number;
+  T: number;
+  rMul: number;
+  near: number;
+  miss: number;
+  chain: number;
+  chainMul: number;
+  seek: number;
+  cap: number;
+  say: number;
+}
+/**
+ * Dikilen levha (ikinci dalga, Hale Sessize Al / Rahatsız Etmeyin; `systems/sig-place.ts`): `near` px içinde tehdit
+ * varsa bulunduğu yere levha, en sık `every` sn'de bir, `life` sn durur, en çok `n` (yenisi en eskisini kaldırır).
+ * Nabız aralığı silahın beklemesi, alanı yarıçapı × `rMul`; değdiği `slowT` sn yavaşlar. Yarıçap × `gap`'ten yakına ya
+ * da düşman gören levhanın alanına ikincisi dikilmez. `link` > 0 (evrim): o kadar px içindeki levhalar arasında hat;
+ * `lineEvery` sn'de bir hattın `lineW` px yakınındakine nabız hasarı × `lineMul` + yavaşlatma. `lit` nabız karesi (sn).
+ */
+export interface AimSign {
+  by: 'sign';
+  n: number;
+  life: number;
+  every: number;
+  near: number;
+  gap: number;
+  rMul: number;
+  slowT: number;
+  lit: number;
+  link: number;
+  lineW: number;
+  lineEvery: number;
+  lineMul: number;
+}
 export type AimDef =
-  AimFacing | AimBoomerang | AimLob | AimCone | AimCounter | AimBounce | AimCharm | AimFork | AimShadow;
+  | AimFacing
+  | AimBoomerang
+  | AimLob
+  | AimCone
+  | AimCounter
+  | AimBounce
+  | AimCharm
+  | AimFork
+  | AimShadow
+  | AimPromise
+  | AimSign;
 export type AimProfile = Readonly<Record<string, AimDef>>;
 
 export const AIMS = MODES_.aims as unknown as Record<AimId, AimProfile>;
@@ -172,16 +224,19 @@ const posLv = (v: unknown) => (Array.isArray(v) ? v.length > 0 && v.every(pos) :
 export const lvOf = (v: number | number[], i: number): number =>
   Array.isArray(v) ? v[Math.max(0, Math.min(i, v.length - 1))] : v;
 
-/** Yörünge silahın kendisinde mi (koni, karşı darbe, seken tepsi, dönüştürme, çatal, dublör): `aimFire` atlar, silah kendi yolunu sorar. */
-export const ownPath = (
-  d: AimDef | null,
-): d is AimCone | AimCounter | AimBounce | AimCharm | AimFork | AimShadow =>
+/**
+ * Yörünge silahın kendisinde mi (koni, karşı darbe, seken tepsi, dönüştürme, çatal, dublör, söz, levha): `aimFire`
+ * atlar, silah kendi yolunu sorar.
+ */
+export const ownPath = (d: AimDef | null): d is Exclude<AimDef, AimFacing | AimBoomerang | AimLob> =>
   d?.by === 'cone' ||
   d?.by === 'counter' ||
   d?.by === 'bounce' ||
   d?.by === 'charm' ||
   d?.by === 'fork' ||
-  d?.by === 'shadow';
+  d?.by === 'shadow' ||
+  d?.by === 'promise' ||
+  d?.by === 'sign';
 
 /** Silah bu profilde koni nişanıyla mı (Lodos/Poyraz; `weapons.ts lodos`)? */
 export const isCone = (p: AimProfile, id: string): boolean => aimDef(p, id)?.by === 'cone';
@@ -207,6 +262,8 @@ export function validateAims(weapons: readonly string[], coneDeg?: (id: string) 
         charm: ['sec', 'every', 'mul', 'seek'],
         fork: ['range', 'hop', 'gap', 'grow', 'growMax'],
         shadow: ['max', 'gap0', 'gap', 'every', 'rMul', 'closeGap', 'closeEvery'],
+        promise: ['reach', 'T', 'rMul', 'near', 'cap', 'say'],
+        sign: ['n', 'life', 'every', 'near', 'gap', 'rMul', 'slowT', 'lit'],
       };
       const need = nums[d.by];
       if (!need) {
@@ -246,6 +303,18 @@ export function validateAims(weapons: readonly string[], coneDeg?: (id: string) 
           err.push(`${at}.push ≥ 0 değil`);
         if (!(typeof d.life === 'number' && d.life >= 0 && Number.isFinite(d.life)))
           err.push(`${at}.life ≥ 0 değil`);
+        continue;
+      }
+      if (d.by === 'promise') {
+        if (!(d.miss >= 0 && d.miss <= 1)) err.push(`${at}.miss 0..1 değil`);
+        if (!(Number.isInteger(d.chain) && d.chain >= 0)) err.push(`${at}.chain ≥ 0 tam sayı değil`);
+        if (d.chain > 0 && !(pos(d.seek) && pos(d.chainMul))) err.push(`${at}: zincir sayıları geçersiz`);
+        continue;
+      }
+      if (d.by === 'sign') {
+        if (!Number.isInteger(d.n)) err.push(`${at}.n tam sayı değil`);
+        if (d.link !== 0 && ![d.link, d.lineW, d.lineEvery, d.lineMul].every(pos))
+          err.push(`${at}: hat sayıları geçersiz`);
         continue;
       }
       if (d.by === 'bounce') {

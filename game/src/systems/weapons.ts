@@ -13,6 +13,7 @@ import { S2_TEX } from '../art/s2-weapon-art';
 import { aimFire, coneOn } from './aim-fire';
 import { bounceFire, charmFire, counterFire, traySwing } from './sig-fire';
 import { forkFire, shadowFire, shadowLure, type ShadeLook } from './sig-spread';
+import { promiseFire, signFire } from './sig-place';
 import {
   brushBolt,
   brushCut,
@@ -294,7 +295,8 @@ export const WEAPONS: Record<string, WeaponFn> = {
   },
 
   // "Hallederiz" (yalnızca Serkan): en yakınlara söz balonu; isabette patlar, %20 "Sonra bakarız"
-  hallederiz(s, id, i) {
+  hallederiz(s, id, i, dt) {
+    if (promiseFire(s, id, i, dt)) return; // Mülakat (modes.json aims): gecikmeli söz
     const W = WD[id],
       p = s.p;
     s.brush?.want(id, num(W.r, i) * p.areaMul);
@@ -686,11 +688,12 @@ export const WEAPONS: Record<string, WeaponFn> = {
   },
 
   // Sessize Al (yalnızca Neyse Hale): etrafına mor sessize alma dalgası — hasar, yavaşlatma; bildirimlere ×2
-  sessiz(s, id, i) {
+  sessiz(s, id, i, dt) {
     const W = WD[id],
       p = s.p,
-      M = modFx(s, id),
-      R = num(W.r, i) * p.areaMul * (M?.rMul ?? 1);
+      M = modFx(s, id);
+    if (signFire(s, id, i, dt, M)) return; // Mülakat (modes.json aims): dikilen levha
+    const R = num(W.r, i) * p.areaMul * (M?.rMul ?? 1);
     s.brush?.want(id, R);
     if (s.wt[id] > 0) return;
     // Faz D m1 Ruhen Yokum (aura): sık ve zayıf, dar halka (sayılar cdMul/dmgMul/rMul) · m2 bildirimleri dondurur ·

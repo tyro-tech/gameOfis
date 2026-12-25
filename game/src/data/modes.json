@@ -202,6 +202,62 @@
         "push": 0,
         "closeGap": 0.7,
         "closeEvery": 0.7
+      },
+      "hallederiz": {
+        "by": "promise",
+        "reach": 160,
+        "T": 1.5,
+        "rMul": 1.8,
+        "near": 1,
+        "miss": 0.2,
+        "chain": 0,
+        "chainMul": 0,
+        "seek": 0,
+        "cap": 16,
+        "say": 10
+      },
+      "hallettik": {
+        "by": "promise",
+        "reach": 160,
+        "T": 1.5,
+        "rMul": 1.5,
+        "near": 1,
+        "miss": 0,
+        "chain": 2,
+        "chainMul": 0.6,
+        "seek": 120,
+        "cap": 24,
+        "say": 10
+      },
+      "sessiz": {
+        "by": "sign",
+        "n": 2,
+        "life": 8,
+        "every": 3,
+        "near": 110,
+        "gap": 0.8,
+        "rMul": 1,
+        "slowT": 1.4,
+        "lit": 0.25,
+        "link": 0,
+        "lineW": 0,
+        "lineEvery": 0,
+        "lineMul": 0
+      },
+      "dnd": {
+        "by": "sign",
+        "n": 3,
+        "life": 9,
+        "every": 2.5,
+        "near": 130,
+        "gap": 0.8,
+        "rMul": 1,
+        "slowT": 1.4,
+        "lit": 0.25,
+        "link": 280,
+        "lineW": 8,
+        "lineEvery": 0.3,
+        "lineMul": 0.35
       }
     }
   },
@@ -236,7 +292,8 @@
         "faks": 1.8,
         "telgraf": 1.8,
         "tepsitur": 4.5,
-        "cayocagi": 4.5
+        "cayocagi": 4.5,
+        "dnd": 0.6
       },
       "cd": { "faks": 0.7, "telgraf": 0.7 },
       "range": { "latte": 400, "venti": 400 },
@@ -255,7 +312,31 @@
           "Hasar artar. +1 gül.",
           "+1 gül, 2 düşmanı deler."
         ],
-        "buket": ["Beş gül; büyülenen düşman devrilince etrafına yeni gül saçar."]
+        "buket": ["Beş gül; büyülenen düşman devrilince etrafına yeni gül saçar."],
+        "hallederiz": [
+          "Düşmanın önüne söz bırakır, 1,5 sn sonra patlar. %20'si \"sonra bakarız\".",
+          "Hasar artar. +1 söz.",
+          "+1 söz, daha sık. Söz verdi, kısmen tuttu."
+        ],
+        "hallettik": ["Her söz tutulur: patlayan, yanındaki düşmana yeni söz doğurur. İki kez."],
+        "sessiz": [
+          "Durduğun yere levha diker: yakını yavaşlar, hasar alır. Bildirime iki kat.",
+          "Hasar artar. Alan büyür.",
+          "Daha sık vurur. En geniş alan. Herkes sessizde."
+        ],
+        "dnd": ["Üç levha, aralarında sessizlik hattı: geçen yavaşlar, vurulur. Kapı kapalı."],
+        "grup": [
+          "Mesaj değdikçe ikiye bölünür, en çok 7 kişi; her iletilişte %15 büyür.",
+          "En çok 10 kişi. Hasar artar.",
+          "En çok 14 kişi, daha sık, daha sert. Konu herkesin ağzında."
+        ],
+        "herkese": ["Mesaj bölüne bölüne 36 kişiye kadar yayılır. Kimse gruptan çıkamaz."],
+        "kopya": [
+          "İki kopyan ardından aynı yolu yürür (4 sn), değdiğine vurur. Aslı gibidir.",
+          "Daha sert vurur. +1 kopya.",
+          "+1 kopya, daha sık, daha sert."
+        ],
+        "ajans": ["Peşinde kopya sırası: değdiğine vurur, hiç kaybolmaz. Hangisi asıl?"]
       }
     }
   },
