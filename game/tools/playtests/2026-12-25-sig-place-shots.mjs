@@ -4,12 +4,14 @@
 // --mute-audio, of_mute=1).
 //   node game/tools/playtests/2026-12-25-sig-place-shots.mjs [klasör]   (DIST=<dist>, SEED=7, TAG=after, ONLY=<silah>)
 //   → <klasör>/<TAG>-<silah>-<1..6>.png, <TAG>-<silah>-strip.png, <TAG>-probe.json
+//   GIF=1: aynı sahne gerçek hızda (4 sn, 20 kare/sn) → <TAG>-<silah>.gif; şerit alınmaz.
 import { spawn } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import net from 'node:net';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
+import { gif } from '../gif.mjs';
 
 const here = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const OUT = path.resolve(process.argv[2] || path.join(here, '../docs/generated/sig2'));
@@ -17,6 +19,7 @@ mkdirSync(OUT, { recursive: true });
 const DIST = path.resolve(process.env.DIST || path.join(here, 'dist'));
 const SEED = +(process.env.SEED || 7);
 const TAG = process.env.TAG || 'after';
+const GIF = !!process.env.GIF;
 const PORT = await new Promise((res) => {
   const srv = net.createServer().listen(0, () => {
     const p = srv.address().port;
@@ -33,7 +36,12 @@ await new Promise((res, rej) => {
   server.stdout.on('data', (d) => String(d).includes(String(PORT)) && (clearTimeout(to), res()));
 });
 const SAVE = { seenTut: true, seenProlog: true, seenOpening: true, day: 2, runs: 4, wins: 2 };
-const VIEW = { viewport: { width: 402, height: 874 }, deviceScaleFactor: 3, hasTouch: true, isMobile: true };
+const VIEW = {
+  viewport: { width: 402, height: 874 },
+  deviceScaleFactor: GIF ? 2 : 3,
+  hasTouch: true,
+  isMobile: true,
+};
 /** silah, persona, seviye, kareler arası oyun sn */
 const SHOTS = [
   { id: 'hallederiz', persona: 'serkan', lv: 3, at: [0.05, 0.5, 1, 1.4, 1.6, 1.8] },
@@ -113,6 +121,36 @@ for (const W of SHOTS.filter((w) => !process.env.ONLY || w.id === process.env.ON
     { id: W.id, lv: W.lv },
   );
   await pg.waitForTimeout(3500); // mesai bandı kapansın
+  if (GIF) {
+    // hedef: kahraman ortada, 402×400 px kesit; oyun saati kare başına 0,05 sn
+    const clip = { x: 0, y: 236, width: 402, height: 400 },
+      frames = [],
+      hp = await ctx.newPage(); // ekran görüntüsü RGB: pikseller tuvalden okunur
+    let size;
+    for (let i = 0; i < 80; i++) {
+      await pg.evaluate((at) => {
+        const G = window.__ofis.scene.getScene('Game');
+        while (G.rt - G.__t0 < at) window.__tick({ ox: 200, oy: 780, x: 222, y: 795 });
+      }, i * 0.05);
+      await pg.waitForTimeout(60);
+      const shot = (await pg.screenshot({ clip })).toString('base64');
+      size = await hp.evaluate(async (d) => {
+        const im = await createImageBitmap(await (await fetch(`data:image/png;base64,${d}`)).blob()),
+          c = new OffscreenCanvas(im.width, im.height),
+          g = c.getContext('2d');
+        g.drawImage(im, 0, 0);
+        const px = g.getImageData(0, 0, im.width, im.height).data;
+        let o = '';
+        for (let k = 0; k < px.length; k += 32768) o += String.fromCharCode(...px.subarray(k, k + 32768));
+        return { w: im.width, h: im.height, px: btoa(o) };
+      }, shot);
+      frames.push(new Uint8ClampedArray(Buffer.from(size.px, 'base64')));
+    }
+    gif(path.join(OUT, `${TAG}-${W.id}.gif`), frames, size.w, size.h, 5);
+    console.log(`${W.id}: gif ${frames.length} kare, ${size.w}×${size.h}, zoom ${p0.zoom}`);
+    await ctx.close();
+    continue;
+  }
   const seq = [];
   for (const [i, at] of W.at.entries()) {
     seq.push(
@@ -158,7 +196,7 @@ for (const W of SHOTS.filter((w) => !process.env.ONLY || w.id === process.env.ON
   await sctx.close();
 }
 probe.errs = errs;
-writeFileSync(path.join(OUT, `${TAG}-probe.json`), JSON.stringify(probe, null, 1));
+if (!GIF) writeFileSync(path.join(OUT, `${TAG}-probe.json`), JSON.stringify(probe, null, 1));
 await b.close();
 stop();
 console.log(`kareler: ${OUT} · hata ${errs.length}`);
