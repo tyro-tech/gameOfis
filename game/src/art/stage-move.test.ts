@@ -1,10 +1,31 @@
 import { describe, expect, it } from 'vitest';
 import type { StageMove } from './stage-move-kit';
+import { ERHAN_MOVE } from './stage-erhan-move';
+import { HALE_MOVE } from './stage-hale-move';
+import { HUSEYIN_MOVE } from './stage-huseyin-move';
+import { IBO_MOVE } from './stage-ibo-move';
+import { MAHMUT_MOVE } from './stage-mahmut-move';
+import { MEHMET_MOVE } from './stage-mehmet-move';
+import { MURAT_MOVE } from './stage-murat-move';
+import { NURI_MOVE } from './stage-nuri-move';
 import { PINAR_MOVE } from './stage-pinar-move';
+import { SERKAN_MOVE } from './stage-serkan-move';
 import { TIMUR_MOVE } from './stage-timur-move';
 
 /** İmza hareketinin sözleşmesi (kareler çizilmez: kare başı 1–5 sn). Yeni karakter = bir satır. */
-const MOVES: Record<string, StageMove> = { pinar: PINAR_MOVE, timur: TIMUR_MOVE };
+const MOVES: Record<string, StageMove> = {
+  pinar: PINAR_MOVE,
+  timur: TIMUR_MOVE,
+  erhan: ERHAN_MOVE,
+  hale: HALE_MOVE,
+  huseyin: HUSEYIN_MOVE,
+  ibo: IBO_MOVE,
+  mahmut: MAHMUT_MOVE,
+  mehmet: MEHMET_MOVE,
+  murat: MURAT_MOVE,
+  nuri: NURI_MOVE,
+  serkan: SERKAN_MOVE,
+};
 
 describe('boydan figürün imza hareketi', () => {
   it.each(Object.entries(MOVES))('%s: 6–9 kare, 0,9–1,2 sn, vuruş en kısa kare', (_, m) => {

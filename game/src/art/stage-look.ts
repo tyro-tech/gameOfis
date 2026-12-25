@@ -27,9 +27,11 @@ import { HUSEYIN_FEET, HUSEYIN_FOOT, HUSEYIN_IDLE, HUSEYIN_SHADE, stageHuseyin }
 import { HUSEYIN_MOVE } from './stage-huseyin-move';
 import { huseyinStage } from './stage-huseyin-scene';
 import { IBO_FEET, IBO_IDLE, IBO_SOLE, stageIbo } from './stage-ibo';
+import { IBO_MOVE } from './stage-ibo-move';
 import { iboStage } from './stage-ibo-scene';
 import { CANVAS } from './stage-kit';
 import { MAHMUT_FEET, MAHMUT_IDLE, MAHMUT_SOLE, stageMahmut } from './stage-mahmut';
+import { MAHMUT_MOVE } from './stage-mahmut-move';
 import { mahmutStage } from './stage-mahmut-scene';
 import { MEHMET_FEET, MEHMET_IDLE, MEHMET_SOLE, stageMehmet } from './stage-mehmet';
 import { MEHMET_MOVE } from './stage-mehmet-move';
@@ -44,6 +46,7 @@ import { PINAR_FEET, PINAR_SOLE, stagePinar } from './stage-pinar';
 import { PINAR_MOVE } from './stage-pinar-move';
 import { ground, pinarStage, timurStage, type Plate, type StageView } from './stage-scenes';
 import { SERKAN_FEET, SERKAN_IDLE, SERKAN_SOLE, stageSerkan } from './stage-serkan';
+import { SERKAN_MOVE } from './stage-serkan-move';
 import { serkanStage } from './stage-serkan-scene';
 import { stageTimur, TIMUR_FEET, TIMUR_SOLE } from './stage-timur';
 import { TIMUR_MOVE } from './stage-timur-move';
@@ -160,6 +163,7 @@ export const STAGE: Partial<Record<PersonaId, StageLook>> = {
   mahmut: {
     figure: () => stageMahmut(),
     idle: MAHMUT_IDLE,
+    move: MAHMUT_MOVE,
     foot: [CANVAS.at[0], MAHMUT_SOLE],
     top: 29,
     scene: lit(mahmutStage, MAHMUT_FEET, '#1c2a14'),
@@ -168,6 +172,7 @@ export const STAGE: Partial<Record<PersonaId, StageLook>> = {
   ibo: {
     figure: () => stageIbo(),
     idle: IBO_IDLE,
+    move: IBO_MOVE,
     foot: [CANVAS.at[0], IBO_SOLE],
     top: 29,
     scene: lit(iboStage, IBO_FEET, '#070b10'),
@@ -176,6 +181,7 @@ export const STAGE: Partial<Record<PersonaId, StageLook>> = {
   serkan: {
     figure: () => stageSerkan(),
     idle: SERKAN_IDLE,
+    move: SERKAN_MOVE,
     foot: [CANVAS.at[0], SERKAN_SOLE],
     top: 9,
     scene: lit(serkanStage, SERKAN_FEET, '#141d40'),
