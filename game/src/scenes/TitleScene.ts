@@ -22,6 +22,7 @@ import { commuteScenes } from '../art/commute-scenes';
 import { Flow } from '../systems/flow-director';
 import { Audio } from '../systems/audio';
 import { Save } from '../systems/save';
+import { pickVenue } from '../systems/venue';
 import {
   HIDDEN,
   ORDER,
@@ -130,7 +131,7 @@ export class TitleScene extends Phaser.Scene {
       W,
       H,
       safe: { top: sa.top, bottom: sa.bottom },
-      venue: SURVIVOR.venue,
+      venue: Save.apply(pickVenue),
       persona: this.persona,
       probe: this.formProbe,
       signed: () => {

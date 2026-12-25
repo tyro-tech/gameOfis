@@ -162,15 +162,6 @@ const POOL: [ZoneId, number][] = Object.entries(FLOOR.zones)
 /** harita profili (`maps.<id>`); bilinmeyen ya da yok → null (classic: `zones`, bugünkü kat) */
 export const mapOf = (map?: string | null): RawMap | null => (map && FLOOR.maps?.[map]) || null;
 /**
- * Deneme kancası `?test&venue=<harita>` (yalnız testte; mekân seçimi gelince kalkar): bilinen haritaysa o, değilse
- * `map` aynen döner. Haritasız run'a (Hikâye, FM) dokunmaz.
- */
-export function venueMap(map: string | null, search: string): string | null {
-  if (!map || !/[?&]test\b/.test(search)) return map;
-  const v = /[?&]venue=([a-z]+)/.exec(search)?.[1];
-  return v && mapOf(v) ? v : map;
-}
-/**
  * Süs eşyası çizimi (yalnız haritanın `decor` listesi, katı olmayan): alpha + tint çarpımı, gölge yok. Haritasız
  * (classic) ya da listede yoksa null: bugünkü çizim, Hikâye bayt bayt aynı.
  */

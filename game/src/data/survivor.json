@@ -163,7 +163,8 @@
   "venues": {
     "acik": {
       "top": "Kıdemsiz Görünürlük Uzmanı · KAT 24 · Panel: Tüm Ofis",
-      "q": "Kendinizi üç kelimeyle anlatın. İki kaldı."
+      "q": "Kendinizi üç kelimeyle anlatın. İki kaldı.",
+      "open": true
     },
     "yemekhane": {
       "top": "Tepsi Operasyonları Stajyeri · KAT -1 · Hayro Şef",
@@ -171,7 +172,9 @@
     },
     "otopark": {
       "top": "Ayrılmış Yer Adayı · KAT -3 · Kilitçioğlu",
-      "q": "Maaş beklentiniz? Not aldık. Güldük."
+      "q": "Maaş beklentiniz? Not aldık. Güldük.",
+      "open": true,
+      "map": "otopark"
     },
     "sunucu": {
       "top": "Geçici Pozisyon (İnsan) · KAT 23 · BEDO AI",

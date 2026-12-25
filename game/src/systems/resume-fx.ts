@@ -11,7 +11,6 @@
  *
  * Kapalı modda (`resumeOn` false) hiçbir fonksiyon kayda dokunmaz; RNG çekilmez (bayt bayt bugünkü run).
  */
-import { SURVIVOR } from '../data';
 import type { GameScene } from '../scenes/GameScene';
 import { bossUp } from './boss-hush';
 import { Save } from './save';
@@ -171,7 +170,7 @@ function capture(g: GameScene): RunSnap {
     persona: g.persona,
     seed: g.rng.seed,
     k: g.form.k,
-    venue: SURVIVOR.venue,
+    venue: g.venue,
     t: g.t,
     hp: p.hp,
     pay: g.pendingPay(),

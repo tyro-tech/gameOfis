@@ -35,7 +35,8 @@ import {
   firedTap,
   firedZone,
 } from '../systems/fired';
-import { blockOf, nearestDoor, venueMap, zoneAt } from '../systems/floor-plan';
+import { blockOf, nearestDoor, zoneAt } from '../systems/floor-plan';
+import { runVenue, venueMap } from '../systems/venue';
 import type { FiredSceneData } from './FiredScene';
 import { ALIASED } from '../ui/frame-alias';
 import { Audio } from '../systems/audio';
@@ -1116,6 +1117,8 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
    * `FX0` (bütün çarpanlar 1, bayraklar kapalı: bugünkü davranış bayt bayt, RNG çekilmez).
    */
   form: FormFx = FX0;
+  /** run'ın mekânı (init; systems/venue.ts): harita, mülakat kartı, başarım ve form kademesi buradan okur */
+  venue = SURVIVOR.venue;
   /** test/bot kancası: zorlanan kademe (init; yoksa null → kayıttaki seçim) */
   private formIn: number | null = null;
   /** K8 Kamera Her Yerde durumu ve bu adımın düşman hız katı (1 = kapalı) */
@@ -1283,6 +1286,15 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     // yarıda bırak / devam et (modes.json resume; kapalı modda null, kayda dokunmaz): devamda imzalanan kademe aynı
     const snap = resumeInit(this, cfg);
     if (snap) this.formIn = snap.k;
+    this.venue = Save.apply((sv) =>
+      runVenue(sv, {
+        iv: !!this.iv,
+        daily: !!this.daily,
+        snap: snap?.venue,
+        search: typeof location !== 'undefined' ? location.search : '',
+      }),
+    );
+    if (this.iv) this.iv.venue = this.venue;
     this.camSt = { idle: 0, lv: 0 };
     this.camK = 1;
     this.waves = makeWaves(
@@ -1322,7 +1334,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
       this.f3 = !this.tutorial && faz3On(q);
       this.grade = this.f3 && !this.otIn && !this.daily && !this.iv ? gradePick(sv) : 0; // Vaka, Mülakat: Not yok
       // Aday Beyan Formu: kademe kayıttan (mekân seçimi), test/bot kancası sahne verisi `form` ya da `?test&form=N`
-      this.form = formRuleOf(this.cfg) ? formFx(this.formIn ?? pickOf(sv, SURVIVOR.venue)) : FX0;
+      this.form = formRuleOf(this.cfg) ? formFx(this.formIn ?? pickOf(sv, this.venue)) : FX0;
       this.gfx = gradeFx(this.grade, faz2On(q));
       if (!this.form.revive) this.gfx = { ...this.gfx, revive: false }; // K10 Hibrit Model: dirilme yok (Kıdem Tazminatı dahil)
       this.esnek = this.iv ? 0 : esnekP(sv, this.f3); // Mülakat: Teklif Paketi'nde Esnek Kadro yok
@@ -1602,12 +1614,12 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     startChoiceRun(this); // Faz E: Soğuk Çay ulti payı, yeniden çekme hediyesi, "YENİ" kartları
     this.cameras.main.setBackgroundColor(0x29233a);
     const wr = this.tutorial ? null : wallRuleOf(this.cfg), // oda fiziği + kat planı profili (Mülakat: modern kat)
-      map = venueMap(wr?.map ?? null, typeof location !== 'undefined' ? location.search : '');
+      map = venueMap(this.venue, wr?.map ?? null);
     this.office = this.tutorial ? undefined : new Office(this, this.rng.seed, map); // F6M: kat planı run tohumundan
     this.walls = this.office && makeWalls(this.rng.seed, this.cfg.mode, undefined, map); // T5: Hikâye'de kapalı
     this.room = makeRoom(this.walls, wr);
     this.hitFrom = null;
-    this.loot = this.office ? makeLoot(this, this.cfg, SURVIVOR.venue, map) : null; // C: yalnız loot profili açık mod
+    this.loot = this.office ? makeLoot(this, this.cfg, this.venue, map) : null; // C: yalnız loot profili açık mod
     // F6S: grup (ve E2 rozeti) gerçek kat kapısından; seçim simülasyonda, kat planı run tohumundan
     if (this.waves)
       bindDoors(this.waves, this.rng.seed, () => this.p && { x: this.p.x, y: this.p.y, ...this.view() }, map);
@@ -4845,9 +4857,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     return ivPay(this.runResult(false), {
       endure: 0,
       hisse: this.ofx.fx.pay,
-      form: formRuleOf(this.cfg)
-        ? { k: this.form.k, venue: SURVIVOR.venue, persona: this.persona }
-        : undefined,
+      form: formRuleOf(this.cfg) ? { k: this.form.k, venue: this.venue, persona: this.persona } : undefined,
     }).total;
   }
   private runResult(win: boolean): RunResult {
@@ -4904,13 +4914,11 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
         endure: ivEndure(iv),
         hisse: this.ofx.fx.pay, // Teklif Paketi Hisse Opsiyonu
         // Aday Beyan Formu (mod verisi `form`): K0 da yazılır (18:00 → K1 açılır); kuralsız modda alan yok
-        form: formRuleOf(this.cfg)
-          ? { k: this.form.k, venue: SURVIVOR.venue, persona: this.persona }
-          : undefined,
+        form: formRuleOf(this.cfg) ? { k: this.form.k, venue: this.venue, persona: this.persona } : undefined,
       },
       ach: AchRun = {
         persona: this.persona,
-        venue: SURVIVOR.venue,
+        venue: this.venue,
         noon: this.t >= hm('12:00'),
         done: iv.done,
         kills: run.kills,

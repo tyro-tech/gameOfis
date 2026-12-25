@@ -23,7 +23,6 @@ import {
   decorOf,
   planBlock,
   solidItems,
-  venueMap,
   zoneAt,
 } from './floor-plan';
 
@@ -311,13 +310,6 @@ describe('Otopark (kat −3, maps.otopark)', () => {
   const M = mapOf('otopark')!,
     KEYS = new Set(allVariants('otopark').flatMap(({ v }) => (v.items ?? []).map((it) => it[0])));
 
-  it('kanca: yalnız ?test ile ve yalnız haritalı run; bilinmeyen ad bugünkü harita', () => {
-    expect(venueMap('modern', '?test&venue=otopark')).toBe('otopark');
-    expect(venueMap('modern', '?venue=otopark')).toBe('modern');
-    expect(venueMap('modern', '?test')).toBe('modern');
-    expect(venueMap('modern', '?test&venue=yok')).toBe('modern');
-    expect(venueMap(null, '?test&venue=otopark')).toBeNull();
-  });
   it('lobi bugünkü lobiye sadık: üç asansör ve kapıları aynı yerde, duvar aynı', () => {
     const o = planBlock(0, 0, 7, 'otopark'),
       m = planBlock(0, 0, 7, 'modern');

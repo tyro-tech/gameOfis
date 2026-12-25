@@ -148,6 +148,8 @@ export interface SaveData {
    * seçili ve açık en yüksek kademe, persona başına ilk bitiş primi alınmış kademeler. Eski kayıtta yok → K0.
    */
   form?: FormSave;
+  /** Survivor'da seçili mekân (systems/venue.ts); varsayılansa alan yok, bilinmeyen id varsayılana düşer */
+  venue?: string;
   /** Faz 3 R20 Performans Notu: açık en yüksek, seçili, persona rozeti (systems/faz3.ts); eski kayıtta yok */
   grade?: GradeSave;
   /** Faz 3 R17 Başlangıç Zimmeti: seçili pasif id; Kıdem ikizinde yürürlükteki kalem. Eski kayıtta yok → Kıdem */

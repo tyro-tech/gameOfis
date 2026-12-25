@@ -1530,7 +1530,8 @@ export interface SurvivorData {
   /** Köprülü persona koşulunun Mülakat sayısı (Aday Beyan Formu yokken; systems/unlocks.ts `UNLOCK[id].iv`) */
   bridge?: { nuri?: number };
   venue: string;
-  venues: Record<string, { top: string; q: string }>;
+  /** mekânlar (systems/venue.ts): `open` seçilebilir, `map` kat planı (`office-rooms.json maps`) */
+  venues: Record<string, { top: string; q: string; open?: boolean; map?: string }>;
   text: {
     stamp: string;
     inner: string;

@@ -1,0 +1,42 @@
+/**
+ * Survivor mekânı (survivor-mode.md §5, `survivor.json venues`): run'ın hangi katta geçtiği. Saf modül.
+ * `open: true` olan mekân seçilebilir; `map` kat planı profilidir (`office-rooms.json maps`), yoksa modun haritası.
+ * Seçim kayıtta (`SaveData.venue`), run başında GameScene `venue` alanına kilitlenir; herkes oradan okur.
+ */
+import { SURVIVOR } from '../data';
+import type { SaveData } from './save';
+
+/** seçilebilir mekânlar, veri sırasıyla */
+export const VENUES: string[] = Object.keys(SURVIVOR.venues).filter((id) => SURVIVOR.venues[id].open);
+
+const known = (id: unknown): id is string => typeof id === 'string' && VENUES.includes(id);
+
+/** kayıttaki seçim; yoksa, bozuksa ya da mekân kapandıysa varsayılan */
+export const pickVenue = (sv: Pick<SaveData, 'venue'>): string =>
+  known(sv.venue) ? sv.venue : SURVIVOR.venue;
+
+/** seçimi kayda yazar (varsayılan alan tutmaz); geçerli id'yi döner */
+export function setVenue(sv: Pick<SaveData, 'venue'>, id: string): string {
+  if (known(id) && id !== SURVIVOR.venue) sv.venue = id;
+  else delete sv.venue;
+  return pickVenue(sv);
+}
+
+/**
+ * Run'ın mekânı. Mülakat değilse ya da Günün Vakası'ysa hep varsayılan (Vaka skoru aynı katta karşılaştırılır);
+ * devam edilen run kendi mekânında sürer. `?test&venue=<id>` yalnız testte seçimi ezer.
+ */
+export function runVenue(
+  sv: Pick<SaveData, 'venue'>,
+  o: { iv: boolean; daily?: boolean; snap?: string | null; search?: string },
+): string {
+  if (!o.iv || o.daily) return SURVIVOR.venue;
+  if (known(o.snap)) return o.snap;
+  const q = o.search ?? '',
+    forced = /[?&]test\b/.test(q) ? /[?&]venue=([a-z]+)/.exec(q)?.[1] : undefined;
+  return known(forced) ? forced : pickVenue(sv);
+}
+
+/** mekânın kat planı; haritasız run'a (Hikâye, FM: `map` null) dokunmaz */
+export const venueMap = (id: string, map: string | null): string | null =>
+  map ? (SURVIVOR.venues[id]?.map ?? map) : null;

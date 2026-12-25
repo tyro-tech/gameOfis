@@ -291,6 +291,7 @@ export const SLICES = {
     'iv',
     'run',
     'form',
+    'venue',
     'grade',
     'zimmet',
     'twin',
