@@ -135,7 +135,8 @@ describe('metin onay kapısı', () => {
   });
   it('approved false → nötr sistem metni (düz işlev adı)', () => {
     expect(achTitle(ACH.goals[0], off)).toBe('Başarım 1');
-    expect(achBand(ACH.goals[1], off)).toBe('Yemekhane açıldı.');
+    expect(achBand(ACH.goals[1], off)).toBe("12:00'yi gör."); // mekân baştan açık
+    expect(achBand(ACH.goals[6], off)).toBe('Sunucu Odası açıldı.');
     expect(achBand(ACH.goals[0], off)).toBe('Demirbaş İbrahim açıldı.');
     expect(achHint(ACH.goals[6], off)).toBe("Yemekhane: 18:00'e ulaş.");
     expect(at('band', undefined, off)).toBe('BAŞARIM');
@@ -156,10 +157,14 @@ describe('metin onay kapısı', () => {
     expect(live('a01')).toBe(true);
     expect(live('a04')).toBe(true);
     expect(live('a17')).toBe(true);
-    expect(live('a02')).toBe(false);
+    expect(live('a02')).toBe(true); // Yemekhane herkese açık
+    expect(live(SHUT.id)).toBe(false);
     expect(live('a18')).toBe(false);
   });
 });
+
+/** henüz çizilmemiş (kapalı) bir mekânı açan başarım */
+const SHUT = ACH.goals.find((g) => g.unlock.length === 1 && g.unlock[0].stage && !isLive(g.unlock[0]))!;
 
 describe('achRows / stageRows (ekran modeli)', () => {
   it('kilitli "???" + ipucu + sayaç; biten başlık + band; yeni bayrağı', () => {
@@ -168,12 +173,16 @@ describe('achRows / stageRows (ekran modeli)', () => {
     expect(r0).toHaveLength(21);
     expect(r0[0]).toMatchObject({ done: false, title: '???', n: 1, need: 1 });
     expect(r0[0].line).toBe(achHint(ACH.goals[0]));
-    achOf(sv).done.push('a01', 'a02');
+    const at = ACH.goals.indexOf(SHUT);
+    achOf(sv).done.push('a01', 'a02', SHUT.id);
     achOf(sv).seen.push('a01');
     const r1 = achRows(sv);
     expect(r1[0]).toMatchObject({ done: true, fresh: false, title: achTitle(ACH.goals[0]), live: true });
-    expect(r1[1]).toMatchObject({ done: true, fresh: true, live: false }); // mekân: kayıtta · yakında
-    expect(r1[1].line).toBe(achBand(ACH.goals[1]));
+    expect(r1[1]).toMatchObject({ done: true, fresh: true, live: true });
+    expect(r1[1].line).toBe(achHint(ACH.goals[1])); // baştan açık mekân: "açıldı" değil, koşul
+    expect(r1[at]).toMatchObject({ done: true, fresh: true, live: false }); // mekân: kayıtta · yakında
+    expect(r1[at].line).toBe(achBand(SHUT));
+    expect(r1[at].line).not.toBe(achHint(SHUT));
   });
   it('mekânlar: Açık Ofis açık ve canlı, kilitliler "?" + ipucu', () => {
     const sv = {} as SaveData;
@@ -181,11 +190,13 @@ describe('achRows / stageRows (ekran modeli)', () => {
     expect(s[0]).toMatchObject({ id: 'acik', open: true, live: true, hint: null });
     // seçilebilir mekân (survivor.json open) başarım beklemez
     expect(s.find((x) => x.id === 'otopark')).toMatchObject({ name: 'Otopark', open: true, live: true });
-    const y = s.find((x) => x.id === 'yemekhane')!;
+    expect(s.find((x) => x.id === 'yemekhane')).toMatchObject({ name: 'Yemekhane', open: true, live: true });
+    const id = SHUT.unlock[0].stage!,
+      y = s.find((x) => x.id === id)!;
     expect(y).toMatchObject({ name: '?', open: false });
-    expect(y.hint).toBe(achHint(ACH.goals.find((g) => g.id === 'a02')!));
-    achOf(sv).open.push('stage:yemekhane');
-    expect(stageRows(sv).find((x) => x.id === 'yemekhane')).toMatchObject({ open: true, live: false });
+    expect(y.hint).toBe(achHint(SHUT));
+    achOf(sv).open.push(`stage:${id}`);
+    expect(stageRows(sv).find((x) => x.id === id)).toMatchObject({ open: true, live: false });
   });
 });
 

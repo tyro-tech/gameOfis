@@ -300,8 +300,9 @@ export function achTitle(def: AchDef, d: AchData = ACH): string {
   return (d.approved ? d.text[`${def.id}.t`] : undefined) ?? `Başarım ${i}`;
 }
 export function achBand(def: AchDef, d: AchData = ACH, open = openRoster()): string {
-  // personalar baştan açıkken "… başvurdu" bandı yanlış olur: yalnız persona açan başarımda koşul yazılır
-  if (open && def.unlock.every((u) => u.persona)) return achHint(def, d);
+  // baştan açık persona ya da mekân için "… açıldı" bandı yanlış olur: koşul yazılır
+  const free = (u: AchUnlock) => (u.persona ? open : !!u.stage && !!SURVIVOR.venues[u.stage]?.open);
+  if (def.unlock.every(free)) return achHint(def, d);
   return (
     (d.approved ? d.text[`${def.id}.band`] : undefined) ??
     `${def.unlock.map((u) => unlockName(u, d)).join(' ve ')} açıldı.`

@@ -611,6 +611,10 @@ export interface Enemy {
   form?: FormState;
   /** elit: renk halkalı, büyük, zarf düşürür */
   elite?: boolean;
+  /** yemek kuyruğu üyesi: duvar ve eşyaya takılmaz, düz geçer */
+  pass?: boolean;
+  /** yemek kuyruğunun son kişisi: ince halka, devrilince yiyecek bırakır (elit değil) */
+  tail?: { food: PickKind; ring: number };
   /** vuruş başına hasar tavanı (can) */
   cap?: number;
   /** Sizi Ararız */
@@ -1560,7 +1564,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
               this.rng.seed,
               EVENTS,
               formElites(this.form, this.ivS),
-              SURVIVOR.venues[this.venue]?.start,
+              SURVIVOR.venues[this.venue],
             ),
           } // Mülakat: §2.3 saat senaryosu (+ K4 ek elit), boss maddesi yok
         : f2BossPlan(
@@ -3331,7 +3335,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
         e.life! -= dt;
         e.face = e.line.vx < 0 ? -1 : 1;
         if (e.life! <= 0) this.kill(e, true);
-        rm?.move(e, ox, oy);
+        if (!e.pass) rm?.move(e, ox, oy);
       } else if (e.form) {
         // Mülakat kuşatması / duvarı: halka içe yürür, duruşta bekler; süre dolunca kuşatma serbest, duvar dağılır
         if (formMove(e, dt)) this.kill(e, true);

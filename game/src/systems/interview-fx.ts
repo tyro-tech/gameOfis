@@ -15,14 +15,19 @@ import { BAL, bossHpW, bossRampMul, waveSize } from './balance';
 import { streamRng } from './gen';
 import type { Rng } from './rng';
 import { readTime } from './speech';
+import { sweepable } from './loot';
+import type { PickKind } from './pickups';
 import { spawnDist } from './spawn-ring';
 import { warnIcon } from './waves';
 import type { WarnSrc } from './waves-fx';
 import { budgetNeed, type ModeBudget } from './xp-budget';
 import {
   cardDur,
+  clearLane,
   ivEventDef,
   formStep,
+  queuePlan,
+  queueWay,
   ringPlan,
   rowAt,
   rowDeficit,
@@ -177,9 +182,42 @@ export { rowAt };
 /** Oyuncunun hareket açısı (duruyorsa baktığı yön). */
 const moveAng = (g: GameScene) => Math.atan2(g.p.dy || 0, g.p.dx || g.p.face || 1);
 
-/** İmza olayı (`do: 'iv'`): süpürme / kuşatma / akın. Uyarı rozeti görüşe girişten `warn` sn önce yanar. */
+/** Tavanda `n` kişilik yer: görüş dışındaki sıradan düşmanların en uzağı sessizce çekilir. Döner: boş yer. */
+function freeRoom(g: GameScene, n: number): number {
+  const live = g.en.filter((e) => !e.dead).length,
+    over = live + n - BAL.enemy.cap;
+  if (over <= 0) return n;
+  const d2 = (e: Enemy) => (e.x - g.p.x) ** 2 + (e.y - g.p.y) ** 2,
+    far = g.en
+      .filter((e) => sweepable(e) && !e.line && !e.form && !e.lead && !e.chain && !e.took && !e.stolen)
+      .filter((e) => !g.onScreen(e, 20))
+      .sort((a, b) => d2(b) - d2(a))
+      .slice(0, over);
+  for (const e of far) g.kill(e, true);
+  return Math.max(0, n - over + far.length);
+}
+
+/** Kuyruğun sonundaki yiyecek: eşyanın içinde kalmasın, en yakın boş noktaya (ulaşılabilir) düşer. */
+function dropFood(g: GameScene, e: Enemy, food: PickKind) {
+  const W = g.walls;
+  let x = e.x,
+    y = e.y;
+  if (W?.hit(x, y, 8, 6))
+    find: for (let R = 12; R <= 96; R += 12)
+      for (let k = 0; k < 8; k++) {
+        const X = e.x + Math.cos((k * TAU) / 8) * R,
+          Y = e.y + Math.sin((k * TAU) / 8) * R;
+        if (W.hit(X, Y, 8, 6)) continue;
+        x = X;
+        y = Y;
+        break find;
+      }
+  g.dropPick(food, x, y);
+}
+
+/** İmza olayı (`do: 'iv'`): süpürme / kuşatma / akın / kuyruk. Uyarı rozeti görüşe girişten `warn` sn önce yanar. */
 export function ivEvent(g: GameScene, iv: IvRun, ev: DayEvent) {
-  const d = ivEventDef(ev.id);
+  const d = ivEventDef(ev.id, g.ivS);
   if (!d) return;
   const v = g.view(),
     S = SURVIVOR,
@@ -202,6 +240,34 @@ export function ivEvent(g: GameScene, iv: IvRun, ev: DayEvent) {
       }
       iv.warns.push({ members, from: g.rt, until: g.rt + S.warn + 1, t0: g.rt, icon, n: members.length });
     }
+  } else if (d.form === 'queue') {
+    const Q = d.queue;
+    if (!Q) return;
+    const { dir, side: s0 } = queueWay(g.rng.seed, Q.i, v.w, v.h, Q.off),
+      half = (dir.x ? v.w : v.h) / 2,
+      W = g.walls,
+      // yol: kendi yanında en az eşya/duvara değen şerit (kalan engelin üstünden geçer: kuyruk takılıp dağılmasın)
+      side = clearLane(s0, Q.off, (at) => {
+        let n = 0;
+        for (let k = -half; W && k <= half; k += 12)
+          if (W.hit(g.p.x + (dir.x ? k : at), g.p.y + (dir.x ? at : k), Q.gapX, 6)) n++;
+        return n;
+      }),
+      plan = queuePlan(v.w, v.h, dir, side, Q, S.warn),
+      members: Enemy[] = [];
+    // tavan aşılmaz: yer açılamazsa öndekiler eksilir, son kişi kalır
+    const room = freeRoom(g, plan.length);
+    for (const m of room > 0 ? plan.slice(-room) : []) {
+      const e = g.spawn(m.type, g.p.x + m.x, g.p.y + m.y);
+      e.line = { vx: dir.x * Q.spd, vy: dir.y * Q.spd };
+      e.life = m.life;
+      e.wob = 0;
+      e.pass = true;
+      if (m.tail) e.tail = { food: Q.food[Q.i % Q.food.length], ring: parseInt(Q.ring.slice(1), 16) };
+      members.push(e);
+    }
+    if (!members.length) return;
+    iv.warns.push({ members, from: g.rt, until: g.rt + S.warn + 1, t0: g.rt, icon, n: members.length });
   } else if (d.form === 'ring' || d.form === 'wall') {
     // kuşatma içe yürür ve serbest kalır; duvar hızlı kapanır, durur, süresi dolunca dağılır (işaret ayakta kalır)
     const wall = d.form === 'wall',
@@ -263,9 +329,13 @@ export function ivElite(g: GameScene, ev: DayEvent) {
   e.hp = e.maxhp *= E.hp;
 }
 
-/** Ölüm kancası (GameScene.kill, sessiz değilse): elit zarfı, mülakatçı, Sizi Ararız. */
+/** Ölüm kancası (GameScene.kill, sessiz değilse): elit zarfı, kuyruğun sonundaki yiyecek, mülakatçı, Sizi Ararız. */
 export function ivKilled(g: GameScene, iv: IvRun, e: Enemy) {
   if (e.elite) g.dropPick('zarf', e.x, e.y, 'elite');
+  if (e.tail) {
+    dropFood(g, e, e.tail.food);
+    iv.log.push({ id: 'tail', at: g.t, t: g.t });
+  }
   if (e === iv.final) iv.met = true;
   if (e.sizi && !iv.hidden) {
     iv.hidden = true;
@@ -466,7 +536,7 @@ export function ivWarnings(g: GameScene, iv: IvRun): WarnSrc[] {
   return out;
 }
 
-/** Yer çizimi (render): kuşatma işareti (kesik çizgili halka, boşluklar açık) ve elit halkaları. */
+/** Yer çizimi (render): kuşatma işareti (kesik çizgili halka, boşluklar açık), elit ve kuyruk sonu halkaları. */
 export function ivDraw(g: GameScene, iv: IvRun, gr: Phaser.GameObjects.Graphics) {
   gr.clear();
   for (const m of iv.marks) {
@@ -485,7 +555,14 @@ export function ivDraw(g: GameScene, iv: IvRun, gr: Phaser.GameObjects.Graphics)
   }
   const col = parseInt(SURVIVOR.elite.ring.slice(1), 16);
   for (const e of g.en) {
-    if (e.dead || !e.elite) continue;
+    if (e.dead || !(e.elite || e.tail)) continue;
+    if (e.tail) {
+      // kuyruğun sonundaki kişi: ince, kendi rengi; açık zeminde okunsun diye altında koyu çizgi
+      const y = e.y + e.spr.displayHeight * (1 - e.spr.originY) - 4; // ayak hizası
+      gr.lineStyle(3, 0x15171c, 0.55).strokeEllipse(e.x, y, e.r * 3.6, e.r * 1.8);
+      gr.lineStyle(1, e.tail.ring, 1).strokeEllipse(e.x, y, e.r * 3.6, e.r * 1.8);
+      continue;
+    }
     gr.lineStyle(2, col, 0.9);
     gr.strokeEllipse(e.x, e.y + 2, e.r * 2.4, e.r * 1.1);
   }

@@ -1,4 +1,11 @@
-import { SURVIVOR, type DayEvent, type IvRow, type IvVenue, type SurvivorData } from '../data';
+import {
+  SURVIVOR,
+  type DayEvent,
+  type IvRow,
+  type IvVenue,
+  type SurvivorData,
+  type VenueQueue,
+} from '../data';
 import { minT } from './boss-schedule';
 import { streamRng } from './gen';
 import { edgeDist } from './spawn-ring';
@@ -144,18 +151,24 @@ export const IV_MIN = minT(1);
  * Tek gün olay çizelgesi: gün olaylarından halka/fırtına/boss düşer, imza olaylar + elitler + boss saatleri girer.
  * Boss dakikası boş kalır: boss saatinin bir oyun dakikası içine düşen gün olayı (bant, Murat, hediye) boss'tan bir
  * dakika sonraya kayar (saat boss ayaktayken durur: olay boss düşünce, susturma kapısından gelir); tip bandı tipin
- * ilk satırını geçecekse bir dakika öncesine. `start`: mekânın açılış bandı metni (yoksa olayın kendi metni).
+ * ilk satırını geçecekse bir dakika öncesine. `V`: mekânın açılış bandı metni (`start`; yoksa olayın kendi metni) ve
+ * akın bandı (`rush.title/sub`; ikisi de boşsa bant yok).
  */
 export function ivEvents(
   seed: number,
   base: readonly DayEvent[],
   S: SurvivorData = SURVIVOR,
-  start?: IvVenue['start'],
+  V: Pick<IvVenue, 'start' | 'rush'> = {},
 ): DayEvent[] {
-  const out: DayEvent[] = [];
+  const out: DayEvent[] = [],
+    { start, rush } = V;
   const bossOf = (type: string) => base.find((e) => e.do === 'boss' && e.type === type);
   const bossT = [...S.bosses.at, S.bosses.finalAt].map(hm);
-  for (const e of base) {
+  const day: readonly DayEvent[] =
+    rush && (rush.title || rush.sub)
+      ? [...base, { t: hm(rush.at), do: 'banner', title: rush.title ?? '', sub: rush.sub ?? '' }]
+      : base;
+  for (const e of day) {
     if (S.skip.includes(e.do)) continue;
     const ty = e.do === 'banner' && e.q ? S.intro[e.q] : undefined,
       lim = ty ? firstRowT(ty, S) : Infinity;
@@ -263,6 +276,79 @@ export function sweepPlan(
     });
   }
   return out;
+}
+
+export interface QueueMember extends SweepMember {
+  type: string;
+  /** kuyruğun sonundaki kişi */
+  tail: boolean;
+}
+
+/**
+ * Yemek kuyruğu (`VenueQueue`): `cols` × `len` düz sıra, arkasında ortada tek kişi (en son eleman). Süpürme gibi görüş
+ * dışından girer, karşı kenarı geçince silinir. `side` oyuncuya yan uzaklık (işaretli).
+ */
+export function queuePlan(
+  w: number,
+  h: number,
+  dir: Vec,
+  side: number,
+  Q: Pick<VenueQueue, 'cols' | 'len' | 'types' | 'gapX' | 'gapY' | 'tailGap' | 'spd'>,
+  warn: number,
+): QueueMember[] {
+  const along = dir.x !== 0 ? w / 2 : h / 2,
+    start = along + 8 + Q.spd * warn,
+    // son kişi de karşı kenarı geçsin
+    life = (start + Q.len * Q.gapY + Q.tailGap + along + 24) / Math.max(1e-6, Q.spd),
+    out: QueueMember[] = [],
+    put = (back: number, off: number, type: string, tail: boolean) =>
+      out.push({
+        x: -dir.x * back + (dir.x === 0 ? off : 0),
+        y: -dir.y * back + (dir.y === 0 ? off : 0),
+        life,
+        type,
+        tail,
+      });
+  for (let i = 0; i < Q.cols * Q.len; i++)
+    put(
+      start + Math.floor(i / Q.cols) * Q.gapY,
+      side + ((i % Q.cols) - (Q.cols - 1) / 2) * Q.gapX,
+      Q.types[i % Q.types.length],
+      false,
+    );
+  put(start + (Q.len - 1) * Q.gapY + Q.tailGap, side, Q.types[0], true);
+  return out;
+}
+
+/**
+ * Kuyruğun şeridi: `side` ile aynı yanda, [en az, en çok] aralığında 10'ar birimlik adaylardan en az engelli (`hits`)
+ * olanı; eşitlikte tohumun seçtiğine en yakını (engelsizse kendisi).
+ */
+export function clearLane(side: number, [a, b]: [number, number], hits: (at: number) => number): number {
+  let best = side,
+    n = hits(side);
+  const sg = side < 0 ? -1 : 1;
+  for (let k = a; n > 0 && k <= b; k += 10) {
+    const h = hits(sg * k);
+    if (h < n || (h === n && Math.abs(sg * k - side) < Math.abs(best - side))) {
+      best = sg * k;
+      n = h;
+    }
+  }
+  return best;
+}
+
+/** Kuyruğun yönü ve yanı: run tohumunun ayrı akışından; ikisi de her kuyrukta (`i`) terse döner. */
+export function queueWay(seed: number, i: number, w: number, h: number, [a, b]: [number, number]) {
+  const flip = i % 2 ? 1 : 0,
+    s = streamRng(seed, 'iv:queue'),
+    up = s.next() < 0.5 ? 0 : 1,
+    left = s.next() < 0.5 ? 0 : 1,
+    k = streamRng(seed, `iv:queue:${i}`).next();
+  return {
+    dir: sweepDir(w, h, up === flip ? 0 : 1),
+    side: (left === flip ? -1 : 1) * (a + (b - a) * k),
+  };
 }
 
 /** Kuşatma boşluklarının açıları: ilki hareket yönünde, kalanlar çember üstünde eşit aralıkla. */

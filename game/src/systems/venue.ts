@@ -52,12 +52,31 @@ export const venueMap = (id: string, map: string | null): string | null =>
   map ? (SURVIVOR.venues[id]?.map ?? map) : null;
 
 /**
- * Mekânın Mülakat verisi: `mix.rows` saat satırının ana tiplerini değiştirir; saat, sayı, aralık, nefes, imza olay ve
- * boss sırası aynı kalır. Karışımı olmayan mekânda (Açık Ofis) verinin kendisi döner.
+ * Mekânın Mülakat verisi: `mix.rows` saat satırının ana tiplerini değiştirir (saat, sayı, aralık, nefes, boss sırası
+ * aynı), `rush.queues` imza olaylara kuyruk ekler (`q0`, `q1`…). Kuralı olmayan mekânda (Açık Ofis) verinin kendisi döner.
  */
 export function venueData(id: string, S: SurvivorData = SURVIVOR): SurvivorData {
-  const rows = S.venues[id]?.mix?.rows;
-  return rows ? { ...S, rows: S.rows.map((r) => (rows[r.at] ? { ...r, types: rows[r.at] } : r)) } : S;
+  const V = S.venues[id],
+    rows = V?.mix?.rows,
+    Q = V?.rush?.queues;
+  if (!rows && !Q) return S;
+  return {
+    ...S,
+    rows: rows ? S.rows.map((r) => (rows[r.at] ? { ...r, types: rows[r.at] } : r)) : S.rows,
+    events: Q
+      ? [
+          ...S.events,
+          ...Q.at.map((at, i) => ({
+            id: `q${i}`,
+            at,
+            form: 'queue' as const,
+            type: Q.types[0],
+            n: Q.cols * Q.len + 1,
+            queue: { ...Q, i },
+          })),
+        ]
+      : S.events,
+  };
 }
 
 /** Günün tip ağırlığı × mekânınki (`mix.ew`); mekân ağırlığı yoksa günün nesnesi aynen. */

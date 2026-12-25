@@ -169,7 +169,73 @@
     "yemekhane": {
       "top": "Tepsi Operasyonları Stajyeri · KAT -1 · Hayro Şef",
       "q": "5 yıl sonra kendinizi nerede görüyorsunuz? Sırada.",
-      "map": "yemekhane"
+      "map": "yemekhane",
+      "open": true,
+      "_start": "açılış bandı (events.json q start yerine; onaylı 2026-12-25, approvals/2026-12-25-yemekhane-lines.json)",
+      "start": {
+        "sub": "Yemekhane, kat -1. Zombiler günlük, yemek dünden. 18:00'e kadar dayan.",
+        "subBy": {
+          "pinar": "Yemeği story'ye attın. İlk gören zombi oldu. Okdir. 18:00'e kadar dayan.",
+          "mahmut": "Köşe masa yıllardır senin. Zombiler bunu duymamış. 18:00'e kadar dayan.",
+          "ibo": "Tuz için ticket açtın. Sana zombiler atandı. 18:00'e kadar dayan.",
+          "serkan": "Müşteri yemeği diye yazdın abi. Müşteriler zombi. 18:00'e kadar dayan.",
+          "hale": "Kimse yokken yiyecektin. Zombiler de öyle düşünmüş. 18:00'e kadar dayan.",
+          "huseyin": "Yemek için komite kurdun. Zombiler de üye çıktı. 18:00'e kadar dayan.",
+          "erhan": "Mutfakta buhar yükseldi. Zombi olarak yağacak. 18:00'e kadar dayan.",
+          "mehmet": "Kat -1. Kaşık sayımı tuttu, zombi sayımı tutmadı. 18:00'e kadar dayan.",
+          "timur": "Dolu tepsiyle koşulmaz. Bunu zombiler de bilir. 18:00'e kadar dayan.",
+          "nuri": "Kaşığa bakıp saçını düzelttin. Arkanda zombi vardı. 18:00'e kadar dayan.",
+          "murat": "Karnı şef doyurur abim, kulağı çay. 18:00'e kadar dayan."
+        }
+      },
+      "_rush": "Öğle akını (survivor-mode.md §5). at: olay bandı saati; title ve sub boşken bant yok. queues: yemek kuyruğu (systems/venue.ts venueData → imza olay `form: queue`; interview.ts queuePlan): `at` saatlerinde cols sıra × len kişi, spd birim/sn, oyuncunun off [en az, en çok] birim yanından düz geçer; yön ve yan her kuyrukta değişir, ilki tohumdan. types sırayla dizilir. En sonda, tailGap birim geride tek kişi (halkası öndekilerin altında kalmasın): ring renkli ince halka, devrilince food'dan sıradaki eşya. Saha doluysa (tavan 220) uzaktaki sıradan düşmanlar yer açar.",
+      "rush": {
+        "at": "12:00",
+        "title": "KUYRUK YOLA ÇIKTI",
+        "sub": "Sahayı boydan boya geçiyor. Sondakini devirene simit ya da çay.",
+        "queues": {
+          "at": ["12:10", "12:20", "12:40", "12:50"],
+          "cols": 2,
+          "len": 10,
+          "types": ["zombie", "zombie", "zombie", "hediye", "zombie"],
+          "gapX": 14,
+          "gapY": 15,
+          "tailGap": 38,
+          "spd": 65,
+          "off": [40, 100],
+          "ring": "#8ce99a",
+          "food": ["simit", "cay"]
+        }
+      },
+      "_mix": "Düşman karışımı (alanlar Otopark `_mix` ile aynı): 11:30'a kadar Açık Ofis satırları; sonra zombie ve wa ağırlıkta, hediye (12:30), hamam (14:00, tavanı 4) ve sinek sürüsü (45 sn'de bir) arada. fikir, onay, kidemli yalnız imza olaylarını tanıtmak için birer satırda.",
+      "mix": {
+        "rows": {
+          "11:30": ["zombie", "zombie", "wa"],
+          "12:00": ["wa", "zombie", "wa", "sinek"],
+          "12:30": ["zombie", "wa", "hediye"],
+          "13:00": ["zombie", "wa"],
+          "13:30": ["zombie", "wa", "onay"],
+          "14:00": ["zombie", "wa", "hamam"],
+          "14:30": ["wa", "zombie"],
+          "15:00": ["wa", "zombie", "hamam", "fikir"],
+          "15:30": ["zombie", "wa", "hediye", "sinek"],
+          "16:00": ["zombie", "wa"],
+          "16:30": ["zombie", "wa", "hamam", "kidemli"],
+          "17:00": ["zombie", "wa", "hediye", "hamam"],
+          "17:30": ["zombie", "wa", "hamam", "sinek"]
+        },
+        "ew": {
+          "wa": 2.5,
+          "zombie": 1.5,
+          "yalaka": 0.5,
+          "mail": 0.5,
+          "cal": 0.5,
+          "dakika": 0.5,
+          "bot": 0.5,
+          "torpilli": 0.5,
+          "kidemli": 0.5
+        }
+      }
     },
     "otopark": {
       "top": "Ayrılmış Yer Adayı · KAT -3 · Kilitçioğlu",
