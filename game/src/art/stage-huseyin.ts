@@ -51,6 +51,19 @@ const EYES = {
       '...llllllllllll....',
       '.....cccccccc......',
     ],
+    /** telefona bakar */
+    down: [
+      '...................',
+      '...................',
+      '....ccccccccccc....',
+      '..vvvvvvvvvvvvvvv..',
+      '.vvvvvvvvvvvvvvvvv.',
+      'lvvvvvvvvvvvvvvvvv.',
+      '.llvvvvvvvvvvvvvll.',
+      '..lllllllllllllll..',
+      '....lWEEEEWlll.....',
+      '......cccccccc.....',
+    ],
   },
   BROW = [
     '........bbbbbbb.....',
@@ -67,18 +80,31 @@ const EYES = {
     '......rrrrrrrrrrr......',
     '.......................',
     '........sssssss........',
+  ],
+  /** iletildi: köşeler bir satır daha kalkar */
+  PLEASED = [
+    'll.....................ll',
+    '.ll...................ll.',
+    '..lll...............lll..',
+    '....llll.........llll....',
+    '.......lllllllllll.......',
+    '........rrrrrrrrr........',
+    '.........................',
+    '.........sssssss.........',
   ];
-function face(pad: InkPad, X: number, row: (y: number) => number, blink: boolean, brow: number) {
+type Eyes = keyof typeof EYES;
+function face(pad: InkPad, X: number, row: (y: number) => number, eyes: Eyes, brow: number, glad: boolean) {
   const e = row(645) - 5,
     b = row(556) - 3 + brow,
-    m = EYES[blink ? 'shut' : 'calm'];
+    m = EYES[eyes],
+    lip = glad ? PLEASED : SMILE;
   pad.stamp(X - 25, e, m, HKEY).stamp(X + 6, e, flip(m), HKEY);
   pad.stamp(X - 25, b, BROW, HKEY).stamp(X + 5, b, flip(BROW), HKEY);
   pad.spot(poly([-18, 620], [-5, 620], [-3, 750], [-20, 750]), P.skinHi);
   pad.spot(poly([12, 600], [20, 650], [38, 750], [32, 776], [14, 770], [8, 740]), P.skinSh);
   pad.stamp(X - 5, row(774), ['l.........l', '.lll.s.lll.'], HKEY);
   for (const s of [-1, 1]) pad.spot(limb(4, [s * 62, 772], [s * 98, 800], [s * 106, 822]), P.skinSh);
-  pad.stamp(X - 11, row(842) - 3, SMILE, HKEY);
+  pad.stamp(X - (lip[0].length - 1) / 2, row(842) - 3, lip, HKEY);
 }
 
 // ---------- ayakkabı, pantolon
@@ -225,7 +251,8 @@ const FRONT: Pt[] = [
     [5, 196],
     [9.4, 160],
   ];
-function coat(pad: InkPad) {
+/** `tie`: savrulan kravatın ucu [yana, yukarı] (px); `swing`: kartın sola savrulması (px) */
+function coat(pad: InkPad, tie: Pt | null = null, swing = 0) {
   pad.shape(poly([-94, 850], [94, 850], [100, 1050], [-100, 1050]), P.skinSh, [
     [P.skin, poly([-104, 936], [-40, 936], [-46, 1060], [-110, 1060])],
   ]);
@@ -301,9 +328,12 @@ function coat(pad: InkPad) {
   const [bx, by] = px([[-1, 247]])[0];
   pad.shape(inOval(MID + bx, by, 19, 19), P.dark, [[P.darkHi, inOval(MID + bx - 5, by - 6, 8, 8)]], 1);
   // altın kordon ve yaka kartı (foto lekesi + çizgi, yazı yok)
-  const cord = any(L(0.9, [-16, 131], [-24, 160], [-21, 190]), L(0.9, [18, 131], [8, 158], [-17, 190]));
+  const cord = any(
+    L(0.9, [-16, 131], [-24 - swing * 0.4, 160], [-21 - swing, 190 - swing * 0.3]),
+    L(0.9, [18, 131], [8 - swing * 0.4, 158], [-17 - swing, 190 - swing * 0.3]),
+  );
   pad.shape(cord, P.gold, [[P.goldSh, edge(cord, 0.6, 1)]], 1);
-  const card: Loc = { o: px([[-19, 204]])[0], a: 0.05 },
+  const card: Loc = { o: px([[-19 - swing * 1.4, 204 - swing * 0.4]])[0], a: 0.05 + swing * 0.04 },
     box = loc(card, slab(-78, -96, 78, 104, 10));
   pad.shape(box, P.page, [
     [P.pageSh, edge(box, 1.6, 1.6)],
@@ -312,6 +342,26 @@ function coat(pad: InkPad) {
     [P.hair, loc(card, slab(-58, -38, -8, -14, 4))],
     [P.line, any(loc(card, slab(12, -32, 58, -18, 0)), loc(card, slab(12, -2, 46, 12, 0)))],
     [P.amber, loc(card, slab(-58, 56, 58, 74, 0))],
+  ]);
+  if (!tie) return;
+  // kravatın ucu ceketin dışında: düğümden çıkar, dalgalanır, sivri biter
+  const [u, r] = tie,
+    q = (t: number, w: number): Pt => [u * t, 150 - r * t + 7 * Math.sin(t * 7) * t + w],
+    m = C(
+      q(0, -4),
+      q(0.3, -5),
+      q(0.6, -6),
+      q(0.86, -7),
+      q(1, 0),
+      q(0.84, 8),
+      q(0.56, 6),
+      q(0.28, 5),
+      q(0, 5),
+    );
+  pad.shape(m, P.wine, [
+    [P.wineSh, edge(m, 0, 3.4)],
+    [P.wineSh, (x, y) => (U(x) * 0.8 + R(y)) % 11 < 2.2],
+    [P.wineHi, L(1, q(0.12, -2), q(0.4, -3), q(0.7, -3))],
   ]);
 }
 /** ceket kolunun üst yarısı: omuzdan aşağı tek parça */
@@ -369,6 +419,39 @@ function bookArm(pad: InkPad, t: number) {
   pad.spot(L(13, [-69, 208], [-72, 236]), P.suit, [INK]);
   pad.shift = [0, 0];
 }
+/** kaldırılan telefon: `o` telefonun ortası [eksene uzaklık, satır], `a` eğimi, `k` büyüklüğü (yaklaştıkça büyür) */
+export interface HuseyinPhone {
+  o: Pt;
+  a: number;
+  k: number;
+  screen: 'list' | 'button' | 'sent';
+  elbow: Pt;
+}
+/** onaylı karelerdeki telefon: kare sırası, ortası, eğimi, ölçeği */
+const SHOT: Record<HuseyinPhone['screen'], [number, Pt, number, number]> = {
+  list: [0, [586, 1030], 0.06, 1],
+  button: [4, [452, 1120], -0.04, 1.22],
+  sent: [7, [586, 1030], 0.06, 1],
+};
+/** kol omuzdan kalkar; telefon ve onu saran el onaylı kareden, yeni yerine döndürülüp büyütülerek alınır */
+function raisedPhone(pad: InkPad, { o, a, k, screen, elbow }: HuseyinPhone) {
+  const [i, so, sa, sk] = SHOT[screen],
+    c = px([o])[0],
+    z = k / sk,
+    foot = 210 * sk;
+  sleeve(pad, px([elbow])[0], out({ o: c, a, k: z }, [16, foot + 168]), 112, 88 * Math.sqrt(z), 1, COAT);
+  pad.warp = (x, y) => {
+    const dx = (x - MID - c[0]) / z,
+      dy = (y - c[1]) / z,
+      u = dx * Math.cos(a) + dy * Math.sin(a),
+      v = dy * Math.cos(a) - dx * Math.sin(a);
+    // yalnız telefon ve el: kolun kendisi yukarıda çizildi
+    if (v > foot + 128 || v < -foot - 30 || Math.abs(u) > 112 * sk + 90) return [1e6, 1e6];
+    return [MID + so[0] + u * Math.cos(sa) - v * Math.sin(sa), so[1] + u * Math.sin(sa) + v * Math.cos(sa)];
+  };
+  HUSEYIN_INK_POSES[i].front(pad);
+  pad.warp = null;
+}
 /** telefonlu ön kol ve el: onaylı figürün karesinden (sağ yarı) */
 const SW = 240;
 function phoneArm(pad: InkPad, sent: boolean, dy: number) {
@@ -386,21 +469,62 @@ interface Mood {
   sent?: boolean;
   brow?: number;
 }
-/** Bekleyiş: `t` 1 nefes (üst gövde 1 px iner) */
-export function stageHuseyin(t: 0 | 1 = 0, o: Mood = {}): InkFrame {
-  const pad = stagePad();
+/** Bir pozun değişen yanları; boş poz bekleyişin 0. karesidir. Yüz, oran, kıyafet, ajanda ve ayaklar hep aynı kalır. */
+export interface HuseyinPose extends Omit<Mood, 'blink'> {
+  /** gövde ve başın inişi (px) */
+  dip?: number;
+  /** başın gövdeye göre kayması (px) */
+  nod?: Pt;
+  eyes?: Eyes;
+  glad?: boolean;
+  /** saçın tepesi (px, + sağa), ceketin eteği iki yana (px) */
+  hair?: number;
+  flare?: number;
+  /** savrulan kravatın ucu [yana, yukarı] ve yaka kartı (px, sola) */
+  tie?: Pt;
+  swing?: number;
+  phone?: HuseyinPhone;
+  /** baştan sonra, telefonlu elden önce: göğsün önünden geçen iz */
+  under?(pad: InkPad): void;
+}
+/** Tek kare. */
+export function huseyinPose(o: HuseyinPose = {}): InkFrame {
+  const pad = stagePad(),
+    dip = o.dip ?? 0,
+    [nx, ny] = o.nod ?? [0, 0],
+    { flare = 0, hair = 0, phone } = o;
   shoes(pad);
   trousers(pad);
-  pad.shift = [0, t];
-  coat(pad);
+  pad.shift = [0, dip];
+  if (flare)
+    pad.warp = (x, y) => {
+      const t = Math.max(0, Math.min(1, (R(y) - 255) / 70)),
+        u = U(x);
+      return [x - (flare * t * t * Math.max(-1, Math.min(1, u / 40))) / CANVAS.k, y];
+    };
+  coat(pad, o.tie, o.swing);
+  pad.warp = null;
   pad.shift = [0, 0];
-  bookArm(pad, t);
-  pad.shift = [0, t];
-  upperArm(pad, 1, [55, 151], [63, 184], [71, 236]);
-  huseyinHead(pad, (X, row) => face(pad, X, row, !!o.blink, o.brow ?? 0));
-  phoneArm(pad, !!o.sent, 9 + t);
+  bookArm(pad, dip);
+  pad.shift = [0, dip];
+  if (phone)
+    upperArm(pad, 1, [55, 151], [(55 + phone.elbow[0]) / 2 + 3, (151 + phone.elbow[1]) / 2 - 4], phone.elbow);
+  else upperArm(pad, 1, [55, 151], [63, 184], [71, 236]);
+  pad.shift = [nx, dip + ny];
+  // saçın tepesi kayar, kâkül ve yüz yerinde
+  if (hair) pad.warp = (x, y) => [x - (hair * Math.max(0, Math.min(1, (480 - y) / 250))) / CANVAS.k, y];
+  huseyinHead(pad, (X, row) => face(pad, X, row, o.eyes ?? 'calm', o.brow ?? 0, !!o.glad));
+  pad.warp = null;
+  pad.shift = [0, 0];
+  o.under?.(pad);
+  pad.shift = [0, dip];
+  if (phone) raisedPhone(pad, phone);
+  else phoneArm(pad, !!o.sent, 9 + dip);
   return stageFrame(pad);
 }
+/** Bekleyiş: `t` 1 nefes (üst gövde 1 px iner) */
+export const stageHuseyin = (t: 0 | 1 = 0, { blink, ...o }: Mood = {}): InkFrame =>
+  huseyinPose({ ...o, dip: t, eyes: blink ? 'shut' : 'calm' });
 /** kayıt: eksen sütunu (figür 5 px sağa oturur, ajanda panele değmez) ve taban satırı */
 export const HUSEYIN_FOOT: Pt = [CANVAS.at[0] - 5, 575];
 /** tabanların [x, y, yarı en]i: eksene ve taban satırına göre piksel */

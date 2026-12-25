@@ -9,6 +9,7 @@
  *   (`KNEE`) bir küçük tam sayı ölçeğe iner. Bütün karakterler aynı zeminde, aynı ölçekte.
  */
 import type { Rect } from './layout';
+import type { MoveCell } from './stage-move';
 
 /** `assets/stage.json who[id]` (npm run game:stage) */
 export interface StageCell {
@@ -22,6 +23,8 @@ export interface StageCell {
   rim: string;
   /** `stage-sil.png` içindeki yarım boy siluet: x, y, w, h */
   sil: [number, number, number, number];
+  /** imza hareketi (`stage-<id>-move.png`); yoksa yalnız bekleyiş */
+  move?: MoveCell;
 }
 export interface StageData {
   hash: string;

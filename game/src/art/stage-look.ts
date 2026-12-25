@@ -18,31 +18,45 @@ import type { PersonaId } from '../data';
 import type { Pt } from './cel';
 import type { ArtFrame } from './hero-look';
 import { ERHAN_FEET, ERHAN_IDLE, ERHAN_SOLE, stageErhan } from './stage-erhan';
+import { ERHAN_MOVE } from './stage-erhan-move';
 import { ERHAN_SHADE, erhanStage } from './stage-erhan-scene';
 import { HALE_FEET, HALE_FOOT, HALE_IDLE, HALE_SHADE, stageHale } from './stage-hale';
+import { HALE_MOVE } from './stage-hale-move';
 import { haleStage } from './stage-hale-scene';
 import { HUSEYIN_FEET, HUSEYIN_FOOT, HUSEYIN_IDLE, HUSEYIN_SHADE, stageHuseyin } from './stage-huseyin';
+import { HUSEYIN_MOVE } from './stage-huseyin-move';
 import { huseyinStage } from './stage-huseyin-scene';
 import { IBO_FEET, IBO_IDLE, IBO_SOLE, stageIbo } from './stage-ibo';
+import { IBO_MOVE } from './stage-ibo-move';
 import { iboStage } from './stage-ibo-scene';
 import { CANVAS } from './stage-kit';
 import { MAHMUT_FEET, MAHMUT_IDLE, MAHMUT_SOLE, stageMahmut } from './stage-mahmut';
+import { MAHMUT_MOVE } from './stage-mahmut-move';
 import { mahmutStage } from './stage-mahmut-scene';
 import { MEHMET_FEET, MEHMET_IDLE, MEHMET_SOLE, stageMehmet } from './stage-mehmet';
+import { MEHMET_MOVE } from './stage-mehmet-move';
 import { MEHMET_SHADE, mehmetStage } from './stage-mehmet-scene';
 import { MURAT_FEET, MURAT_FOOT, MURAT_IDLE, MURAT_SHADE, stageMurat } from './stage-murat';
+import { MURAT_MOVE } from './stage-murat-move';
 import { muratStage } from './stage-murat-scene';
 import { NURI_FEET, NURI_IDLE, NURI_SOLE, stageNuri } from './stage-nuri';
+import { NURI_MOVE } from './stage-nuri-move';
 import { NURI_SHADE, nuriStage } from './stage-nuri-scene';
 import { PINAR_FEET, PINAR_SOLE, stagePinar } from './stage-pinar';
+import { PINAR_MOVE } from './stage-pinar-move';
 import { ground, pinarStage, timurStage, type Plate, type StageView } from './stage-scenes';
 import { SERKAN_FEET, SERKAN_IDLE, SERKAN_SOLE, stageSerkan } from './stage-serkan';
+import { SERKAN_MOVE } from './stage-serkan-move';
 import { serkanStage } from './stage-serkan-scene';
 import { stageTimur, TIMUR_FEET, TIMUR_SOLE } from './stage-timur';
+import { TIMUR_MOVE } from './stage-timur-move';
 
 export interface StageLook {
   figure: () => ArtFrame;
   idle: readonly (() => ArtFrame)[];
+  /** imza hareketi: karaktere geçince bir kez; son karesinden bekleyişin 0. karesine (poz) geçilir. Kareler `figure` ile
+   *  aynı tuval ve çapada (efekt karenin içinde); `ms` toplamı 900–1200, `hit` vuruş karesinin sırası */
+  move?: { frames: readonly (() => ArtFrame)[]; ms: readonly number[]; hit: number };
   foot: Pt;
   top: number;
   /** telefon A'da (402 geniş) eksenin sütunu; yoksa 284 */
@@ -74,6 +88,7 @@ export const STAGE: Partial<Record<PersonaId, StageLook>> = {
       () => stagePinar(1, false, 4),
       () => stagePinar(0, true),
     ],
+    move: PINAR_MOVE,
     foot: [CANVAS.at[0], PINAR_SOLE],
     top: 8,
     scene: lit(pinarStage, PINAR_FEET, '#1d1433'),
@@ -82,6 +97,7 @@ export const STAGE: Partial<Record<PersonaId, StageLook>> = {
   timur: {
     figure: () => stageTimur(),
     idle: [() => stageTimur(), () => stageTimur(1)],
+    move: TIMUR_MOVE,
     foot: [CANVAS.at[0], TIMUR_SOLE],
     top: 9,
     cx: 279,
@@ -91,6 +107,7 @@ export const STAGE: Partial<Record<PersonaId, StageLook>> = {
   hale: {
     figure: () => stageHale(),
     idle: HALE_IDLE,
+    move: HALE_MOVE,
     foot: HALE_FOOT,
     top: 17,
     scene: lit(haleStage, HALE_FEET, HALE_SHADE),
@@ -99,6 +116,7 @@ export const STAGE: Partial<Record<PersonaId, StageLook>> = {
   huseyin: {
     figure: () => stageHuseyin(),
     idle: HUSEYIN_IDLE,
+    move: HUSEYIN_MOVE,
     foot: HUSEYIN_FOOT,
     top: 25,
     scene: lit(huseyinStage, HUSEYIN_FEET, HUSEYIN_SHADE),
@@ -107,6 +125,7 @@ export const STAGE: Partial<Record<PersonaId, StageLook>> = {
   murat: {
     figure: () => stageMurat(),
     idle: MURAT_IDLE,
+    move: MURAT_MOVE,
     foot: MURAT_FOOT,
     top: 28,
     scene: lit(muratStage, MURAT_FEET, MURAT_SHADE),
@@ -115,6 +134,7 @@ export const STAGE: Partial<Record<PersonaId, StageLook>> = {
   erhan: {
     figure: () => stageErhan(),
     idle: ERHAN_IDLE,
+    move: ERHAN_MOVE,
     foot: [CANVAS.at[0], ERHAN_SOLE],
     top: 17,
     cx: 286,
@@ -124,6 +144,7 @@ export const STAGE: Partial<Record<PersonaId, StageLook>> = {
   mehmet: {
     figure: () => stageMehmet(),
     idle: MEHMET_IDLE,
+    move: MEHMET_MOVE,
     foot: [CANVAS.at[0], MEHMET_SOLE],
     top: 7,
     scene: lit(mehmetStage, MEHMET_FEET, MEHMET_SHADE),
@@ -132,6 +153,7 @@ export const STAGE: Partial<Record<PersonaId, StageLook>> = {
   nuri: {
     figure: () => stageNuri(),
     idle: NURI_IDLE,
+    move: NURI_MOVE,
     foot: [CANVAS.at[0], NURI_SOLE],
     top: 30,
     cx: 287,
@@ -141,6 +163,7 @@ export const STAGE: Partial<Record<PersonaId, StageLook>> = {
   mahmut: {
     figure: () => stageMahmut(),
     idle: MAHMUT_IDLE,
+    move: MAHMUT_MOVE,
     foot: [CANVAS.at[0], MAHMUT_SOLE],
     top: 29,
     scene: lit(mahmutStage, MAHMUT_FEET, '#1c2a14'),
@@ -149,6 +172,7 @@ export const STAGE: Partial<Record<PersonaId, StageLook>> = {
   ibo: {
     figure: () => stageIbo(),
     idle: IBO_IDLE,
+    move: IBO_MOVE,
     foot: [CANVAS.at[0], IBO_SOLE],
     top: 29,
     scene: lit(iboStage, IBO_FEET, '#070b10'),
@@ -157,6 +181,7 @@ export const STAGE: Partial<Record<PersonaId, StageLook>> = {
   serkan: {
     figure: () => stageSerkan(),
     idle: SERKAN_IDLE,
+    move: SERKAN_MOVE,
     foot: [CANVAS.at[0], SERKAN_SOLE],
     top: 9,
     scene: lit(serkanStage, SERKAN_FEET, '#141d40'),

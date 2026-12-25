@@ -2,7 +2,7 @@ import type { Pt } from './cel';
 import type { SuitPad } from './mehmet-ink-figure';
 import { NURI_INK_PAL as P, nuriPose, nuriTorso, type NuriLook } from './nuri-ink-figure';
 import { any, INK, inOval, lee, type InkFrame, type InkPad, type Mask } from './pinar-ink';
-import { stageFrame } from './stage-kit';
+import { CANVAS, stageFrame } from './stage-kit';
 import {
   both,
   dab,
@@ -10,7 +10,7 @@ import {
   ink,
   lift,
   limb,
-  loc,
+  loc as locOf,
   out,
   poly,
   soft,
@@ -151,7 +151,8 @@ function trousers(pad: InkPad) {
 }
 
 // ---------- ceket
-function jacket(pad: InkPad) {
+/** `flare`: önü açık eteğin uçları yana savrulur (px) */
+function jacket(pad: InkPad, flare = 0) {
   // gömleğin yakadan aşağısı
   ink(pad, poly([-22, 150], [22, 150], [16, 244], [-16, 244]), P.collar, [
     [P.collarSh, (u) => u > 5],
@@ -168,12 +169,12 @@ function jacket(pad: InkPad) {
           [-54, 170],
           [-51, 200],
           [-44, 232],
-          [-47, 262],
-          [-55, 296],
-          [-54, 304],
-          [-36, 310],
-          [-23, 304],
-          [-14, 270],
+          [-47 - flare * 0.3, 262],
+          [-55 - flare, 296 - flare * 0.7],
+          [-54 - flare, 304 - flare * 0.6],
+          [-36 - flare * 0.9, 310 - flare * 0.1],
+          [-23 - flare * 0.7, 304],
+          [-14 - flare * 0.2, 270],
           [-3, 234],
           [-2, 218],
           [-10, 180],
@@ -214,6 +215,9 @@ function jacket(pad: InkPad) {
 }
 
 // ---------- kollar
+const loc = locOf;
+/** yerel şekil `k` kat büyür (bize yaklaşan el ve gül) */
+const near = (k: number, m: Mask): Mask => (k === 1 ? m : (x, y) => m(x / k, y / k));
 function upper(pad: InkPad, m: Mask, s: 1 | -1, ...hi: Pt[]) {
   ink(pad, m, P.pink, [
     [P.pinkSh, lee(m, s > 0 ? 10 : 7, 2)],
@@ -221,14 +225,19 @@ function upper(pad: InkPad, m: Mask, s: 1 | -1, ...hi: Pt[]) {
     ...(s > 0 ? ([[P.rim, lee(m, 2.2, 0)]] as Spot[]) : []),
   ]);
 }
-function fore(pad: InkPad, e: Pt, f: Loc, re: number, rim: boolean) {
-  const w = out(f, [-15, 0]),
-    m = taper([e[0], e[1], re], [(e[0] + w[0]) / 2, (e[1] + w[1]) / 2, re - 1], [...w, 10.6]),
+/** `k`: bize yaklaşan elin büyümesi */
+function fore(pad: InkPad, e: Pt, f: Loc, re: number, rim: boolean, k = 1) {
+  const w = out(f, [-15 * k, 0]),
+    m = taper(
+      [e[0], e[1], re],
+      [(e[0] + w[0]) / 2, (e[1] + w[1]) / 2, re - 1 + (k - 1) * 4],
+      [...w, 10.6 * k],
+    ),
     end = both(
       m,
-      loc(f, (x) => x < -11),
+      loc(f, (x) => x < -11 * k),
     ),
-    cuff = loc(f, poly([-13, -9.2], [-5.6, -8.4], [-5.6, 8.4], [-13, 9.2]));
+    cuff = loc(f, near(k, poly([-13, -9.2], [-5.6, -8.4], [-5.6, 8.4], [-13, 9.2])));
   ink(pad, cuff, P.collar, [[P.collarSh, rim ? lee(cuff, 1, 5) : lee(cuff, 5, 1)]]);
   ink(pad, end, P.pink, [
     [P.pinkSh, lee(m, 6, 5)],
@@ -237,7 +246,7 @@ function fore(pad: InkPad, e: Pt, f: Loc, re: number, rim: boolean) {
   ]);
 }
 /** Göğsündeki el: sırtı bize, dört parmak bitişik ve gevşek, başparmak üstte açık. */
-function heart(pad: InkPad, lifted: number) {
+function heart(pad: InkPad, lifted: number, lean = 0) {
   const f: Loc = { o: [45, 211], a: -2.66, s: -1 };
   const th = loc(f, taper([4, -5, 4.2], [16, -15, 3.7], [26, -21, 2.9]));
   ink(pad, th, P.skin, [[P.skinSh, lee(th, 1, 2.4)]]);
@@ -263,13 +272,15 @@ function heart(pad: InkPad, lifted: number) {
   ]);
   dab(pad, loc(f, poly([17, -11.4], [30, -10], [30, 10], [18, 11.4])), P.skin, [INK]);
   for (const y of [-6.2, 0, 6.2]) dab(pad, loc(f, limb(0.6, [25, y], [32, y])), INK, [P.skin, P.skinSh]);
-  fore(pad, [87, 238], f, 14.4, true);
-  dab(pad, limb(6, [88, 238], [85, 230]), P.pinkSh, [INK]);
+  const u = 87 - lean * 0.85;
+  fore(pad, [u, 238], f, 14.4, true);
+  dab(pad, limb(6, [u + 1, 238], [u - 2, 230]), P.pinkSh, [INK]);
 }
 /** Gül: `at` goncanın ortası, `end` sapın ucu (büyük figürdeki gülün aynısı). */
-function rose(pad: InkPad, at: Pt, end: Pt) {
+function rose(pad: InkPad, at: Pt, end: Pt, k = 1) {
   const f: Loc = { o: at, a: -Math.atan2(end[0] - at[0], end[1] - at[1]) },
-    n = Math.hypot(end[0] - at[0], end[1] - at[1]),
+    n = Math.hypot(end[0] - at[0], end[1] - at[1]) / k,
+    loc = (q: Loc, m: Mask) => locOf(q, near(k, m)),
     stem = loc(f, limb(1.6, [0, 9], [1.4, n * 0.55], [0, n])),
     leaf = loc(
       f,
@@ -334,12 +345,28 @@ function rose(pad: InkPad, at: Pt, end: Pt) {
 }
 /**
  * Gülü tutan el, avuç tarafı sahneye: sap işaret parmağının önünden, başparmağın altından geçer ve avuçta biter; öbür üç
- * parmak gevşekçe kapanır. `tilt` gülün başını yatırır (px).
+ * parmak gevşekçe kapanır. `tilt` gülün başını yatırır (px); `g` başka tutuş.
  */
-function roseHand(pad: InkPad, tilt: number) {
+export interface RoseGrip {
+  /** bilek (+x parmaklara) ve dirsek */
+  f: Loc;
+  e: Pt;
+  /** goncanın ortası; yoksa sap parmakların arasında `spin` radyan döner (0 yukarı) */
+  at?: Pt;
+  spin?: number;
+  /** bize yaklaşır: el ve gül büyür */
+  k?: number;
+}
+function roseHand(pad: InkPad, tilt: number, g?: RoseGrip) {
   // yerel: bilek (0, 0), +x parmaklara (yukarı), +y yüz tarafı
-  const f: Loc = { o: [-63, 176], a: -Math.PI / 2 - 0.04 },
-    pinch = out(f, [31, 8.6]);
+  const f: Loc = g?.f ?? { o: [-63, 176], a: -Math.PI / 2 - 0.04 },
+    k = g?.k ?? 1,
+    pinch = out(f, [31 * k, 8.6 * k]),
+    loc = (q: Loc, m: Mask) => locOf(q, near(k, m)),
+    s = g?.spin ?? 0,
+    arm = (d: number): Pt => [pinch[0] + Math.sin(s) * d * k, pinch[1] - Math.cos(s) * d * k],
+    bud: Pt = g ? (g.at ?? arm(50)) : [-64 + tilt, 88],
+    tail = g && !g.at ? arm(-26) : out(f, [9 * k, 4.6 * k]);
   // işaret parmağı sapın arkasında, ucu sapa dayanır
   const idx = loc(f, taper([18, -2, 3.8], [33, -4.6, 3.6], [43, -1.4, 2.9]));
   ink(pad, idx, P.skin, [[P.skinSh, lee(idx, 1.4, 0.6)]]);
@@ -352,7 +379,7 @@ function roseHand(pad: InkPad, tilt: number) {
     [P.skinSh, loc(f, limb(0.7, [4, 3], [13, 5], [19, 3]))],
   ]);
   dab(pad, loc(f, limb(3, [19, 9], [24, 9.6])), P.skin, [INK]);
-  rose(pad, [-64 + tilt, 88], out(f, [9, 4.6]));
+  rose(pad, bud, tail, k);
   digits(
     pad,
     [-10.2, -4, 2].map((y, i) =>
@@ -369,27 +396,60 @@ function roseHand(pad: InkPad, tilt: number) {
     [P.skinHi, inOval(pinch[0] - 0.4, pinch[1] + 0.4, 1.5, 1.8)],
   ]);
   dab(pad, loc(f, inOval(4, 6.4, 4.4, 4)), P.skin, [INK]);
-  fore(pad, [-81, 240], f, 14.6, false);
-  dab(pad, limb(6, [-82, 241], [-80, 234]), P.pink, [INK]);
+  const e: Pt = g?.e ?? [-81, 240];
+  fore(pad, e, f, 14.6, false, k);
+  dab(pad, limb(6, [e[0] - 1, e[1] + 1], [e[0] + 1, e[1] - 6]), P.pink, [INK]);
 }
 
-export interface NuriIdle extends NuriLook {
-  /** nefes: üst gövde 1 px iner */
-  t?: 0 | 1;
+/** Bir pozun değişen yanları; boş poz bekleyişin 0. karesidir. Yüz, oran, kıyafet, göğsündeki el ve ayaklar hep aynı. */
+export interface NuriPose extends NuriLook {
+  /** gövdenin inişi, omuzun yana kayması; başın ayrıca kayması (px) */
+  dip?: number;
+  lean?: number;
+  nod?: Pt;
   /** gülün başı yana yatar (px) */
   tilt?: number;
   /** göğsündeki orta parmak kalkar (px) */
   tap?: number;
+  /** gülü tutan elin başka yeri */
+  grip?: RoseGrip;
+  /** ceket eteğinin savrulması (px) */
+  flare?: number;
+  /** gülü tutan elden hemen önce (tuvalde sabit): parlama ve iz gövdenin önünde, gülün arkasında */
+  under?(pad: InkPad): void;
 }
 let bust: SuitPad | null = null;
-export function stageNuri({ t = 0, tilt = 0, tap = 0, ...look }: NuriIdle = {}): InkFrame {
-  const pad = tallPad(ROW);
+/** Tek kare. */
+export function nuriStand({
+  dip = 0,
+  lean = 0,
+  nod = [0, 0],
+  tilt = 0,
+  tap = 0,
+  grip,
+  flare,
+  under,
+  ...look
+}: NuriPose = {}): InkFrame {
+  const pad = tallPad(ROW),
+    body: Pt = [0, dip],
+    top: Pt = [lean, dip],
+    // omuz tam, kalça hiç: gövde belden yatar
+    warp = lean
+      ? (x: number, y: number): Pt => {
+          const q = Math.max(0, Math.min(1, (y - 1100) / 1000));
+          return [x - (lean / CANVAS.k) * (1 - q * q * (3 - 2 * q)), y];
+        }
+      : null;
   shoes(pad);
   trousers(pad);
-  pad.shift = [0, t];
-  jacket(pad);
+  pad.shift = body;
+  pad.warp = warp;
+  jacket(pad, flare);
   if (!bust) nuriTorso((bust = tallPad(0)));
+  pad.shift = top;
   lift(pad, bust, ROW, VEE);
+  pad.shift = body;
   upper(
     pad,
     soft(
@@ -438,11 +498,22 @@ export function stageNuri({ t = 0, tilt = 0, tap = 0, ...look }: NuriIdle = {}):
     [-71, 176],
   );
   // baş gövdeden ayrı alınır: gövde tuvalin dışına kayar, baş yerinde kalır
+  pad.warp = null;
+  pad.shift = [top[0] + nod[0], top[1] + nod[1]];
   nuriPose({ body: [900, 0], head: [-900, 0], ...look, front: (p) => lift(pad, p, ROW) });
-  heart(pad, tap);
-  roseHand(pad, tilt);
+  pad.shift = top;
+  heart(pad, tap, lean);
+  pad.shift = [0, 0];
+  under?.(pad);
+  pad.shift = top;
+  roseHand(pad, tilt, grip && { ...grip, e: [grip.e[0] - lean * 0.85, grip.e[1]] });
   return stageFrame(pad);
 }
+export interface NuriIdle extends NuriLook, Pick<NuriPose, 'tilt' | 'tap'> {
+  /** nefes: üst gövde 1 px iner */
+  t?: 0 | 1;
+}
+export const stageNuri = ({ t = 0, ...o }: NuriIdle = {}): InkFrame => nuriStand({ ...o, dip: t });
 export const NURI_IDLE: readonly (() => InkFrame)[] = [
   () => stageNuri(),
   () => stageNuri({ tilt: 2 }),

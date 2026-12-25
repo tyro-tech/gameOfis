@@ -1,13 +1,14 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { STAGE } from '../art/stage-look';
+import type { PersonaId } from '../data';
 import { ORDER } from '../systems/unlocks';
 import { KNEE, stageCx, stagePlace, type StageCell, type StageData, type StageIn } from './stage-place';
 import { idleFrame } from './stage-idle';
 
-const data = JSON.parse(
-    readFileSync(path.resolve(import.meta.dirname, '../../public/assets/stage.json'), 'utf8'),
-  ) as StageData & { hash: string },
+const ASSETS = path.resolve(import.meta.dirname, '../../public/assets'),
+  data = JSON.parse(readFileSync(path.join(ASSETS, 'stage.json'), 'utf8')) as StageData & { hash: string },
   cells = Object.entries(data.who) as [string, StageCell][],
   no = { top: 0, right: 0, bottom: 0, left: 0 };
 
@@ -47,6 +48,30 @@ describe('sahneli karakter seçimi yerleşimi', () => {
     const tool = path.resolve(import.meta.dirname, '../../tools/stage-atlas.mjs'),
       { stageHash } = (await import(/* @vite-ignore */ tool)) as { stageHash: () => Promise<string> };
     expect(data.hash, 'npm run game:stage').toBe(await stageHash());
+  });
+
+  it('hareket şeritleri kayıtla aynı ve sınırlar içinde (docs/ux/layout-system.md §6.1)', () => {
+    for (const [id, c] of cells) {
+      const src = STAGE[id as PersonaId]?.move,
+        m = c.move;
+      expect(!!m, id).toBe(!!src);
+      if (!m || !src) continue;
+      expect({ n: m.n, ms: m.ms, hit: m.hit }, id).toEqual({
+        n: src.frames.length,
+        ms: [...src.ms],
+        hit: src.hit,
+      });
+      expect(m.ms.length, id).toBe(m.n);
+      expect(m.hit, id).toBeLessThan(m.n);
+      const total = m.ms.reduce((a, b) => a + b, 0);
+      expect(total, id).toBeGreaterThanOrEqual(900);
+      expect(total, id).toBeLessThanOrEqual(1200);
+      const png = readFileSync(path.join(ASSETS, `stage-${id}-move.png`));
+      expect([png.readUInt32BE(16), png.readUInt32BE(20)], id).toEqual([m.n * m.w, m.h]);
+      expect(m.n * m.w, id).toBeLessThanOrEqual(4096);
+      expect(m.n * m.w * m.h * 4, id).toBeLessThanOrEqual(3.5 * 1024 * 1024);
+      expect(png.length, id).toBeLessThanOrEqual(60 * 1024);
+    }
   });
 
   for (const [name, o] of Object.entries(VIEWS)) {
