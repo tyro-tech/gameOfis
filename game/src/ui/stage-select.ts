@@ -58,6 +58,8 @@ export interface StageOpt {
   detailLabel: string;
   /** İÇ İLAN damgası (yalnız Aday Dosyası) */
   notice: string | null;
+  /** BAŞLA'nın yanında kat düğmesine yer aç (Survivor) */
+  venue?: boolean;
   blocked: () => boolean;
   /** seçim değişti (ilk kurulum dahil) */
   picked: (p: StagePage) => void;
@@ -195,6 +197,7 @@ export class StageSelect {
       safe: uiInsets(),
       touch: o.touch,
       wide: o.wide,
+      venue: o.venue,
       tallest: cells.length ? Math.max(...cells.map((c) => c.foot[1])) : TALLEST,
     });
     const p = this.place;

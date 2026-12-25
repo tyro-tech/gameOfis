@@ -132,6 +132,8 @@ interface RawMap {
   walls?: Record<string, string>;
   /** lobi tabelası karesi (`office` dokusu); yoksa Kartal Yuvası levhası + yazısı */
   sign?: string;
+  /** mekân kartının küçük resmi (`ui/venue-thumb.ts`): varyant ve kesitin ortası (oda koordinatı) */
+  pic?: { at: string; x: number; y: number };
   zones: Record<string, RawZone>;
 }
 export const FLOOR = RAW as unknown as RawFloor;

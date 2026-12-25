@@ -2,6 +2,7 @@
 // Survivor Mülakat Günü headless testi (ADR 0022). Önce: npm run game:build. Sessiz (?test, --mute-audio, of_mute=1).
 // 1) Aday etiketleri: Survivor + mülakat açıkken "ADAY DOSYASI", "ADAY: <ad>", İÇ İLAN; mülakat kapalıyken (?iv=0)
 //    bugünkü "PERSONEL DOSYASI" ve düz lakap.
+//    Mekân seçimi: yalnız Survivor'da kat düğmesi; sayfa, kayıt, kademe, "Tekrar başvur" ve Günün Vakası'nın katı.
 // 2) Tam run (gün bitene kadar simülasyon, süre bütçesi yok): mülakat kartı (dünya donuk, dokununca geçer) → 09:00–18:00
 //    saat senaryosu (imza olaylar, elitler, 4 boss + mülakatçı; saat boss için durmaz, m55 ≤ 20 gerçek sn) → 18:00
 //    ekran temizlenir + Sizi Ararız (VS girişi) → temas run'ı bitirir → "Aday Değerlendirme Formu".
@@ -162,6 +163,128 @@ try {
         : !p.texts.some((t) => t.startsWith('ADAY: ')) && p.stamp === 0,
       `${tag}: aday etiketi ${aday ? 'var' : 'yok'}`,
     );
+    await ctx.close();
+  }
+
+  // --- 1b) mekân seçimi: kat düğmesi → sayfa → Otopark → run, tekrar başvur, Günün Vakası ---
+  {
+    const { ctx, pg } = await open('&iv=1&modes', {
+      ...SAVE,
+      form: { pick: { otopark: 2 }, open: { otopark: 3 }, first: {} },
+    });
+    const state = () =>
+        pg.evaluate(() => {
+          const S = window.__ofis.scene.getScene('Title');
+          return {
+            btn: S.venueBtn && { box: S.venueBtn.box, text: S.venueBtn.text() },
+            start: S.probe.start,
+            v: structuredClone(S.venueProbe),
+            saved: JSON.parse(localStorage.getItem('of_save_phaser_v1')).venue ?? null,
+          };
+        }),
+      savedVenue = () =>
+        pg.evaluate(() => JSON.parse(localStorage.getItem('of_save_phaser_v1')).venue ?? null),
+      tap = (r) => pg.touchscreen.tap(r.x + r.w / 2, r.y + r.h / 2),
+      isOpen = (on) =>
+        pg.waitForFunction((v) => window.__ofis.scene.getScene('Title').venueProbe.open === v, on, {
+          timeout: CEIL(30000),
+        });
+    await pg.evaluate(() => window.__ofis.scene.getScene('Modes').scene.start('Title', { mode: 'survivor' }));
+    await pg.waitForFunction(() => window.__ofis.scene.isActive('Title'));
+    await frames(pg, 3);
+    const a = await state();
+    ok(a.btn?.text.join(' · ') === 'KAT 24 · Açık Ofis', `kat düğmesi seçili katı söyler (${a.btn?.text})`);
+    ok(
+      Math.min(a.btn.box.w, a.btn.box.h) >= 44 && a.btn.box.x >= a.start.x + a.start.w,
+      `kat düğmesi ≥ 44 pt, BAŞLA'ya binmez (${JSON.stringify(a.btn.box)})`,
+    );
+    await tap(a.btn.box);
+    await isOpen(true);
+    await frames(pg, 2);
+    const { v } = await state(),
+      live = Object.keys(SV.venues).filter((id) => SV.venues[id].open);
+    ok(
+      v.cards.map((c) => c.id).join() === live.join() && v.cards.filter((c) => c.on).length === 1,
+      `sayfada yalnız seçilebilir mekânlar (${v.cards.map((c) => `${c.floor} ${c.name}`)})`,
+    );
+    ok(
+      v.panel.x >= 0 && v.panel.x + v.panel.w <= 390 && v.panel.y >= 0 && v.close.h >= 44,
+      `sayfa ekranda, Kapat ≥ 44 pt (${JSON.stringify(v.panel)})`,
+    );
+    await pg.keyboard.press('Escape');
+    await isOpen(false);
+    ok(
+      (await pg.evaluate(() => window.__ofis.scene.isActive('Title'))) && !(await state()).saved,
+      'Esc yalnız sayfayı kapatır, seçim değişmez',
+    );
+    await tap(a.btn.box);
+    await isOpen(true);
+    const o = await state().then((x) => x.v),
+      c = o.cards.find((x) => x.id === 'otopark');
+    await tap({ ...c.box, y: o.top + 2 + c.box.y - o.scroll });
+    await isOpen(false);
+    const z = await state();
+    ok(
+      z.saved === 'otopark' && z.btn.text.join(' · ') === 'KAT -3 · Otopark',
+      `Otopark seçildi: düğme ve kayıt (${z.btn.text}, ${z.saved})`,
+    );
+    const k = await pg.evaluate(() => {
+      const S = window.__ofis.scene.getScene('Title');
+      S.openForm();
+      return S.formProbe.sel;
+    });
+    ok(k === 2, `Aday Beyan Formu seçili katın kademesiyle açılır (${k})`);
+    // Günün Vakası → run → karnede gerçek "TEKRAR BAŞVUR"
+    const running = async (daily) => {
+        await pg.waitForFunction(
+          (d) => {
+            const G = window.__ofis.scene.getScene('Game');
+            return window.__ofis.scene.isActive('UI') && G.p && !G.over && !!G.daily === d;
+          },
+          daily,
+          { timeout: CEIL(60000) },
+        );
+        await frames(pg, 3);
+        return pg.evaluate(() => {
+          const G = window.__ofis.scene.getScene('Game');
+          return {
+            venue: G.venue,
+            iv: G.iv?.venue ?? null,
+            tag: window.__ofis.scene.getScene('UI').dayTag(),
+          };
+        });
+      },
+      there = (r) => r.venue === 'otopark' && r.iv === 'otopark' && r.tag.endsWith(' · -3. KAT');
+    await pg.evaluate(() => window.__ofis.scene.getScene('Title').startDaily());
+    const d = await running(true);
+    ok(
+      d.venue === 'acik' && d.tag.endsWith(' · 24. KAT') && (await savedVenue()) === 'otopark',
+      `Günün Vakası Açık Ofis'te, seçim yerinde (${JSON.stringify(d)})`,
+    );
+    await pg.evaluate(() => {
+      const G = window.__ofis.scene.getScene('Game');
+      G.scene.stop('UI');
+      G.scene.start('Game', { persona: 'pinar', seed: 7, iv: true });
+    });
+    const r1 = await running(false);
+    ok(there(r1), `run Otopark'ta, HUD kat etiketi doğru (${JSON.stringify(r1)})`);
+    await pg.evaluate(() => window.__ofis.scene.getScene('Game').end(false));
+    // düğme karne kurulduktan ~0,5 sn sonra dokunuş kabul eder: yeni run başlayana dek bas
+    await pg.waitForFunction(
+      () => {
+        const G = window.__ofis.scene.getScene('Game');
+        if (!G.over) return true;
+        let b = null;
+        const walk = (o) => (o.name === 'ivRetry' ? (b = o) : o.list?.forEach(walk));
+        window.__ofis.scene.getScene('UI').children.list.forEach(walk);
+        b?.list[0].emit('pointerup', {});
+        return false;
+      },
+      null,
+      { timeout: CEIL(60000), polling: 200 },
+    );
+    const r2 = await running(false);
+    ok(there(r2), `"Tekrar başvur" aynı katta (${JSON.stringify(r2)})`);
     await ctx.close();
   }
 

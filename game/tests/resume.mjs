@@ -4,6 +4,7 @@
 // 1) Mülakat run'ı başlar → 10:30'a kadar simülasyon → saat başı checkpoint kayıtta (10:00) → mola: "Son kayıt: 10:00"
 //    + "Yarıda bırak" → bırak (can = min).
 // 2) Sayfa yeniden yüklenir → başlıkta "Yarım kalan mülakat" paneli → Devam et → aynı saat / persona / build, can ≤.
+//    Run Otopark'ta (kayıtta venue), arada başlıkta Açık Ofis seçilir: panel ve run yine KAT -3, son seçim de o olur.
 // 3) Mülakat kapalı (?iv=0) run'ı kayda görüntü yazmaz.
 // (4. vaka, 18:00 "Kal" checkpoint'i, Cenk 2026-12-20 ile kalktı: Survivor'da Fazla Mesai yok.)
 // Kareler: node game/tests/resume.mjs --shots docs/generated/survivor-resume
@@ -61,6 +62,7 @@ const SAVE = {
   wins: 2,
   gold: 0,
   earned: 0,
+  venue: 'otopark',
 };
 const b = await chromium.launch({ args: ['--mute-audio'] });
 const PHONE = { viewport: { width: 402, height: 874 }, deviceScaleFactor: 3, hasTouch: true, isMobile: true };
@@ -177,6 +179,12 @@ try {
   );
 
   // --- 2) yeniden yükle → panel → Devam et ---
+  ok(s2?.venue === 'otopark', `görüntü run'ın katını tutar (${s2?.venue})`);
+  await pg.evaluate((k) => {
+    const sv = JSON.parse(localStorage.getItem(k));
+    delete sv.venue; // başlıkta başka kat (varsayılan) seçiliyken
+    localStorage.setItem(k, JSON.stringify(sv));
+  }, KEY);
   await pg.reload();
   await pg.waitForFunction(() => window.__ofis?.scene.isActive('Title'), null, { timeout: CEIL(60000) });
   await frames(pg, 4);
@@ -185,7 +193,7 @@ try {
   ok(panel.lines[0] === 'Yarım kalan mülakat', `panel başlığı (${panel.lines[0]})`);
   ok(
     panel.lines.includes("Dosyanız açık. Saat 10:00'da durdu.") &&
-      / · 10:00 · Kademe \d+$/.test(panel.lines[1]),
+      / · KAT -3 · 10:00 · Kademe \d+$/.test(panel.lines[1]),
     `panel satırları (${panel.lines.slice(1).join(' | ')})`,
   );
   ok(!!panel.go && panel.go.h >= 44 && !!panel.no && panel.no.h >= 44, 'Devam et / Vazgeç ≥ 44 pt');
@@ -208,8 +216,13 @@ try {
       resume: G.cfg.resume,
       card: G.iv?.card,
       seed: G.rng.seed,
+      venue: G.venue,
     };
   });
+  ok(
+    after.venue === 'otopark' && (await saved(pg)).venue === 'otopark',
+    `Devam et kendi katında; "Tekrar başvur" da orada başlar (${after.venue})`,
+  );
   ok(after.resume === true && after.card === 0, 'devam edilen run (cfg.resume, mülakat kartı yok)');
   ok(after.t >= s2.t && 9 + Math.floor(after.t / 100) === 10, `aynı saat: 10:xx (t ${after.t.toFixed(1)})`);
   ok(after.persona === before.persona && after.seed === s2.seed, `aynı persona + tohum (${after.persona})`);

@@ -4,11 +4,12 @@
  * notu, molada "Yarıda bırak" onayı. Kayıt kuralları `systems/run-snap.ts`; bu dosya yalnız çizer ve çağırır.
  */
 import Phaser from 'phaser';
-import { PERSONA, SURVIVOR, type PersonaId } from '../data';
+import { PERSONA, type PersonaId } from '../data';
 import { Save } from '../systems/save';
 import { cancelSnap, readSnap, resumeOn, snapHour, type RunSnap } from '../systems/run-snap';
 import { Flow } from '../systems/flow-director';
 import { ivOn } from '../systems/interview';
+import { setVenue, venueFloor } from '../systems/venue';
 import { KIT } from './kit-ink';
 import { BTN_H, GAP, PAD, boxOf, escTo, sheet } from './lobby-desk';
 import { markModal } from './keys';
@@ -40,16 +41,15 @@ const fill = (s: string, v: Record<string, string | number>) =>
   s.replace(/\{(\w+)\}/g, (m, k) => String(v[k] ?? m));
 const hh = (t: number) => String(snapHour(t)).padStart(2, '0');
 
-/** Kat etiketi: mülakat kartı üst satırından ("KAT 24"), yoksa mekân kimliği. */
-function floorOf(venue: string): string {
-  const top = SURVIVOR.venues?.[venue as keyof typeof SURVIVOR.venues]?.top ?? '';
-  return /KAT\s*\d+/i.exec(top)?.[0] ?? venue;
-}
-
 /** Bilgi satırı (düz): "Ice Latte Pınar · KAT 24 · 10:00 · Kademe 2". */
 export function resumeInfo(s: RunSnap): string {
   const P = PERSONA[s.persona as keyof typeof PERSONA];
-  return fill(RESUME_TEXT.info, { aday: P?.lakap ?? s.persona, kat: floorOf(s.venue), hh: hh(s.t), k: s.k });
+  return fill(RESUME_TEXT.info, {
+    aday: P?.lakap ?? s.persona,
+    kat: venueFloor(s.venue),
+    hh: hh(s.t),
+    k: s.k,
+  });
 }
 
 type Box = { x: number; y: number; w: number; h: number };
@@ -238,6 +238,9 @@ export function resumeOffer(
     probe,
     go: (s) => {
       if (!leave(s.persona)) return;
+      // devam edilen kat son seçim olur (persona gibi): karnedeki "Tekrar başvur" aynı katta başlar
+      Save.apply((sv) => setVenue(sv, s.venue));
+      Save.write();
       Flow.send(scene, {
         type: 'pickMode',
         mode: 'survivor',

@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { SURVIVOR } from '../data';
-import { mapOf } from './floor-plan';
-import { pickVenue, runVenue, setVenue, venueMap, VENUES } from './venue';
+import { venueCols } from '../ui/venue-place';
+import { allVariants, mapOf } from './floor-plan';
+import { pickVenue, runVenue, setVenue, venueFloor, venueHud, venueMap, venueName, VENUES } from './venue';
+import { wallRuleOf } from './walls';
 
 describe('Survivor mekânı', () => {
   it('seçilebilir mekânlar: varsayılan ilk sırada, haritası olan her mekânın kat planı var', () => {
@@ -35,4 +37,51 @@ describe('Survivor mekânı', () => {
     expect(venueMap('acik', 'modern')).toBe('modern');
     expect(venueMap('otopark', null)).toBeNull();
   });
+  it('kat etiketi mülakat kartından, ad başarım verisinden; sekiz mekânın hepsinde var', () => {
+    expect(Object.keys(SURVIVOR.venues).map((id) => [venueFloor(id), venueName(id)])).toEqual([
+      ['KAT 24', 'Açık Ofis'],
+      ['KAT -1', 'Yemekhane'],
+      ['KAT -3', 'Otopark'],
+      ['KAT 23', 'Sunucu Odası'],
+      ['KAT 22', 'Toplantı Katı'],
+      ['KAT -2', 'Arşiv Bodrumu'],
+      ['ÇATI', 'Çatı'],
+      ['HAT', 'Metrobüs'],
+    ]);
+    expect([venueHud('acik'), venueHud('otopark'), venueHud('cati')]).toEqual(['24. KAT', '-3. KAT', 'ÇATI']);
+    expect(venueFloor('yok')).toBe('yok');
+  });
+  it('seçilebilir her mekânın kart resmi gerçek bir varyanttan kesilir', () => {
+    const base = wallRuleOf({ mode: 'survivor', iv: true })?.map ?? null;
+    for (const id of VENUES) {
+      const map = venueMap(id, base),
+        pic = mapOf(map)?.pic;
+      expect(pic, id).toBeTruthy();
+      expect(
+        allVariants(map).some(({ v }) => v.id === pic!.at),
+        id,
+      ).toBe(true);
+    }
+  });
+});
+
+describe('mekân sayfasının ızgarası', () => {
+  // liste eni: 320 → 264, 402 → 346, yatay telefon ve PC → geniş
+  for (const [room, n, cols] of [
+    [264, 2, 2],
+    [346, 2, 2],
+    [264, 8, 2],
+    [346, 8, 2],
+    [611, 2, 2],
+    [611, 8, 4],
+    [904, 8, 4],
+    [100, 8, 1],
+  ])
+    it(`${room} px'te ${n} kart: ${cols} sütun, taşmaz, dokunma hedefi`, () => {
+      const g = venueCols(room, n);
+      expect(g.cols).toBe(cols);
+      expect(g.cols * (g.cardW + 8) - 8).toBeLessThanOrEqual(room);
+      expect(g.cardW).toBeLessThanOrEqual(184);
+      expect(Math.min(g.cardW, g.thumbH)).toBeGreaterThanOrEqual(44);
+    });
 });

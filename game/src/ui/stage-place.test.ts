@@ -93,6 +93,17 @@ describe('sahneli karakter seçimi yerleşimi', () => {
       }
       if (o.touch) for (const n of [faces.size, start.h, row.h, gear.w]) expect(n).toBeGreaterThanOrEqual(44);
     });
+    it(`${name}: kat düğmesi yalnız BAŞLA satırını böler, BAŞLA geniş kalır`, () => {
+      const q = stagePlace({ ...o, venue: true, tallest: Math.max(...cells.map(([, c]) => c.foot[1])) }),
+        v = q.venue!;
+      expect(p.venue).toBeNull();
+      expect({ ...q, start: p.start, venue: null }).toEqual(p);
+      expect([v.y, v.h, v.x + v.w]).toEqual([p.start.y, p.start.h, p.start.x + p.start.w]);
+      expect([q.start.x, q.start.y, q.start.h]).toEqual([p.start.x, p.start.y, p.start.h]);
+      expect(q.start.x + q.start.w).toBeLessThan(v.x);
+      expect(q.start.w / v.w).toBeGreaterThan(2.2);
+      if (o.touch) expect(Math.min(v.w, v.h)).toBeGreaterThanOrEqual(44);
+    });
     it(`${name}: figür tam sayı cihaz ölçeğinde, en az dizine kadar görünür`, () => {
       expect(p.a * o.k).toBeCloseTo(Math.round(p.a * o.k), 6);
       for (const [id, c] of cells) {

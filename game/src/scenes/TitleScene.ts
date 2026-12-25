@@ -16,13 +16,14 @@ import { CHOICES, OPENING, PERSONA, SURVIVOR, rideOf, type PersonaId } from '../
 import { ivOn } from '../systems/interview';
 import { formRuleOf } from '../systems/form';
 import { formSheet, type FormProbe } from '../ui/form-sheet';
+import { emptyVenueProbe, venueSheet } from '../ui/venue-sheet';
 import { makeScenes } from '../art/cutscenes.js';
 import { storyScenes } from '../art/story-scenes';
 import { commuteScenes } from '../art/commute-scenes';
 import { Flow } from '../systems/flow-director';
 import { Audio } from '../systems/audio';
 import { Save } from '../systems/save';
-import { pickVenue } from '../systems/venue';
+import { VENUES, pickVenue, venueFloor, venueName } from '../systems/venue';
 import {
   HIDDEN,
   ORDER,
@@ -109,7 +110,7 @@ export class TitleScene extends Phaser.Scene {
     const q = new URLSearchParams(location.search);
     if (q.has('test') && !q.has('hero'))
       return void Flow.send(this, { type: 'pickMode', mode: 'survivor', persona: this.persona });
-    if (this.leaving) return;
+    if (this.leaving || this.venueProbe.open) return;
     if (this.page?.locked) return this.stage?.nope();
     // Aday Beyan Formu (survivor-mode §8): mod verisinde form kuralı varsa önce kademe imzalanır, sonra akış aynen
     if (formRuleOf({ mode: 'survivor', iv: ivOn(location.search) }) && !this.formOpen)
@@ -171,6 +172,48 @@ export class TitleScene extends Phaser.Scene {
   }
   /** test: açık kâğıt (Ayrıntı / Günün Vakası) ve kapatma düğmesi */
   sheetProbe: SheetProbe = { open: null, close: null };
+  /** test/kare: mekân sayfası ve BAŞLA'nın yanındaki kat düğmesi (kutu, iki satır) */
+  venueProbe = emptyVenueProbe();
+  venueBtn: { box: Rect; text: () => string[] } | null = null;
+  /** Mekân sayfası (`ui/venue-sheet.ts`): seçim kayda yazılır, düğmenin yazısı yenilenir */
+  private openVenues(paint: () => void) {
+    if (this.leaving || this.formOpen || this.sheetProbe.open || this.venueProbe.open) return;
+    const { width: W, height: H } = view(this);
+    Haptic.select();
+    venueSheet(this, { W, H, safe: insets(), probe: this.venueProbe, closed: (id) => id && paint() });
+  }
+  /**
+   * Kat düğmesi (yalnız Survivor): "KAT 24" + ad. Kilitli karakterde BAŞLA'nın yerini tam en kilit düğmesi alır, bu
+   * gizlenir.
+   */
+  private floorButton(r: Rect) {
+    const b = button(this, r.x + r.w / 2, r.y + r.h / 2, r.w, r.h, '', () => this.openVenues(paint), 'dark'),
+      floor = (b.list[1] as Phaser.GameObjects.Text)
+        .setFontFamily(FONT_PIX)
+        .setFontStyle('700')
+        .setColor(KIT.yellow)
+        .setOrigin(0.5),
+      name = this.add
+        .text(-2, 7, '', {
+          fontFamily: FONT_BODY,
+          fontSize: '12px',
+          fontStyle: '800',
+          color: KIT.paper,
+        })
+        .setOrigin(0.5);
+    const paint = () => {
+      const id = Save.apply(pickVenue);
+      floor.setText(venueFloor(id));
+      // uzun ad (ileride) sığmazsa yalnız kat numarası kalır
+      name.setText(venueName(id));
+      name.setVisible(name.width <= r.w - 14);
+      floor.setPosition(-2, name.visible ? -10 : -2);
+    };
+    paint();
+    b.add(name).setName('venueBtn');
+    this.venueBtn = { box: r, text: () => [floor.text, name.text] };
+    return b;
+  }
   /** R21 Günün Vakası: tarihten plan → doğrudan Game (sabah, gündem kartı, kahraman cut-in'i yok). */
   startDaily() {
     if (this.leaving) return;
@@ -208,6 +251,8 @@ export class TitleScene extends Phaser.Scene {
     this.leaving = false;
     this.stage = null;
     this.sheetProbe = { open: null, close: null };
+    this.venueProbe = emptyVenueProbe();
+    this.venueBtn = null;
     this.cameras.main.setBackgroundColor(KIT.desk);
     Funnel.mark('title');
     Audio.loadMusic(this); // efektler + müzik: açılış bittikten sonra yüklenir
@@ -252,14 +297,15 @@ export class TitleScene extends Phaser.Scene {
       detail: () => this.details(),
       detailLabel: DETAIL_LABEL,
       notice: aday ? SURVIVOR.text.stamp : null,
-      blocked: () => this.leaving || !!this.sheetProbe.open,
+      venue: aday && VENUES.length > 1 && (data?.mode ?? 'survivor') === 'survivor',
+      blocked: () => this.leaving || this.formOpen || this.venueProbe.open || !!this.sheetProbe.open,
       picked: (p) => {
         this.persona = p.id;
         counter.setText(`${head} · ${p.i + 1}/${ids.length}`);
         showStart(p.locked);
       },
     }));
-    const { start: S, row: R, gear: G, panel: B } = st.place,
+    const { start: S, venue: V, row: R, gear: G, panel: B } = st.place,
       back = backBoxOf(BACK_LABEL);
 
     // --- üst şerit ---
@@ -311,14 +357,17 @@ export class TitleScene extends Phaser.Scene {
     }
 
     // --- başlat: kilitli karakterde yerine koyu düğme; dokununca koşul sallanır ---
-    const mk = (label: string, fn: () => void, main: true | 'dark') =>
-        button(this, S.x + S.w / 2, S.y + S.h / 2, S.w, S.h, label, fn, main),
+    const full = V ? V.x + V.w - S.x : S.w,
+      mk = (label: string, fn: () => void, main: true | 'dark', w = S.w) =>
+        button(this, S.x + w / 2, S.y + S.h / 2, w, S.h, label, fn, main),
       btn = mk('MESAİYE BAŞLA', () => this.start(), true),
-      lockBtn = mk(`🔒 ${OPENING.lockedBtn}`, () => this.stage?.nope(), 'dark');
+      lockBtn = mk(`🔒 ${OPENING.lockedBtn}`, () => this.stage?.nope(), 'dark', full),
+      floorBtn = V && this.floorButton(V);
     (btn.list[1] as Phaser.GameObjects.Text).setFontSize(S.h >= 56 ? 20 : 18);
     showStart = (locked) => {
       btn.setVisible(!locked);
       lockBtn.setVisible(locked);
+      floorBtn?.setVisible(!locked);
     };
     showStart(st.current.locked);
 

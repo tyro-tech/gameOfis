@@ -48,6 +48,8 @@ export interface StageIn {
   wide: boolean;
   /** en uzun figürün boyu (çizim pikseli) */
   tallest?: number;
+  /** BAŞLA'nın sağında kat düğmesi (Survivor mekân seçimi) */
+  venue?: boolean;
 }
 export interface StagePlace {
   wide: boolean;
@@ -59,6 +61,8 @@ export interface StagePlace {
   /** metin bloğunun yeri (ızgaranın üstü) */
   text: Rect;
   start: Rect;
+  /** kat düğmesi: BAŞLA satırının sağ ucu (`start` o kadar daralır); yoksa null */
+  venue: Rect | null;
   /** Vaka / Özlük / Sicil satırı (kutular eşit bölünür) */
   row: Rect;
   gear: Rect;
@@ -71,6 +75,12 @@ export interface StagePlace {
   /** figürün üstünde sayaç satırına yer var mı */
   head: boolean;
 }
+
+/** BAŞLA satırını böler: solda geniş BAŞLA, sağda `w` enli kat düğmesi */
+const split = (r: Rect, w: number, gap: number, on?: boolean): Pick<StagePlace, 'start' | 'venue'> =>
+  on
+    ? { start: { ...r, w: r.w - w - gap }, venue: { x: Math.round(r.x + r.w - w), y: r.y, w, h: r.h } }
+    : { start: r, venue: null };
 
 export function stagePlace(o: StageIn): StagePlace {
   const { W, H, k, safe, touch } = o,
@@ -120,7 +130,12 @@ export function stagePlace(o: StageIn): StagePlace {
         w: pw - 2 * pad,
         h: fy - (low ? 6 : 14) - py - (low ? 10 : 16),
       },
-      start: { x: m, y: startY, w: W - 2 * m, h: sh },
+      ...split(
+        { x: m, y: startY, w: W - 2 * m, h: sh },
+        big ? 120 : W >= 360 ? 92 : 80,
+        low ? 6 : 8,
+        o.venue,
+      ),
       row: { x: m, y: rowY, w: W - 2 * m, h: rowH },
       gear: { x: W - 12 - 44, y: safe.top + 8, w: 44, h: 44 },
       a,
@@ -174,7 +189,7 @@ export function stagePlace(o: StageIn): StagePlace {
       w: pw - 2 * pad,
       h: fy - (phone ? 6 : 12) - py - (phone ? 8 : 15),
     },
-    start: { x: x + pad - 2, y: startY, w: pw - 2 * pad + 6, h: sh },
+    ...split({ x: x + pad - 2, y: startY, w: pw - 2 * pad + 6, h: sh }, 84, 4, o.venue),
     row: { x: rx, y: ty, w: rw, h: bh },
     gear: { x: W - safe.right - mx - gw, y: ty, w: gw, h: bh },
     a,
