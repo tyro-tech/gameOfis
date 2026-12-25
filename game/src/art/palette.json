@@ -124,5 +124,15 @@
     "ink": ["a06e68", "a87670", "b07e78", "b88680", "c08e88", "c89690", "d09e98", "d8a6a0"],
     "metal": ["515857", "5c6362", "676e6d", "727978", "7d8483", "888f8e", "939a99", "9ea5a4"],
     "rubber": ["4b5245", "545b4e", "5d6457", "666d60", "6f7669", "787f72", "81887b", "8a9184"]
+  },
+  "roof": {
+    "_note": "Çatı terası zemin rampaları, koyudan açığa; roof-art.ts okur. Güneşte solmuş gri-bej kaplama: koyu uç serin (gölge), açık uç sıcak (güneş); Yemekhane'nin kreminden gri. Lacivert takım (435a99) kaplama, çakıl, plak ve şaptan en az 60 parlaklık ayrışır; beyaz mermi açık kalır. petrol panel camı, ochre jeneratör sacı (eşya karelerinde). OFIS'e girmez.",
+    "skin": ["858b99", "979da8", "adaeaf", "bebaae", "c6c2b5", "cecabb", "d6d1c1", "ded8c7"],
+    "gravel": ["7f8590", "92979f", "a5a4a1", "b2aea3", "bbb7ab", "c4bfb2", "cdc8ba", "d6d0c1"],
+    "deck": ["84766f", "978473", "aa9178", "ba9f7e", "c7ab87", "d1b693", "dac1a0", "e2ccad"],
+    "paver": ["8c929e", "a0a5ae", "b5b5b4", "c8c5bb", "cfccc1", "d6d2c6", "dcd8cb", "e2ddd0"],
+    "slab": ["7f858c", "8e949a", "9da2a7", "abafb2", "b6b9ba", "c0c2c1", "c9cac7", "d2d2cd"],
+    "petrol": ["16292e", "1c363c", "23444a", "2c535a", "38656c", "4b7c82", "6b999c", "9dc0bf"],
+    "ochre": ["4f3d28", "6b5233", "8a6c42", "a68452", "bb9a63", "ccae78", "dcc393", "e9d7b3"]
   }
 }

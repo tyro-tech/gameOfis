@@ -506,7 +506,8 @@
     },
     "cati": {
       "top": "Mola Kotası Planlama Uzmanı · ÇATI · CEO",
-      "q": "Resmî değil, terasta konuşuyoruz. Not alınıyor."
+      "q": "Resmî değil, terasta konuşuyoruz. Not alınıyor.",
+      "map": "cati"
     },
     "metrobus": {
       "top": "Saha Adayı (Hareketli) · HAT · Anons Sistemi",

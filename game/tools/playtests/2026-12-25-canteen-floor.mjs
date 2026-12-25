@@ -1,9 +1,9 @@
 // Yemekhane (kat −1; office-rooms.json maps.yemekhane, art/canteen-art.ts) kareleri: lobi, salon, servis hattı, mutfak,
 // kasa, iade, kalabalık an (~180 düşman, XP, düşman mermisi), 3×3 blok kuşbakışı ve "Açık Ofis | Otopark | Yemekhane"
 // yan yana (aynı tohum, aynı kalabalık). Telefon 402×874 (DPR 3), PC 1440×900. Sonraki mekân için SPOTS, ROOM_SPOT ve
-// YAN'a satır ekle (Sunucu Odası: VENUE=sunucu, Arşiv Bodrumu: VENUE=arsiv).
+// YAN'a satır ekle (Sunucu Odası: VENUE=sunucu, Arşiv Bodrumu: VENUE=arsiv, Çatı: VENUE=cati).
 // Önce derle (`npm run game:build`). Sessiz (?test, --mute-audio, of_mute=1).
-//   npx vite-node game/tools/playtests/2026-12-25-canteen-floor.mjs [klasör]   (VENUE=yemekhane|sunucu|toplanti|arsiv, DIST=<dist>,
+//   npx vite-node game/tools/playtests/2026-12-25-canteen-floor.mjs [klasör]   (VENUE=yemekhane|sunucu|toplanti|arsiv|cati, DIST=<dist>,
 //   SEED=7, ONLY=yer,kalabalik,ozet,kus,kapi,yan,kart)
 import { spawn } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -46,15 +46,24 @@ const SPOTS = {
     kompakt: ['compact-a', 144, 150],
     kabul: ['intake-a', 144, 150],
   },
+  cati: {
+    klima: ['klima-a', 144, 190],
+    mola: ['mola-a', 144, 190],
+    teknik: ['teknik-a', 110, 190],
+    panel: ['panel-a', 144, 144],
+    jenerator: ['gen-a', 144, 190],
+    anten: ['mast-a', 170, 200],
+  },
 }[VENUE];
 const CROWD = Object.values(SPOTS)[0];
-/** duvarlı odanın karesi (kapı kareleri buradan) ve yan yana karşılaştırılan mekânlar */
+/** duvarlı odanın karesi (kapı kareleri buradan; burada adı olmayan mekânda, ör. cati, kapı bölümü atlanır) ve yan yana karşılaştırılan mekânlar */
 const ROOM_SPOT = { yemekhane: 'mutfak', sunucu: 'izleme', toplanti: 'salon', arsiv: 'imza' }[VENUE];
 const YAN = {
   yemekhane: ['acik', 'otopark', VENUE],
   sunucu: ['otopark', 'yemekhane', VENUE],
   toplanti: ['yemekhane', 'sunucu', VENUE],
   arsiv: ['yemekhane', 'sunucu', VENUE],
+  cati: ['yemekhane', 'sunucu', VENUE],
 }[VENUE];
 const here = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const OUT = path.resolve(process.argv[2] || path.join(here, `../docs/generated/mekan-${VENUE}`));

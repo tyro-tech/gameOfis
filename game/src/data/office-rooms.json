@@ -118,7 +118,22 @@
     "ar_cart": [34, 34],
     "ar_steps": [24, 30],
     "ar_stool": [16, 18],
-    "ar_drawer": [34, 38]
+    "ar_drawer": [34, 38],
+    "ct_ac_b": [64, 48],
+    "ct_ac_c": [96, 48],
+    "ct_solar": [96, 32],
+    "ct_gen": [96, 48],
+    "ct_pipe": [64, 16],
+    "ct_mast": [16, 80],
+    "ct_parasol": [64, 64],
+    "ct_bench": [48, 16],
+    "ct_lift": [192, 64],
+    "ct_board": [48, 32],
+    "ct_plant": [24, 34],
+    "ct_chair": [22, 28],
+    "ct_tray": [64, 12],
+    "ct_reel": [28, 26],
+    "ct_crow": [18, 15]
   },
   "anim": {
     "prack": 2,
@@ -133,7 +148,9 @@
     "ar_shelf_a": 3,
     "ar_shelf_b": 3,
     "ar_side_a": 3,
-    "ar_side_b": 3
+    "ar_side_b": 3,
+    "ct_ac_b": 3,
+    "ct_ac_c": 3
   },
   "glow": {
     "pdesk": -17,
@@ -3935,6 +3952,293 @@
                       "kind": "exec",
                       "spawn": false
                     }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "cati": {
+      "_doc": "Çatı terası (docs/design/survivor-mode.md §5). Alanlar otopark ile aynı; paint = art/roof-art.ts roofFloor (kayıt art/venue-paint.ts), pads = ROOF_MARKS (gravel ince çakıl, deck ahşap teras, path beton servis plağı, slab teknik oda şapı, shade süsün güneş gölgesi: w taban eni, h gölge boyu; oda koordinatı). KIRMIZI ÇİZGİ: çatının kenarı hiç görünmez; korkuluk, boşluk, şehir, şaft, sarkan nesne çizilmez, zemin her yerde sağlam. near: lobinin hemen altındaki blok her tohumda mola (deck + şemsiye; mola kotası kuralı burayı kullanır). Deck kutusu = varyantın deck işareti (blokta aynalanır). Lobi: asansör makine dairesi (ct_lift, katı; duvar şeridini örter, üç asansör nişlerine oturur); tabelada yalnız yukarı ok. Teknik oda otoparkın metal kapısıyla (pk_door). ct_sicak ve ct_soguk (128×104, 3 kare, yarı saydam) haritada durmaz: klima kuralı koyar. Seçim: survivor.json venues.cati.",
+      "_density": "Engel az ve büyük: bir blokta en çok bir küme (iki panel sırası ve mola bankı hariç); hepsi 16'lık ızgaraya oturur. Eşya payı ≤ %3, duvar + eşya ≤ %4, ekran başına küme ≤ 0,8 (floor-density.test). Katılar arası ≤ 8 ya da ≥ 44 birim (floor-plan.test). Güneş gölgesi blok kenarına değmez (roof-art.test). Süste çöp kovası yok: kırılabilir (loot.json) sanılmasın.",
+      "pic": { "at": "panel-b", "x": 146, "y": 118 },
+      "paint": "roof",
+      "walls": { "wall": "pk_door" },
+      "sign": "ct_sign",
+      "spine": { "every": 2, "zone": "terrace" },
+      "near": { "at": [0, 1], "zone": "mola" },
+      "solid": [
+        "ct_lift",
+        "ct_ac_b",
+        "ct_ac_c",
+        "ct_solar",
+        "ct_gen",
+        "ct_pipe",
+        "ct_mast",
+        "ct_parasol",
+        "ct_bench",
+        "ct_board"
+      ],
+      "decor": {
+        "alpha": 0.92,
+        "tint": "#e4e0da",
+        "keys": ["ct_plant", "ct_chair", "ct_tray", "ct_reel", "ct_crow"]
+      },
+      "obstacle": { "areaMax": 0.03, "gapMin": 200 },
+      "lobby": {
+        "floor": { "pattern": "tile", "a": "#bebaae", "b": "#c6c2b5" },
+        "variant": {
+          "id": "lobby",
+          "pads": [
+            { "x": 64, "y": 50, "w": 160, "h": 32, "style": "path" },
+            { "x": 128, "y": 80, "w": 32, "h": 224, "style": "path" },
+            { "x": 170, "y": 150, "w": 120, "h": 120, "style": "gravel" },
+            { "x": 26, "y": 50, "w": 12, "h": 12, "style": "shade" },
+            { "x": 66, "y": 205, "w": 16, "h": 9, "style": "shade" }
+          ],
+          "items": [
+            ["ct_lift", 144, 17],
+            ["elevator", 96, 28],
+            ["elevator", 144, 28],
+            ["elevator", 192, 28],
+            ["ct_plant", 32, 38],
+            ["ct_chair", 74, 196]
+          ],
+          "lines": [{ "x": 64, "y": 0, "w": 160, "h": 16, "wall": "wall" }],
+          "doors": [
+            [96, 48, "s", "elevator"],
+            [144, 48, "s", "elevator"],
+            [192, 48, "s", "elevator"]
+          ]
+        }
+      },
+      "corridor": { "pattern": "tile", "a": "#bebaae", "b": "#c6c2b5" },
+      "zones": {
+        "terrace": {
+          "weight": 0,
+          "floor": { "pattern": "tile", "a": "#bebaae", "b": "#c6c2b5" },
+          "variants": [
+            {
+              "id": "terrace-a",
+              "pads": [
+                { "x": 110, "y": 40, "w": 170, "h": 130, "style": "gravel" },
+                { "x": 86, "y": 82, "w": 12, "h": 12, "style": "shade" },
+                { "x": 188, "y": 185, "w": 16, "h": 9, "style": "shade" }
+              ],
+              "items": [
+                ["ct_plant", 92, 70],
+                ["ct_chair", 196, 176]
+              ]
+            },
+            {
+              "id": "terrace-b",
+              "pads": [{ "x": 99, "y": 139, "w": 62, "h": 3, "style": "shade" }],
+              "items": [
+                ["ct_ac_b", 208, 120],
+                ["ct_tray", 130, 138]
+              ]
+            },
+            {
+              "id": "terrace-c",
+              "pads": [
+                { "x": 20, "y": 170, "w": 170, "h": 110, "style": "gravel" },
+                { "x": 165, "y": 75, "w": 62, "h": 3, "style": "shade" },
+                { "x": 106, "y": 152, "w": 8, "h": 5, "style": "shade" }
+              ],
+              "items": [
+                ["ct_tray", 196, 74],
+                ["ct_crow", 110, 150]
+              ]
+            },
+            {
+              "id": "terrace-d",
+              "pads": [{ "x": 214, "y": 228, "w": 12, "h": 12, "style": "shade" }],
+              "items": [
+                ["ct_ac_b", 96, 152],
+                ["ct_plant", 220, 216]
+              ]
+            },
+            {
+              "id": "terrace-e",
+              "pads": [
+                { "x": 150, "y": 130, "w": 130, "h": 150, "style": "gravel" },
+                { "x": 84, "y": 111, "w": 16, "h": 9, "style": "shade" },
+                { "x": 110, "y": 119, "w": 16, "h": 9, "style": "shade" }
+              ],
+              "items": [
+                ["ct_chair", 92, 102],
+                ["ct_chair", 118, 110]
+              ]
+            }
+          ]
+        },
+        "klima": {
+          "weight": 40,
+          "floor": { "pattern": "tile", "a": "#bebaae", "b": "#c6c2b5" },
+          "variants": [
+            {
+              "id": "klima-a",
+              "pads": [
+                { "x": 50, "y": 64, "w": 190, "h": 140, "style": "gravel" },
+                { "x": 195, "y": 139, "w": 62, "h": 3, "style": "shade" }
+              ],
+              "items": [
+                ["ct_ac_c", 144, 120],
+                ["ct_tray", 226, 138]
+              ]
+            },
+            {
+              "id": "klima-b",
+              "pads": [{ "x": 64, "y": 96, "w": 12, "h": 12, "style": "shade" }],
+              "items": [
+                ["ct_ac_b", 176, 168],
+                ["ct_plant", 70, 84]
+              ]
+            },
+            {
+              "id": "klima-c",
+              "pads": [
+                { "x": 120, "y": 40, "w": 150, "h": 110, "style": "gravel" },
+                { "x": 206, "y": 199, "w": 16, "h": 9, "style": "shade" }
+              ],
+              "items": [
+                ["ct_ac_c", 128, 168],
+                ["ct_chair", 214, 190]
+              ]
+            }
+          ]
+        },
+        "panel": {
+          "weight": 15,
+          "floor": { "pattern": "tile", "a": "#bebaae", "b": "#c6c2b5" },
+          "variants": [
+            {
+              "id": "panel-a",
+              "pads": [{ "x": 66, "y": 56, "w": 170, "h": 160, "style": "gravel" }],
+              "items": [
+                ["ct_solar", 144, 96],
+                ["ct_solar", 144, 176]
+              ]
+            },
+            {
+              "id": "panel-b",
+              "items": [
+                ["ct_solar", 112, 128],
+                ["ct_ac_b", 192, 120]
+              ]
+            }
+          ]
+        },
+        "gen": {
+          "weight": 12,
+          "floor": { "pattern": "tile", "a": "#bebaae", "b": "#c6c2b5" },
+          "variants": [
+            {
+              "id": "gen-a",
+              "pads": [{ "x": 48, "y": 152, "w": 192, "h": 32, "style": "path" }],
+              "items": [
+                ["ct_gen", 112, 120],
+                ["ct_pipe", 192, 136]
+              ]
+            },
+            {
+              "id": "gen-b",
+              "pads": [
+                { "x": 24, "y": 30, "w": 150, "h": 90, "style": "gravel" },
+                { "x": 228, "y": 214, "w": 20, "h": 9, "style": "shade" }
+              ],
+              "items": [
+                ["ct_gen", 176, 152],
+                ["ct_pipe", 96, 168],
+                ["ct_reel", 238, 206]
+              ]
+            }
+          ]
+        },
+        "mast": {
+          "weight": 8,
+          "floor": { "pattern": "tile", "a": "#bebaae", "b": "#c6c2b5" },
+          "variants": [
+            {
+              "id": "mast-a",
+              "pads": [
+                { "x": 62, "y": 104, "w": 160, "h": 130, "style": "gravel" },
+                { "x": 61, "y": 187, "w": 62, "h": 3, "style": "shade" }
+              ],
+              "items": [
+                ["ct_mast", 136, 136],
+                ["ct_tray", 92, 186]
+              ]
+            }
+          ]
+        },
+        "mola": {
+          "weight": 8,
+          "floor": { "pattern": "tile", "a": "#bebaae", "b": "#c6c2b5" },
+          "variants": [
+            {
+              "id": "mola-a",
+              "pads": [
+                { "x": 128, "y": -16, "w": 32, "h": 64, "style": "path" },
+                { "x": 40, "y": 48, "w": 208, "h": 190, "style": "deck" },
+                { "x": 54, "y": 88, "w": 12, "h": 12, "style": "shade" },
+                { "x": 222, "y": 88, "w": 12, "h": 12, "style": "shade" }
+              ],
+              "items": [
+                ["ct_parasol", 144, 112],
+                ["ct_bench", 88, 136],
+                ["ct_bench", 200, 136],
+                ["ct_plant", 60, 76],
+                ["ct_plant", 228, 76]
+              ]
+            },
+            {
+              "id": "mola-b",
+              "pads": [
+                { "x": 128, "y": -16, "w": 32, "h": 64, "style": "path" },
+                { "x": 40, "y": 48, "w": 208, "h": 190, "style": "deck" },
+                { "x": 220, "y": 98, "w": 12, "h": 12, "style": "shade" },
+                { "x": 178, "y": 215, "w": 16, "h": 9, "style": "shade" }
+              ],
+              "items": [
+                ["ct_parasol", 112, 112],
+                ["ct_bench", 168, 136],
+                ["ct_bench", 112, 200],
+                ["ct_plant", 226, 86],
+                ["ct_chair", 186, 206]
+              ]
+            }
+          ]
+        },
+        "teknik": {
+          "weight": 9,
+          "floor": { "pattern": "tile", "a": "#bebaae", "b": "#c6c2b5" },
+          "variants": [
+            {
+              "id": "teknik-a",
+              "pads": [
+                { "x": 70, "y": 52, "w": 148, "h": 113, "style": "slab" },
+                { "x": 120, "y": 162, "w": 32, "h": 32, "style": "path" },
+                { "x": 176, "y": 92, "w": 20, "h": 9, "style": "shade" },
+                { "x": 81, "y": 197, "w": 62, "h": 3, "style": "shade" }
+              ],
+              "items": [
+                ["ct_board", 104, 80],
+                ["ct_reel", 186, 84],
+                ["ct_tray", 112, 196]
+              ],
+              "rooms": [
+                {
+                  "x": 64,
+                  "y": 48,
+                  "w": 160,
+                  "h": 112,
+                  "wall": "wall",
+                  "doors": [
+                    { "side": "s", "at": 0.4, "kind": "storage" },
+                    { "side": "e", "at": 0.75, "kind": "storage", "spawn": false }
                   ]
                 }
               ]

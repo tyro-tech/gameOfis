@@ -5,6 +5,7 @@ import { officeArtPixels, ZONE_ICON_FRAMES } from '../art/office-art';
 import { CANTEEN_DOORS, CANTEEN_MARKS } from '../art/canteen-art';
 import { PARKING_DOORS, PARKING_MARKS, markStyle } from '../art/parking-art';
 import { MEETING_DOORS, MEETING_MARKS } from '../art/meeting-art';
+import { ROOF_MARKS } from '../art/roof-art';
 import { SERVER_MARKS } from '../art/server-art';
 import { VENUE_PAINT } from '../art/venue-paint';
 import {
@@ -37,7 +38,7 @@ import {
 
 const SEEDS = Array.from({ length: 500 }, (_, k) => (k * 2654435761 + 12345) >>> 0);
 /** kendi haritası ve zemin resmi olan Survivor mekânları (veri sırasıyla) */
-const VENUES = ['otopark', 'yemekhane', 'sunucu', 'toplanti', 'arsiv'];
+const VENUES = ['otopark', 'yemekhane', 'sunucu', 'toplanti', 'arsiv', 'cati'];
 const R = 6; // her tohumda (−6..6)² = 169 blok
 
 describe('kat planı (F6M)', () => {
@@ -769,6 +770,80 @@ describe('Arşiv Bodrumu (kat −2, maps.arsiv)', () => {
         if (/^(rail|mat|paper)$/.test(pd.style))
           for (const t of things) expect(hit(pd, t), `${v.id} ${pd.style} × ${t.id}`).toBe(false);
     }
+  });
+});
+
+describe('Çatı terası (maps.cati)', () => {
+  const V = allVariants('cati'),
+    M = mapOf('cati')!,
+    hit = (a: PlanRect, b: PlanRect) =>
+      a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+
+  it('zemin işaretleri çizilebilir ve yazısız; doluluk ≤ %35, 64×64 boş cep; süste kırılabilir türü yok', () => {
+    for (const { v } of V)
+      for (const mirror of [false, true]) {
+        const loc = expandVariant(v, mirror),
+          p = { ...planBlock(0, 0, 1), ...loc, room: { x: 0, y: 0, w: ROOM, h: ROOM } };
+        expect(fillRatio(p), v.id).toBeLessThanOrEqual(FLOOR.fillMax);
+        expect(hasPocket(p), v.id).toBe(true);
+        for (const pd of loc.pads) {
+          expect(ROOF_MARKS, `${v.id} ${pd.style}`).toContain(pd.style);
+          expect(pd.t, v.id).toBeUndefined();
+        }
+      }
+    for (const k of M.decor!.keys) expect(k).not.toMatch(/bin|cop|sebil|cooler|print|yazici|box|koli/);
+    expect(M.obstacle.areaMax).toBeLessThanOrEqual(0.03);
+  });
+  it('mola alanı: her tohumda lobinin altındaki blok; deck, şemsiye ve iki bank var, deck üstünde ≥ 48 boş şerit', () => {
+    expect(M.near).toEqual({ at: [0, 1], zone: 'mola' });
+    const seen = new Set<string>();
+    for (let seed = 0; seed < 200; seed++) {
+      const p = planBlock(0, 1, seed, 'cati'),
+        deck = p.pads.filter((d) => d.style === 'deck');
+      expect(p.zone, `${seed}`).toBe('mola');
+      seen.add(p.variant);
+      expect(deck).toHaveLength(1);
+      expect(p.items.filter((it) => it.key === 'ct_parasol')).toHaveLength(1);
+      expect(p.items.filter((it) => it.key === 'ct_bench')).toHaveLength(2);
+      const [d] = deck;
+      for (const r of solidItems(p, 'cati')) {
+        expect(r.x >= d.x && r.x + r.w <= d.x + d.w && r.y >= d.y && r.y + r.h <= d.y + d.h).toBe(true);
+      }
+      // boydan boya boş şerit: deck üstünde 48 birim yükseklikte bir kuşak
+      const free = Array.from({ length: d.h - 48 }, (_, k) => ({ x: d.x, y: d.y + k, w: d.w, h: 48 }));
+      expect(free.some((q) => !solidItems(p, 'cati').some((r) => hit(q, r)))).toBe(true);
+    }
+    expect(seen.size).toBe(2);
+  });
+  it('lobi: makine dairesi katı, üç asansör kapısı onun dibinde; kahramanın çevresi boş', () => {
+    const p = planBlock(0, 0, 7, 'cati'),
+      house = p.items.find((it) => it.key === 'ct_lift')!,
+      r = itemRect(house);
+    expect(p.doors.filter((d) => d.kind === 'elevator')).toHaveLength(3);
+    for (const d of p.doors) {
+      expect(Math.abs(d.y - r.y - r.h)).toBeLessThanOrEqual(1);
+      expect(d.x > r.x && d.x < r.x + r.w).toBe(true);
+    }
+    for (const s of solidItems(p, 'cati')) expect(hit(s, { x: -44, y: -44, w: 88, h: 88 })).toBe(false);
+  });
+  it('teknik oda: tek tür, duvarlı, otoparkın metal kapısıyla; klima sık (blokların ≥ %25i), anten seyrek (≤ %8)', () => {
+    const rooms = V.filter(({ v }) => v.rooms?.length);
+    expect(rooms.map(({ zone }) => zone)).toEqual(['teknik']);
+    const keys = expandVariant(rooms[0].v, false, 'cati').walls.filter((w) => w.door);
+    expect([...new Set(keys.map((w) => w.key))].sort()).toEqual(['pk_door_h_0', 'pk_door_v_0']);
+    let ac = 0,
+      mast = 0,
+      n = 0;
+    for (const seed of SEEDS.slice(0, 8))
+      for (let i = -6; i <= 6; i++)
+        for (let j = -6; j <= 6; j++) {
+          const it = planBlock(i, j, seed, 'cati').items;
+          n++;
+          if (it.some((q) => /^ct_ac_/.test(q.key))) ac++;
+          if (it.some((q) => q.key === 'ct_mast')) mast++;
+        }
+    expect(ac / n).toBeGreaterThanOrEqual(0.25);
+    expect(mast / n).toBeLessThanOrEqual(0.08);
   });
 });
 
