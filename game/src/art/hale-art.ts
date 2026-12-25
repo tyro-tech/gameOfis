@@ -788,7 +788,7 @@ const post = (c: Cel, x: number, y0: number, y1: number) =>
   );
 /** Levhayı diker: omzundan kaldırır, tek hamlede yere saplar, dirseğini dayayıp kendi köşesine çekilir. */
 function plantF(i: number) {
-  const plate = (x: number, y: number, foot: number) => (c: Cel) => {
+  const held = (x: number, y: number, foot: number) => (c: Cel) => {
     post(c, x + 5.5, y + 13, foot);
     stampAt(c, PLATE, x, y);
   };
@@ -803,7 +803,7 @@ function plantF(i: number) {
       hair: [0.8, 0.4],
       near: NEAR,
       far: { el: [4.6, 0.6], ha: [9, -2.6] },
-      under: plate(38, 2, 28),
+      under: held(38, 2, 28),
     },
     {
       feet: [
@@ -822,7 +822,7 @@ function plantF(i: number) {
           const e = Math.abs(Math.hypot((x - 49) / 12, (y - 45) / 4.4) - 1);
           return y < 43.5 && e < 0.13 ? (Math.floor(x / 3) % 3 ? VIO : VIO_HI) : null;
         });
-        plate(43, 22, 46)(c);
+        held(43, 22, 46)(c);
       },
     },
     {
@@ -836,25 +836,107 @@ function plantF(i: number) {
       hair: [0.6, 0.2],
       near: NEAR,
       far: { el: [8.4, -3], ha: [3.2, -4.4] },
-      under: plate(43, 22, 46),
+      under: held(43, 22, 46),
     },
   ];
   return haleFigure(P[i]);
 }
-/** Sahada kalan levha 24×32: 0 duruyor, 1 susturma nabzı (gri-mor halka). Taban y=30, çapa (0.5, 30/32). */
+/**
+ * Sahada kalan levha 24×32 (taban y=30, çapa 0.5 / 30/32; bağ `art/sig-art.ts` → `systems/sig-place.ts`): `hale_dnd`
+ * bekleyiş (2: kanca ışığı söner, yanar), `hale_dndin` dikilme (3: havada eğik, saplanır, titrer), `hale_dndhit` nabız
+ * (3: plaka parlar, dar halka açılıp kopar), `hale_dndout` kalkış (3: yerden çıkar, yana döner, söner).
+ */
 export const DND_W = 24,
   DND_H = 32;
 export const DND_ANCHOR = { x: 0.5, y: 30 / DND_H };
+const STEEL = tones('#4a4658', '#6a6580', '#8d88a4', '#b6b1ca', '#dcd9e8', '#ffffff');
+/** plaka: `lean` satır kayması (üst uç, px), `on` parlak yüz */
+const plate = (c: Cel, x: number, y: number, lean = 0, on = false) => {
+  const key = on ? { ...KEY, q: '#8a5cf0', Q: '#6a3fd0', p: '#ffffff' } : KEY;
+  PLATE.forEach((r, j) =>
+    c.stamp(x + Math.round((lean * (PLATE.length - 1 - j)) / PLATE.length), y + j, [r], key),
+  );
+};
+const base = (c: Cel) => c.ball(STEEL, 12, 29, 4, 1.4);
+/** levhanın çevresinde dar halka: `keep` kalan yay payı */
+const hum = (c: Cel, r: number, keep: number) =>
+  c.light((x, y) => {
+    const dx = x - 12,
+      dy = (y - 13.5) * 0.95,
+      e = Math.abs(Math.hypot(dx, dy) - r),
+      q = ((Math.atan2(dy, dx) / Math.PI + 1) * 3) % 1; // altı yay
+    if (Math.abs(q - 0.5) * 2 > keep) return null;
+    return e < 0.6 ? VIO_HI : e < 1.3 ? '#a9a4c4' : null;
+  });
 function dndF(i: number) {
   const c = new Cel(DND_W, DND_H);
-  if (i)
-    c.light((x, y) => {
-      const e = Math.abs(Math.hypot(x - 12, (y - 13.5) * 0.95) - 10.6);
-      return e < 0.6 ? VIO_HI : e < 1.3 ? '#a9a4c4' : null;
-    });
   post(c, 12, 19, 30);
-  c.ball(tones('#4a4658', '#6a6580', '#8d88a4', '#b6b1ca', '#dcd9e8', '#ffffff'), 12, 29, 4, 1.4);
-  stampAt(c, PLATE, 7, 6);
+  base(c);
+  plate(c, 7, 6);
+  if (i) c.box(VIO, 11, 7, 3, 1);
+  return c;
+}
+function dndIn(i: number) {
+  const c = new Cel(DND_W, DND_H);
+  if (i === 0) {
+    // havada: üstünde hız çizgileri, altında ince gölge
+    c.light((x, y) => (y < 5 && (Math.abs(x - 9) < 0.6 || Math.abs(x - 16) < 0.6) ? VIO : null));
+    post(c, 12, 16, 25);
+    plate(c, 6, 4, 2);
+    c.box('#2a2633', 10, 29, 5, 1);
+    return c;
+  }
+  if (i === 1) {
+    // saplandı: plaka tabana iner, iki yana ses kırıntısı
+    c.light((x, y) => {
+      const e = Math.abs(Math.hypot((x - 12) / 10.4, (y - 28.4) / 2.6) - 1);
+      return y > 26 && e < 0.24 ? (Math.abs(x - 12) > 7 ? VIO_HI : VIO) : null;
+    });
+    post(c, 12, 22, 30);
+    base(c);
+    plate(c, 7, 11);
+    for (const [x, y] of [
+      [3, 23],
+      [20, 22],
+      [5, 20],
+      [19, 25],
+    ])
+      c.px(VIO_HI, x, y);
+    return c;
+  }
+  post(c, 12, 19, 30);
+  base(c);
+  plate(c, 7, 6, -1);
+  return c;
+}
+function dndHit(i: number) {
+  const c = new Cel(DND_W, DND_H);
+  hum(c, [8.6, 10, 10.6][i], [1, 0.72, 0.36][i]);
+  post(c, 12, 19, 30);
+  base(c);
+  plate(c, 7, i ? 6 : 5, 0, i < 2);
+  return c;
+}
+function dndOut(i: number) {
+  const c = new Cel(DND_W, DND_H);
+  if (i === 0) {
+    // yerden sökülür
+    post(c, 12, 16, 27);
+    plate(c, 7, 3, -1);
+    c.box('#2a2633', 9, 29, 6, 1).px('#8d88a4', 7, 28).px('#8d88a4', 17, 28);
+    return c;
+  }
+  if (i === 1) {
+    // yana döner: plaka kenardan görünür
+    post(c, 12, 15, 24);
+    c.box('#fffdf4', 11, 3, 1, 14).box('#5b34b8', 12, 3, 1, 14).box('#44248e', 13, 4, 1, 12);
+    return c;
+  }
+  c.light((x, y) => {
+    const dx = Math.abs(x - 12.5),
+      dy = Math.abs(y - 10.5);
+    return dx < 0.6 && dy < 5 ? VIO_HI : dy < 0.6 && dx < 4 ? VIO_HI : dx + dy < 3 ? '#ffffff' : null;
+  });
   return c;
 }
 
@@ -879,7 +961,10 @@ export const HALE_FRAMES = framesOf(HALE_ANIMS);
 /** Levhalı sürüm (silah değişince): dikme pozu + sahada kalan levha. Bugünkü atlasta karşılığı yok. */
 export const HALE_SIGN_ANIMS: typeof HALE_ANIMS = {
   hale_plant: { n: 3, fps: 10, repeat: 0, f: plantF },
-  hale_dnd: { n: 2, fps: 4, repeat: -1, f: dndF },
+  hale_dnd: { n: 2, fps: 2, repeat: -1, f: dndF },
+  hale_dndin: { n: 3, fps: 15, repeat: 0, f: dndIn },
+  hale_dndhit: { n: 3, fps: 12, repeat: 0, f: dndHit },
+  hale_dndout: { n: 3, fps: 10, repeat: 0, f: dndOut },
 };
 export const HALE_SIGN_FRAMES = framesOf(HALE_SIGN_ANIMS);
 

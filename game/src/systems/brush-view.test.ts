@@ -10,6 +10,8 @@ import {
   HUSH_T,
   PALM_T,
   POP_T,
+  SEAL_GEN,
+  SEAL_T,
   ARCS,
   arcCell,
   bitsCell,
@@ -24,6 +26,8 @@ import {
   radialJobs,
   radialOf,
   ringCell,
+  sealCell,
+  stampCell,
   wakeCell,
   type BrushSpec,
 } from '../art/brush-table';
@@ -138,6 +142,19 @@ describe('fırça efektleri: çizim', () => {
               expect(n, `${id} R${R} v${v} f${f} yalnız piksel`).toBeGreaterThan(0);
             }
           }
+  });
+  it('söz mührü: yaylar tam yarıçap × kuşak payında, dışına taşmaz; damga kuşakla küçülür', () => {
+    for (const R of [29, 48, 70])
+      for (let g = 0; g < SEAL_GEN.length; g++)
+        for (let f = 0; f < SEAL_T.length; f++) {
+          const m = reach(sealCell(R, g, f));
+          expect(m, `R${R} g${g} f${f}`).toBeLessThanOrEqual(R * SEAL_GEN[g] + 0.75);
+          if (f === 2) expect(m, `R${R} g${g} f${f}`).toBeGreaterThan(R * SEAL_GEN[g] - 2);
+        }
+    const area = [0, 1, 2].map((g) => stampCell(true, g, 2).d.filter((v) => v > 0).length);
+    expect(area[1]).toBeLessThan(area[0]);
+    expect(area[2]).toBeLessThan(area[1]);
+    expect(SEAL_T[SEAL_T.length - 1]).toBeLessThanOrEqual(0.36);
   });
   it('rüzgâr: ucu tam menzil, yanı tam en; hiçbir karede hasar şeridinin dışına taşmaz', () => {
     for (const [L, W, rich] of [
