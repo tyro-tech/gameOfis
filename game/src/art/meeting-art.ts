@@ -2,12 +2,12 @@
  * Toplantı Katı (kat 22) çizimleri: Survivor'ın dördüncü yeni mekânı (`docs/design/survivor-mode.md` §5). Kodla çizilir.
  *
  * - Eşya kareleri (`mt_*`): oval toplantı masaları (tek katı parça), masanın koltuk sıraları (süs), boş sunum ekranı
- *   (3 kare bekleme noktaları), alçak kanepe adası, yüksek masa, ikili telefon kabini, tekerlekli beyaz tahta (kutular
- *   ve oklar; yazı yok). Kural `office-art.ts` ile aynı: 1 px `#15171c`, ışık sol üst, alt orta çapa. Marka, yazı yok.
+ *   (3 kare bekleme noktaları), alçak kanepe adası, yüksek masa, kayıt masası (dizili yaka kartları), tekerlekli beyaz
+ *   tahta (kutular ve oklar; yazı yok). Kural `office-art.ts` ile aynı: 1 px `#15171c`, ışık sol üst, alt orta çapa. Marka, yazı yok.
  * - Salon kapısı üç hâl: `_0` günlük (kanat aralık, yeşil ışık: geçilir), `_1` sonuna kadar açık (grup çıkarken,
  *   `office.ts openDoors`), `_2` kapalı (buzlu cam, kırmızı ışık; kapı kuralını yazan kod kullanır).
  * - Zemin: `block-floor.ts` motoru. Mürdüm-gri 32'lik halı karosu, seyrek üçgen kakma; omurga bloklarında ortadan
- *   kesintisiz geçen açık renkli koşu yolu halısı (`runner` işareti). Renk `palette.json meeting` rampaları.
+ *   geçen açık renkli koşu yolu halısı (`runner` işareti; yalnız lobinin altındaki salonda kesilir). Renk `palette.json meeting` rampaları.
  *
  * Oyuna `venue-paint.ts` kaydıyla girer (yalnız toplantı haritasında).
  */
@@ -282,53 +282,74 @@ function bar(): Grid {
   return outline(g);
 }
 
-/** Ahize işareti (14×6): iki kulak, kavisli sap. */
-const HANDSET = [
-  '..##########..',
-  '.############.',
-  '####......####',
-  '####......####',
-  '####......####',
-  '.##........##.',
-];
-
-/** İkili telefon kabini (48×64): bitişik iki dar kabin; alında ahize işareti ve durum ışığı, cam kapı ardında raf ve tabure. */
-function booth(): Grid {
-  const g = grid(48, 64);
-  rect(g, 1, 1, 46, 9, C.gray); // tepe
-  rect(g, 1, 1, 46, 1, C.steelLo);
-  rect(g, 1, 1, 1, 9, C.steelLo);
-  for (const x of [7, 30]) for (const y of [4, 6]) rect(g, x, y, 11, 1, C.slate); // havalandırma
-  for (const [x, c] of [
-    [1, C.mint],
-    [24, C.red],
-  ] as const) {
-    rect(g, x, 10, 23, 51, C.plum);
-    rect(g, x, 10, 23, 1, C.night);
-    rect(g, x, 11, 1, 50, C.lav);
-    rect(g, x + 22, 11, 1, 50, C.slate);
-    HANDSET.forEach((r, v) => [...r].forEach((q, u) => q === '#' && put(g, x + 2 + u, 13 + v, C.paper)));
-    rect(g, x + 18, 14, 3, 4, c);
-    // cam kapı: içeride ışıklı keçe duvar
-    rect(g, x + 2, 21, 19, 38, C.steelLo);
-    rect(g, x + 2, 21, 19, 1, C.steelHi);
-    rect(g, x + 4, 23, 15, 34, C.lav);
-    for (let k = 0; k < 4; k++) rect(g, x + 6 + k * 4, 28, 1, 14, C.plumHi);
-    rect(g, x + 4, 23, 15, 2, C.goldHi);
-    rect(g, x + 4, 25, 15, 3, C.tape);
-    for (let k = 0; k < 14; k++) {
-      put(g, x + 5 + k, 38 - k, C.skyHi); // cam parlaması
-      if (k < 13) put(g, x + 5 + k, 37 - k, C.skyHi);
-    }
-    rect(g, x + 4, 42, 15, 2, C.woodMd); // raf
-    rect(g, x + 4, 42, 15, 1, C.woodLt);
-    rect(g, x + 7, 48, 9, 3, C.sage); // tabure
-    rect(g, x + 7, 50, 9, 1, C.moss);
-    rect(g, x + 11, 51, 2, 6, C.slate);
-    rect(g, x + 4, 56, 15, 1, C.gray);
-    rect(g, x + 19, 37, 1, 7, C.char); // kol
+/**
+ * Katılımcı kayıt masası (96×32): örtülü uzun alçak masa; üstünde iki sıra yaka kartı, sıra numaratörü ve çiçek; ön
+ * kenardan boyun ipleri sarkar. Kartlarda yazı yok (renk şeridi + yüz lekesi).
+ */
+function checkin(): Grid {
+  const g = grid(96, 32);
+  // örtü: üst yüz ve pilili ön etek
+  rect(g, 1, 7, 94, 14, C.plumHi);
+  rect(g, 1, 7, 94, 1, C.lav);
+  rect(g, 1, 7, 1, 13, C.lav);
+  rect(g, 1, 20, 94, 11, C.plum);
+  rect(g, 1, 20, 94, 1, C.lav);
+  rect(g, 1, 21, 94, 1, C.slate);
+  for (let x = 6; x < 94; x += 8) {
+    rect(g, x, 22, 1, 8, C.slate);
+    rect(g, x + 1, 23, 1, 7, C.plumHi);
   }
-  rect(g, 1, 61, 46, 2, C.char);
+  rect(g, 1, 28, 94, 1, C.gold);
+  rect(g, 1, 30, 94, 1, C.char);
+  // yaka kartları: iki sıra, sağ öndeki ikisi alınmış
+  const STRIP = [C.blue, C.blue, C.green, C.red];
+  for (let r = 0; r < 2; r++)
+    for (let k = 0; k < 8; k++) {
+      if (r && k > 5) continue;
+      const x = 5 + k * 7,
+        y = 9 + r * 6;
+      rect(g, x, y, 5, 4, C.paper);
+      rect(g, x, y, 5, 1, STRIP[(k + r * 3) % 4]);
+      put(g, x + 1, y + 2, C.gray);
+      rect(g, x + 2, y + 2, 2, 1, C.steelLo);
+      rect(g, x, y + 4, 5, 1, C.slate);
+    }
+  // boyun ipleri: kenardan sarkan iki ilmek
+  for (const [x, c] of [
+    [12, C.blue],
+    [40, C.red],
+  ] as const) {
+    rect(g, x, 20, 1, 5, c);
+    rect(g, x + 4, 20, 1, 5, c);
+    rect(g, x + 1, 25, 3, 1, c);
+  }
+  // numaratör: kırmızı gövde, ağzında kâğıt sıra fişi
+  rect(g, 65, 6, 10, 11, C.maroon);
+  round(g, 65, 6, 10, 11);
+  rect(g, 66, 6, 8, 9, C.red);
+  rect(g, 67, 7, 3, 1, C.pink);
+  rect(g, 67, 11, 6, 1, C.night);
+  rect(g, 68, 12, 4, 6, C.paper);
+  rect(g, 68, 17, 4, 1, C.steelLo);
+  // vazo ve çiçek
+  rect(g, 82, 11, 7, 7, C.steel);
+  rect(g, 82, 11, 2, 7, C.white);
+  rect(g, 88, 12, 1, 6, C.steelLo);
+  for (const [x, y] of [
+    [81, 7],
+    [85, 5],
+    [89, 7],
+  ])
+    rect(g, x, y, 1, 5, C.moss);
+  for (const [x, y, c] of [
+    [79, 4, C.pink],
+    [83, 1, C.paper],
+    [88, 3, C.pink],
+  ] as const) {
+    rect(g, x, y + 1, 5, 2, c);
+    rect(g, x + 1, y, 3, 4, c);
+    rect(g, x + 2, y + 1, 1, 2, C.goldHi);
+  }
   return outline(g);
 }
 
@@ -526,7 +547,7 @@ const FRAMES: Record<string, () => Grid> = {
   mt_sofa_0: sofa,
   mt_low_0: low,
   mt_bar_0: bar,
-  mt_booth_0: booth,
+  mt_checkin_0: checkin,
   mt_board_0: board,
   mt_pouf_0: pouf,
   mt_plant_0: plant,
@@ -604,21 +625,21 @@ const fill = (f: Floor, p: FloorMark, m: M, lvl: (x: number, y: number, i: numbe
 };
 
 const PAINTERS: Record<string, Painter> = {
-  // koşu yolu: blok ortasında boydan boya (yalnız omurga blokları; komşusu da omurga, dikiş yok)
-  runner: (f) => {
-    for (let y = 0; y < PK; y++)
+  // koşu yolu: blok ortasında boydan boya (yalnız omurga blokları; komşusu da omurga, dikiş yok). Lobide salonun önünde
+  // kısa biter: uç şeridi
+  runner: (f, p) => {
+    const end = Math.min(PK, p.y + p.h);
+    for (let y = Math.max(0, p.y); y < end; y++)
       for (let x = PK / 2 - RUN; x < PK / 2 + RUN; x++) {
         const i = idx(x, y),
           d = Math.abs(x + 0.5 - PK / 2),
+          // kenara (ve kısa biten uca) uzaklık
+          e = Math.min(RUN - d, end < PK ? end - y - 0.5 : RUN),
           // seyrek baklava dokuma: 40 birimde bir, tek ton
           v = Math.abs(((y + 20) % 40) - 20) + d;
         f.mat[i] = M.runner;
         f.lvl[i] =
-          d > RUN - 1
-            ? 1.6
-            : d > RUN - 4
-              ? 3
-              : 4.3 - (v > 13 && v < 16 ? 1 : 0) - (h2(x, y >> 1, 16) > 0.93 ? 0.9 : 0);
+          e < 1 ? 1.6 : e < 4 ? 3 : 4.3 - (v > 13 && v < 16 ? 1 : 0) - (h2(x, y >> 1, 16) > 0.93 ? 0.9 : 0);
       }
   },
   // tavan ışığı karo karo açar: yuvarlak kademe çizgisi (halka) yok

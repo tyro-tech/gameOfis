@@ -35,7 +35,7 @@ const SPOTS = {
     fuaye: ['foyer-a', 144, 150],
     sunum: ['stage-a', 144, 200],
     uzun: ['salon-c', 104, 210],
-    kabin: ['phone-a', 136, 130],
+    kayit: ['checkin-a', 144, 130],
     ayakustu: ['talk-a', 150, 176],
   },
 }[VENUE];

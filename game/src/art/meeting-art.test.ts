@@ -100,18 +100,18 @@ describe('meeting-art (Toplantı Katı, kat 22)', () => {
     // koşu yolu halıdan seçilir
     expect(lum(RAMPS.runner[4]) - lum(RAMPS.carpet[3])).toBeGreaterThanOrEqual(20);
   });
-  it('blok resimleri: rampa renginde, belirlenimci; dikiş yok (koşu yolu omurgada kesintisiz, başka blokta yok)', () => {
+  it('blok resimleri: rampa renginde, belirlenimci; dikiş yok (koşu yolu yalnız omurgada; lobide alt kenara varmaz)', () => {
     const ok = new Set(TONES.map((h) => parseInt(h, 16))),
-      run = [{ x: 0, y: 0, w: 1, h: 1, style: 'runner' }],
-      edge = (px: Uint8ClampedArray) => {
-        const out: number[] = [];
-        for (let k = 0; k < PK; k++)
-          for (const i of [k, (PK - 1) * PK + k, k * PK, k * PK + PK - 1]) out.push(px[i * 4], px[i * 4 + 2]);
-        return out.join();
+      run = [{ x: 0, y: 0, w: 1, h: PK, style: 'runner' }],
+      // üst, alt ve yan kenar pikselleri
+      edges = (px: Uint8ClampedArray) => {
+        const at = (f: (k: number) => number) =>
+          Array.from({ length: PK }, (_, k) => [px[f(k) * 4], px[f(k) * 4 + 2]]).join();
+        return [at((k) => k), at((k) => (PK - 1) * PK + k), at((k) => k * PK), at((k) => k * PK + PK - 1)];
       },
-      plain = edge(meetingFloor([], [])),
-      spine = edge(meetingFloor(run, []));
-    expect(spine === plain).toBe(false);
+      plain = edges(meetingFloor([], [])),
+      spine = edges(meetingFloor(run, []));
+    expect(spine[0] === plain[0] || spine[1] === plain[1]).toBe(false);
     for (const { zone, v } of allVariants(MAP))
       for (const mirror of [false, true]) {
         const onSpine = zone === LOBBY || zone === mapOf(MAP)!.spine!.zone,
@@ -121,14 +121,16 @@ describe('meeting-art (Toplantı Katı, kat 22)', () => {
         for (let i = 0; i < px.length; i += 4)
           if (px[i + 3] !== 255 || !ok.has((px[i] << 16) | (px[i + 1] << 8) | px[i + 2])) bad++;
         expect(bad, v.id).toBe(0);
-        expect(edge(px) === (onSpine ? spine : plain), `${v.id} ${mirror} kenar`).toBe(true);
+        // lobinin altı salon (`near`): koşu yolu orada kısa biter, alt kenar düz halı
+        const want = zone === LOBBY ? [spine[0], plain[1], spine[2], spine[3]] : onSpine ? spine : plain;
+        expect(edges(px).join('|') === want.join('|'), `${v.id} ${mirror} kenar`).toBe(true);
       }
     const v0 = allVariants(MAP)[1].v;
     expect(paint(v0, false)).toEqual(paint(v0, false));
   });
-  it('koltuk ve ekran süs, masa ve kabin katı', () => {
+  it('koltuk ve ekran süs, masa ve kayıt masası katı', () => {
     for (const k of ['mt_seats_an', 'mt_seats_v', 'mt_screen'])
       expect(decorOf(k, MAP)?.alpha).toBeLessThan(1);
-    for (const k of ['mt_table_a', 'mt_sofa', 'mt_booth', 'mt_board']) expect(decorOf(k, MAP)).toBeNull();
+    for (const k of ['mt_table_a', 'mt_sofa', 'mt_checkin', 'mt_board']) expect(decorOf(k, MAP)).toBeNull();
   });
 });

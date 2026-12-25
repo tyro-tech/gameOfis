@@ -99,7 +99,7 @@
     "mt_sofa": [96, 32],
     "mt_low": [34, 20],
     "mt_bar": [32, 32],
-    "mt_booth": [48, 64],
+    "mt_checkin": [96, 32],
     "mt_board": [64, 48],
     "mt_pouf": [20, 17],
     "mt_plant": [26, 38],
@@ -2745,8 +2745,8 @@
       }
     },
     "toplanti": {
-      "_doc": "Toplantı Katı, kat 22 (docs/design/survivor-mode.md §5). Alanlar otopark ile aynı; paint = art/meeting-art.ts meetingFloor (kayıt art/venue-paint.ts), pads = MEETING_MARKS (runner koşu yolu: yalnız omurga blokları, blok ortasında boydan boya; lamp ışık havuzu, hall salon halısı, step kapı eşiği, rug köşe halısı; oda koordinatı). spine: her ikinci sütun fuaye + koşu yolu; salonlar yalnız aradaki sütunlarda. Salon: karşılıklı iki cam kapı (kuzey + güney, aynı hizada; yandaki dikey duvarda kapı yok, ışığı okunmaz), masa tek katı, koltuklar süs. Kapı kareleri mt_door_h: _0 günlük (geçilir, yeşil), _1 grup çıkarken, _2 kapalı (buzlu cam, kırmızı ışık; kapı kuralı kullanır). Metin yok, yalnız kat numarası. Seçim: survivor.json venues.toplanti.",
-      "_density": "Engel az ve büyük: salon camı + tek masa, kanepe adası, iki yüksek masa, ikili telefon kabini, beyaz tahta; hepsi 16'lık ızgaraya oturur. Eşya payı ≤ %3, duvar + eşya ≤ %4 (floor-density.test); katılar arası ≤ 8 ya da ≥ 44 birim (floor-plan.test); salonda masanın dört yanı ≥ 48. Süste su sebili ve çöp kovası yok: kırılabilir (loot.json) sanılmasın.",
+      "_doc": "Toplantı Katı, kat 22 (docs/design/survivor-mode.md §5). Alanlar otopark ile aynı; paint = art/meeting-art.ts meetingFloor (kayıt art/venue-paint.ts), pads = MEETING_MARKS (runner koşu yolu: yalnız lobi ve omurga blokları, blok ortasında boydan boya, lobide salondan önce biter; lamp ışık havuzu, hall salon halısı, step kapı eşiği, rug köşe halısı; oda koordinatı). spine: her ikinci sütun fuaye + koşu yolu; salonlar aradaki sütunlarda. near: lobinin hemen altındaki blok her tohumda salon (oyunun ilk ekranında cam salon görünsün); koşu yolu orada kesilir, salonun ardından sürer. Salon: karşılıklı iki cam kapı (kuzey + güney, aynı hizada; yandaki dikey duvarda kapı yok, ışığı okunmaz), masa tek katı, koltuklar süs. Kapı kareleri mt_door_h: _0 günlük (geçilir, yeşil), _1 grup çıkarken, _2 kapalı (buzlu cam, kırmızı ışık; kapı kuralı kullanır). Metin yok, yalnız kat numarası. Seçim: survivor.json venues.toplanti.",
+      "_density": "Engel az ve büyük: salon camı + tek masa, kanepe adası, iki yüksek masa, kayıt masası, beyaz tahta; hepsi 16'lık ızgaraya oturur. Eşya payı ≤ %3, duvar + eşya ≤ %4 (floor-density.test); katılar arası ≤ 8 ya da ≥ 44 birim (floor-plan.test); salonda masanın dört yanı ≥ 48. Süste su sebili ve çöp kovası yok: kırılabilir (loot.json) sanılmasın.",
       "pic": {
         "at": "salon-a",
         "x": 128,
@@ -2761,7 +2761,11 @@
         "every": 2,
         "zone": "foyer"
       },
-      "solid": ["mt_table_a", "mt_table_b", "mt_table_v", "mt_sofa", "mt_bar", "mt_booth", "mt_board"],
+      "near": {
+        "at": [0, 1],
+        "zone": "salon"
+      },
+      "solid": ["mt_table_a", "mt_table_b", "mt_table_v", "mt_sofa", "mt_bar", "mt_checkin", "mt_board"],
       "decor": {
         "alpha": 0.9,
         "tint": "#cdc6d2",
@@ -2796,7 +2800,7 @@
               "x": 122,
               "y": -16,
               "w": 44,
-              "h": 320,
+              "h": 308,
               "style": "runner"
             },
             {
@@ -3009,44 +3013,44 @@
               "pads": [
                 {
                   "x": 54,
-                  "y": 84,
+                  "y": 52,
                   "w": 180,
                   "h": 161,
                   "style": "hall"
                 },
                 {
                   "x": 184,
-                  "y": 248,
+                  "y": 216,
                   "w": 32,
                   "h": 12,
                   "style": "step"
                 },
                 {
                   "x": 184,
-                  "y": 64,
+                  "y": 32,
                   "w": 32,
                   "h": 12,
                   "style": "step"
                 },
                 {
                   "x": 60,
-                  "y": 90,
+                  "y": 58,
                   "w": 150,
                   "h": 140,
                   "style": "lamp"
                 }
               ],
               "items": [
-                ["mt_screen", 136, 99],
-                ["mt_seats_bn", 144, 140],
-                ["mt_table_b", 144, 160],
-                ["mt_seats_bs", 144, 180],
-                ["mt_proj", 88, 196]
+                ["mt_screen", 136, 67],
+                ["mt_seats_bn", 144, 108],
+                ["mt_table_b", 144, 128],
+                ["mt_seats_bs", 144, 148],
+                ["mt_proj", 88, 164]
               ],
               "rooms": [
                 {
                   "x": 48,
-                  "y": 80,
+                  "y": 48,
                   "w": 192,
                   "h": 160,
                   "wall": "glass",
@@ -3180,7 +3184,7 @@
             }
           ]
         },
-        "phone": {
+        "checkin": {
           "weight": 10,
           "floor": {
             "pattern": "carpet",
@@ -3189,50 +3193,50 @@
           },
           "variants": [
             {
-              "id": "phone-a",
+              "id": "checkin-a",
               "pads": [
                 {
                   "x": 60,
-                  "y": 90,
+                  "y": 70,
                   "w": 170,
                   "h": 150,
                   "style": "lamp"
                 },
                 {
-                  "x": 112,
+                  "x": 96,
                   "y": 100,
-                  "w": 48,
+                  "w": 96,
                   "h": 12,
                   "style": "step"
                 }
               ],
               "items": [
-                ["mt_booth", 136, 64],
-                ["mt_plant", 94, 76],
-                ["mt_pouf", 196, 118]
+                ["mt_checkin", 144, 80],
+                ["mt_plant", 78, 76],
+                ["mt_pouf", 212, 132]
               ]
             },
             {
-              "id": "phone-b",
+              "id": "checkin-b",
               "pads": [
                 {
-                  "x": 120,
-                  "y": 150,
-                  "w": 150,
+                  "x": 110,
+                  "y": 140,
+                  "w": 160,
                   "h": 130,
                   "style": "lamp"
                 },
                 {
-                  "x": 176,
+                  "x": 160,
                   "y": 196,
-                  "w": 48,
+                  "w": 96,
                   "h": 12,
                   "style": "step"
                 }
               ],
               "items": [
-                ["mt_booth", 200, 160],
-                ["mt_low", 96, 186]
+                ["mt_checkin", 208, 176],
+                ["mt_low", 96, 190]
               ]
             }
           ]
