@@ -116,6 +116,8 @@ interface RawFloor {
 interface RawMap {
   /** `bi mod every = 0` blok sütunu hep `zone` (lobi merkezde kalır) */
   spine?: { every: number; zone: string };
+  /** her tohumda aynı tip olan blok (Toplantı Katı: lobinin altı salon, ilk ekranda görünsün); varyantı yine tohumdan */
+  near?: { at: [bi: number, bj: number]; zone: string };
   /** oyuncu ve düşmana katı eşya anahtarları (mermi geçer) */
   solid: string[];
   /** süs (2026-12-20): bu eşyalar soluk/koyu çizilir, gölgesiz; içinden geçilir, kırılmaz (`decorOf`) */
@@ -221,11 +223,15 @@ function pickWeighted(r: number, exclude: Set<ZoneId>, map?: string | null): Zon
 /** Komşuya bakmadan belirlenen tip: lobi, seyrek kafes ya da (çift bloklarda) ağırlıklı seçim. */
 function baseZone(bi: number, bj: number, seed: number, map?: string | null): ZoneId | null {
   if (bi === 0 && bj === 0) return LOBBY;
-  const m = mapOf(map);
+  const m = mapOf(map),
+    nr = m?.near,
+    away = nr ? Math.abs(bi - nr.at[0]) + Math.abs(bj - nr.at[1]) : -1;
+  if (away === 0) return nr!.zone;
   if (m) {
     if (m.spine && mod(bi, m.spine.every) === 0) return m.spine.zone; // omurga: seyrek kafes yok
   } else for (const k of RARE) if (rareAt(k, bi, bj, seed)) return k;
-  if (mod(bi + bj, 2) === 0) return pickWeighted(unit(mix(bi, bj, seed, SALT.zone)), new Set(), map);
+  if (mod(bi + bj, 2) === 0)
+    return pickWeighted(unit(mix(bi, bj, seed, SALT.zone)), new Set(away === 1 ? [nr!.zone] : []), map);
   return null;
 }
 

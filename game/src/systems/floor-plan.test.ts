@@ -638,7 +638,7 @@ describe('Toplantı Katı (kat 22, maps.toplanti)', () => {
     }
     for (const k of ['mt_door_h_0', 'mt_door_h_1', 'mt_door_h_2']) expect(MEETING_DOORS).toContain(k);
   });
-  it('salonlar omurgada değil; blokların payı %12–45 (4 tohum, 25×25 blok)', () => {
+  it('salonlar omurgada değil (lobinin altındaki hariç); blokların payı %12–45 (4 tohum, 25×25 blok)', () => {
     let n = 0,
       all = 0;
     for (const seed of SEEDS.slice(0, 4))
@@ -648,10 +648,35 @@ describe('Toplantı Katı (kat 22, maps.toplanti)', () => {
           all++;
           if (z !== 'salon') continue;
           n++;
-          expect(Math.abs(i) % M.spine!.every).not.toBe(0);
+          if (i !== M.near!.at[0] || j !== M.near!.at[1]) expect(Math.abs(i) % M.spine!.every).not.toBe(0);
         }
     expect(n / all).toBeGreaterThanOrEqual(0.12);
     expect(n / all).toBeLessThanOrEqual(0.45);
+  });
+  it('ilk ekran: lobinin altında her tohumda salon; kuzey camı ve kapısı telefon kadrajında (yarı en 160, alt 320)', () => {
+    expect(M.near).toEqual({ at: [0, 1], zone: 'salon' });
+    const seen = new Set<string>();
+    for (let seed = 0; seed < 200; seed++) {
+      const p = planBlock(0, 1, seed, 'toplanti');
+      expect(p.zone, `${seed}`).toBe('salon');
+      seen.add(p.variant);
+      const [r] = p.rooms,
+        door = p.walls.filter((w) => w.door)[0];
+      expect(r.x, p.variant).toBeGreaterThanOrEqual(-160);
+      expect(r.x + r.w, p.variant).toBeLessThanOrEqual(160);
+      // cam şerit ve odanın içinden ≥ 64 birim görünür
+      expect(320 - r.y - FLOOR.cell, p.variant).toBeGreaterThanOrEqual(64);
+      expect(door.y, p.variant).toBe(r.y);
+      // komşusu salon değil
+      for (const [i, j] of [
+        [-1, 1],
+        [1, 1],
+        [0, 2],
+        [0, 0],
+      ])
+        expect(zoneAt(i, j, seed, 'toplanti'), `${seed} ${i},${j}`).not.toBe('salon');
+    }
+    expect(seen.size).toBe(SALONS.length);
   });
   it('kapı eşiği ve köşe halısı duvara, eşik eşyaya da binmez', () => {
     const hit = (a: PlanRect, b: PlanRect) =>
