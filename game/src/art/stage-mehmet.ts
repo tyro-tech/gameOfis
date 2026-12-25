@@ -179,7 +179,8 @@ function trouser(pad: InkPad, s: 1 | -1) {
       : [PANT.hi, both(m, (u, y) => !m(u - 1.1, y) && u < -40 && y < 570)],
   ]);
 }
-function jacket(pad: InkPad) {
+/** `flare`: etek uçları yana açılır (px) */
+function jacket(pad: InkPad, flare = 0) {
   // önce arkada kalan sol ön, üstüne sağ ön (tek düğme kapalı)
   for (const s of [-1, 1] as const) {
     const S = (...p: Pt[]) => (s < 0 ? p : mir(p)),
@@ -192,9 +193,9 @@ function jacket(pad: InkPad) {
           [-53, 170],
           [-51.6, 205],
           [-47.4, 246],
-          [-50, 286],
-          [-56, 326],
-          [-54, 331],
+          [-50 - flare * 0.3, 286],
+          [-56 - flare, 326 - flare * 0.6],
+          [-54 - flare * 0.8, 331 - flare * 0.4],
           [-30, 334],
         ),
         ...(s < 0
@@ -275,9 +276,19 @@ function upper(pad: InkPad, s: 1 | -1) {
     [P.suitSh, limb(0.9, ...S([-78, 240], [-70, 244], [-62, 242]))],
   ]);
 }
-/** dirsekten bileğe; ucunda bir parmak beyaz manşet. `f` bilek (+x parmaklara) */
-function fore(pad: InkPad, s: 1 | -1, f: Loc) {
-  const e: Pt = [ELBOW[0] * s, ELBOW[1]],
+/** kalkan kolun üstü: omuz yerinde, dirsek `e`'de */
+function lifted(pad: InkPad, e: Pt) {
+  const m = taper([57, 149.4, 15.2], [(57 + e[0]) / 2 + 3, (149 + e[1]) / 2 - 2, 14.8], [...e, 14]);
+  ink(pad, m, P.suit, [
+    [P.suitSh, lee(m, 9, 2)],
+    [P.suitHi, limb(1, [62, 160], [(66 + e[0]) / 2, (158 + e[1]) / 2], [e[0] - 3, e[1] - 6])],
+    [P.edge, both(m, limb(1.4, [45, 136.4], [56, 136.6], [64, 139.4], [69, 144]))],
+    [P.edge, both(lee(m, 2, 0), (_, y) => y > 150)],
+  ]);
+}
+/** dirsekten bileğe; ucunda bir parmak beyaz manşet. `f` bilek (+x parmaklara), `e` dirsek */
+function fore(pad: InkPad, s: 1 | -1, f: Loc, e: Pt = [ELBOW[0] * s, ELBOW[1]]) {
+  const up = e[1] !== ELBOW[1],
     w = out(f, [-15, 0]),
     m = taper([e[0], e[1], 13.6], [(e[0] + w[0]) / 2 + s * 1.4, (e[1] + w[1]) / 2 + 1.6, 12.6], [...w, 10.2]),
     end = both(
@@ -297,16 +308,14 @@ function fore(pad: InkPad, s: 1 | -1, f: Loc) {
         (x) => Math.abs(x) < 62,
       ),
     ],
-    ...(s > 0 ? ([[P.edge, both(lee(m, 1.8, 0), (x) => x > 74)]] as Spot[]) : []),
+    ...(s > 0 ? ([[P.edge, both(lee(m, 1.8, 0), (x) => x > (up ? 60 : 74))]] as Spot[]) : []),
   ]);
   // dirsek: ön kol üst kolun devamı
-  dab(pad, limb(6, [s * 74, 256], [s * 70, 250]), s > 0 ? P.suitSh : P.suit, [INK]);
+  if (up) dab(pad, limb(6, [e[0] + 1, e[1] + 2], [e[0] - 2, e[1] - 5]), P.suitSh, [INK]);
+  else dab(pad, limb(6, [s * 74, 256], [s * 70, 250]), s > 0 ? P.suitSh : P.suit, [INK]);
 }
-/** Sağ el sol bileği tutar: tutulan el gevşek, altta; tutanın sırtı bize bakar, dört parmak bileği dolanır. */
-function hands(pad: InkPad, tap: boolean) {
-  const L: Loc = { o: [13, 308], a: 2.36, s: -1 },
-    R: Loc = { o: [-18, 299], a: 0.3 };
-  // tutulan sol el: el sırtı + içe kıvrık dört parmak
+/** Gevşek el: sırtı bize, dört parmak içe kıvrık. */
+function loose(pad: InkPad, f: Loc, s: 1 | -1, e?: Pt) {
   digits(
     pad,
     [
@@ -314,13 +323,64 @@ function hands(pad: InkPad, tap: boolean) {
       taper([18, -2.6, 3.5], [32, -2.8, 3.4], [41, 0.4, 2.8]),
       taper([18, 3.6, 3.4], [31, 3.6, 3.3], [39, 6, 2.7]),
       taper([18, 9.4, 3.1], [28, 9.6, 2.9], [34, 11, 2.5]),
-    ].map((m) => loc(L, m)),
+    ].map((m) => loc(f, m)),
     P,
   );
-  const lb = loc(L, soft([-8, -7], [6, -9], [20, -12], [25, -4], [24, 10], [18, 13], [6, 9], [-8, 7]));
-  ink(pad, lb, P.skin, [[P.skinSh, lee(lb, 2, 5)]]);
-  dab(pad, loc(L, poly([14, -10], [24, -10], [24, 11], [14, 11])), P.skin, [INK]);
-  fore(pad, 1, L);
+  const b = loc(f, soft([-8, -7], [6, -9], [20, -12], [25, -4], [24, 10], [18, 13], [6, 9], [-8, 7]));
+  ink(pad, b, P.skin, [[P.skinSh, lee(b, 2, 5)]]);
+  dab(pad, loc(f, poly([14, -10], [24, -10], [24, 11], [14, 11])), P.skin, [INK]);
+  fore(pad, s, f, e);
+}
+/** Gözlüğe giden el, avuç tarafı bize: işaret ve orta parmak bitişik uzanır, öbür ikisi başparmağın altında bükük. */
+function twoUp(pad: InkPad, f: Loc, e: Pt) {
+  digits(
+    pad,
+    [
+      taper([22, -9, 3.4], [38, -9, 3.2], [52, -7.6, 2.6]),
+      taper([22, -2.6, 3.4], [40, -2.8, 3.2], [55, -2.4, 2.6]),
+    ].map((m) => loc(f, m)),
+    P,
+  );
+  const palm = loc(
+    f,
+    soft(
+      [-8, -7],
+      [6, -10.4],
+      [18, -13],
+      [27, -12],
+      [29, -4],
+      [28, 7],
+      [24, 13],
+      [13, 12.6],
+      [4, 9],
+      [-8, 7],
+    ),
+  );
+  ink(pad, palm, P.skin, [
+    [P.skinSh, lee(palm, 3, 3)],
+    [P.skinSh, loc(f, limb(0.7, [3, 4], [10, 2], [15, -4]))],
+  ]);
+  // uzanan iki parmak avuca çizgisiz bağlanır
+  dab(pad, loc(f, poly([18, -11], [31, -11], [31, 0], [18, 0])), P.skin, [INK]);
+  dab(pad, loc(f, limb(0.6, [26, -5.8], [36, -5.8])), INK, [P.skin, P.skinSh]);
+  digits(
+    pad,
+    [3.8, 9.8].map((y) => loc(f, taper([27, y, 3.5], [20, y + 0.4, 3.4], [13, y - 0.4, 2.9]))),
+    P,
+    1.2,
+    1.4,
+  );
+  const th = loc(f, taper([5, -8.6, 4], [15, -8.4, 3.6], [21, -1, 3], [21.6, 3.4, 2.6]));
+  ink(pad, th, P.skin, [[P.skinSh, lee(th, 1.4, 1.6)]]);
+  dab(pad, loc(f, inOval(5, -7, 4.2, 4)), P.skin, [INK]);
+  fore(pad, 1, f, e);
+}
+/** Sağ el sol bileği tutar: tutanın sırtı bize bakar, dört parmak bileği dolanır. */
+function hands(pad: InkPad, tap: boolean) {
+  const L: Loc = { o: [13, 308], a: 2.36, s: -1 },
+    R: Loc = { o: [-18, 299], a: 0.3 };
+  // tutulan sol el altta
+  loose(pad, L, 1);
   // tutan elin başparmağı bileğin üstünden arkaya geçer
   const th = loc(R, taper([6, -6, 4], [17, -13, 3.6], [28, -14.6, 2.8]));
   ink(pad, th, P.skin, [[P.skinSh, lee(th, 1, 2.6)]]);
@@ -374,28 +434,82 @@ function head(pad: SuitPad, look: { brow?: number; glint?: boolean }) {
     },
   });
 }
-export interface MehmetIdle {
-  /** nefes: üst gövde 1 px iner */
-  t?: 0 | 1;
+/** kravatın ucu yana savrulur: yerinde gömlek kalır. `k` 0…1 */
+function tie(pad: InkPad, k: number) {
+  dab(pad, poly([-8, 147], [8, 147], [9, 190], [0, 206], [-9, 190]), P.shirt, [P.tie, P.tieHi, P.pin, INK]);
+  // `q` boyunca konum, `v` yarım en: düğümden sarkar, sonra yana kalkar; yassı kumaş, ucu sivri
+  const way = (q: number): Pt => [
+      -(30 + 24 * k) * q ** 1.7,
+      146 + 44 * q - 40 * k * q * q - 7 * k * Math.sin(q * 4.6) * q,
+    ],
+    at = (q: number, v: number): Pt => {
+      const [x, y] = way(q),
+        [a, b] = way(q + 0.02),
+        L = Math.hypot(a - x, b - y);
+      return [x + ((b - y) / L) * v, y - ((a - x) / L) * v];
+    },
+    m = soft(
+      at(0, -3.4),
+      at(0.3, -4.2),
+      at(0.62, -5.4),
+      at(0.88, -6.8),
+      at(1.04, 0),
+      at(0.88, 6.4),
+      at(0.62, 5),
+      at(0.3, 4),
+      at(0, 3.4),
+    );
+  ink(pad, m, P.tieHi, [
+    [P.tie, lee(m, 2, 4)],
+    [P.edge, limb(0.7, at(0.36, -2.6), at(0.62, -3.6), at(0.86, -4.6))],
+    [P.pin, limb(0.9, at(0.24, -4), at(0.24, 4))],
+  ]);
+}
+/** Bir pozun değişen yanları; boş poz bekleyişin 0. karesidir. Yüz, oran, kıyafet ve ayaklar hep aynı. */
+export interface MehmetPose {
+  /** gövdenin inişi; başın ayrıca kayması (px) */
+  dip?: number;
+  nod?: Pt;
   /** işaret parmağı kalkar */
   tap?: boolean;
   brow?: number;
   glint?: boolean;
+  /** sol kol (ekranın sağı) kalkar: `f` bilek, `e` dirsek; `two` iki parmak uzanır. Öbür el önde gevşek kalır */
+  arm?: { f: Loc; e: Pt; two?: boolean };
+  /** kravatın savrulması 0…1, ceket eteğinin açılması (px) */
+  tie?: number;
+  flare?: number;
 }
-export function stageMehmet(o: MehmetIdle = {}): InkFrame {
+/** Tek kare. */
+export function mehmetStand(o: MehmetPose = {}): InkFrame {
   const pad = tallPad(ROW),
-    up: Pt = [0, o.t ?? 0];
+    up: Pt = [0, o.dip ?? 0];
   for (const s of [-1, 1] as const) shoe(pad, s);
   for (const s of [-1, 1] as const) trouser(pad, s);
   pad.shift = up;
-  jacket(pad);
+  jacket(pad, o.flare);
   if (!bust) mehmetTorso((bust = tallPad(0)));
   lift(pad, bust, ROW, VEE);
-  for (const s of [-1, 1] as const) upper(pad, s);
+  if (o.tie) tie(pad, o.tie);
+  upper(pad, -1);
+  if (o.arm) lifted(pad, o.arm.e);
+  else upper(pad, 1);
+  if (o.nod) pad.shift = [up[0] + o.nod[0], up[1] + o.nod[1]];
   head(pad, o);
-  hands(pad, !!o.tap);
+  if (o.arm) {
+    pad.shift = up;
+    loose(pad, { o: [-15, 304], a: 0.74 }, -1);
+    const { f, e, two } = o.arm;
+    if (two) twoUp(pad, f, e);
+    else loose(pad, f, 1, e);
+  } else hands(pad, !!o.tap);
   return stageFrame(pad);
 }
+export interface MehmetIdle extends Pick<MehmetPose, 'tap' | 'brow' | 'glint'> {
+  /** nefes: üst gövde 1 px iner */
+  t?: 0 | 1;
+}
+export const stageMehmet = ({ t = 0, ...o }: MehmetIdle = {}): InkFrame => mehmetStand({ ...o, dip: t });
 export const MEHMET_IDLE: readonly (() => InkFrame)[] = [
   () => stageMehmet(),
   () => stageMehmet({ tap: true }),
