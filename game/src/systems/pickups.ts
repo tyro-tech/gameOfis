@@ -16,8 +16,8 @@ import { PICK_GLOW, pickFrameAt } from '../art/pickup-art';
  * Yerden toplanan eşyalar — prototipteki applyPick() (v2-game.js 406–410), toplama updGems() içinde,
  * düşüş kill() içinde (403). Çay: Murat Bey ve nadir düşüş; simit, toplu mail: nadir düşüş; zarf: boss ve onay zinciri.
  */
-/** `sil` / `klasor` / `bakim`: C zemin eşyaları (yalnız loot profili açık modda; `loot-fx.ts lootApply`) */
-export type PickKind = 'cay' | 'simit' | 'mailpick' | 'zarf' | 'sil' | 'klasor' | 'bakim' | 'lira';
+/** `dosya`: Arşiv'in ıslak imza dosyası (ödülü `venue-fetch-fx.ts` verir) · `sil` / `klasor` / `bakim`: C zemin eşyaları (yalnız loot profili açık modda; `loot-fx.ts lootApply`) */
+export type PickKind = 'cay' | 'simit' | 'mailpick' | 'zarf' | 'sil' | 'klasor' | 'bakim' | 'lira' | 'dosya';
 export interface Pick {
   k: PickKind;
   x: number;

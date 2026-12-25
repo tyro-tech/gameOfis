@@ -63,7 +63,7 @@ const shot = async (name) => {
   await pg.waitForTimeout(900);
   await pg.screenshot({ path: path.join(OUT, `kural-${name}.png`) });
 };
-// en yakın salonun içine koy: uyarı 09:40 gerçek çizelgeden
+// en yakın salonun içine koy: uyarı 09:20 gerçek çizelgeden
 await pg.evaluate(() => {
   const G = window.__ofis.scene.getScene('Game');
   G.iv.card = 0;

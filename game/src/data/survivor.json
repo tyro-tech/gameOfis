@@ -437,7 +437,70 @@
     "arsiv": {
       "top": "Islak İmza Sorumlusu (Kadrosuz) · KAT -2 · Arşiv Kurulu",
       "q": "CV'nizi aldık. Üç nüsha, ıslak imzalı istemiştik.",
-      "map": "arsiv"
+      "map": "arsiv",
+      "_start": "açılış bandı (events.json q start yerine; onaylı 2026-12-25, approvals/2026-12-25-toplanti-arsiv-lines.json)",
+      "start": {
+        "sub": "Arşiv bodrumu, kat -2. Tavan ıslak, imza hâlâ kuru. 18:00'e kadar dayan.",
+        "subBy": {
+          "pinar": "Kâğıt diye bir şey varmış. Kaydırmayı denedin. 18:00'e kadar dayan.",
+          "mahmut": "Dosyanı buldun: emekli. Yanına 'şimdilik' yazdın. 18:00'e kadar dayan.",
+          "ibo": "Yedekleri buraya yazdırmışlar. Tavan akıtıyor. 18:00'e kadar dayan.",
+          "serkan": "Arşivi dijitale taşıdım dedin abi. Raflar duruyor. 18:00'e kadar dayan.",
+          "hale": "Kendini 'kayıp' rafına koydun. Arayan çıktı. Neyse. 18:00'e kadar dayan.",
+          "huseyin": "'Bilginize' yazan yirmi kutu var. Hiçbiri açılmamış. 18:00'e kadar dayan.",
+          "erhan": "'Geçici çözüm' dosyası on yıllık. Raf ona yaslanıyor. 18:00'e kadar dayan.",
+          "mehmet": "Herkesin dosyası burada. Seninkinin yeri boş. 18:00'e kadar dayan.",
+          "timur": "Rafı karıştıran dosya bulur. Karıştırmayan huzur. 18:00'e kadar dayan.",
+          "nuri": "Özlük dosyan: altı sayfa fotoğraf, bir satır iş. 18:00'e kadar dayan.",
+          "murat": "Kâğıt unutmaz abim. Ben de unutmam. 18:00'e kadar dayan."
+        }
+      },
+      "_fetch": "Islak imza istemi (survivor-mode.md §5; systems/venue.ts venueData → imza olay `form: fetch`; venue-fetch.ts, venue-fetch-fx.ts): at saatlerinde oyuncudan dist birim uzakta, yürüyüş yolu en çok path olan bir rafın (by; o aralıkta raf yoksa or) dibinde tek dosya. sec sn içinde r birim yaklaşan alır: o seviyenin terfi eşiğinin xp payı + food'dan sıradaki; alınmazsa söner, ceza yok. Boss sahadaysa istem gelmez. Saatler olay, elit ve bantlardan en az 5 gerçek sn uzak, sec boyunca boss saati yok. color: halka ve ekran dışı ok. sec bant metninde yazıyor: değiştirme.",
+      "fetch": {
+        "at": ["10:15", "12:10", "14:08", "16:45"],
+        "dist": [220, 340],
+        "path": 520,
+        "by": ["ar_shelf_a", "ar_shelf_b", "ar_side_a", "ar_side_b", "ar_compact"],
+        "or": ["ar_drawer", "ar_cart", "ar_stack", "ar_desk", "ar_table", "ar_seal"],
+        "sec": 30,
+        "r": 18,
+        "xp": 0.5,
+        "food": ["cay", "simit"],
+        "color": "#8ce99a",
+        "title": "ISLAK İMZA İSTENDİ",
+        "sub": "Oku izle, dosyayı 30 sn içinde al: terfi puanı ve çay/simit."
+      },
+      "_mix": "Düşman karışımı (alanlar Otopark `_mix` ile aynı): 11:30'a kadar Açık Ofis satırları; sonra önce onay, sonra fitne (12:00, tavanı 2), kidemli (12:30), salyangoz (14:00, tavanı 1). fikir bir satırda (imza olayını tanıtır). sahmeran satırda yok: yalnız İK boss'unun çağrısı (boss-attacks.json).",
+      "mix": {
+        "rows": {
+          "11:30": ["onay", "zombie", "onay"],
+          "12:00": ["onay", "zombie", "fitne"],
+          "12:30": ["onay", "kidemli", "zombie"],
+          "13:00": ["onay", "zombie"],
+          "13:30": ["onay", "kidemli", "fitne"],
+          "14:00": ["kidemli", "onay", "salyangoz"],
+          "14:30": ["onay", "kidemli"],
+          "15:00": ["onay", "kidemli", "fikir", "fitne"],
+          "15:30": ["kidemli", "onay", "zombie", "salyangoz"],
+          "16:00": ["onay", "kidemli"],
+          "16:30": ["kidemli", "onay", "fitne", "salyangoz"],
+          "17:00": ["onay", "kidemli", "zombie", "fitne"],
+          "17:30": ["kidemli", "onay", "fitne", "salyangoz"]
+        },
+        "ew": {
+          "onay": 2.5,
+          "kidemli": 2,
+          "fitne": 1.5,
+          "zombie": 0.5,
+          "wa": 0.5,
+          "mail": 0.5,
+          "yalaka": 0.5,
+          "cal": 0.5,
+          "dakika": 0.5,
+          "bot": 0.5,
+          "torpilli": 0.5
+        }
+      }
     },
     "cati": {
       "top": "Mola Kotası Planlama Uzmanı · ÇATI · CEO",

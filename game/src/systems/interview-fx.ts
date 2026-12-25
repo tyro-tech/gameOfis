@@ -19,6 +19,7 @@ import { freezable, sweepable } from './loot';
 import type { PickKind } from './pickups';
 import { spawnDist } from './spawn-ring';
 import { doorsDraw, doorsTick, doorsWarn, type DoorsRun } from './venue-doors-fx';
+import { fetchDraw, fetchStart, fetchTick, type FetchRun } from './venue-fetch-fx';
 import { warnIcon } from './waves';
 import type { WarnSrc } from './waves-fx';
 import { budgetNeed, type ModeBudget } from './xp-budget';
@@ -107,6 +108,8 @@ export interface IvRun {
   boot: { T: number; R: VenueRestart } | null;
   /** salon kapıları: süren uyarı ya da kapanma */
   doors: DoorsRun | null;
+  /** ıslak imza istemi: yerdeki dosya */
+  fetch: FetchRun | null;
   rng: Rng;
 }
 
@@ -132,6 +135,7 @@ export function newIvRun(seed: number): IvRun {
     trk: [],
     boot: null,
     doors: null,
+    fetch: null,
     rng: streamRng(seed, 'iv:fx'),
   };
 }
@@ -265,6 +269,10 @@ export function ivEvent(g: GameScene, iv: IvRun, ev: DayEvent) {
   }
   if (d.form === 'doors') {
     if (d.gate) doorsWarn(g, iv, d.gate);
+    return;
+  }
+  if (d.form === 'fetch') {
+    if (d.fetch) fetchStart(g, iv, d.fetch, d.fetch.i);
     return;
   }
   const v = g.view(),
@@ -495,6 +503,7 @@ export function ivTick(g: GameScene, iv: IvRun, raw: number, wdt: number) {
   const still = !!iv.boot && rebootNow(iv).frozen;
   if (iv.boot) rebootStep(g, iv, wdt);
   if (iv.doors) doorsTick(g, iv, raw);
+  if (iv.fetch) fetchTick(g, iv, raw);
   if (!still) for (const m of iv.marks) m.t += wdt; // donuk duvarın işareti de bekler
   iv.marks = iv.marks.filter((m) => m.t < m.T);
   iv.warns = iv.warns.filter((w) => now < w.until && (w.ang !== undefined || w.members.some((e) => !e.dead)));
@@ -591,6 +600,7 @@ export function ivWarnings(g: GameScene, iv: IvRun): WarnSrc[] {
 export function ivDraw(g: GameScene, iv: IvRun, gr: Phaser.GameObjects.Graphics) {
   gr.clear();
   if (iv.doors) doorsDraw(g, iv, gr);
+  if (iv.fetch) fetchDraw(iv, gr);
   for (const m of iv.marks) {
     const a = Math.min(1, m.t / 0.2) * Math.max(0, Math.min(1, (m.T - m.t) / 0.4));
     gr.lineStyle(2, m.wall ? WALL_COL : 0xff5d73, (m.wall ? 0.55 : 0.7) * a);

@@ -1448,7 +1448,7 @@ export interface IvRow {
 export interface IvEventDef {
   id: string;
   at: string;
-  form: 'sweep' | 'ring' | 'wall' | 'stream' | 'queue' | 'restart' | 'doors';
+  form: 'sweep' | 'ring' | 'wall' | 'stream' | 'queue' | 'restart' | 'doors' | 'fetch';
   type: string;
   n: number;
   doors?: number;
@@ -1459,6 +1459,8 @@ export interface IvEventDef {
   restart?: VenueRestart;
   /** salon kapıları (`form: doors`) verisi */
   gate?: VenueDoors;
+  /** ıslak imza istemi (`form: fetch`): kaçıncı ve verisi */
+  fetch?: VenueFetch & { i: number };
 }
 export interface IvFinale {
   clear: number;
@@ -1565,6 +1567,27 @@ export interface VenueTreat {
   max: number;
   food: ('simit' | 'cay')[];
 }
+/** Islak imza istemi (systems/venue-fetch.ts): `at` saatlerinde uzak bir raf dibinde tek dosya */
+export interface VenueFetch {
+  at: string[];
+  /** oyuncudan kuş uçuşu uzaklık [en az, en çok] ve en uzun yürüyüş yolu (birim) */
+  dist: [number, number];
+  path: number;
+  /** dibine konduğu raf kareleri (`office-rooms.json`); aralıkta raf yoksa `or` */
+  by: string[];
+  or: string[];
+  /** süre (sn; bant metni aynı sayıyı söyler) */
+  sec: number;
+  /** alma yarıçapı (birim) */
+  r: number;
+  /** ödül: o seviyenin terfi eşiğinin payı ve sıradaki yiyecek */
+  xp: number;
+  food: ('simit' | 'cay')[];
+  /** halka ve ok rengi */
+  color: string;
+  title?: string;
+  sub?: string;
+}
 /** Survivor mekânı: kart metni + kendi kuralı (alan yoksa Açık Ofis davranışı) */
 export interface IvVenue {
   top: string;
@@ -1579,6 +1602,7 @@ export interface IvVenue {
   restart?: VenueRestart;
   doors?: VenueDoors;
   treat?: VenueTreat;
+  fetch?: VenueFetch;
   /** açılış bandı (events.json `q: start` yerine) */
   start?: { sub: string; subBy?: Record<string, string> };
 }

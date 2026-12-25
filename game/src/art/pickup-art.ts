@@ -310,6 +310,34 @@ function bakim(): Pix {
 const LIRA = [coin(0), coin(1), coin(2), coin(1)];
 
 /** Kare adı → çizim. `loot-art.ts LOOT_FRAMES`'e katılır. */
+const DOSSIER: Ramp = ['#4a1420', '#7a2434', '#a23a48', '#c8606a'];
+
+/** Islak imza dosyası (16×18 kare): dik bordo dosya, solda sekme, sağda taşan beyaz kâğıt, kapakta etiket ve ıslak mavi imza. */
+function dosya(): Pix {
+  const p = new Pix(16, 18),
+    paper = p.region(PAPER, { flat: true, soft: true });
+  p.rect(paper, 6, 1, 8, 6);
+  p.line('#9aa0aa', 8, 3, 12, 3);
+  const cover = p.region(DOSSIER);
+  p.rect(cover, 1, 3, 5, 3).rect(cover, 1, 5, 14, 12); // sol üstte sekme
+  const label = p.region(PAPER, { flat: true, soft: true });
+  p.rect(label, 3, 7, 10, 7);
+  p.dots('#2a64a8', [
+    [4, 11],
+    [5, 10],
+    [5, 9],
+    [6, 10],
+    [6, 11],
+    [7, 11],
+    [8, 10],
+    [9, 11],
+    [10, 10],
+    [11, 10],
+  ]);
+  p.line('#9aa0aa', 4, 12, 11, 12);
+  return p;
+}
+
 export const PICK_FRAMES: Record<string, () => Frame> = {
   lira_0: () => LIRA[0],
   lira_1: () => LIRA[1],
@@ -319,6 +347,7 @@ export const PICK_FRAMES: Record<string, () => Frame> = {
   ...shiny('sil', sil()),
   ...shiny('klasor', klasor()),
   ...shiny('bakim', bakim()),
+  ...shiny('dosya', dosya()),
 };
 
 /** Eşya başına zemin parıltısı rengi (yerdeki elips; eşyayı zeminden ayırır, ne olduğunu renkle de söyler). */
@@ -328,6 +357,7 @@ export const PICK_GLOW: Record<string, number> = {
   sil: 0xff8fb1,
   klasor: 0xffd97a,
   bakim: 0x8fd8ff,
+  dosya: 0x8ce99a,
 };
 
 /**

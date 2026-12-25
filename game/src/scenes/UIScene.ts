@@ -292,6 +292,8 @@ import {
 } from '../ui/notice-strip';
 import { dailyOver, type DailyOverMsg } from '../ui/daily-ui';
 import { spriteFrame } from '../ui/portrait';
+import { LOOT_TEX } from '../art/loot-art';
+import { fetchLeft } from '../systems/venue-fetch';
 
 /** HUD + terfi kartları + mesai sonu ekranı. Oyun sahnesinin üstünde, zoom'suz çalışır. */
 /**
@@ -327,6 +329,9 @@ const HP_C = 0xf0344c,
 const BUBBLE_FADE_A = 0.75;
 /** Bedo'nun "ÖĞRENDİ" etiketi son bağışık vuruştan bu kadar sn görünür (FB5) */
 const LEARN_TAG_S = 0.6;
+/** ekran dışı okun mesafesi: 8 birim = 1 m */
+const meters = (a: { x: number; y: number }, b: { x: number; y: number }) =>
+  Math.round(Math.hypot(a.x - b.x, a.y - b.y) / 8);
 /** F6I bilgi balonu dayanağı: nesnenin sahnedeki kutusu (kapların içindekiler dahil; mantıksal px) */
 const boundsOf = (o: Phaser.GameObjects.GameObject) => {
   const b = (o as unknown as Phaser.GameObjects.Components.GetBounds).getBounds();
@@ -517,6 +522,7 @@ export class UIScene extends Phaser.Scene {
     // önceki oturumun yok edilmiş nesnelerine dokunmamak için tüm referansları sıfırla.
     // (Eğitim → prolog → mesai geçişinde eski balon yazısına setText → hata → Phaser döngüsü durup oyun donuyordu.)
     this.bossUi = new Map();
+    this.fetchUi = null;
     this.plates = new Map();
     this.bossBar = undefined;
     this.barBoss = undefined;
@@ -2532,6 +2538,88 @@ export class UIScene extends Phaser.Scene {
     this.warnProbe = v.last;
   }
 
+  /** Ekran dışı işaret (boss, Arşiv dosyası): çerçevenin kenarında ok + yuvarlak rozet + altında yazı. */
+  private edgeBadge(
+    ui: { icon: Phaser.GameObjects.Image; dist: Phaser.GameObjects.Text },
+    sx: number,
+    sy: number,
+    color: number,
+    text: string,
+  ) {
+    const g = this.bossG,
+      { width: W, height: H } = view(this),
+      { mT, mB, mL, mR } = this.arrowFrame();
+    const cx = W / 2,
+      cy = H / 2,
+      a = Math.atan2(sy - cy, sx - cx),
+      ca = Math.cos(a),
+      sa = Math.sin(a);
+    const tx = Math.abs(ca) > 1e-3 ? (W / 2 - (ca < 0 ? mL : mR)) / Math.abs(ca) : 1e9,
+      ty = sa < 0 ? (cy - mT) / Math.abs(sa) : (H - cy - mB) / Math.max(1e-3, Math.abs(sa));
+    const t = Math.min(tx, ty),
+      ax = cx + ca * t,
+      ay = cy + sa * t,
+      r = 20 * (1 + 0.12 * Math.sin(this.time.now / 125));
+    const tip = (d: number, off: number) =>
+      [ax + Math.cos(a) * d - Math.sin(a) * off, ay + Math.sin(a) * d + Math.cos(a) * off] as const;
+    const [x1, y1] = tip(r + 12, 0),
+      [x2, y2] = tip(r - 2, -9),
+      [x3, y3] = tip(r - 2, 9);
+    g.fillStyle(color, 1).fillTriangle(x1, y1, x2, y2, x3, y3);
+    g.fillStyle(0x0a0812, 0.9).fillCircle(ax, ay, r);
+    g.lineStyle(3, color, 1).strokeCircle(ax, ay, r);
+    const f = ui.icon.frame;
+    ui.icon.setPosition(ax, ay).setScale((r * 1.5) / Math.max(f.width, f.height));
+    ui.dist.setText(text);
+    const dw = ui.dist.width / 2 + 4;
+    ui.dist.setPosition(Math.max(dw, Math.min(W - dw, ax)), ay + r + 4);
+  }
+
+  /** Islak imza dosyası (`venues.<id>.fetch`): ekran dışındayken boss okunun aynı rozeti; mesafe + kalan süre. */
+  private fetchUi: { icon: Phaser.GameObjects.Image; dist: Phaser.GameObjects.Text } | null = null;
+  private drawFetch() {
+    const f = this.g.iv?.fetch,
+      k = f?.pick,
+      wv = this.g.cameras.main.worldView,
+      z = this.g.cameras.main.zoom / uiK(),
+      { width: W, height: H } = view(this),
+      { mT, mB, mL, mR } = this.arrowFrame();
+    const sx = k ? (k.x - wv.x) * z : 0,
+      sy = k ? (k.y - 8 - wv.y) * z : 0,
+      off = !!k && !(sx > mL && sx < W - mR && sy > mT * 0.6 && sy < H - mB * 0.6);
+    if (!f || !k || !off) {
+      this.fetchUi?.icon.setVisible(false);
+      this.fetchUi?.dist.setVisible(false);
+      return;
+    }
+    const ui = (this.fetchUi ??= {
+      icon: this.add.image(0, 0, LOOT_TEX, 'dosya_0').setOrigin(0.5).setDepth(6),
+      dist: this.edgeText(f.F.color),
+    });
+    ui.icon.setVisible(true);
+    ui.dist.setVisible(true);
+    this.edgeBadge(
+      ui,
+      sx,
+      sy,
+      parseInt(f.F.color.slice(1), 16),
+      `${meters(k, this.g.p)} m · ${fetchLeft(f.T, f.F.sec)}`,
+    );
+  }
+  private edgeText(color: string) {
+    return this.add
+      .text(0, 0, '', {
+        fontFamily: FONT_PIX,
+        fontSize: '16px',
+        color,
+        stroke: '#0a0812',
+        strokeThickness: 3,
+        align: 'center',
+      })
+      .setOrigin(0.5, 0)
+      .setDepth(6);
+  }
+
   /** Boss ekrandaysa adı + can çubuğu; ekran dışındaysa kenarda boss renginde ok, ikon ve mesafe. */
   private drawBossUi() {
     const g = this.bossG,
@@ -2576,17 +2664,7 @@ export class UIScene extends Phaser.Scene {
             const f = spriteFrame(this, ED[e.type].spr); // T31: kodla çizilmiş boss (boss_mute) da
             return this.add.image(0, 0, f.key, f.frame).setOrigin(0.5).setDepth(6); // karenin kökeni ayakta
           })(),
-          dist: this.add
-            .text(0, 0, '', {
-              fontFamily: FONT_PIX,
-              fontSize: '16px',
-              color: bc,
-              stroke: '#0a0812',
-              strokeThickness: 3,
-              align: 'center',
-            })
-            .setOrigin(0.5, 0)
-            .setDepth(6),
+          dist: this.edgeText(bc),
         };
         this.bossUi.set(e, ui);
       }
@@ -2646,33 +2724,11 @@ export class UIScene extends Phaser.Scene {
           this.plates.set(e, { x: P.x, y: P.y, w: P.w + (P.tag ? P.tag.w : 0), h: P.h });
         }
       } else {
-        const cx = W / 2,
-          cy = H / 2,
-          a = Math.atan2(sy - cy, sx - cx),
-          ca = Math.cos(a),
-          sa = Math.sin(a);
-        const tx = Math.abs(ca) > 1e-3 ? (W / 2 - (ca < 0 ? mL : mR)) / Math.abs(ca) : 1e9,
-          ty = sa < 0 ? (cy - mT) / Math.abs(sa) : (H - cy - mB) / Math.max(1e-3, Math.abs(sa));
-        const t = Math.min(tx, ty),
-          ax = cx + ca * t,
-          ay = cy + sa * t,
-          r = 20 * (1 + 0.12 * Math.sin(this.time.now / 125));
-        const tip = (d: number, off: number) =>
-          [ax + Math.cos(a) * d - Math.sin(a) * off, ay + Math.sin(a) * d + Math.cos(a) * off] as const;
-        const [x1, y1] = tip(r + 12, 0),
-          [x2, y2] = tip(r - 2, -9),
-          [x3, y3] = tip(r - 2, 9);
-        g.fillStyle(bcN, 1).fillTriangle(x1, y1, x2, y2, x3, y3);
-        g.fillStyle(0x0a0812, 0.9).fillCircle(ax, ay, r);
-        g.lineStyle(3, bcN, 1).strokeCircle(ax, ay, r);
-        const f = ui.icon.frame;
-        ui.icon.setPosition(ax, ay).setScale((r * 1.5) / Math.max(f.width, f.height));
         // T10: ad üstteki HUD çubuğunda; okta yalnız mesafe (+ lider süresi)
-        ui.dist.setText(`${Math.round(Math.hypot(e.x - this.g.p.x, e.y - this.g.p.y) / 8)} m${tag}`);
-        const dw = ui.dist.width / 2 + 4;
-        ui.dist.setPosition(Math.max(dw, Math.min(W - dw, ax)), ay + r + 4);
+        this.edgeBadge(ui, sx, sy, bcN, `${meters(e, this.g.p)} m${tag}`);
       }
     }
+    this.drawFetch();
     const up = alive.size > 0;
     if (up && !this.bossHush) this.hushForBoss();
     this.bossHush = up;

@@ -544,7 +544,7 @@ Duvar kuralı (her odada iki kapı, düşman duvardan geçer) her mekânda geçe
 | **Toplantı Katı** · 22 | Cam salonlar, her kapıdan davet | cal, dakika, fikir, yalaka, onay | Salon kapıları 60 sn'de bir 10 sn kapanır (2 sn uyarı); içeride kalana çay/simit | Rezervasyon Kartı → Kapsam Dışı Yan Hakkı | Başarım 5 | M (`meeting` var; kapı mekaniği yeni) |
 | **Sunucu Odası** · 23 | Soğuk koridor, raf sıraları; dikey eksen | bot, mail, fikir, kene | Dikey akış (doğuşun %80'i üst ve alttan) + günde dört yeniden başlatma: 3 sn donma, sonra hız | Root Yetkisi → birleşim evrimleri | Başarım 7 | M (`server` var; dikey şablon yeni) |
 | **Otopark** · −3 | Beton sütunlar, şeritler, far ışığı | torpilli, kidemli, zombie, salyangoz | Karanlık: oyuncu çevresinde ışık halkası (Fazla Mesai karanlığı yeniden) | Vale Fişi → Hızlandırılmış Mülakat (6 dk) | Başarım 9 | L (yeni karo, sütun) |
-| **Arşiv Bodrumu** · −2 | Raf labirenti, ıslak imzalı dosyalar | onay, kidemli, salyangoz, sahmeran, fitne | Labirent: kısa görüş hatları, dar koridor | Sıfır Numaralı Dosya → Kurumsal Değerler (P3) | Başarım 12 | L |
+| **Arşiv Bodrumu** · −2 | Raf labirenti, ıslak imzalı dosyalar | onay, kidemli, salyangoz, sahmeran, fitne | Günde dört ıslak imza istemi: uzak bir raf dibindeki dosyayı 30 sn içinde alana yarım terfilik puan + çay/simit | Sıfır Numaralı Dosya → Kurumsal Değerler (P3) | Başarım 12 | L |
 | **Çatı** · teras | Teknik çatı: mola alanı, klima üniteleri, güneş paneli, jeneratör, anten | dakika, yalaka, sinek, fitne | Mola kotası ve klima kavgası (aşağıda) | Anten Şifresi → Ters Mülakat düğmesi | Başarım 15 | L |
 | **Metrobüs** · hat | Dar uzun araç, duraklarda dalga biner; ofise hiç varılmaz | zombie, wa, mail, sinek | Yatay koridor (VS yatay kütüphane); her 45 sn "durak" dalgası iki kapıdan; **15 dk** | (gizli mekân; öğe yok) | Başarım 16, Kat Rehberi'nde "?" | M (commute varlıkları) |
 
@@ -575,6 +575,15 @@ sonra bot, fikir, 14:00'ten itibaren kene. "Mermi atan payı" düştü (Survivor
 Otopark'la aynı profil, mekânın kendi haritası, 64 koşu): 18:00'e ulaşma **%61** (tohum 1: 50, 101: 72), hedefin üstünde; persona
 (16'da) Pınar 15, Mahmut 4, İbrahim 7, Serkan 13. Ayar turu 1 (oyunda): hız ×1,3, 10 sn → **%53** (tohum 1: 15/32,
 101: 19/32; Pınar 14, Mahmut 5, İbrahim 4, Serkan 11). Denenip alınmadı: öğleden sonra cal ve zombie ağırlıklı karışım, %56.
+
+**Arşiv Bodrumu kuralı (veride, 2026-12-25; `survivor.json venues.arsiv`: `fetch`, `mix`, `start`; mekân kapalı).** Islak
+imza istemi 10:15, 12:10, 14:08, 16:45'te: bant, sonra oyuncudan 220–340 birim uzakta (yürüyüş yolu en çok 520) bir raf
+dibinde tek dosya. Yeşil halka kalan süreyle kısalır; ekran dışındayken boss okunun aynı rozetiyle mesafe + kalan süre.
+30 sn içinde alana o seviyenin terfi eşiğinin yarısı (hız tavanı da aynı payla öne gelir: ödül yutulmaz, sonraki terfi en
+çok yarım aralık erken) ve sırayla çay, simit; alınmazsa söner, ceza yok. Boss sahadaysa istem gelmez; 30 sn içine boss
+saati düşmez. Aralıkta uygun raf yoksa (duraklarınki ~%14) dosya dolabı, evrak arabası ya da masa dibi. Karışım: 11:30'a
+kadar Açık Ofis; sonra onay, 12:00'den fitne (tavan 2), 12:30'dan kidemli, 14:00'ten salyangoz (tavan 1); sahmeran satırda yok, yalnız İK
+boss'unun çağrısı. Karanlık yok. Zorluk ölçülmedi (hedef orta 18:00 %35–55).
 
 **Toplantı Katı kuralı (veride, 2026-12-25; `survivor.json venues.toplanti`: `doors`, `treat`, `mix`, `start`; mekân kapalı).**
 Kapılar: 09:20'den başlayıp 60 gerçek sn'de bir (09:20, 10:32, 11:44, 14:08, 15:20, 16:32, 17:44; 12:56 yok, ortasına 13:00
