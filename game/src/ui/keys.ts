@@ -357,8 +357,10 @@ export function markModal(
   scene: Phaser.Scene,
   owner: Phaser.GameObjects.GameObject,
   first?: Phaser.GameObjects.GameObject,
+  /** odağı baştan göster (`focusScope auto`) */
+  auto = false,
 ) {
   scene.data.set('modal', (scene.data.get('modal') ?? 0) + 1);
   owner.once('destroy', () => scene.data.set('modal', Math.max(0, (scene.data.get('modal') ?? 1) - 1)));
-  focusScope(scene, owner, first);
+  focusScope(scene, owner, first, auto);
 }

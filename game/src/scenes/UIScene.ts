@@ -219,6 +219,7 @@ import { pickBossTarget } from '../systems/boss-target';
 import { WaveWarnView } from '../ui/wave-warn';
 import type { Rect, WarnOut } from '../ui/wave-warn-place';
 import { wavesWarnings, type WarnSrc } from '../systems/waves-fx';
+import { venueHud } from '../systems/venue';
 import { ivWarnings } from '../systems/interview-fx';
 import { ivCard, ivHidden } from '../ui/interview-ui';
 import { HoverTips, type TipText } from '../ui/hover-tip';
@@ -811,11 +812,11 @@ export class UIScene extends Phaser.Scene {
    * 2) can: kalp + kırmızı çubuk + sayı | kapatılan ticket (pixel bilet)
    * 3) terfi: sarı SV rozeti + sarı TERFİ çubuğu (dolunca parlar, "TERFİ HAZIR")
    */
-  /** HUD saat altı etiketi: "ÇAR · 24. KAT"; Mülakat Günü takvimsiz → "ADAY · 24. KAT" (ADR 0022, nötr sistem metni) */
+  /** HUD saat altı etiketi: "ÇAR · 24. KAT"; Mülakat Günü takvimsiz → "ADAY · 24. KAT", kat run'ın mekânı (ADR 0022) */
   private dayTag() {
     const g = this.g,
       day = g.iv ? SURVIVOR.text.sys.hud : ['PZT', 'SAL', 'ÇAR', 'PER', 'CUM'][Save.dayIdx()];
-    return (g.ride ? 'YOLDA' : g.tutorial ? 'EĞİTİM' : day) + (g.tutorial ? '' : ' · 24. KAT');
+    return (g.ride ? 'YOLDA' : g.tutorial ? 'EĞİTİM' : day) + (g.tutorial ? '' : ` · ${venueHud(g.venue)}`);
   }
   private buildHud(W: number, _top: number) {
     // bölgeler ui/layout.ts §4.1 (4/8 ızgarası, m = 12); y şeridin içinde (çentik payı create'te eklenir)

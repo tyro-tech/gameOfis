@@ -3,7 +3,7 @@
  * `open: true` olan mekân seçilebilir; `map` kat planı profilidir (`office-rooms.json maps`), yoksa modun haritası.
  * Seçim kayıtta (`SaveData.venue`), run başında GameScene `venue` alanına kilitlenir; herkes oradan okur.
  */
-import { SURVIVOR } from '../data';
+import { ACH, SURVIVOR } from '../data';
 import type { SaveData } from './save';
 
 /** seçilebilir mekânlar, veri sırasıyla */
@@ -36,6 +36,15 @@ export function runVenue(
     forced = /[?&]test\b/.test(q) ? /[?&]venue=([a-z]+)/.exec(q)?.[1] : undefined;
   return known(forced) ? forced : pickVenue(sv);
 }
+
+/** mekânın adı (`goals.json survivor.stages`) */
+export const venueName = (id: string): string => ACH.stages[id] ?? id;
+
+/** kat etiketi, mülakat kartının üst satırından (`unvan · KAT · mülakatçı`): "KAT 24", "KAT -3", "ÇATI" */
+export const venueFloor = (id: string): string => SURVIVOR.venues[id]?.top.split(' · ')[1] ?? venueName(id);
+
+/** HUD'da saatin altındaki kısa hâli: "24. KAT", "-3. KAT"; numarasız kat aynen */
+export const venueHud = (id: string): string => venueFloor(id).replace(/^KAT (-?\d+)$/, '$1. KAT');
 
 /** mekânın kat planı; haritasız run'a (Hikâye, FM: `map` null) dokunmaz */
 export const venueMap = (id: string, map: string | null): string | null =>

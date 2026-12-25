@@ -1,4 +1,13 @@
-import { ACH, OFFER, PERSONA, openRoster, type AchData, type AchDef, type AchUnlock } from '../data';
+import {
+  ACH,
+  OFFER,
+  PERSONA,
+  SURVIVOR,
+  openRoster,
+  type AchData,
+  type AchDef,
+  type AchUnlock,
+} from '../data';
 import type { SaveData } from './save';
 
 /**
@@ -86,13 +95,15 @@ export function isLive(u: AchUnlock): boolean {
   if (u.persona || u.upg || u.relic) return true;
   if (u.ending === 'sizi') return true; // gizli son ADR 0022'den beri oynanıyor; başarım kaydı
   if (u.policy) return true; // Aday Beyan Formu (survivor-mode.md §8, systems/form.ts) oynanıyor
-  if (u.stage) return u.stage === 'acik';
+  if (u.stage) return !!SURVIVOR.venues[u.stage]?.open; // seçilebilir mekân (systems/venue.ts)
   return false;
 }
 
-/** Mekân açık mı (baştan açık ya da başarımla) */
+/** Mekân açık mı (baştan açık, herkese seçilebilir ya da başarımla) */
 export const stageOpen = (id: string, sv: Pick<SaveData, 'ach'>, d: AchData = ACH) =>
-  d.start.stage.includes(id) || (Array.isArray(sv.ach?.open) && sv.ach.open.includes(`stage:${id}`));
+  d.start.stage.includes(id) ||
+  !!SURVIVOR.venues[id]?.open ||
+  (Array.isArray(sv.ach?.open) && sv.ach.open.includes(`stage:${id}`));
 
 /** Sayaç değeri (iv sayaçları `interview-result.ts ivOf`, gerisi `ach.c`) */
 export function achStat(stat: string, sv: Pick<SaveData, 'ach' | 'iv'>): number {
@@ -355,7 +366,7 @@ export interface StageView {
   /** açıksa mekân adı, değilse "?" */
   name: string;
   open: boolean;
-  /** oynanabilir mi (bugün yalnız Açık Ofis) */
+  /** oynanabilir mi (`survivor.json venues.<id>.open`) */
   live: boolean;
   /** kilitliyse açan başarımın ipucu */
   hint: string | null;

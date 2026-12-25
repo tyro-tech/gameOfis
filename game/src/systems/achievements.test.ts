@@ -179,6 +179,8 @@ describe('achRows / stageRows (ekran modeli)', () => {
     const sv = {} as SaveData;
     const s = stageRows(sv);
     expect(s[0]).toMatchObject({ id: 'acik', open: true, live: true, hint: null });
+    // seçilebilir mekân (survivor.json open) başarım beklemez
+    expect(s.find((x) => x.id === 'otopark')).toMatchObject({ name: 'Otopark', open: true, live: true });
     const y = s.find((x) => x.id === 'yemekhane')!;
     expect(y).toMatchObject({ name: '?', open: false });
     expect(y.hint).toBe(achHint(ACH.goals.find((g) => g.id === 'a02')!));
