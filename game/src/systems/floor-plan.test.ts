@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { officeArtPixels, ZONE_ICON_FRAMES } from '../art/office-art';
 import { CANTEEN_DOORS, CANTEEN_MARKS } from '../art/canteen-art';
 import { PARKING_DOORS, PARKING_MARKS, markStyle } from '../art/parking-art';
+import { SERVER_MARKS } from '../art/server-art';
 import { VENUE_PAINT } from '../art/venue-paint';
 import {
   BLOCK,
@@ -28,12 +29,13 @@ import {
   planBlock,
   solidItems,
   zoneAt,
+  type BlockPlan,
   type PlanRect,
 } from './floor-plan';
 
 const SEEDS = Array.from({ length: 500 }, (_, k) => (k * 2654435761 + 12345) >>> 0);
 /** kendi haritası ve zemin resmi olan Survivor mekânları (veri sırasıyla) */
-const VENUES = ['otopark', 'yemekhane'];
+const VENUES = ['otopark', 'yemekhane', 'sunucu'];
 const R = 6; // her tohumda (−6..6)² = 169 blok
 
 describe('kat planı (F6M)', () => {
@@ -513,6 +515,73 @@ describe('Yemekhane (kat −1, maps.yemekhane)', () => {
         things.filter((t) => t.id !== a.id && hit(a, t)).map((t) => `${a.id} × ${t.id}`),
       );
       expect(bad).toEqual([]);
+    }
+  });
+});
+
+describe('Sunucu Odası (kat 23, maps.sunucu)', () => {
+  const V = allVariants('sunucu'),
+    M = mapOf('sunucu')!,
+    racks = (p: BlockPlan) => p.items.filter((it) => it.key.startsWith('sv_row_')).map(itemRect);
+
+  it('zemin işaretleri çizilebilir ve yazısız; doluluk ≤ %35, 64×64 boş cep; süste kırılabilir türü yok', () => {
+    for (const { v } of V)
+      for (const mirror of [false, true]) {
+        const loc = expandVariant(v, mirror),
+          p = { ...planBlock(0, 0, 1), ...loc, room: { x: 0, y: 0, w: ROOM, h: ROOM } };
+        expect(fillRatio(p), v.id).toBeLessThanOrEqual(FLOOR.fillMax);
+        expect(hasPocket(p), v.id).toBe(true);
+        for (const pd of loc.pads) {
+          expect(SERVER_MARKS, `${v.id} ${pd.style}`).toContain(pd.style);
+          expect(pd.t, v.id).toBeUndefined();
+        }
+      }
+    for (const k of M.decor!.keys) expect(k).not.toMatch(/bin|cop|sebil|cooler|print|yazici|box|koli/);
+  });
+  it('dikey eksen: raf hatları dünyada 160 birimde bir, sıra dört kabin (96 birim), koridor ≥ 120, sırada geçit', () => {
+    expect(M.obstacle.areaMax).toBeLessThanOrEqual(0.03);
+    for (const seed of SEEDS.slice(0, 8)) {
+      const all: PlanRect[] = [],
+        banks: PlanRect[] = [];
+      for (let i = -3; i <= 3; i++)
+        for (let j = -3; j <= 3; j++) {
+          const p = planBlock(i, j, seed, 'sunucu');
+          if (p.zone === 'aisle') expect(racks(p).length, p.variant).toBeGreaterThan(0);
+          all.push(...racks(p));
+          banks.push(...p.items.filter((it) => it.key === 'sv_bank').map(itemRect));
+        }
+      for (const r of all) {
+        expect((((r.x + r.w / 2 - 80) % 160) + 160) % 160, 'hat').toBe(0);
+        expect([r.w, r.h]).toEqual([32, 96]);
+      }
+      // yan yana kabinler de yandaki sıraya koridor bırakır
+      for (const b of banks)
+        for (const a of all)
+          if (a.y < b.y + b.h && b.y < a.y + a.h)
+            expect(Math.max(a.x - b.x - b.w, b.x - a.x - a.w), 'koridor').toBeGreaterThanOrEqual(120);
+      for (const a of all)
+        for (const b of all) {
+          if (b.x > a.x) expect(b.x - a.x - a.w, 'koridor').toBeGreaterThanOrEqual(120);
+          if (b.x === a.x && b.y > a.y) expect(b.y - a.y - a.h, 'geçit').toBeGreaterThanOrEqual(44);
+        }
+    }
+  });
+  it('izleme odası cam ve cam kapılı; yer işareti (kanal, paspas, ızgara) eşyaya ve duvara binmez', () => {
+    const rooms = V.filter(({ v }) => v.rooms?.length);
+    expect(rooms.map(({ zone }) => zone)).toEqual(['noc']);
+    const keys = expandVariant(rooms[0].v, false, 'sunucu').walls.filter((w) => w.door);
+    expect([...new Set(keys.map((w) => w.key))].sort()).toEqual(['glassdoor_h_0', 'glassdoor_v_0']);
+    const hit = (a: PlanRect, b: PlanRect) =>
+      a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+    for (const { v } of V) {
+      const e = expandVariant(v, false, 'sunucu'),
+        things = [
+          ...e.walls.map((w) => ({ x: w.x, y: w.y, w: 16, h: 22, id: 'duvar' })),
+          ...e.items.map((it) => ({ ...itemRect(it), id: it.key })),
+        ];
+      for (const pd of e.pads)
+        if (/^(duct|mat|vent)$/.test(pd.style))
+          for (const t of things) expect(hit(pd, t), `${v.id} ${pd.style} × ${t.id}`).toBe(false);
     }
   });
 });

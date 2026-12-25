@@ -1,9 +1,10 @@
 // Yemekhane (kat −1; office-rooms.json maps.yemekhane, art/canteen-art.ts) kareleri: lobi, salon, servis hattı, mutfak,
 // kasa, iade, kalabalık an (~180 düşman, XP, düşman mermisi), 3×3 blok kuşbakışı ve "Açık Ofis | Otopark | Yemekhane"
-// yan yana (aynı tohum, aynı kalabalık). Telefon 402×874 (DPR 3), PC 1440×900. Sonraki mekân için SPOTS'a satır ekle.
+// yan yana (aynı tohum, aynı kalabalık). Telefon 402×874 (DPR 3), PC 1440×900. Sonraki mekân için SPOTS, ROOM_SPOT ve
+// YAN'a satır ekle (Sunucu Odası: VENUE=sunucu).
 // Önce derle (`npm run game:build`). Sessiz (?test, --mute-audio, of_mute=1).
-//   npx vite-node game/tools/playtests/2026-12-25-canteen-floor.mjs [klasör]   (VENUE=yemekhane, DIST=<dist>, SEED=7,
-//   ONLY=yer,kalabalik,kus,kapi,yan,kart)
+//   npx vite-node game/tools/playtests/2026-12-25-canteen-floor.mjs [klasör]   (VENUE=yemekhane|sunucu, DIST=<dist>,
+//   SEED=7, ONLY=yer,kalabalik,ozet,kus,kapi,yan,kart)
 import { spawn } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -22,8 +23,18 @@ const SPOTS = {
     kasa: ['till-a', 150, 200],
     iade: ['dish-a', 150, 150],
   },
+  sunucu: {
+    raf: ['aisle-a', 144, 150],
+    bakim: ['service-a', 144, 196],
+    izleme: ['noc-a', 110, 170],
+    klima: ['cool-b', 150, 160],
+    kablo: ['cable-b', 144, 150],
+  },
 }[VENUE];
 const CROWD = Object.values(SPOTS)[0];
+/** duvarlı odanın karesi (kapı kareleri buradan) ve yan yana karşılaştırılan mekânlar */
+const ROOM_SPOT = { yemekhane: 'mutfak', sunucu: 'izleme' }[VENUE];
+const YAN = VENUE === 'yemekhane' ? ['acik', 'otopark', VENUE] : ['otopark', 'yemekhane', VENUE];
 const here = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const OUT = path.resolve(process.argv[2] || path.join(here, `../docs/generated/mekan-${VENUE}`));
 mkdirSync(OUT, { recursive: true });
@@ -209,6 +220,24 @@ for (const view of ['telefon', 'pc'])
     await ctx.close();
   }
 
+// beş telefon karesi tek görselde: lobi, ilk üç nokta, kalabalık
+if (want('ozet')) {
+  const names = [
+      '1-lobi',
+      ...Object.keys(SPOTS)
+        .slice(0, 3)
+        .map((n) => `2-${n}`),
+      '3-kalabalik',
+    ],
+    ctx = await b.newContext({ viewport: { width: 5 * 603 + 4 * 12, height: 1311 }, deviceScaleFactor: 1 }),
+    pg = await ctx.newPage();
+  await pg.setContent(
+    `<body style="margin:0;background:#15171c;display:flex;gap:12px">${names.map((n) => `<img src="data:image/png;base64,${readFileSync(path.join(OUT, `${n}-telefon.png`)).toString('base64')}" style="width:603px;height:1311px">`).join('')}</body>`,
+  );
+  await shot(pg, 'ozet-telefon');
+  await ctx.close();
+}
+
 if (want('kus')) {
   const { ctx, pg } = await open('kus', VENUE);
   for (const [n, cx, cy] of [
@@ -239,8 +268,8 @@ if (want('kus')) {
 }
 
 // oda yakın kare: kapılar kapalı, sonra açık (grup doğarkenki çizim)
-if (want('kapi') && SPOTS.mutfak) {
-  const { bi, bj } = spot(SPOTS.mutfak);
+if (want('kapi') && ROOM_SPOT) {
+  const { bi, bj } = spot(SPOTS[ROOM_SPOT]);
   const { ctx, pg } = await open('pc', VENUE);
   await go(pg, roomX0(bi) + 144, roomX0(bj) + 170);
   for (const open of [false, true]) {
@@ -301,7 +330,7 @@ if (want('kart')) {
 if (want('yan'))
   for (const view of ['telefon', 'pc']) {
     const imgs = [];
-    for (const venue of ['acik', 'otopark', VENUE]) {
+    for (const venue of YAN) {
       const { ctx, pg } = await open(view, venue);
       info[`yan-${view}-${venue}`] = await crowd(pg, 8, 330, 190);
       await hush(pg);
@@ -317,7 +346,7 @@ if (want('yan'))
     await sp.setContent(
       `<body style="margin:0;background:#15171c;display:flex;gap:24px">${imgs.map((d) => `<img src="data:image/png;base64,${d}" style="width:${w}px;height:${h}px;image-rendering:pixelated">`).join('')}</body>`,
     );
-    await shot(sp, `5-acik-otopark-${VENUE}-${view}`);
+    await shot(sp, `5-${YAN.join('-')}-${view}`);
     await sctx.close();
   }
 await b.close();

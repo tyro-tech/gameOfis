@@ -5,6 +5,7 @@
 import type { FloorBody, FloorMark } from './block-floor';
 import { CANTEEN_DOORS, CANTEEN_FRAMES, canteenFloor } from './canteen-art';
 import { PARKING_CODES, PARKING_DOORS, PARKING_FRAMES, codeSpots, parkingFloor } from './parking-art';
+import { SERVER_FRAMES, serverFloor } from './server-art';
 
 export interface VenuePaint {
   /** `office` dokusuna eklenen kareler (eşya, kapı, zemin kodu) */
@@ -22,6 +23,7 @@ export const VENUE_PAINT: Record<string, VenuePaint> = {
     spots: codeSpots,
   },
   canteen: { frames: [...CANTEEN_FRAMES, ...CANTEEN_DOORS], floor: canteenFloor },
+  server: { frames: SERVER_FRAMES, floor: serverFloor },
 };
 /** haritanın çizimi; `paint` alanı yoksa null (desen/döşeme zeminli kat) */
 export const paintOf = (m: { paint?: string } | null | undefined): VenuePaint | null =>

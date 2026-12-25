@@ -94,5 +94,16 @@
     "yellow": ["94783a", "9f8242", "a98c4a", "b39652", "bda05a", "c7aa62", "d1b56c", "dbc178"],
     "dark": ["484e4b", "505754", "58605c", "616965", "6a736e", "737c77", "7e8781", "8a928b"],
     "wet": ["889898", "92a2a1", "9cacaa", "a5b5b2", "aebeba", "b9c7c1", "c4d0c9", "d0dad1"]
+  },
+  "server": {
+    "_note": "Sunucu Odası (kat 23) zemin rampaları, koyudan açığa; server-art.ts okur. Soğuk çelik grisi yükseltilmiş karo: lacivert takım ve koyu saç zeminden ayrışsın diye açık ve düşük doygun. ice rafın önüne düşen ışık lekesi. OFIS'e girmez.",
+    "plate": ["727c88", "7d8793", "88929e", "939da9", "9da7b3", "a7b1bc", "b1bbc5", "bcc5ce"],
+    "perf": ["6f7d8c", "7a8897", "8593a2", "909ead", "9ba9b7", "a5b3c0", "afbdc9", "bac7d2"],
+    "ice": ["778da1", "8298ac", "8da3b6", "98adc0", "a2b7c9", "acc1d2", "b6cbdb", "c1d5e4"],
+    "duct": ["363e49", "3e4652", "464f5b", "4f5864", "58616d", "636c78", "6e7783", "7a838f"],
+    "blue": ["3f587c", "476286", "506c90", "5a769a", "6480a3", "6f8aac", "7b95b5", "88a0be"],
+    "amber": ["6f5b48", "7a654e", "866f55", "917a5d", "9c8566", "a79070", "b19b7b", "bba787"],
+    "green": ["3f6a5e", "467467", "4e7e70", "57887a", "619284", "6c9c8f", "78a69a", "85b0a5"],
+    "rubber": ["3d4552", "454e5b", "4e5764", "57606d", "606977", "6a7381", "757e8b", "808995"]
   }
 }

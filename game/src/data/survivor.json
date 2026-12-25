@@ -299,6 +299,8 @@
     "sunucu": {
       "top": "Geçici Pozisyon (İnsan) · KAT 23 · BEDO AI",
       "q": "Güçlü yönleriniz? Benimkiler güncellendi.",
+      "map": "sunucu",
+      "open": true,
       "_start": "açılış bandı (events.json q start yerine; onaylı 2026-12-25, approvals/2026-12-25-sunucu-lines.json)",
       "start": {
         "sub": "Sunucu odası, kat 23. Klima sunuculara, zombiler sana. 18:00'e kadar dayan.",
