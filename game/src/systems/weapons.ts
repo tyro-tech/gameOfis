@@ -12,6 +12,7 @@ import { heroTex } from '../art/hero-look';
 import { S2_TEX } from '../art/s2-weapon-art';
 import { aimFire, coneOn } from './aim-fire';
 import { bounceFire, charmFire, counterFire, traySwing } from './sig-fire';
+import { forkFire, shadowFire, shadowLure, type ShadeLook } from './sig-spread';
 import {
   brushBolt,
   brushCut,
@@ -119,6 +120,8 @@ const CLONES = new WeakMap<
 /** Faz D Kopyalar m3 Paravan: boss için en yakın yem kopya (doğuştan `lure` sn), yoksa null */
 export function kopyaLure(s: GameScene, e: Enemy): { x: number; y: number } | null {
   if (!e.boss) return null;
+  const sh = shadowLure(s, e); // imza: Mülakat'ın iz süren dublörleri
+  if (sh) return sh;
   let best: { x: number; y: number } | null = null,
     bd = Infinity;
   for (const c of CLONES.get(s) ?? []) {
@@ -137,6 +140,12 @@ export const kopyaFrame = (s: GameScene) =>
 function playKopya(s: GameScene, img: Phaser.GameObjects.Sprite, a: 'idle' | 'walk' | 'attack') {
   if (s.anims?.exists(`kopya_${a}`)) img.play(`kopya_${a}`, true);
 }
+/** İz süren dublörün çizimi (`sig-spread.ts`): bugünkü kopyayla aynı kare, renk, saydamlık. */
+const SHADE_LOOK: ShadeLook = {
+  make: (s, x, y) => s.add.sprite(x, y, heroTex(s, 'mehmet'), kopyaFrame(s)).setAlpha(0).setTint(0x9fb8ff),
+  play: playKopya,
+  alpha: CLONE_ALPHA,
+};
 export const WEAPONS: Record<string, WeaponFn> = {
   // Ice Latte: en yakın n düşmana kavisli bardak; inişte sıçrama hasarı
   latte(s, id, i) {
@@ -707,11 +716,12 @@ export const WEAPONS: Record<string, WeaponFn> = {
   },
 
   // Gruba Yaz (yalnızca Kurumsal Hüseyin): mesaj düşmandan düşmana iletilir, her iletilişte hasar %15 büyür
-  grup(s, id, i) {
+  grup(s, id, i, dt) {
     const W = WD[id],
       p = s.p,
       M = modFx(s, id);
     s.brush?.want(id);
+    if (forkFire(s, id, i, dt, M)) return; // imza: Mülakat'ta çatallanan mesaj (modes.json aims), diğer modlarda zincir
     if (s.wt[id] > 0) return;
     let cur: Enemy | null = s.nearest(p.x, p.y, 1, 140)[0] ?? null;
     if (!cur) {
@@ -847,6 +857,7 @@ export const WEAPONS: Record<string, WeaponFn> = {
       M = modFx(s, id),
       st = (CLONES.get(s) ?? CLONES.set(s, []).get(s))!;
     s.brush?.want(id, num(W.r, i) * p.areaMul);
+    if (shadowFire(s, id, i, dt, M, SHADE_LOOK)) return; // imza: Mülakat'ta iz süren dublör, diğer modlarda eski kopya
     for (const c of st) {
       c.t -= dt;
       c.hit -= dt;

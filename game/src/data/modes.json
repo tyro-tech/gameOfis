@@ -152,6 +152,50 @@
         "hitCd": 0.25,
         "edge": 8,
         "seek": 110
+      },
+      "grup": {
+        "by": "fork",
+        "range": 140,
+        "hop": 80,
+        "gap": 0.1,
+        "gen": [3, 4, 5],
+        "split": 2,
+        "cap": [7, 10, 14],
+        "grow": 1.15,
+        "growMax": 3
+      },
+      "herkese": {
+        "by": "fork",
+        "range": 160,
+        "hop": 110,
+        "gap": 0.08,
+        "gen": 0,
+        "split": 2,
+        "cap": 36,
+        "grow": 1.15,
+        "growMax": 3
+      },
+      "kopya": {
+        "by": "shadow",
+        "n": [1, 2, 3],
+        "max": 6,
+        "gap": 34,
+        "life": 4,
+        "every": 0.45,
+        "mul": [2.7, 4, 5.5],
+        "closeGap": 0.7,
+        "closeEvery": 0.7
+      },
+      "ajans": {
+        "by": "shadow",
+        "n": 4,
+        "max": 6,
+        "gap": 34,
+        "life": 0,
+        "every": 0.35,
+        "mul": 6,
+        "closeGap": 0.7,
+        "closeEvery": 0.7
       }
     }
   },

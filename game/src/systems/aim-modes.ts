@@ -110,7 +110,42 @@ export interface AimCharm {
   /** müttefik her vuruşta hedefin temas hasarı × `recoil` can kaybeder (dövüşerek ölür; Buket saçılması buna bağlı) */
   recoil: number;
 }
-export type AimDef = AimFacing | AimBoomerang | AimLob | AimCone | AimCounter | AimBounce | AimCharm;
+/**
+ * Çatallanan mesaj (imza ikinci dalga, Hüseyin Gruba Yaz / Herkese Yanıtla; `systems/sig-spread.ts forkFire`): `range` px
+ * içindeki en yakına (boss önce) gider; `gap` sn'de bir kuşak ilerler: alan her düşmandan `hop` px içindeki, mesajı
+ * almamış en yakın `split` kişiye bölünür. `gen` kuşak (ilk alan 1. kuşak; 0 = sınırsız), toplam en çok `cap` hedef.
+ * Hasar kuşak başına × `grow`, en çok × `growMax`. `gen`, `split`, `cap` kademe dizisi olabilir.
+ */
+export interface AimFork {
+  by: 'fork';
+  range: number;
+  hop: number;
+  gap: number;
+  gen: number | number[];
+  split: number | number[];
+  cap: number | number[];
+  grow: number;
+  growMax: number;
+}
+/**
+ * İzini süren dublör (imza ikinci dalga, Mehmet Kopyalar / Ajans; `systems/sig-spread.ts shadowFire`): `n` dublör (kademe;
+ * + Adet, en çok `max`) kahramanın yürüdüğü yolda `gap` px aralıkla geride; `every` sn'de bir çevresine vurur. `life`
+ * sn yaşar, her atışta yenilenir (0 = kalıcı). Vuruş `wd.json dmg` × `mul` (kademe): eski kopyalar üst üste birikirdi
+ * (sv 3'te ~5, Ajans'ta ~11 birden), dublör sayısı sabit. Yakın Takip dalı: aralık × `closeGap`, vuruş arası × `closeEvery`.
+ */
+export interface AimShadow {
+  by: 'shadow';
+  n: number | number[];
+  max: number;
+  gap: number;
+  life: number;
+  every: number;
+  mul: number | number[];
+  closeGap: number;
+  closeEvery: number;
+}
+export type AimDef =
+  AimFacing | AimBoomerang | AimLob | AimCone | AimCounter | AimBounce | AimCharm | AimFork | AimShadow;
 export type AimProfile = Readonly<Record<string, AimDef>>;
 
 export const AIMS = MODES_.aims as unknown as Record<AimId, AimProfile>;
@@ -134,9 +169,16 @@ const posLv = (v: unknown) => (Array.isArray(v) ? v.length > 0 && v.every(pos) :
 export const lvOf = (v: number | number[], i: number): number =>
   Array.isArray(v) ? v[Math.max(0, Math.min(i, v.length - 1))] : v;
 
-/** Yörünge silahın kendisinde mi (koni, karşı darbe, seken tepsi): `aimFire` atlar, silah kendi yolunu sorar. */
-export const ownPath = (d: AimDef | null): d is AimCone | AimCounter | AimBounce | AimCharm =>
-  d?.by === 'cone' || d?.by === 'counter' || d?.by === 'bounce' || d?.by === 'charm';
+/** Yörünge silahın kendisinde mi (koni, karşı darbe, seken tepsi, dönüştürme, çatal, dublör): `aimFire` atlar, silah kendi yolunu sorar. */
+export const ownPath = (
+  d: AimDef | null,
+): d is AimCone | AimCounter | AimBounce | AimCharm | AimFork | AimShadow =>
+  d?.by === 'cone' ||
+  d?.by === 'counter' ||
+  d?.by === 'bounce' ||
+  d?.by === 'charm' ||
+  d?.by === 'fork' ||
+  d?.by === 'shadow';
 
 /** Silah bu profilde koni nişanıyla mı (Lodos/Poyraz; `weapons.ts lodos`)? */
 export const isCone = (p: AimProfile, id: string): boolean => aimDef(p, id)?.by === 'cone';
@@ -160,6 +202,8 @@ export function validateAims(weapons: readonly string[], coneDeg?: (id: string) 
         counter: ['reach', 'spd', 'fly', 'hitR', 'ratio', 'pierce', 'splash'],
         bounce: ['hitR', 'hitCd', 'edge'],
         charm: ['sec', 'every', 'mul', 'seek'],
+        fork: ['range', 'hop', 'gap', 'grow', 'growMax'],
+        shadow: ['max', 'gap', 'every', 'closeGap', 'closeEvery'],
       };
       const need = nums[d.by];
       if (!need) {
@@ -181,6 +225,22 @@ export function validateAims(weapons: readonly string[], coneDeg?: (id: string) 
         if (!(Number.isInteger(d.burst) && d.burst >= 0)) err.push(`${at}.burst ≥ 0 tam sayı değil`);
         if (!(typeof d.recoil === 'number' && d.recoil >= 0 && Number.isFinite(d.recoil)))
           err.push(`${at}.recoil ≥ 0 değil`);
+        continue;
+      }
+      if (d.by === 'fork') {
+        for (const k of ['split', 'cap'] as const)
+          if (!posLv(d[k]) || ![d[k]].flat().every(Number.isInteger))
+            err.push(`${at}.${k} kademe dizisi geçersiz`);
+        if (![d.gen].flat().every((g) => Number.isInteger(g) && g >= 0) || ![d.gen].flat().length)
+          err.push(`${at}.gen ≥ 0 tam sayı değil`);
+        continue;
+      }
+      if (d.by === 'shadow') {
+        if (!posLv(d.n) || ![d.n].flat().every((n) => Number.isInteger(n) && n <= d.max))
+          err.push(`${at}.n kademe dizisi geçersiz`);
+        if (!posLv(d.mul)) err.push(`${at}.mul kademe dizisi geçersiz`);
+        if (!(typeof d.life === 'number' && d.life >= 0 && Number.isFinite(d.life)))
+          err.push(`${at}.life ≥ 0 değil`);
         continue;
       }
       if (d.by === 'bounce') {

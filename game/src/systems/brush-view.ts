@@ -113,6 +113,8 @@ export interface BrushFx {
   lite?: boolean;
   /** şimşeğin durakları (dünya px) */
   pts?: readonly (readonly [number, number])[];
+  /** şimşek dalının kuşağı (kalınlık) */
+  gen?: number;
   /** ultinin sahibi (`ULTI_BRUSH`) */
   who?: string;
   /** rüzgâr şeridinin eni (boyu `Fx.R`) */
@@ -220,15 +222,18 @@ export function brushFan(s: GameScene, id: string, a: number) {
   if (Access.calm) return;
   put(s, s.p.x, s.p.y, FAN_T[FAN_T.length - 1], { id, kind: 'fan', dir: a });
 }
-/** Mesaj şimşeği: `pts` kahramandan başlar, her durak bir düşman. */
-export function brushBolt(s: GameScene, id: string, pts: readonly (readonly [number, number])[]) {
+/**
+ * Mesaj şimşeği: `pts` kahramandan başlar, her durak bir düşman. `gen` > 0: düşmandan çıkan dal (`sig-spread.ts`),
+ * uç uca çizilir ve kuşağıyla kalınlaşır.
+ */
+export function brushBolt(s: GameScene, id: string, pts: readonly (readonly [number, number])[], gen = 0) {
   if (pts.length < 2) return;
   const [[x0, y0], [x1, y1]] = pts,
     D = Math.hypot(x1 - x0, y1 - y0) || 1,
-    k = Math.min(13, D * 0.4) / D, // elden çıkar: yüzü örtmez
+    k = gen ? 0 : Math.min(13, D * 0.4) / D, // elden çıkar: yüzü örtmez
     P = [[x0 + (x1 - x0) * k, y0 + (y1 - y0) * k] as const, ...pts.slice(1)],
     T = (P.length - 2) * HOP_DT + LIFE.hit;
-  put(s, x0, y0, T, { id, kind: 'bolt', pts: P, calm: Access.calm || !hotOk(s) });
+  put(s, x0, y0, T, { id, kind: 'bolt', pts: P, gen, calm: Access.calm || !hotOk(s) });
 }
 /** Rüzgâr: `(x, y)`'den birim `(ux, uy)` yönünde, ucu tam `L`, eni tam `W`. `list` savrulanlar. */
 export function brushGale(
@@ -797,7 +802,7 @@ export class BrushView {
               P[j - 1][1],
               x,
               y,
-              boltW(j - 1, true, !!spec.rich),
+              boltW(j - 1 + (b.gen ?? 0), true, !!spec.rich),
               b.n * 31 + j * 3,
               k,
               b.calm,
