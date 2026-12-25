@@ -35,7 +35,7 @@ import {
   firedTap,
   firedZone,
 } from '../systems/fired';
-import { blockOf, nearestDoor, zoneAt } from '../systems/floor-plan';
+import { blockOf, nearestDoor, venueMap, zoneAt } from '../systems/floor-plan';
 import type { FiredSceneData } from './FiredScene';
 import { ALIASED } from '../ui/frame-alias';
 import { Audio } from '../systems/audio';
@@ -1602,7 +1602,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     startChoiceRun(this); // Faz E: Soğuk Çay ulti payı, yeniden çekme hediyesi, "YENİ" kartları
     this.cameras.main.setBackgroundColor(0x29233a);
     const wr = this.tutorial ? null : wallRuleOf(this.cfg), // oda fiziği + kat planı profili (Mülakat: modern kat)
-      map = wr?.map ?? null;
+      map = venueMap(wr?.map ?? null, typeof location !== 'undefined' ? location.search : '');
     this.office = this.tutorial ? undefined : new Office(this, this.rng.seed, map); // F6M: kat planı run tohumundan
     this.walls = this.office && makeWalls(this.rng.seed, this.cfg.mode, undefined, map); // T5: Hikâye'de kapalı
     this.room = makeRoom(this.walls, wr);

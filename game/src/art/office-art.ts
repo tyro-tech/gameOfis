@@ -16,8 +16,8 @@
  * - Diğer eşyalar: orijin alt orta (0.5, 1), derinlik y; mevcut `officeProps` gibi.
  */
 
-type Px = string | null;
-interface Grid {
+export type Px = string | null;
+export interface Grid {
   w: number;
   h: number;
   px: Px[];
@@ -27,7 +27,7 @@ export const OUTLINE = '#15171c';
 const O = OUTLINE;
 
 // Palet (art/palette.json)
-const C = {
+export const C = {
   white: '#f5f1ff',
   paper: '#f4f0e6',
   steelHi: '#eceef2',
@@ -85,17 +85,26 @@ const GLASS = C.skyLo + '88';
 const GLASS_HI = C.skyHi + 'cc';
 const STEAM = C.white + '99';
 
-const grid = (w: number, h: number): Grid => ({ w, h, px: Array<Px>(w * h).fill(null) });
+export const grid = (w: number, h: number): Grid => ({ w, h, px: Array<Px>(w * h).fill(null) });
 const inside = (g: Grid, x: number, y: number) => x >= 0 && y >= 0 && x < g.w && y < g.h;
 const get = (g: Grid, x: number, y: number): Px => (inside(g, x, y) ? g.px[y * g.w + x] : null);
-function put(g: Grid, x: number, y: number, c: Px) {
+export function put(g: Grid, x: number, y: number, c: Px) {
   if (inside(g, x, y)) g.px[y * g.w + x] = c;
 }
-function rect(g: Grid, x: number, y: number, w: number, h: number, c: Px) {
+export function rect(g: Grid, x: number, y: number, w: number, h: number, c: Px) {
   for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) put(g, i, j, c);
 }
 /** Gölgeli kutu: gövde, üst sıra + sol sütun ışık, sağ sütun + alt sıra gölge (ışık sol üst). */
-function slab(g: Grid, x: number, y: number, w: number, h: number, base: string, hi: string, lo: string) {
+export function slab(
+  g: Grid,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  base: string,
+  hi: string,
+  lo: string,
+) {
   rect(g, x, y, w, h, base);
   rect(g, x, y, w, 1, hi);
   rect(g, x, y, 1, h, hi);
@@ -103,14 +112,14 @@ function slab(g: Grid, x: number, y: number, w: number, h: number, base: string,
   rect(g, x + 1, y + h - 1, w - 1, 1, lo);
 }
 /** Köşeleri 1 px yuvarlar (köşe pikselini siler). */
-function round(g: Grid, x: number, y: number, w: number, h: number) {
+export function round(g: Grid, x: number, y: number, w: number, h: number) {
   put(g, x, y, null);
   put(g, x + w - 1, y, null);
   put(g, x, y + h - 1, null);
   put(g, x + w - 1, y + h - 1, null);
 }
 /** Dolu bir piksele 4 komşu boş pikselleri dış çizgi yapar (kanvasta 1 px pay bırakılır). */
-function outline(g: Grid): Grid {
+export function outline(g: Grid): Grid {
   const src = g.px.slice();
   const filled = (x: number, y: number) => inside(g, x, y) && src[y * g.w + x] !== null;
   for (let y = 0; y < g.h; y++)
@@ -1029,12 +1038,17 @@ Object.assign(BUILD, {
 });
 for (const [k, rows] of Object.entries(ICONS)) BUILD[k] = () => fromMap(rows, IP);
 
+/** Mekân ek kareleri (`parking-art.ts`): ada göre çizilir, ama her run'ın `office` tuvaline girmez. */
+const EXTRA: Record<string, () => Grid> = {};
+export const registerOfficeArt = (b: Record<string, () => Grid>) => void Object.assign(EXTRA, b);
+
 const CACHE = new Map<string, Grid>();
 /** Kare pikselleri (`#rrggbb` ya da yarı saydam `#rrggbbaa`, boş = null). */
 export function officeArtPixels(name: string): Grid | null {
-  if (!BUILD[name]) return null;
+  const make = BUILD[name] ?? EXTRA[name];
+  if (!make) return null;
   let g = CACHE.get(name);
-  if (!g) CACHE.set(name, (g = BUILD[name]()));
+  if (!g) CACHE.set(name, (g = make()));
   return g;
 }
 
@@ -1070,13 +1084,14 @@ export function drawOfficeArt(g: CanvasRenderingContext2D, name: string, x: numb
 export function officeArtSheet(
   doc: Document = document,
   maxW = 256,
+  names: string[] = OFFICE_ART_FRAMES,
 ): { canvas: HTMLCanvasElement; frames: OfficeArtFrame[] } {
   const frames: OfficeArtFrame[] = [];
   let x = 0,
     y = 0,
     rowH = 0,
     W = 0;
-  for (const name of OFFICE_ART_FRAMES) {
+  for (const name of names) {
     const f = officeArtPixels(name)!;
     if (x + f.w > maxW) {
       x = 0;

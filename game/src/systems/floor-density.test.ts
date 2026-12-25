@@ -8,14 +8,30 @@ const SEEDS = [1, 7, 101, 301];
 const measure = (seed: number, map: string | null) =>
   density(new WallGrid(seed, FLOOR.collide, undefined, map), -120, -120, 240, 240);
 
-describe('engel yoğunluğu (modern kat kabul ölçütü)', () => {
-  const lim = mapOf('modern')!.obstacle;
-  it.each(SEEDS)('tohum %i: katı eşya payı ≤ areaMax, kümeler arası aralık ≥ gapMin', (seed) => {
-    const d = measure(seed, 'modern'),
+const MAPS = ['modern', 'otopark'];
+const CASES = MAPS.flatMap((m) => SEEDS.map((s) => [m, s] as const));
+
+describe('engel yoğunluğu (modern kat kabul ölçütü, Otopark aynı kapıdan)', () => {
+  it.each(CASES)('%s tohum %i: katı eşya payı ≤ areaMax, kümeler arası aralık ≥ gapMin', (map, seed) => {
+    const lim = mapOf(map)!.obstacle,
+      d = measure(seed, map),
       gap = Math.sqrt((SCREEN.w * SCREEN.h) / Math.max(d.perScreen, 1e-9));
     expect(d.furn).toBeGreaterThan(0); // eşya gerçekten katı
     expect(d.furn).toBeLessThanOrEqual(lim.areaMax);
     expect(gap).toBeGreaterThanOrEqual(lim.gapMin);
+  });
+  it('Otopark modern kattan yoğun değil: duvar + katı eşya payı ve ekran başına küme (4 tohum ortalaması)', () => {
+    const avg = (map: string) => {
+      const d = SEEDS.map((s) => measure(s, map));
+      return {
+        area: d.reduce((a, x) => a + x.furn + x.wall, 0) / d.length,
+        per: d.reduce((a, x) => a + x.perScreen, 0) / d.length,
+      };
+    };
+    const m = avg('modern'),
+      o = avg('otopark');
+    expect(o.area).toBeLessThanOrEqual(m.area);
+    expect(o.per).toBeLessThanOrEqual(m.per);
   });
   it('bugünkü kat: katı eşya yok (Hikâye/FM bugünkü)', () => {
     expect(measure(1, null).furn).toBe(0);
@@ -28,18 +44,15 @@ describe('engel yoğunluğu (modern kat kabul ölçütü)', () => {
     expect(d.wall).toBeCloseTo(0.1);
   });
 
-  it.each(SEEDS)(
-    'tohum %i: modern katta kapalı cep yok (her boş hücreye yol var, odalara kapıdan)',
-    (seed) => {
-      const g = new WallGrid(seed, FLOOR.collide, undefined, 'modern'),
-        f = new FlowField(g, 40);
-      f.update(8, 8, 0);
-      const lost: string[] = [];
-      for (let gy = -36; gy <= 36; gy++)
-        for (let gx = -36; gx <= 36; gx++)
-          if (!g.blocked(gx, gy) && !Number.isFinite(f.distAt(gx * 16 + 8, gy * 16 + 8)))
-            lost.push(`${gx},${gy}`);
-      expect(lost.slice(0, 8), `${lost.length} cep hücresi`).toEqual([]);
-    },
-  );
+  it.each(CASES)('%s tohum %i: kapalı cep yok (her boş hücreye yol var, odalara kapıdan)', (map, seed) => {
+    const g = new WallGrid(seed, FLOOR.collide, undefined, map),
+      f = new FlowField(g, 40);
+    f.update(8, 8, 0);
+    const lost: string[] = [];
+    for (let gy = -36; gy <= 36; gy++)
+      for (let gx = -36; gx <= 36; gx++)
+        if (!g.blocked(gx, gy) && !Number.isFinite(f.distAt(gx * 16 + 8, gy * 16 + 8)))
+          lost.push(`${gx},${gy}`);
+    expect(lost.slice(0, 8), `${lost.length} cep hücresi`).toEqual([]);
+  });
 });

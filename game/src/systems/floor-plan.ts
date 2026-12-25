@@ -39,6 +39,8 @@ interface RawPad {
   w: number;
   h: number;
   style: string;
+  /** kısa kod metni (yalnız `paint` haritası, `code` işareti) */
+  t?: string;
 }
 interface RawVariant {
   id: string;
@@ -124,6 +126,10 @@ interface RawMap {
   lobby?: { floor: FloorStyle; variant?: RawVariant };
   /** haritanın koridor zemini (yoksa üst düzey `corridor`) */
   corridor?: FloorStyle;
+  /** blok zemini varyant başına tek resim (`art/parking-art.ts`); yoksa desen/döşeme + `pads` stilleri */
+  paint?: 'parking';
+  /** lobi tabelası karesi (`office` dokusu); yoksa Kartal Yuvası levhası + yazısı */
+  sign?: string;
   zones: Record<string, RawZone>;
 }
 export const FLOOR = RAW as unknown as RawFloor;
@@ -155,6 +161,15 @@ const POOL: [ZoneId, number][] = Object.entries(FLOOR.zones)
   .map(([id, z]) => [id, z.weight]);
 /** harita profili (`maps.<id>`); bilinmeyen ya da yok → null (classic: `zones`, bugünkü kat) */
 export const mapOf = (map?: string | null): RawMap | null => (map && FLOOR.maps?.[map]) || null;
+/**
+ * Deneme kancası `?test&venue=<harita>` (yalnız testte; mekân seçimi gelince kalkar): bilinen haritaysa o, değilse
+ * `map` aynen döner. Haritasız run'a (Hikâye, FM) dokunmaz.
+ */
+export function venueMap(map: string | null, search: string): string | null {
+  if (!map || !/[?&]test\b/.test(search)) return map;
+  const v = /[?&]venue=([a-z]+)/.exec(search)?.[1];
+  return v && mapOf(v) ? v : map;
+}
 /**
  * Süs eşyası çizimi (yalnız haritanın `decor` listesi, katı olmayan): alpha + tint çarpımı, gölge yok. Haritasız
  * (classic) ya da listede yoksa null: bugünkü çizim, Hikâye bayt bayt aynı.
@@ -249,6 +264,7 @@ export interface PlanRect {
 }
 export interface PlanPad extends PlanRect {
   style: string;
+  t?: string;
 }
 /** Duvar ızgarası hücresi (16×16, sol üst); `key` kare adı (`wall_es_0`, `glassdoor_h_0`…). */
 export interface PlanWall extends PlanRect {
@@ -304,7 +320,9 @@ export function expandVariant(v: RawVariant, mirror: boolean) {
         items.push({ key: k2, x: fx(x + dx), y: y + dy });
     } else items.push({ key, x: fx(x), y });
   }
-  const pads = (v.pads ?? []).map((p) => fr({ x: p.x, y: p.y, w: p.w, h: p.h, style: p.style }));
+  const pads: PlanPad[] = (v.pads ?? []).map((p) =>
+    fr({ x: p.x, y: p.y, w: p.w, h: p.h, style: p.style, ...(p.t ? { t: p.t } : {}) }),
+  );
   const doors: PlanDoor[] = (v.doors ?? []).map(([x, y, dir, kind]) => ({
     x: fx(x),
     y,

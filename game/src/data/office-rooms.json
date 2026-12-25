@@ -39,7 +39,25 @@
     "server_rack": [28, 36],
     "column": [14, 14],
     "sofa": [44, 18],
-    "planter": [48, 20]
+    "planter": [48, 20],
+    "pk_column": [20, 32],
+    "pk_booth": [36, 44],
+    "pk_barrier": [52, 22],
+    "pk_cone": [12, 15],
+    "pk_cart": [24, 24],
+    "pk_hose": [14, 24],
+    "pk_panel": [22, 32],
+    "pk_valet": [34, 32],
+    "pk_van_a": [62, 42],
+    "pk_van_c": [62, 42],
+    "pk_hatch_a": [32, 50],
+    "pk_hatch_b": [32, 50],
+    "pk_hatch_c": [32, 50],
+    "pk_lit_a": [32, 50],
+    "pk_lit_d": [32, 50],
+    "pk_sedan_a": [32, 54],
+    "pk_sedan_b": [32, 54],
+    "pk_sedan_d": [32, 54]
   },
   "anim": {
     "prack": 2,
@@ -1646,6 +1664,330 @@
                 ["shelf", 84, 26],
                 ["shelf", 122, 26],
                 ["pboard", 250, 36]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "otopark": {
+      "_doc": "Otopark, kat −3 (docs/design/survivor-mode.md §5; Survivor'ın ilk yeni mekânı). Yalnız test kancası `?test&venue=otopark` açar (floor-plan.ts venueMap); modes.json hâlâ modern. Alanlar modern ile aynı, ek olarak: paint = blok zemini art/parking-art.ts parkingFloor ile varyant başına tek resim (koridor/oda deseni çizilmez), pads = o resmin işaretleri (PARKING_MARKS: park çizgisi, ok, kısa kod `t`, ışık, far, rampa…; oda koordinatı, yola −16'ya kadar taşabilir), sign = lobi tabelası karesi. Metin yok, yalnız kat numarası ve kod.",
+      "_density": "Engel az ve büyük: sütun, araç, kulübe. floor-density 4 tohum: duvar + katı toplamı ve ekran başına küme modern'den düşük (floor-density.test). Araçlar ya bitişik (≤ 8 birim: aradan kimse geçemez) ya ≥ 44 birim ayrı (≥ 3 karakter; floor-plan.test).",
+      "paint": "parking",
+      "sign": "pk_sign",
+      "spine": { "every": 4, "zone": "grid" },
+      "solid": [
+        "pk_column",
+        "pk_booth",
+        "pk_hatch_a",
+        "pk_hatch_b",
+        "pk_hatch_c",
+        "pk_lit_a",
+        "pk_lit_d",
+        "pk_sedan_a",
+        "pk_sedan_b",
+        "pk_sedan_d",
+        "pk_van_a",
+        "pk_van_c"
+      ],
+      "decor": {
+        "alpha": 0.8,
+        "tint": "#b4b6c0",
+        "keys": ["pk_cone", "pk_cart", "pk_hose", "pk_panel", "pk_valet", "pk_barrier"]
+      },
+      "obstacle": { "areaMax": 0.034, "gapMin": 170 },
+      "lobby": {
+        "floor": { "pattern": "carpet", "a": "#5c5f67", "b": "#63666e" },
+        "variant": {
+          "id": "lobby",
+          "lines": [{ "x": 64, "y": 0, "w": 160, "h": 16, "wall": "wall" }],
+          "pads": [
+            { "x": 44, "y": 36, "w": 200, "h": 130, "style": "light" },
+            { "x": 92, "y": 56, "w": 105, "h": 16, "style": "zebra" },
+            { "x": 92, "y": 150, "w": 104, "h": 60, "style": "code", "t": "-3" },
+            { "x": 20, "y": 212, "w": 72, "h": 56, "style": "hatch" },
+            { "x": 40, "y": -11, "w": 34, "h": 14, "style": "arrow-e" },
+            { "x": 210, "y": 285, "w": 34, "h": 14, "style": "arrow-w" }
+          ],
+          "items": [
+            ["elevator", 96, 28],
+            ["elevator", 144, 28],
+            ["elevator", 192, 28],
+            ["pk_valet", 144, 244],
+            ["pk_hose", 40, 40],
+            ["pk_panel", 248, 40],
+            ["pk_cone", 40, 236],
+            ["pk_cone", 66, 244],
+            ["pk_cart", 256, 250]
+          ],
+          "doors": [
+            [96, 48, "s", "elevator"],
+            [144, 48, "s", "elevator"],
+            [192, 48, "s", "elevator"]
+          ]
+        }
+      },
+      "corridor": { "pattern": "carpet", "a": "#484b54", "b": "#4e515a" },
+      "zones": {
+        "grid": {
+          "weight": 0,
+          "floor": { "pattern": "carpet", "a": "#5c5f67", "b": "#63666e" },
+          "variants": [
+            {
+              "id": "grid-a",
+              "pads": [
+                { "x": 60, "y": 76, "w": 168, "h": 136, "style": "light" },
+                { "x": 52, "y": 76, "w": 40, "h": 22, "style": "hatch" },
+                { "x": 196, "y": 76, "w": 40, "h": 22, "style": "hatch" },
+                { "x": 52, "y": 220, "w": 40, "h": 22, "style": "hatch" },
+                { "x": 196, "y": 220, "w": 40, "h": 22, "style": "hatch" },
+                { "x": 112, "y": 116, "w": 64, "h": 56, "style": "code", "t": "C1" },
+                { "x": 92, "y": -11, "w": 34, "h": 14, "style": "arrow-e" },
+                { "x": -13, "y": 190, "w": 12, "h": 32, "style": "arrow-n" }
+              ],
+              "items": [
+                ["pk_column", 72, 72],
+                ["pk_column", 216, 72],
+                ["pk_column", 72, 216],
+                ["pk_column", 216, 216],
+                ["pk_cart", 256, 136]
+              ]
+            },
+            {
+              "id": "grid-b",
+              "pads": [
+                { "x": 20, "y": 96, "w": 150, "h": 130, "style": "light" },
+                { "x": 138, "y": -4, "w": 14, "h": 300, "style": "pipe" },
+                { "x": 52, "y": 76, "w": 40, "h": 22, "style": "hatch" },
+                { "x": 196, "y": 76, "w": 40, "h": 22, "style": "hatch" },
+                { "x": 52, "y": 220, "w": 40, "h": 22, "style": "hatch" },
+                { "x": 196, "y": 220, "w": 40, "h": 22, "style": "hatch" },
+                { "x": 176, "y": 116, "w": 64, "h": 56, "style": "code", "t": "C2" },
+                { "x": 170, "y": 285, "w": 34, "h": 14, "style": "arrow-w" },
+                { "x": 289, "y": 60, "w": 12, "h": 32, "style": "arrow-s" }
+              ],
+              "items": [
+                ["pk_column", 72, 72],
+                ["pk_column", 216, 72],
+                ["pk_column", 72, 216],
+                ["pk_column", 216, 216],
+                ["pk_cone", 30, 150],
+                ["pk_cone", 30, 176]
+              ]
+            },
+            {
+              "id": "grid-c",
+              "pads": [
+                { "x": 56, "y": -10, "w": 176, "h": 110, "style": "light" },
+                { "x": 56, "y": 180, "w": 176, "h": 110, "style": "light" },
+                { "x": 52, "y": 76, "w": 40, "h": 22, "style": "hatch" },
+                { "x": 196, "y": 76, "w": 40, "h": 22, "style": "hatch" },
+                { "x": 52, "y": 220, "w": 40, "h": 22, "style": "hatch" },
+                { "x": 196, "y": 220, "w": 40, "h": 22, "style": "hatch" },
+                { "x": 104, "y": 120, "w": 18, "h": 46, "style": "arrow-s" },
+                { "x": 166, "y": 120, "w": 18, "h": 46, "style": "arrow-n" },
+                { "x": 150, "y": -11, "w": 34, "h": 14, "style": "arrow-e" }
+              ],
+              "items": [
+                ["pk_column", 72, 72],
+                ["pk_column", 216, 72],
+                ["pk_column", 72, 216],
+                ["pk_column", 216, 216]
+              ]
+            }
+          ]
+        },
+        "park": {
+          "weight": 30,
+          "floor": { "pattern": "carpet", "a": "#5c5f67", "b": "#63666e" },
+          "variants": [
+            {
+              "id": "park-a",
+              "pads": [
+                { "x": 50, "y": 74, "w": 188, "h": 140, "style": "light" },
+                { "x": 36, "y": 12, "w": 216, "h": 56, "style": "stalls-n" },
+                { "x": 36, "y": 220, "w": 216, "h": 56, "style": "stalls-s" },
+                { "x": 112, "y": 116, "w": 64, "h": 56, "style": "code", "t": "A1" },
+                { "x": 170, "y": 160, "w": 90, "h": 40, "style": "skid" },
+                { "x": 60, "y": -11, "w": 34, "h": 14, "style": "arrow-e" },
+                { "x": 170, "y": 285, "w": 34, "h": 14, "style": "arrow-w" }
+              ],
+              "items": [
+                ["pk_sedan_b", 90, 42],
+                ["pk_hatch_a", 126, 42],
+                ["pk_cart", 234, 150]
+              ]
+            },
+            {
+              "id": "park-b",
+              "pads": [
+                { "x": 24, "y": 70, "w": 180, "h": 146, "style": "light" },
+                { "x": 36, "y": 12, "w": 216, "h": 56, "style": "stalls-n" },
+                { "x": 36, "y": 220, "w": 216, "h": 56, "style": "stalls-s" },
+                { "x": 82, "y": 115, "w": 64, "h": 56, "style": "code", "t": "A2" },
+                { "x": 206, "y": 120, "w": 34, "h": 26, "style": "oil" },
+                { "x": 180, "y": -11, "w": 34, "h": 14, "style": "arrow-e" },
+                { "x": -13, "y": 120, "w": 12, "h": 32, "style": "arrow-n" }
+              ],
+              "items": [
+                ["pk_hatch_c", 198, 248],
+                ["pk_cone", 118, 262],
+                ["pk_cone", 134, 262]
+              ]
+            },
+            {
+              "id": "park-c",
+              "pads": [
+                { "x": 160, "y": 20, "w": 130, "h": 120, "style": "light" },
+                { "x": 0, "y": 176, "w": 130, "h": 110, "style": "light" },
+                { "x": 72, "y": 86, "w": 144, "h": 56, "style": "stalls-s" },
+                { "x": 72, "y": 146, "w": 144, "h": 56, "style": "stalls-n" },
+                { "x": 112, "y": 222, "w": 64, "h": 42, "style": "code", "t": "A3" },
+                { "x": 60, "y": 285, "w": 34, "h": 14, "style": "arrow-w" },
+                { "x": 289, "y": 180, "w": 12, "h": 32, "style": "arrow-s" }
+              ],
+              "items": [
+                ["pk_hatch_a", 90, 114],
+                ["pk_sedan_d", 90, 174]
+              ]
+            }
+          ]
+        },
+        "lot": {
+          "weight": 26,
+          "floor": { "pattern": "carpet", "a": "#5c5f67", "b": "#63666e" },
+          "variants": [
+            {
+              "id": "lot-a",
+              "pads": [
+                { "x": 40, "y": 50, "w": 210, "h": 170, "style": "light" },
+                { "x": 36, "y": 220, "w": 216, "h": 56, "style": "stalls-s" },
+                { "x": 250, "y": -4, "w": 14, "h": 300, "style": "pipe" },
+                { "x": 92, "y": 90, "w": 110, "h": 80, "style": "code", "t": "B1" },
+                { "x": 40, "y": 190, "w": 27, "h": 13, "style": "drain" },
+                { "x": 30, "y": 24, "w": 110, "h": 36, "style": "skid" },
+                { "x": 120, "y": -11, "w": 34, "h": 14, "style": "arrow-e" },
+                { "x": 289, "y": 120, "w": 12, "h": 32, "style": "arrow-s" }
+              ],
+              "items": [["pk_cart", 212, 40]]
+            },
+            {
+              "id": "lot-b",
+              "pads": [
+                { "x": 110, "y": 60, "w": 170, "h": 150, "style": "light" },
+                { "x": 8, "y": 48, "w": 72, "h": 192, "style": "stalls-w" },
+                { "x": 164, "y": 106, "w": 64, "h": 56, "style": "code", "t": "B2" },
+                { "x": 150, "y": 214, "w": 40, "h": 30, "style": "oil" },
+                { "x": -13, "y": 40, "w": 12, "h": 32, "style": "arrow-n" },
+                { "x": 200, "y": 285, "w": 34, "h": 14, "style": "arrow-w" }
+              ],
+              "items": [
+                ["pk_van_c", 47, 120],
+                ["pk_hose", 262, 26]
+              ]
+            },
+            {
+              "id": "lot-c",
+              "pads": [
+                { "x": 60, "y": 150, "w": 170, "h": 120, "style": "light" },
+                { "x": 36, "y": 12, "w": 216, "h": 56, "style": "stalls-n" },
+                { "x": 85, "y": 66, "w": 82, "h": 104, "style": "beam" },
+                { "x": 112, "y": 192, "w": 64, "h": 56, "style": "code", "t": "B4" },
+                { "x": 200, "y": -11, "w": 34, "h": 14, "style": "arrow-e" },
+                { "x": -13, "y": 100, "w": 12, "h": 32, "style": "arrow-n" }
+              ],
+              "items": [
+                ["pk_lit_a", 126, 42],
+                ["pk_hatch_b", 162, 42],
+                ["pk_cone", 246, 236]
+              ]
+            }
+          ]
+        },
+        "ramp": {
+          "weight": 10,
+          "floor": { "pattern": "carpet", "a": "#5c5f67", "b": "#63666e" },
+          "variants": [
+            {
+              "id": "ramp-a",
+              "pads": [
+                { "x": 20, "y": 150, "w": 180, "h": 126, "style": "light" },
+                { "x": 168, "y": 8, "w": 104, "h": 128, "style": "ramp" },
+                { "x": 112, "y": 98, "w": 52, "h": 62, "style": "hatch" },
+                { "x": 40, "y": 40, "w": 64, "h": 56, "style": "code", "t": "E1" },
+                { "x": 210, "y": 172, "w": 20, "h": 44, "style": "up" },
+                { "x": 60, "y": 285, "w": 34, "h": 14, "style": "arrow-w" }
+              ],
+              "items": [
+                ["pk_booth", 138, 124],
+                ["pk_barrier", 206, 140],
+                ["pk_cone", 262, 146]
+              ],
+              "doors": [[220, 120, "s", "stair"]]
+            }
+          ]
+        },
+        "valet": {
+          "weight": 12,
+          "floor": { "pattern": "carpet", "a": "#5c5f67", "b": "#63666e" },
+          "variants": [
+            {
+              "id": "valet-a",
+              "pads": [
+                { "x": 10, "y": 140, "w": 170, "h": 140, "style": "light" },
+                { "x": 144, "y": 12, "w": 108, "h": 56, "style": "stalls-n" },
+                { "x": 121, "y": 66, "w": 82, "h": 96, "style": "beam" },
+                { "x": 20, "y": 196, "w": 112, "h": 72, "style": "hatch" },
+                { "x": 40, "y": 60, "w": 64, "h": 56, "style": "code", "t": "D1" },
+                { "x": 214, "y": 196, "w": 36, "h": 28, "style": "oil" },
+                { "x": 40, "y": -11, "w": 34, "h": 14, "style": "arrow-e" },
+                { "x": 289, "y": 200, "w": 12, "h": 32, "style": "arrow-s" }
+              ],
+              "items": [
+                ["pk_lit_d", 162, 42],
+                ["pk_hatch_c", 198, 42],
+                ["pk_valet", 64, 220],
+                ["pk_cone", 146, 204],
+                ["pk_cone", 146, 232],
+                ["pk_cone", 146, 260]
+              ]
+            }
+          ]
+        },
+        "tech": {
+          "weight": 8,
+          "floor": { "pattern": "carpet", "a": "#5c5f67", "b": "#63666e" },
+          "variants": [
+            {
+              "id": "tech-a",
+              "pads": [
+                { "x": 60, "y": 130, "w": 170, "h": 140, "style": "light" },
+                { "x": 140, "y": 40, "w": 150, "h": 14, "style": "pipe" },
+                { "x": 252, "y": 60, "w": 12, "h": 220, "style": "pipe" },
+                { "x": 164, "y": 76, "w": 72, "h": 44, "style": "hatch" },
+                { "x": 40, "y": 240, "w": 27, "h": 13, "style": "drain" },
+                { "x": 96, "y": 176, "w": 64, "h": 56, "style": "code", "t": "E2" },
+                { "x": -13, "y": 200, "w": 12, "h": 32, "style": "arrow-n" },
+                { "x": 150, "y": -11, "w": 34, "h": 14, "style": "arrow-e" }
+              ],
+              "items": [
+                ["pk_panel", 50, 54],
+                ["pk_panel", 76, 54],
+                ["pk_hose", 152, 30],
+                ["pk_column", 216, 208]
+              ],
+              "rooms": [
+                {
+                  "x": 16,
+                  "y": 16,
+                  "w": 112,
+                  "h": 96,
+                  "wall": "wall",
+                  "doors": [
+                    { "side": "s", "at": 0.3, "kind": "storage" },
+                    { "side": "e", "at": 0.8, "kind": "storage", "spawn": false }
+                  ]
+                }
               ]
             }
           ]

@@ -220,10 +220,12 @@ function flood(g: WallGrid, sx: number, sy: number, S = 4) {
   return { seen, n, x0, S, free };
 }
 
+const VARS = [...allVariants(), ...allVariants('otopark')];
+
 describe('kat planı geçilebilirliği (tüm varyantlar × ayna)', () => {
   it('E6b: her odadan iki yoldan çıkılır (herhangi bir kapı kapansa da koridora ulaşılır), ağız ≥ 1 hücre', () => {
     let rooms = 0;
-    for (const { v } of allVariants())
+    for (const { v } of VARS)
       for (const mirror of [false, true]) {
         const loc = expandVariant(v as never, mirror),
           ox = roomX0(0),
@@ -274,7 +276,7 @@ describe('kat planı geçilebilirliği (tüm varyantlar × ayna)', () => {
   // ayak kutusu 4'lük kafeste yürür; bloğun her boş noktası koridordan erişilebilir olmalı (kapalı cep yok)
   it('her boş nokta koridordan erişilir, her oda kapısından girilir', () => {
     const S = 4;
-    for (const { zone, v } of allVariants())
+    for (const { zone, v } of VARS)
       for (const mirror of [false, true]) {
         const loc = expandVariant(v as never, mirror),
           ox = roomX0(0),
@@ -318,5 +320,39 @@ describe('kat planı geçilebilirliği (tüm varyantlar × ayna)', () => {
           expect(ok, `${v.id}${mirror ? ' ayna' : ''} kapı ${d.x},${d.y}`).toBe(true);
         }
       }
+  });
+
+  it('Otopark: katı eşya dahil oyuncu kutusu hiçbir yerde sıkışmaz (3×3 blok, her boş nokta lobiden erişilir)', () => {
+    const S = 4,
+      n = 960 / S;
+    for (const seed of [1, 7, 101]) {
+      const g = new WallGrid(seed, CFG, undefined, 'otopark'),
+        free = new Uint8Array(n * n),
+        seen = new Uint8Array(n * n);
+      for (let j = 0; j < n; j++)
+        for (let i = 0; i < n; i++)
+          free[j * n + i] = g.hit(-480 + i * S, -480 + j * S, CFG.hw, CFG.hh) ? 0 : 1;
+      const s0 = (n * n) / 2 + n / 2,
+        q = [s0];
+      expect(free[s0], 'doğuş noktası').toBe(1);
+      seen[s0] = 1;
+      while (q.length) {
+        const c = q.pop()!,
+          i = c % n;
+        for (const [k, ok] of [
+          [c + 1, i < n - 1],
+          [c - 1, i > 0],
+          [c + n, c < n * (n - 1)],
+          [c - n, c >= n],
+        ] as const)
+          if (ok && free[k] && !seen[k]) {
+            seen[k] = 1;
+            q.push(k);
+          }
+      }
+      let lost = 0;
+      for (let k = 0; k < n * n; k++) if (free[k] && !seen[k]) lost++;
+      expect(lost, `tohum ${seed}`).toBe(0);
+    }
   });
 });

@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
-import { addOfficeArtTexture, drawOfficeArt, officeArtPixels } from '../art/office-art';
+import { addOfficeArtTexture, drawOfficeArt, officeArtPixels, officeArtSheet } from '../art/office-art';
+import { PARKING_FRAMES, PK, parkingFloor } from '../art/parking-art';
 import { glowTexture } from '../ui/frames';
 import { LABEL_FONT, labelFontReady, pixelLabelCanvas } from '../ui/pixel-label';
 import {
@@ -14,6 +15,7 @@ import {
   mapOf,
   openKey,
   planBlock,
+  solidItems,
   type BlockPlan,
   type PlanRect,
 } from './floor-plan';
@@ -94,6 +96,13 @@ export class Office {
       ...Object.values(mapOf(map)?.zones ?? {}).map((z) => z.floor),
     ])
       if (f.tile) this.floorTexture(f.tile);
+    const m = mapOf(map);
+    if (m?.paint) this.addMapArt(PARKING_FRAMES);
+    if (m?.sign) {
+      // haritanın kendi tabelası (Otopark: yalnız kat numarası, yazısız)
+      scene.add.image(SIGN.x, SIGN.y, 'office', `${m.sign}_0`).setDepth(-9e5);
+      return;
+    }
     scene.add.image(SIGN.x, SIGN.y, 'sp', 'psign_0').setDepth(-9e5);
     // FB6: tabela yazısı oyunun pixel fontunda, dünya pikseli ızgarasında (ui/pixel-label.ts: Tiny5 8 px = 1 dünya
     // pikseli, ikili piksel, 1 px düşen gölge), levhanın hemen ÜSTÜNDE iki satır.
@@ -234,30 +243,32 @@ export class Office {
     const plan = planBlock(bi, bj, this.seed, this.map),
       scene = this.scene,
       g = scene.add.graphics().setDepth(-1e6);
-    // zemin: koridor şeritleri + oda (bölge tonu)
+    // zemin: koridor şeritleri + oda (bölge tonu); `paint` haritasında hepsi tek blok resmi
     const B = plan.block,
       Rm = plan.room,
-      c = Rm.x - B.x;
+      c = Rm.x - B.x,
+      paint = mapOf(this.map)?.paint ? this.paintTexture(plan) : null;
     for (const r of [
       { x: B.x, y: B.y, w: B.w, h: c },
       { x: B.x, y: Rm.y + Rm.h, w: B.w, h: c },
       { x: B.x, y: Rm.y, w: c, h: Rm.h },
       { x: Rm.x + Rm.w, y: Rm.y, w: c, h: Rm.h },
     ]) {
+      if (paint) break;
       const cr = corridorOf(this.map); // harita koridoru (modern kat), yoksa classic
       this.pattern(g, r, cr.pattern, col(cr.a), col(cr.b));
     }
-    const tileKey = plan.floor.tile ? this.floorTexture(plan.floor.tile) : null;
+    const tileKey = !paint && plan.floor.tile ? this.floorTexture(plan.floor.tile) : null;
     const tile = tileKey
       ? scene.add
           .tileSprite(Rm.x, Rm.y, Rm.w, Rm.h, tileKey)
           .setOrigin(0, 0)
           .setDepth(-1e6 + 1)
       : null;
-    if (!tile) this.pattern(g, Rm, plan.floor.pattern, col(plan.floor.a), col(plan.floor.b));
+    if (!tile && !paint) this.pattern(g, Rm, plan.floor.pattern, col(plan.floor.a), col(plan.floor.b));
     // halı, paspas, seramik, merdiven ve gölgeler: döşeme karesinin üstünde ayrı Graphics
     const top = scene.add.graphics().setDepth(-1e6 + 2);
-    for (const p of plan.pads) this.pad(top, p, p.style);
+    if (!paint) for (const p of plan.pads) this.pad(top, p, p.style);
     const sp = scene.textures.get('sp'),
       of = scene.textures.get('office'),
       src = (k: string) => (of.has(`${k}_0`) ? 'office' : sp.has(`${k}_0`) ? 'sp' : null);
@@ -265,12 +276,15 @@ export class Office {
     for (const it of plan.items) {
       const s = src(it.key);
       if (!s || decorOf(it.key, this.map)) continue; // süs gölgesiz (modern kat; classic'te süs yok)
+      if (paint) continue; // blok resmi katı eşyanın gölgesini kendi boyar
       const f = scene.textures.getFrame(s, `${it.key}_0`);
       top.fillEllipse(it.x, it.y + f.height / 2 - 1, f.width * 0.9, 4);
     }
     if (plan.zone === LOBBY) top.fillEllipse(SIGN.x, SIGN.y + 10, 36, 4);
 
-    const imgs: Phaser.GameObjects.Image[] = [],
+    const imgs: Phaser.GameObjects.Image[] = paint
+        ? [scene.add.image(B.x, B.y, paint).setOrigin(0, 0).setDepth(-1e6)]
+        : [],
       doors = new Map<string, Phaser.GameObjects.Image>();
     // duvar / cam / kapı (F6N): 16'lık hücre, kare 16×22 sol üstten, derinlik hücre alt kenarı
     for (const w of plan.walls)
@@ -312,6 +326,34 @@ export class Office {
     this.perf.built++;
     this.perf.buildMs += performance.now() - t0;
     return { plan, gfx: g, tile, top, imgs, doors, shown: true };
+  }
+
+  /**
+   * Mekân karelerini `office` dokusuna ikinci kaynak olarak ekler (kare aramaları `office` üstünden sürer). Yalnız o
+   * haritada: başka katta doku ve açılış maliyeti aynı kalır.
+   */
+  private addMapArt(names: string[]) {
+    const t = this.scene.textures.get('office');
+    if (t.has(names[0])) return;
+    const s = officeArtSheet(document, 256, names),
+      src = new Phaser.Textures.TextureSource(t, s.canvas, s.canvas.width, s.canvas.height);
+    src.setFilter(Phaser.Textures.FilterMode.NEAREST);
+    const i = t.source.push(src) - 1;
+    for (const f of s.frames) t.add(f.name, i, f.x, f.y, f.w, f.h);
+  }
+
+  /** Blok resmi (Otopark): varyant × ayna başına bir doku, ilk görüldüğünde boyanır, sahneler arası kalır. */
+  private paintTexture(plan: BlockPlan): string {
+    const key = `pfl_${plan.variant}_${plan.mirror ? 1 : 0}`,
+      tx = this.scene.textures;
+    if (tx.exists(key)) return key;
+    const rel = <R extends PlanRect>(r: R): R => ({ ...r, x: r.x - plan.block.x, y: r.y - plan.block.y }),
+      cv = document.createElement('canvas');
+    cv.width = cv.height = PK;
+    const px = parkingFloor(plan.pads.map(rel), solidItems(plan, this.map).map(rel), plan.mirror);
+    cv.getContext('2d')!.putImageData(new ImageData(px as Uint8ClampedArray<ArrayBuffer>, PK, PK), 0, 0);
+    tx.addCanvas(key, cv)?.setFilter(Phaser.Textures.FilterMode.NEAREST);
+    return key;
   }
 
   /** F6N zemin karesinden döşenebilir tek doku (TileSprite kendi dokusuyla döşer, atlas karesiyle değil). */

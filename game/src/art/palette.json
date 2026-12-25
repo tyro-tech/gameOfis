@@ -76,5 +76,13 @@
   "floor": {
     "_note": "Zemin tonları (Cenk 2026-12-19 varyant 2, Mülakat modern katı: office-art floor_oak meşe parke, office-rooms.json maps.modern gri halıfleks koridoru). OFIS'e girmez: dış görsel indirgemesi (quantize) aynı kalır.",
     "tones": ["a67f58", "c49a70", "9a7a56", "4a4c56", "4e505a"]
+  },
+  "parking": {
+    "_note": "Otopark (kat −3) zemin rampaları, koyudan açığa; parking-art.ts okur. Düşük kontrast, düşük doygunluk: karakter, XP ve mermi zeminden ayrışsın. OFIS'e girmez.",
+    "concrete": ["44464e", "4c4e56", "54575f", "5c5f67", "63666e", "6a6d75", "72757d", "7b7e86"],
+    "asphalt": ["34363e", "3b3d46", "42454d", "484b54", "4e515a", "555861", "5d6069", "666972"],
+    "white": ["62656d", "6c6f77", "767981", "7f828a", "888b93", "91949c", "9a9da4", "a4a7ad"],
+    "yellow": ["5f5a48", "6a644c", "756d50", "807653", "8b7f56", "968859", "a1925d", "ac9c63"],
+    "warm": ["4a4a4e", "555557", "605f61", "6a6968", "757370", "807d77", "8b877e", "979286"]
   }
 }
