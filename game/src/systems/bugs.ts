@@ -1,6 +1,7 @@
 import type Phaser from 'phaser';
 import type { Enemy, GameScene } from '../scenes/GameScene';
 import { BED as ED, BUGTXT, type BugText } from './bug-data';
+import { rebootNow } from './interview-fx';
 import { readTime } from './speech';
 import { camZoom, snapDev } from './pixel-cam';
 
@@ -238,11 +239,12 @@ export function bugsPre(s: GameScene, dt: number) {
       slow = 0.75;
       break;
     }
-  const K = ED.kene.eskT!;
+  const K = ED.kene.eskT!,
+    still = !!s.iv && rebootNow(s.iv).frozen; // yeniden başlatmada donuk kene emmez
   for (const e of s.en)
     if (e.latched && !e.dead) {
       n++;
-      dps += e.esk ? K.esk : K.dps;
+      if (!still) dps += e.esk ? K.esk : K.dps;
     }
   slow *= Math.max(0.55, 1 - 0.15 * n);
   s.bugSlow = slow;

@@ -1448,13 +1448,15 @@ export interface IvRow {
 export interface IvEventDef {
   id: string;
   at: string;
-  form: 'sweep' | 'ring' | 'wall' | 'stream' | 'queue';
+  form: 'sweep' | 'ring' | 'wall' | 'stream' | 'queue' | 'restart';
   type: string;
   n: number;
   doors?: number;
   gaps?: number;
   /** kuyruk (`form: queue`): kaçıncı kuyruk ve verisi */
   queue?: VenueQueue & { i: number };
+  /** yeniden başlatma (`form: restart`) verisi */
+  restart?: VenueRestart;
 }
 export interface IvFinale {
   clear: number;
@@ -1521,6 +1523,25 @@ export interface VenueRush {
   sub?: string;
   queues?: VenueQueue;
 }
+/** Doğuş akışı (systems/spawn-ring.ts `flowAngle`): sıradan doğuşun `share` payı görüşün `axis` uçlarından gelir */
+export interface VenueFlow {
+  axis: 'x' | 'y';
+  share: number;
+}
+/** Yeniden başlatma (systems/interview.ts `rebootAt`): boss dışındaki düşmanlar donar, sonra kısa süre hızlanır */
+export interface VenueRestart {
+  at: string[];
+  /** donma (sn; bant metni aynı sayıyı söyler) */
+  freeze: number;
+  /** açılınca hız katı ve süresi (sn) */
+  boost: number;
+  boostSec: number;
+  /** donukken çarpım tonu; `fade` sn'de yumuşakça açılır */
+  dim: string;
+  fade: number;
+  title?: string;
+  sub?: string;
+}
 /** Survivor mekânı: kart metni + kendi kuralı (alan yoksa Açık Ofis davranışı) */
 export interface IvVenue {
   top: string;
@@ -1531,6 +1552,8 @@ export interface IvVenue {
   /** düşman karışımı: `rows` saat satırının ana tipleri (sayı, aralık, nefes aynı), `ew` gün havuzu ağırlık çarpanı */
   mix?: { rows?: Record<string, string[]>; ew?: Record<string, number> };
   rush?: VenueRush;
+  flow?: VenueFlow;
+  restart?: VenueRestart;
   /** açılış bandı (events.json `q: start` yerine) */
   start?: { sub: string; subBy?: Record<string, string> };
 }

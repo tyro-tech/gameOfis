@@ -542,7 +542,7 @@ Duvar kuralı (her odada iki kapı, düşman duvardan geçer) her mekânda geçe
 | **Açık Ofis** · 24 | Kartal Yuvası'nın kendisi, temel harita | zombie, mail, wa, yalaka, dakika | yok (temel) | Kayıp Yaka Kartı → evrim tarifleri görünür | başta açık | 0 (var) |
 | **Yemekhane** · −1 | Tepsi koridorları, öğle akını | wa, zombie, hediye, hamam, sinek | 12:00–13:00 dört yemek kuyruğu; sonuncuyu deviren simit/çay alır | Altın Kepçe → zarf kalınlığı ×1,5 | Başarım 2 | S (`kitchen` bölgesi var) |
 | **Toplantı Katı** · 22 | Cam salonlar, her kapıdan davet | cal, dakika, fikir, yalaka, onay | Salon kapıları 60 sn'de bir 10 sn kapanır (2 sn uyarı); **15 dk** | Rezervasyon Kartı → Kapsam Dışı Yan Hakkı | Başarım 5 | M (`meeting` var; kapı mekaniği yeni) |
-| **Sunucu Odası** · 23 | Soğuk koridor, raf sıraları; dikey eksen | bot, mail, fikir, kene | Dikey koridor (VS dikey kule); mermi atan payı ×1,5 | Root Yetkisi → birleşim evrimleri | Başarım 7 | M (`server` var; dikey şablon yeni) |
+| **Sunucu Odası** · 23 | Soğuk koridor, raf sıraları; dikey eksen | bot, mail, fikir, kene | Dikey akış (doğuşun %80'i üst ve alttan) + günde dört yeniden başlatma: 3 sn donma, sonra hız | Root Yetkisi → birleşim evrimleri | Başarım 7 | M (`server` var; dikey şablon yeni) |
 | **Otopark** · −3 | Beton sütunlar, şeritler, far ışığı | torpilli, kidemli, zombie, salyangoz | Karanlık: oyuncu çevresinde ışık halkası (Fazla Mesai karanlığı yeniden) | Vale Fişi → Hızlandırılmış Mülakat (6 dk) | Başarım 9 | L (yeni karo, sütun) |
 | **Arşiv Bodrumu** · −2 | Raf labirenti, ıslak imzalı dosyalar | onay, kidemli, salyangoz, sahmeran, fitne | Labirent: kısa görüş hatları, dar koridor | Sıfır Numaralı Dosya → Kurumsal Değerler (P3) | Başarım 12 | L |
 | **Çatı** · teras | Teknik çatı: mola alanı, klima üniteleri, güneş paneli, jeneratör, anten | dakika, yalaka, sinek, fitne | Mola kotası ve klima kavgası (aşağıda) | Anten Şifresi → Ters Mülakat düğmesi | Başarım 15 | L |
@@ -566,6 +566,14 @@ tavanda, fark yoktu (canlı 162 → 166). Karışım: 11:30'a kadar Açık Ofis;
 4), sinek sürüsü arada. Ölçüm (Otopark'la aynı profil, mekânın kendi haritası, 64 koşu): 18:00'e ulaşma **%52** (tohum 1: 47,
 101: 56); persona (16'da) Pınar 15, Mahmut 5, İbrahim 3, Serkan 10. Ayar turu yok. Son kişi 245 kuyruğun 89'unda devrildi (%36;
 Pınar 45/64, Mahmut 4/61): menzili kısa persona yiyeceğe zor ulaşıyor.
+
+**Sunucu Odası kuralı (veride, 2026-12-25; `survivor.json venues.sunucu`: `flow`, `restart`, `mix`, `start`; mekân kapalı).**
+Dikey akış: sıradan doğuş ve grup kapısı açısının %80'i görüşün üst ve alt kenarına düşer (boss, elit, hediye ve imza olaylar her
+yönden). Yeniden başlatma: 10:20, 12:40, 14:20 ve 16:45'te boss hariç herkes 3 sn donar (temas yok, ışığı kısılır), açılınca kısa
+süre hızlanır; saatler imza olay, elit, boss ve bantlardan en az 5 dk uzak. Karışım: 11:30'a kadar Açık Ofis; sonra önce mail,
+sonra bot, fikir, 14:00'ten itibaren kene. "Mermi atan payı" düştü (Survivor'da yalnız temas). Ölçüm, tur 0 (hız ×1,2, 8 sn;
+Otopark'la aynı profil, mekânın kendi haritası, 64 koşu): 18:00'e ulaşma **%61** (tohum 1: 50, 101: 72), hedefin üstünde; persona
+(16'da) Pınar 15, Mahmut 4, İbrahim 7, Serkan 13. Ayar turu gerekiyor.
 
 18:00'e ulaşan orta oyuncunun primi (`ivPay`, koşu kaydından; 64'er koşu, medyan):
 

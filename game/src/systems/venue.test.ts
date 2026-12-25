@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { ED, EVENTS, PERSONA, SURVIVOR } from '../data';
 import { venueCols } from '../ui/venue-place';
 import { allVariants, mapOf } from './floor-plan';
-import { clearLane, firstRowT, hm, ivEvents, queuePlan, queueWay } from './interview';
+import { clearLane, firstRowT, hm, ivEvents, queuePlan, queueWay, rebootAt } from './interview';
 import { venueDark } from './lights';
+import { flowAngle, spawnDist } from './spawn-ring';
 import {
   pickVenue,
   runVenue,
@@ -262,6 +263,111 @@ describe('Yemekhane: yemek kuyruğu ve karışım (venues.yemekhane: rush, mix, 
     const cut = (l: typeof ev) =>
       l
         .filter((e) => e.do !== 'banner' && !/^q\d/.test(e.id ?? ''))
+        .map((e) => [e.t, e.do, e.do === 'elite' ? '' : e.type]);
+    expect(cut(ev)).toEqual(cut(ivEvents(1, EVENTS)));
+  });
+});
+
+describe('Sunucu Odası: dikey akış, yeniden başlatma, karışım (venues.sunucu: flow, restart, mix, start)', () => {
+  const SRV = SURVIVOR.venues.sunucu,
+    R = SRV.restart!,
+    F = SRV.flow!,
+    S = venueData('sunucu'),
+    ev = ivEvents(1, EVENTS, S, SRV);
+  /** `n` eşit aralıklı açıdan kaçının doğuş noktası üst/alt kenar yönünde */
+  const share = (w: number, h: number, f = F, n = 3600) => {
+    let k = 0;
+    for (let i = 0; i < n; i++) {
+      const a = flowAngle(((i + 0.5) / n) * Math.PI * 2, w, h, f);
+      if (Math.abs(Math.sin(a)) * w > Math.abs(Math.cos(a)) * h) k++;
+    }
+    return k / n;
+  };
+  it('akış: telefonda ve PC’de doğuşun payı üst ve alttan; sürekli, sıralı, karşı açı karşıda', () => {
+    for (const [w, h] of [
+      [402, 874],
+      [320, 568],
+      [960, 540],
+    ]) {
+      expect(share(w, h)).toBeCloseTo(F.share, 2);
+      let prev = flowAngle(0, w, h, F);
+      expect(prev).toBeCloseTo(0);
+      for (let i = 1; i <= 720; i++) {
+        const a = (i / 720) * Math.PI * 2,
+          b = flowAngle(a, w, h, F);
+        expect(b).toBeGreaterThan(prev);
+        expect(b - prev).toBeLessThan(0.1);
+        expect(flowAngle(a + Math.PI, w, h, F)).toBeCloseTo(b + Math.PI);
+        prev = b;
+      }
+      expect(prev).toBeCloseTo(Math.PI * 2);
+      expect(spawnDist(w, h, flowAngle(1, w, h, F))).toBeGreaterThan(0);
+    }
+    expect(share(402, 874, { axis: 'x', share: 0.9 })).toBeCloseTo(0.1, 2);
+    expect(flowAngle(1, 0, 0, F)).toBe(1); // bozuk görüş: açı aynen
+  });
+  it('akış ve yeniden başlatma yalnız burada', () => {
+    for (const [id, v] of Object.entries(SURVIVOR.venues))
+      if (id !== 'sunucu') expect([v.flow, v.restart], id).toEqual([undefined, undefined]);
+    expect(venueData('yemekhane').events.some((e) => e.form === 'restart')).toBe(false);
+  });
+  it('yeniden başlatma saatleri boş: imza olay, elit, boss ve bant 5 dakikadan yakın değil', () => {
+    const boots = ev.filter((e) => /^r\d/.test(e.id ?? ''));
+    expect(boots.map((e) => e.time)).toEqual(R.at);
+    for (const b of boots)
+      for (const e of ev)
+        if (e !== b)
+          expect(Math.abs(e.t - b.t), `${b.time} ${e.do} ${e.title ?? ''}`).toBeGreaterThanOrEqual(
+            hm('09:05'),
+          );
+  });
+  it('evreler: önce donuk, sonra hızlı, sonra eski hâl; ışık bir kez kısılıp bir kez açılır', () => {
+    expect(rebootAt(0, R)).toMatchObject({ frozen: true, mul: 1, dim: 0, done: false });
+    expect(rebootAt(R.freeze - 0.01, R)).toMatchObject({ frozen: true, mul: 1, dim: 1 });
+    expect(rebootAt(R.freeze, R)).toMatchObject({ frozen: false, mul: R.boost, dim: 1 });
+    expect(rebootAt(R.freeze + R.fade, R).dim).toBeCloseTo(0);
+    expect(rebootAt(R.freeze + R.boostSec, R)).toMatchObject({ frozen: false, mul: 1, dim: 0, done: true });
+    let turns = 0,
+      up = true,
+      prev = 0;
+    for (let T = 0; T < 12; T += 1 / 60) {
+      const d = rebootAt(T, R).dim;
+      if (up ? d < prev : d > prev) {
+        up = !up;
+        turns++;
+      }
+      prev = d;
+    }
+    expect(turns).toBe(1);
+  });
+  it('bant metni donma süresini doğru söyler', () => {
+    expect(R.sub).toContain(`${R.freeze} sn donar`);
+    expect(SRV.start!.sub).toContain('kat 23');
+    expect(ev.find((e) => e.q === 'start')!.sub).toBe(SRV.start!.sub);
+    for (const id of Object.keys(SRV.start!.subBy!)) expect(Object.keys(PERSONA)).toContain(id);
+  });
+  it('karışım: 11:30 öncesi ve sayılar Açık Ofis ile aynı; bot, mail, fikir, kene ağırlıkta, çeşit artar', () => {
+    const bare = (rows: typeof S.rows) => rows.map(({ types: _t, ...r }) => r);
+    expect(bare(S.rows)).toEqual(bare(SURVIVOR.rows));
+    const early = (rows: typeof S.rows) => rows.filter((r) => hm(r.at) < hm('11:30'));
+    expect(early(S.rows)).toEqual(early(SURVIVOR.rows));
+    const at = Object.keys(SRV.mix!.rows!),
+      all = Object.values(SRV.mix!.rows!).flat();
+    for (const a of at) expect(SURVIVOR.rows.map((r) => r.at)).toContain(a);
+    for (const ty of all) expect(ED[ty], ty).toBeTruthy();
+    const main = all.filter((ty) => ['bot', 'mail', 'fikir', 'kene'].includes(ty));
+    expect(main.length / all.length).toBeGreaterThan(0.85);
+    expect(new Set(SRV.mix!.rows!['11:30']).size).toBeLessThan(new Set(SRV.mix!.rows!['17:00']).size);
+  });
+  it('elit böcek ya da hasarsız değil; olay ve elit tipi önce satırda; boss sırası ve olay saatleri aynı', () => {
+    for (const e of ev.filter((x) => (x.do === 'elite' || x.do === 'iv') && x.type)) {
+      expect(ED[e.type!].bug).toBeUndefined();
+      expect(ED[e.type!].dmg).toBeGreaterThan(0);
+      expect(firstRowT(e.type!, S), `${e.do} ${e.time}`).toBeLessThanOrEqual(e.t);
+    }
+    const cut = (l: typeof ev) =>
+      l
+        .filter((e) => e.do !== 'banner' && !/^r\d/.test(e.id ?? ''))
         .map((e) => [e.t, e.do, e.do === 'elite' ? '' : e.type]);
     expect(cut(ev)).toEqual(cut(ivEvents(1, EVENTS)));
   });

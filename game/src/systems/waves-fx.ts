@@ -28,7 +28,7 @@ const ivBreath = (g: GameScene, t0: number, t1: number) => !!g.iv && breathIn(t0
  * (`GameScene.view`); oyuncu yoksa sanal kapı.
  */
 export function bindDoors(wv: WaveDirector, seed: number, eye: () => Eye | null, map: string | null = null) {
-  wv.door = (gate, prev) => pickDoor(wv.gates[gate], eye(), seed, prev, undefined, map);
+  wv.door = (gate, prev) => pickDoor(wv.ang(gate), eye(), seed, prev, undefined, map);
 }
 
 /** F6S açık kapı karesi: dökülmeden biraz önce ve bittikten biraz sonra açık duran oda kapıları (çizim). */
@@ -64,7 +64,7 @@ function leadOf(g: GameScene, wv: WaveDirector, bossOn: boolean) {
 /** Pencerenin `k`'ıncı üyesinin açısı: spread yaya aralıklı (altın oran + az sapma), pack/stream yayda rastgele. */
 function memberAngle(g: GameScene, wv: WaveDirector, w: WaveWin) {
   const F = wv.cfg.forms[w.form],
-    a = wv.gates[w.gate],
+    a = wv.ang(w.gate),
     arc = F.arc * DEG,
     k = w.k++;
   if (w.form === 'spread') {
@@ -83,7 +83,7 @@ export function wavesFill(g: GameScene, wv: WaveDirector, ty: string): boolean {
   const w = wv.active(g.t);
   if (!w) return false;
   const F = wv.cfg.forms[w.form];
-  g.spawnGate(ty, wv.gates[w.gate] + (g.rng.next() * 2 - 1) * wv.cfg.fillArc * DEG, F.r);
+  g.spawnGate(ty, wv.ang(w.gate) + (g.rng.next() * 2 - 1) * wv.cfg.fillArc * DEG, F.r);
   return true;
 }
 

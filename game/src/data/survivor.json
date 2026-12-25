@@ -298,7 +298,70 @@
     },
     "sunucu": {
       "top": "Geçici Pozisyon (İnsan) · KAT 23 · BEDO AI",
-      "q": "Güçlü yönleriniz? Benimkiler güncellendi."
+      "q": "Güçlü yönleriniz? Benimkiler güncellendi.",
+      "_start": "açılış bandı (events.json q start yerine; onaylı 2026-12-25, approvals/2026-12-25-sunucu-lines.json)",
+      "start": {
+        "sub": "Sunucu odası, kat 23. Klima sunuculara, zombiler sana. 18:00'e kadar dayan.",
+        "subBy": {
+          "pinar": "Buz burada erimiyor. Zombiler hariç vibe on numara. 18:00'e kadar dayan.",
+          "mahmut": "Sunucunun arkası sıcacık. Zombilere söylemedin. 18:00'e kadar dayan.",
+          "ibo": "Burası senin evin. Zombiler ayakkabıyla girdi. 18:00'e kadar dayan.",
+          "serkan": "Müşteriye 'bulut' diye sattın abi. İçi zombi çıktı. 18:00'e kadar dayan.",
+          "hale": "Fan sesi herkesi bastırıyor. Zombiler el sallıyor. 18:00'e kadar dayan.",
+          "huseyin": "Kapıda beklediğin yetki geldi. Zombilere de. 18:00'e kadar dayan.",
+          "erhan": "Alarm hiç çalmadı. Demek ki alarm da zombi olmuş. 18:00'e kadar dayan.",
+          "mehmet": "Kamera kaydı temiz. Fazla temiz. Zombiler silmiş. 18:00'e kadar dayan.",
+          "timur": "Dolaşan kablo çekilmez, çözülür. Zombi de öyle. 18:00'e kadar dayan.",
+          "nuri": "Ceketini üşüyen sunucuya verdin. Zombiler de üşüdü. 18:00'e kadar dayan.",
+          "murat": "Makineler çay içmez abim. Buraya yine de uğrarım. 18:00'e kadar dayan."
+        }
+      },
+      "_flow": "Dikey akış (survivor-mode.md §5; systems/spawn-ring.ts flowAngle): sıradan doğuş ve grup kapısı açısının share payı görüşün üst ve alt kenarına düşer, kalanı yandan. Boss, elit, hediye ve imza olaylar her yönden. RNG çekişi aynı sayıda.",
+      "flow": {
+        "axis": "y",
+        "share": 0.8
+      },
+      "_restart": "Yeniden başlatma (systems/venue.ts venueData → imza olay `form: restart`; interview.ts rebootAt, interview-fx.ts): at saatlerinde boss hariç herkes freeze sn donar (temas yok), sonra boostSec sn hız × boost. Saatler imza olay, elit, boss ve bantlardan en az 5 dk uzak. dim: donukken çarpım tonu, fade sn'de yumuşak açılma (yanıp sönme yok). freeze bant metninde yazıyor: ayar gerekirse boost, boostSec ya da at değişir.",
+      "restart": {
+        "at": ["10:20", "12:40", "14:20", "16:45"],
+        "freeze": 3,
+        "boost": 1.2,
+        "boostSec": 8,
+        "dim": "#66728c",
+        "fade": 0.6,
+        "title": "KAPATIP AÇTIK",
+        "sub": "Boss hariç düşmanlar 3 sn donar, sonra hızlanır. Sorun çözüldü."
+      },
+      "_mix": "Düşman karışımı (alanlar Otopark `_mix` ile aynı): 11:30'a kadar Açık Ofis satırları; sonra önce mail, sonra bot, fikir (12:30), kene (14:00) ağırlıkta. onay, cal, kidemli birer satırda (imza olaylarını tanıtır, çeşit).",
+      "mix": {
+        "rows": {
+          "11:30": ["mail", "mail", "bot"],
+          "12:00": ["bot", "mail"],
+          "12:30": ["bot", "mail", "fikir"],
+          "13:00": ["bot", "mail"],
+          "13:30": ["bot", "fikir", "onay"],
+          "14:00": ["mail", "bot", "kene"],
+          "14:30": ["fikir", "mail"],
+          "15:00": ["bot", "fikir", "kene"],
+          "15:30": ["mail", "bot", "fikir", "cal"],
+          "16:00": ["bot", "fikir"],
+          "16:30": ["bot", "mail", "kidemli", "kene"],
+          "17:00": ["bot", "fikir", "mail", "kene"],
+          "17:30": ["bot", "mail", "fikir", "kene"]
+        },
+        "ew": {
+          "bot": 2.5,
+          "mail": 2,
+          "fikir": 2,
+          "kene": 2,
+          "zombie": 0.5,
+          "yalaka": 0.5,
+          "wa": 0.5,
+          "dakika": 0.5,
+          "torpilli": 0.5,
+          "kidemli": 0.5
+        }
+      }
     },
     "toplanti": {
       "top": "Toplantı Sonrası Toplantı Koordinatörü · KAT 22 · İK",

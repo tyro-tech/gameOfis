@@ -10,7 +10,7 @@ import {
   type EvoRule,
   type ZarfSrc,
 } from '../systems/evo-zarf';
-import { openDist, spawnDist } from '../systems/spawn-ring';
+import { flowAngle, openDist, spawnDist } from '../systems/spawn-ring';
 import { CAMERAS, cameraFor, modeWorld, ringEdge, type CameraDef } from '../ui/camera-mode';
 import { bindDoors, makeWaves, openDoors, wavesFeed, wavesFill, wavesStep } from '../systems/waves-fx';
 import type { WaveDirector } from '../systems/waves';
@@ -66,6 +66,7 @@ import {
   type PersonaId,
   SURVIVOR,
   ENEMY_LOOK,
+  type VenueFlow,
 } from '../data';
 import { Save } from '../systems/save';
 import { isSelfMurat, selfMod, selfMuratEvents } from '../systems/self-murat';
@@ -154,6 +155,7 @@ import {
   makeBullion,
   type BullionSt,
 } from '../systems/bullion-fx';
+import { freezable } from '../systems/loot';
 import { FREEZE_TINT, frozen, lootStep, lootSync, makeLoot, type LootRun } from '../systems/loot-fx';
 import { eventBeat, spawnMurat, updateNpcs, syncNpcs, type Npc } from '../systems/npcs';
 import {
@@ -243,6 +245,7 @@ import {
   ivNeed,
   ivSpawnN,
   ivTick,
+  rebootNow,
   ivType,
   newIvRun,
   rowAt,
@@ -621,6 +624,8 @@ export interface Enemy {
   sizi?: boolean;
   /** C Sistem Bakımda: donma bitişi (`rt`); `stun` ile birlikte, yalnız çizim tonu (`loot-fx.ts frozen`) */
   frz?: number;
+  /** yeniden başlatmada karesi durduruldu (yalnız çizim) */
+  still?: boolean;
 }
 export interface Player {
   x: number;
@@ -1133,6 +1138,8 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
   venue = SURVIVOR.venue;
   /** mekânın Mülakat verisi (`venueData`: satır tipleri); Açık Ofis'te `SURVIVOR`'ın kendisi */
   ivS = SURVIVOR;
+  /** mekânın doğuş akışı (`venues.<id>.flow`); yoksa her yönden */
+  flow: VenueFlow | undefined;
   /** test/bot kancası: zorlanan kademe (init; yoksa null → kayıttaki seçim) */
   private formIn: number | null = null;
   /** K8 Kamera Her Yerde durumu ve bu adımın düşman hız katı (1 = kapalı) */
@@ -1310,6 +1317,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     );
     if (this.iv) this.iv.venue = this.venue;
     this.ivS = venueData(this.venue);
+    this.flow = this.iv ? SURVIVOR.venues[this.venue]?.flow : undefined;
     this.camSt = { idle: 0, lv: 0 };
     this.camK = 1;
     this.waves = makeWaves(
@@ -1644,8 +1652,15 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     this.hitFrom = null;
     this.loot = this.office ? makeLoot(this, this.cfg, this.venue, map) : null; // C: yalnız loot profili açık mod
     // F6S: grup (ve E2 rozeti) gerçek kat kapısından; seçim simülasyonda, kat planı run tohumundan
-    if (this.waves)
+    if (this.waves) {
+      const F = this.flow;
+      if (F)
+        this.waves.turn = (a) => {
+          const v = this.view();
+          return flowAngle(a, v.w, v.h, F);
+        };
       bindDoors(this.waves, this.rng.seed, () => this.p && { x: this.p.x, y: this.p.y, ...this.view() }, map);
+    }
     this.tut = null;
     this.speech = new Speech(this);
     // seçim ekranı / cut-in'deki günün cümlesi mesai başında tekrar etmesin (systems/intro-line.ts)
@@ -2081,11 +2096,13 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
   full(cap = this.ot ? OT_CAP.en : EN_CAP) {
     return this.en.length >= cap;
   }
-  spawnRing(type: string, near?: { inset: number; vy: number }) {
+  spawnRing(type: string, near?: { inset: number; vy: number } | null) {
     // dikeyde eski halka (viewR); yatay görüşte (PC) görüş kutusunun kenarı + pay (systems/spawn-ring.ts, FB4)
+    // mekân akışı (`venues.<id>.flow`): sıradan doğuş üstten ve alttan; near verilen (null dahil: boss, elit, hediye) her yönden
     // near: görüş kutusunun İÇİNDE kenara yakın (K12 kanca boss'u; açılış seyreğiyle aynı ölçü, openDist)
     const v = this.view(),
-      a = this.rng.next() * TAU,
+      a0 = this.rng.next() * TAU,
+      a = this.flow && near === undefined ? flowAngle(a0, v.w, v.h, this.flow) : a0,
       R = near ? openDist(v.w, v.h, a, near.inset, near.vy) : spawnDist(v.w, v.h, a, v.edge);
     return this.spawn(type, this.p.x + Math.cos(a) * R, this.p.y + Math.sin(a) * R);
   }
@@ -2246,7 +2263,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
         this.ring(ev.type!, ev.n!, ev.R!);
         break;
       case 'hediye':
-        for (let i = 0; i < (ev.n ?? 1); i++) this.spawnRing('hediye').hst = 'in';
+        for (let i = 0; i < (ev.n ?? 1); i++) this.spawnRing('hediye', null).hst = 'in';
         break;
       case 'onay':
         this.onayZinciri(ev.n ?? 7);
@@ -3306,7 +3323,8 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
       touchBy: Record<string, number> | null = null; // hasar kaynağı dökümü (yalnız hurtTap varken)
     const weak = dossierOf(this.persona).weak;
     bugsPre(this, dt);
-    const rm = this.room;
+    const rm = this.room,
+      rb = this.iv ? rebootNow(this.iv).mul : 1; // Sunucu Odası: yeniden başlatma sonrası hız (yoksa ×1)
     for (const e of this.en) {
       if (e.dead) continue;
       const dt = e.boss && !e.seg ? bdt : wdt,
@@ -3330,9 +3348,9 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
         // kuyruk segmenti: konumu başın izinden gelir (bossAI); baş ölünce sessizce gider
         if (e.head!.dead) this.kill(e, true);
       } else if (e.line) {
-        e.x += e.line.vx * dt;
-        e.y += e.line.vy * dt;
-        e.life! -= dt;
+        e.x += e.line.vx * dt * rb;
+        e.y += e.line.vy * dt * rb;
+        e.life! -= dt * rb;
         e.face = e.line.vx < 0 ? -1 : 1;
         if (e.life! <= 0) this.kill(e, true);
         if (!e.pass) rm?.move(e, ox, oy);
@@ -3432,12 +3450,18 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
         const d = Math.hypot(dx, dy) || 1;
         dx /= d;
         dy /= d;
-        const sp = e.spd * bugSpeed(e, e.slow > 0) * slowMul(e) * (ls ? ls.k : 1) * (e.ally ? 1 : this.camK);
+        const sp =
+          e.spd *
+          bugSpeed(e, e.slow > 0) *
+          slowMul(e) *
+          (ls ? ls.k : 1) *
+          (e.ally ? 1 : this.camK) *
+          (e.boss || e.ally ? 1 : rb);
         let [vx, vy] = bugSteer(e, dx, dy, [dx * sp, dy * sp]);
         if (e.dsh && D.dash && !e.ally && !ls) {
           // atılan düşman: dur → uyarı (yön kilitli) → düz atıl → yorgun; yavaşlatmalar atılmayı da yavaşlatır
           const was = e.dsh.st,
-            m = dashStep(e.dsh, D.dash, e.x, e.y, tx, ty, dt, e.spd > 0 ? sp / e.spd : 1);
+            m = dashStep(e.dsh, D.dash, e.x, e.y, tx, ty, dt, e.spd > 0 ? sp / e.spd / rb : 1); // atılma uyarısı hızlanmaz
           if (m.tele) this.dashStat.tele++;
           if (m.k === 'dash' && was === 'tele') this.dashStat.go++;
           if (m.k === 'stop') {
@@ -3725,6 +3749,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     const z = this.cameras.main.zoom; // canlılar 1 cihaz pikseli ızgarasında (systems/pixel-cam.ts)
     this.fxUp = upScale(z);
     const calmFx = Access.noFlash; // önbellekli okuma, kare başı tahsis yok
+    const rb = this.iv ? rebootNow(this.iv) : null; // yeniden başlatma: donukken kısık ışık, duran kare
     for (const e of this.en) {
       // Ölen düşman bu adımın süzgecinden sonra öldüyse (Sınır dalgası, Nuri'nin yalakaları, vuruş donması
       // sırasında) dizide kalır ama sprite'ı yok edilmiştir: anims undefined. Öfkeli Bedo'da currentAnim okuması
@@ -3735,6 +3760,12 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
         .setPosition(snapDev(e.x, z), snapDev(e.y, z))
         .setFlipX(e.face < 0)
         .setDepth(e.y);
+      const still = !!rb?.frozen && freezable(e);
+      if (still !== !!e.still) {
+        e.still = still;
+        if (still) e.spr.anims.pause();
+        else e.spr.anims.resume();
+      }
       if (e.bm && e.spr.alpha !== (e.hidden ? 0.35 : 1)) e.spr.setAlpha(e.hidden ? 0.35 : 1); // Kamera Kapalı
       // Kodla çizilen boss'lar: her saldırının kendi pozu, saldırının kendi saatiyle (art/boss-look.ts)
       if (hasLook(e.type))
@@ -3761,6 +3792,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
           : e.spr.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL)
         ).setScale(k0 * 1.12, k0 * 0.88);
       else if (e.spr.scaleY !== k0) e.spr.clearTint().setScale(k0);
+      else if (rb?.tint && freezable(e)) e.spr.setTint(rb.tint).setTintMode(Phaser.TintModes.MULTIPLY);
       else if (glow !== null)
         e.spr.setTint(glow).setTintMode(calmFx ? Phaser.TintModes.ADD : Phaser.TintModes.FILL);
       else if (frozen(e, this.rt)) e.spr.setTint(FREEZE_TINT).setTintMode(Phaser.TintModes.MULTIPLY);

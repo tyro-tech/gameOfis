@@ -433,7 +433,7 @@ export function spawnBoss(
   short = false,
   fixed = false,
 ) {
-  const e = s.spawnRing(type, s.ot ? undefined : BAL.boss.enter?.[type]); // K12: kanca boss'u görüş içinde girer
+  const e = s.spawnRing(type, s.ot ? null : (BAL.boss.enter?.[type] ?? null)); // K12: kanca boss'u görüş içinde girer
   e.enc = new Encounter(type);
   for (const i of e.enc.begin())
     if (i.k === 'intro') bossIntro(s, type, time, quote, card, reply, short, fixed);

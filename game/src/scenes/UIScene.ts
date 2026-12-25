@@ -1201,7 +1201,9 @@ export class UIScene extends Phaser.Scene {
       })
       .setOrigin(0.5, 1);
     this.fitBody(dayT, lf.w - 6);
-    if (dayT.width > lf.w - 4) dayT.setText(this.dayTag().split(' · ')[0]); // 320: yalnız gün
+    // 320: yalnız gün; seçilmiş mekânda yalnız kat (oyuncu nerede olduğunu görsün)
+    if (dayT.width > lf.w - 4)
+      dayT.setText(this.g.venue === SURVIVOR.venue ? this.dayTag().split(' · ')[0] : venueHud(this.g.venue));
     // C1) ticket, C2) mola (+ Esc kapağı; F5L yatayda molanın kendi hücresinde altta)
     // F5V: dikey bantta bilet hücresi birleşik şeritte (zemin yukarıda, terfiyle birlikte çizildi)
     if (!band && !right) cell(T);

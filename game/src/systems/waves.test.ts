@@ -630,6 +630,7 @@ describe('grup lideri altın işareti (F6W, waves-fx wavesStep)', () => {
     const wv = {
       cfg: W,
       gates: [0],
+      ang: () => 0,
       nDoor: 0,
       step: () => [{ win, n: 6 }],
     } as unknown as WaveDir;

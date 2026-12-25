@@ -171,6 +171,8 @@ export class WaveDirector {
    * bağlar (`gate-door.ts pickDoor`); `step` sonunda canlı pencereler için çağrılır (`aim`), sonuç pencerede durur.
    */
   door: ((gate: number, prev: GateDoor | null) => GateDoor | null) | null = null;
+  /** Mekân akışı (`venues.<id>.flow`, `flowAngle`): kapı açısını çevirir; yoksa kapı olduğu yerde. */
+  turn: ((a: number) => number) | null = null;
 
   constructor(
     seed: number,
@@ -180,6 +182,12 @@ export class WaveDirector {
   ) {
     this.rng = streamRng(seed, 'waves');
     this.gates = gateAngles(this.rng, cfg);
+  }
+
+  /** `gate` kapısının açısı (mekân akışıyla). */
+  ang(gate: number): number {
+    const a = this.gates[gate];
+    return this.turn ? this.turn(a) : a;
   }
 
   /** Saatlik grup bütçesi tahmini (düşman), oyun saati t'de. */
@@ -341,7 +349,7 @@ export class WaveDirector {
       const door = w.door;
       out.push({
         gate: w.gate,
-        ang: this.gates[w.gate],
+        ang: this.ang(w.gate),
         n: w.nEst,
         icon: warnIcon(w.lead, this.cfg, door?.zone),
         label: null,

@@ -7,7 +7,7 @@
 import { reach } from './room-solid';
 import { shootTypes } from './form';
 import Phaser from 'phaser';
-import { ED, SURVIVOR, type DayEvent, type IvRow } from '../data';
+import { ED, SURVIVOR, type DayEvent, type IvRow, type VenueRestart } from '../data';
 import { PACE } from './meta';
 import type { Enemy, GameScene } from '../scenes/GameScene';
 import { Sound } from './sound';
@@ -15,7 +15,7 @@ import { BAL, bossHpW, bossRampMul, waveSize } from './balance';
 import { streamRng } from './gen';
 import type { Rng } from './rng';
 import { readTime } from './speech';
-import { sweepable } from './loot';
+import { freezable, sweepable } from './loot';
 import type { PickKind } from './pickups';
 import { spawnDist } from './spawn-ring';
 import { warnIcon } from './waves';
@@ -27,6 +27,7 @@ import {
   ivEventDef,
   formStep,
   queuePlan,
+  rebootAt,
   queueWay,
   ringPlan,
   rowAt,
@@ -101,6 +102,8 @@ export interface IvRun {
   log: { id: string; at: number; t: number }[];
   /** damla doğuş sayaçları (`survivor.json trickle`, `trickleStep`) */
   trk: number[];
+  /** yeniden başlatma: geçen sn ve verisi */
+  boot: { T: number; R: VenueRestart } | null;
   rng: Rng;
 }
 
@@ -124,6 +127,7 @@ export function newIvRun(seed: number): IvRun {
     pend: [],
     log: [],
     trk: [],
+    boot: null,
     rng: streamRng(seed, 'iv:fx'),
   };
 }
@@ -215,10 +219,46 @@ function dropFood(g: GameScene, e: Enemy, food: PickKind) {
   g.dropPick(food, x, y);
 }
 
+const NO_BOOT = { frozen: false, mul: 1, tint: 0 };
+/** Yeniden başlatmanın şu anki hâli: donuk mu, hız katı, çarpım tonu (0: ton yok). */
+export function rebootNow(iv: IvRun): { frozen: boolean; mul: number; tint: number } {
+  if (!iv.boot) return NO_BOOT;
+  const { T, R } = iv.boot,
+    { frozen, mul, dim } = rebootAt(T, R);
+  if (dim <= 0) return { frozen, mul, tint: 0 };
+  const c = parseInt(R.dim.slice(1), 16),
+    ch = (s: number) => Math.round(255 + (((c >> s) & 255) - 255) * dim) << s;
+  return { frozen, mul, tint: ch(16) | ch(8) | ch(0) };
+}
+
+/** Sunucu Odası: bant + boss hariç herkes donar (`rebootStep` her adım tazeler; sonradan doğan da donar). */
+function reboot(g: GameScene, iv: IvRun, R: VenueRestart) {
+  iv.boot = { T: 0, R };
+  if (R.title || R.sub) g.banner(R.title ?? '', R.sub ?? '');
+}
+
+/** Donma mevcut sersemletme yoluyla (`stun`: yürümez, değmez); süre S3 Süre pasifiyle uzamaz. */
+function rebootStep(g: GameScene, iv: IvRun, wdt: number) {
+  const B = iv.boot!,
+    left = B.R.freeze - B.T;
+  if (left > 0)
+    for (const e of g.en)
+      if (freezable(e)) {
+        e.stun = Math.max(e.stun, left / (g.p.durMul ?? 1));
+        e.frz = Math.max(e.frz ?? 0, g.rt + left);
+      }
+  B.T += wdt;
+  if (rebootAt(B.T, B.R).done) iv.boot = null;
+}
+
 /** İmza olayı (`do: 'iv'`): süpürme / kuşatma / akın / kuyruk. Uyarı rozeti görüşe girişten `warn` sn önce yanar. */
 export function ivEvent(g: GameScene, iv: IvRun, ev: DayEvent) {
   const d = ivEventDef(ev.id, g.ivS);
   if (!d) return;
+  if (d.form === 'restart') {
+    if (d.restart) reboot(g, iv, d.restart);
+    return;
+  }
   const v = g.view(),
     S = SURVIVOR,
     icon = warnIcon(d.type);
@@ -322,7 +362,7 @@ export function ivEvent(g: GameScene, iv: IvRun, ev: DayEvent) {
 /** Elit (§2.3): sıradan tip ×`sc` boy, can ×`hp`, renk halkası; ölünce zarf. */
 export function ivElite(g: GameScene, ev: DayEvent) {
   const E = SURVIVOR.elite,
-    e = g.spawnRing(ev.type ?? 'zombie');
+    e = g.spawnRing(ev.type ?? 'zombie', null);
   e.elite = true;
   e.spr.setScale(e.spr.scaleX * E.sc);
   e.r *= E.sc;
@@ -444,7 +484,9 @@ export function ivTick(g: GameScene, iv: IvRun, raw: number, wdt: number) {
       for (const q of due) q.fn();
     }
   }
-  for (const m of iv.marks) m.t += wdt;
+  const still = !!iv.boot && rebootNow(iv).frozen;
+  if (iv.boot) rebootStep(g, iv, wdt);
+  if (!still) for (const m of iv.marks) m.t += wdt; // donuk duvarın işareti de bekler
   iv.marks = iv.marks.filter((m) => m.t < m.T);
   iv.warns = iv.warns.filter((w) => now < w.until && (w.ang !== undefined || w.members.some((e) => !e.dead)));
   const F = iv.finale;

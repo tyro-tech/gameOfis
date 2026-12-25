@@ -3,7 +3,7 @@
  * `open: true` olan mekân seçilebilir; `map` kat planı profilidir (`office-rooms.json maps`), yoksa modun haritası.
  * Seçim kayıtta (`SaveData.venue`), run başında GameScene `venue` alanına kilitlenir; herkes oradan okur.
  */
-import { ACH, SURVIVOR, type SurvivorData } from '../data';
+import { ACH, SURVIVOR, type IvEventDef, type SurvivorData } from '../data';
 import type { SaveData } from './save';
 
 /** seçilebilir mekânlar, veri sırasıyla */
@@ -53,29 +53,36 @@ export const venueMap = (id: string, map: string | null): string | null =>
 
 /**
  * Mekânın Mülakat verisi: `mix.rows` saat satırının ana tiplerini değiştirir (saat, sayı, aralık, nefes, boss sırası
- * aynı), `rush.queues` imza olaylara kuyruk ekler (`q0`, `q1`…). Kuralı olmayan mekânda (Açık Ofis) verinin kendisi döner.
+ * aynı), `rush.queues` imza olaylara kuyruk (`q0`, `q1`…), `restart` yeniden başlatma (`r0`…) ekler. Kuralı olmayan mekânda (Açık Ofis) verinin kendisi döner.
  */
 export function venueData(id: string, S: SurvivorData = SURVIVOR): SurvivorData {
   const V = S.venues[id],
     rows = V?.mix?.rows,
-    Q = V?.rush?.queues;
-  if (!rows && !Q) return S;
+    Q = V?.rush?.queues,
+    R = V?.restart;
+  if (!rows && !Q && !R) return S;
+  const extra: IvEventDef[] = [
+    ...(Q?.at ?? []).map((at, i) => ({
+      id: `q${i}`,
+      at,
+      form: 'queue' as const,
+      type: Q!.types[0],
+      n: Q!.cols * Q!.len + 1,
+      queue: { ...Q!, i },
+    })),
+    ...(R?.at ?? []).map((at, i) => ({
+      id: `r${i}`,
+      at,
+      form: 'restart' as const,
+      type: '',
+      n: 0,
+      restart: R,
+    })),
+  ];
   return {
     ...S,
     rows: rows ? S.rows.map((r) => (rows[r.at] ? { ...r, types: rows[r.at] } : r)) : S.rows,
-    events: Q
-      ? [
-          ...S.events,
-          ...Q.at.map((at, i) => ({
-            id: `q${i}`,
-            at,
-            form: 'queue' as const,
-            type: Q.types[0],
-            n: Q.cols * Q.len + 1,
-            queue: { ...Q, i },
-          })),
-        ]
-      : S.events,
+    events: extra.length ? [...S.events, ...extra] : S.events,
   };
 }
 

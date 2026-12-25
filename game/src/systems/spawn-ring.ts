@@ -43,3 +43,23 @@ export function edgeDist(w: number, h: number, a: number, pad: number): number {
     d = Math.min(c > 1e-9 ? (w / 2 + pad) / c : Infinity, s > 1e-9 ? (h / 2 + pad) / s : Infinity);
   return Number.isFinite(d) ? Math.max(0, d) : 0;
 }
+
+/**
+ * Mekân akışı (`survivor.json venues.<id>.flow`): [0, 2π) açısını, çemberin `share` payı görüş kutusunun eksen
+ * kenarlarına (y: üst ve alt) düşecek biçimde kaydırır. Sürekli, sıralı ve iki ucu eşit; karşı açılar karşı kalır.
+ * RNG çekmez: aynı tek çekişin açısını çevirir. Doğal payı zaten büyükse (geniş görüşte üst/alt) dokunmaz.
+ */
+export function flowAngle(a: number, w: number, h: number, f: { axis: 'x' | 'y'; share: number }): number {
+  const P = Math.PI,
+    // eksen kenarının yarım açısı; açı eksen yönünden ölçülür (y: aşağı = π/2), yarım tur içinde simetrik
+    half = f.axis === 'y' ? Math.atan2(w, h) : Math.atan2(h, w),
+    c = f.axis === 'y' ? P / 2 : 0,
+    s = Math.min(1, Math.max(f.share, (2 * half) / P)),
+    turn = Math.round((a - c) / P),
+    d = a - c - turn * P, // [-π/2, π/2]: en yakın eksen yönüne uzaklık
+    m = (s * P) / 2; // bu uzaklığa kadar eksen kenarı
+  if (!(half > 0 && half < P / 2) || !Number.isFinite(d)) return a;
+  const u = Math.abs(d),
+    v = u <= m ? (u / m) * half : half + ((u - m) / (P / 2 - m)) * (P / 2 - half);
+  return c + turn * P + Math.sign(d) * v;
+}

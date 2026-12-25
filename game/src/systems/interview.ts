@@ -5,6 +5,7 @@ import {
   type IvVenue,
   type SurvivorData,
   type VenueQueue,
+  type VenueRestart,
 } from '../data';
 import { minT } from './boss-schedule';
 import { streamRng } from './gen';
@@ -208,6 +209,20 @@ export function ivEvents(
 /** İmza olayı tanımı (id ile). */
 export const ivEventDef = (id: string | undefined, S: SurvivorData = SURVIVOR) =>
   S.events.find((v) => v.id === id) ?? null;
+
+/** Yeniden başlatmanın `T`'inci saniyesi: donuk mu, hız katı, ışık kısıklığı (0–1; girişi ve açılışı yumuşak). */
+export function rebootAt(T: number, R: Pick<VenueRestart, 'freeze' | 'boost' | 'boostSec' | 'fade'>) {
+  const frozen = T < R.freeze,
+    over = T - R.freeze;
+  return {
+    frozen,
+    mul: !frozen && over < R.boostSec ? R.boost : 1,
+    dim: frozen ? Math.min(1, Math.max(0, T) / REBOOT_IN) : Math.max(0, 1 - over / Math.max(1e-6, R.fade)),
+    done: over >= Math.max(R.boostSec, R.fade),
+  };
+}
+/** ışığın kısılma süresi (sn) */
+const REBOOT_IN = 0.3;
 
 /** Mülakat kartı süresi (gerçek sn): ilk görüşte uzun, sonra kısa (§6). */
 export const cardDur = (seen: boolean, S: Pick<SurvivorData, 'card'> = SURVIVOR) =>
