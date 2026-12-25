@@ -386,12 +386,12 @@
           "murat": "On çay bıraktım abim. Bardaklar dolu, laflar boş. 18:00'e kadar dayan."
         }
       },
-      "_doors": "Salon kapıları (survivor-mode.md §5; systems/venue.ts venueData → imza olay `form: doors`; venue-doors.ts, venue-doors-fx.ts): first saatinden başlayıp her every gerçek sn'de önce warn sn uyarı (eşikte yavaşça kapanan ışık, light rengi), sonra shut sn bütün oda kapıları duvar (oyuncu, düşman, mermi, alan etkisi geçmez). Eşikte kalan push birim/sn ile yakın tarafa itilir. Boss sahadaysa atlanır, kapalıyken boss gelirse kapılar açılır. Bant (title, sub) yalnız günün ilk kapanışında. shut bant metninde yazıyor: değiştirme.",
+      "_doors": "Salon kapıları (survivor-mode.md §5; first 09:20: ilk bant 09:00 ve 09:27 bantlarına en uzak, hiçbir kapanma boss saatine kesilmez, ortasına boss düşen (12:56) atlanır; systems/venue.ts venueData → imza olay `form: doors`; venue-doors.ts, venue-doors-fx.ts): first saatinden başlayıp her every gerçek sn'de önce warn sn uyarı (eşikte yavaşça kapanan ışık, light rengi), sonra shut sn bütün oda kapıları duvar (oyuncu, düşman, mermi, alan etkisi geçmez). Eşikte kalan push birim/sn ile yakın tarafa itilir. Boss sahadaysa atlanır, kapalıyken boss gelirse kapılar açılır. Bant (title, sub) yalnız günün ilk kapanışında. shut bant metninde yazıyor: değiştirme.",
       "doors": {
         "every": 60,
         "shut": 10,
         "warn": 2,
-        "first": "09:40",
+        "first": "09:20",
         "push": 60,
         "light": "#ff9d5c",
         "title": "KAPIYI KAPATIR MISIN?",

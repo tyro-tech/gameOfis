@@ -81,7 +81,7 @@ export function venueData(id: string, S: SurvivorData = SURVIVOR): SurvivorData 
       n: 0,
       restart: R,
     })),
-    ...(D ? doorTimes(D, S.scale) : []).map((at, i) => ({
+    ...(D ? doorTimes(D, S) : []).map((at, i) => ({
       id: `d${i}`,
       at,
       form: 'doors' as const,

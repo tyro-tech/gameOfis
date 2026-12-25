@@ -102,14 +102,25 @@ beforeEach(() => vi.restoreAllMocks());
 
 describe('Toplantı Katı: çizelge ve veri (venues.toplanti)', () => {
   const ev = ivEvents(1, EVENTS, S, V);
-  it('ilk kapanış 09:40, sonra 60 gerçek sn’de bir; hepsi 18:00’den önce biter', () => {
-    const at = doorTimes(D, SURVIVOR.scale);
-    expect(at).toEqual(['09:40', '10:52', '12:04', '13:16', '14:28', '15:40', '16:52']);
-    for (let i = 1; i < at.length; i++)
-      expect((hm(at[i]) - hm(at[i - 1])) / SURVIVOR.scale).toBeCloseTo(D.every, 1);
-    expect(hm(at[at.length - 1]) + (D.warn + D.shut) * SURVIVOR.scale).toBeLessThan(900);
+  it('saatler kilitli: 09:20’den 60 gerçek sn’de bir; ortasına boss düşen (12:56) yok, hepsi 18:00’den önce biter', () => {
+    const at = doorTimes(D),
+      len = (D.warn + D.shut) * SURVIVOR.scale,
+      boss = [...SURVIVOR.bosses.at, SURVIVOR.bosses.finalAt].map(hm);
+    expect(at).toEqual(['09:20', '10:32', '11:44', '14:08', '15:20', '16:32', '17:44']);
+    for (const a of at) {
+      const n = (hm(a) - hm(at[0])) / SURVIVOR.scale / D.every;
+      expect(Math.abs(n - Math.round(n)), a).toBeLessThan(0.01);
+      expect(hm(a) + len).toBeLessThan(900);
+      for (const b of boss) expect(b < hm(a) || b >= hm(a) + len, a).toBe(true);
+    }
     expect(ev.filter((e) => /^d\d/.test(e.id ?? '')).map((e) => e.time)).toEqual(at);
-    expect(doorTimes({ ...D, every: 0 }, 2)).toEqual([]);
+    expect(doorTimes({ ...D, every: 0 })).toEqual([]);
+  });
+  it('ilk kapanış (bantlı) başka banttan en az 5 gerçek sn, imza olaydan en az 5 sn uzak', () => {
+    const t = hm(D.first);
+    for (const e of ev)
+      if (e.do === 'banner' || (e.do === 'iv' && e.id !== 'd0'))
+        expect(Math.abs(e.t - t) / SURVIVOR.scale, `${e.do} ${e.q ?? e.id}`).toBeGreaterThanOrEqual(5);
   });
   it('kapı kuralı yalnız burada; öteki mekânların verisi ve çizelgesi aynı', () => {
     for (const [id, v] of Object.entries(SURVIVOR.venues))

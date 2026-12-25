@@ -2,7 +2,7 @@
  * Salon kapıları (survivor-mode.md §5 Toplantı Katı; veri `survivor.json venues.<id>.doors` ve `treat`). Saf: çizelge,
  * evreler, eşikten itme, ikramın yeri. Sahne `systems/venue-doors-fx.ts`; kapalı kapının duvar sayılması `WallGrid.shut`.
  */
-import type { VenueDoors } from '../data';
+import { SURVIVOR, type SurvivorData, type VenueDoors } from '../data';
 import { minLabel } from './boss-schedule';
 import { hm } from './interview';
 import { FLOOR, type PlanRect } from './floor-plan';
@@ -11,13 +11,21 @@ import type { WallGrid } from './walls';
 const C = FLOOR.cell,
   END = 900;
 
-/** Kapanma saatleri ("HH:MM"): `first`'ten başlayıp her `every` gerçek sn; 18:00'e taşan kapanma yok. */
-export function doorTimes(D: Pick<VenueDoors, 'every' | 'shut' | 'warn' | 'first'>, scale: number): string[] {
+/**
+ * Kapanma saatleri ("HH:MM"): `first`'ten başlayıp her `every` gerçek sn. 18:00'e taşan ve ortasına boss saati düşen
+ * kapanma çizelgeye girmez (yarıda kesilen kapanma yok).
+ */
+export function doorTimes(
+  D: Pick<VenueDoors, 'every' | 'shut' | 'warn' | 'first'>,
+  { scale, bosses }: Pick<SurvivorData, 'scale' | 'bosses'> = SURVIVOR,
+): string[] {
   const out: string[] = [],
     len = (D.warn + D.shut) * scale,
-    step = D.every * scale;
+    step = D.every * scale,
+    boss = [...bosses.at, bosses.finalAt].map(hm);
   if (!(step > 0)) return out;
-  for (let t = hm(D.first); t + len < END; t += step) out.push(minLabel(Math.round(t / (END / 540))));
+  for (let t = hm(D.first); t + len < END; t += step)
+    if (!boss.some((b) => b >= t && b < t + len)) out.push(minLabel(Math.round(t / (END / 540))));
   return out;
 }
 

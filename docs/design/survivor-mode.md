@@ -577,10 +577,11 @@ Otopark'la aynı profil, mekânın kendi haritası, 64 koşu): 18:00'e ulaşma *
 101: 19/32; Pınar 14, Mahmut 5, İbrahim 4, Serkan 11). Denenip alınmadı: öğleden sonra cal ve zombie ağırlıklı karışım, %56.
 
 **Toplantı Katı kuralı (veride, 2026-12-25; `survivor.json venues.toplanti`: `doors`, `treat`, `mix`, `start`; mekân kapalı).**
-Kapılar: 09:40'tan başlayıp 60 gerçek sn'de bir (09:40, 10:52, 12:04, 13:16, 14:28, 15:40, 16:52) 2 sn uyarı (eşikte ortaya
+Kapılar: 09:20'den başlayıp 60 gerçek sn'de bir (09:20, 10:32, 11:44, 14:08, 15:20, 16:32, 17:44; 12:56 yok, ortasına 13:00
+boss'u düşüyor) 2 sn uyarı (eşikte ortaya
 yürüyen turuncu kanatlar, kısa ses), sonra bütün salon kapıları 10 sn kapalı (buzlu, kırmızı): oyuncu, düşman, mermi, alan
 etkisi ve temas geçmez. Eşikte kalan yakın tarafa itilir (en çok 0,2 sn). Boss sahadaysa kapanma atlanır; kapalıyken boss
-gelirse kapılar hemen açılır (10:52 kapanışı 11:00 boss'uyla ~5 sn sürer). Bant yalnız günün ilk kapanışında. İkram: kapılar
+gelirse kapılar hemen açılır. Bant yalnız günün ilk kapanışında (en yakın banda ~6 sn). İkram: kapılar
 kapandığında salonda olana masanın uzak ucuna sırayla çay, simit; run başına en çok 3. Karışım: 11:30'a kadar Açık Ofis; sonra
 önce cal, 12:00'den dakika, 12:30'dan yalaka, 13:30'dan onay, 14:00'ten fikir. Zorluk ölçülmedi (hedef orta 18:00 %35–55).
 
