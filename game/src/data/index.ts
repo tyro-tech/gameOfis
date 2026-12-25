@@ -1619,7 +1619,7 @@ export interface VenueClima {
   hot: number;
   /** soğukta oyuncu ve düşman hızı katı */
   cold: { hero: number; foe: number };
-  /** lekenin yarım eni (birim) */
+  /** etki alanının yarım eni (birim; lekenin görünen kenarı) */
   r: number;
   /** leke kareleri (`office` dokusu, üçer kare) */
   art: { hot: string; cold: string };

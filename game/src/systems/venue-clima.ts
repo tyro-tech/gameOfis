@@ -9,8 +9,9 @@
 import type { VenueClima } from '../data';
 import { blockOf, hash, itemRect, planCached } from './floor-plan';
 
-/** leke karesinin boyu/eni (`art/roof-art.ts` 128×104) */
-const ASPECT = 104 / 128;
+/** leke karesinin yarım boyu ve boy/en oranı (`art/roof-art.ts` 128×104; etki `r` görünen kenarda biter) */
+const HALF_H = 52,
+  ASPECT = HALF_H / 64;
 /** lekenin üst kenarı kümenin altına bu kadar girer (karenin saydam payı) */
 const LAP = 12;
 const SALT = 71,
@@ -65,7 +66,7 @@ export class Clima {
           return {
             id: k * 8 + i,
             x: it.x,
-            y: r.y + r.h - LAP + this.C.r * ASPECT,
+            y: r.y + r.h - LAP + HALF_H,
             odd: ((hash(hash(bi, bj) ^ this.seed, SALT) + i) & 1) as 0 | 1,
           };
         });

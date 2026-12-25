@@ -613,7 +613,7 @@ sıradan düşman varsa kendiliğinden başlar, 5 gerçek sn. İçeridekiler en 
 yenisi giremez, deck'teki oyuncuya temas (hasar, dondurma, yapışma) işlemez; silahlar çalışır. Oyuncu deck'ten çıkarsa
 koruma durur, süre akar. Run başına 3 hak, bir molanın bitişinden sonrakine en az 60 gerçek sn. Boss sahadayken başlamaz,
 sürerken boss gelirse biter. Kenarda süreyle kısalan ince ışık; başlarken kalan hak uçar (`2/3`), bant yalnız günün ilk molasında. Klima: her klima
-kümesinin önünde bir leke (yarım en 64 birim); tür tohumdan, 40 gerçek sn'de bir hepsi yer değiştirir (1,6 sn'de sönüp
+kümesinin önünde bir leke (yarım en 56 birim, görünen kenarı); tür tohumdan, 40 gerçek sn'de bir hepsi yer değiştirir (1,6 sn'de sönüp
 dolar, etki de aynı eğriyle). Sıcakta sıradan düşman ×1,15; soğukta oyuncu ×0,9, sıradan düşman ×0,8: soğuğa düşman çekmek
 kazandırır. Boss etkilenmez, 18:00 finalinde leke yok. Karışım: 11:30'a kadar Açık Ofis; sonra yalaka, 12:00'den dakika,
 14:00'ten fitne (tavan 2), 14:30'dan sinek sürüsü; onay, fikir, kidemli birer satırda. Zorluk ölçülmedi (hedef orta 18:00

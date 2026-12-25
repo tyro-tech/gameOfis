@@ -537,14 +537,14 @@
         "title": "MOLANIZ ONAYLANDI",
         "sub": "Mola alanına 5 sn düşman giremez. Günde 3 hak, yarına devretmez."
       },
-      "_clima": "Klima bölgeleri (venue-clima.ts, venue-clima-fx.ts): by kümelerinin önünde birer leke (yarım en r birim, art kareleri). Tür tohumdan; swap gerçek sn'de bir hepsi yer değiştirir, etki ve görsel fade sn'de yumuşak döner. hot: sıcakta sıradan düşman hızı katı; cold: soğukta oyuncu (hero) ve sıradan düşman (foe) hızı katı. Boss etkilenmez; 18:00 finalinde leke yok.",
+      "_clima": "Klima bölgeleri (venue-clima.ts, venue-clima-fx.ts): by kümelerinin önünde birer leke (art kareleri; etki yarım eni r birim = görünen kenar). Tür tohumdan; swap gerçek sn'de bir hepsi yer değiştirir, etki ve görsel fade sn'de yumuşak döner. hot: sıcakta sıradan düşman hızı katı; cold: soğukta oyuncu (hero) ve sıradan düşman (foe) hızı katı. Boss etkilenmez; 18:00 finalinde leke yok.",
       "clima": {
         "by": ["ct_ac_b", "ct_ac_c"],
         "swap": 40,
         "fade": 1.6,
         "hot": 1.15,
         "cold": { "hero": 0.9, "foe": 0.8 },
-        "r": 64,
+        "r": 56,
         "art": { "hot": "ct_sicak", "cold": "ct_soguk" }
       },
       "_mix": "Düşman karışımı (alanlar Otopark `_mix` ile aynı): 11:30'a kadar Açık Ofis satırları; sonra yalaka, 12:00'den dakika, 14:00'ten fitne (tavanı 2), 14:30'dan sinek sürüsü (45 gerçek sn'de bir). onay, fikir, kidemli birer satırda (imza olaylarını tanıtır); zombie iki satırda (geçiş). Satırın ilk tipi elit olabilir: böcek (fitne, sinek) başa yazılmaz.",

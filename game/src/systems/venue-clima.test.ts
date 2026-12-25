@@ -27,7 +27,7 @@ beforeEach(() => vi.restoreAllMocks());
 
 describe('klima bölgeleri (saf)', () => {
   it('veri: sayılar kilitli, leke kareleri çizili, kümeler haritada', () => {
-    expect([C.swap, C.hot, C.cold, C.r]).toEqual([40, 1.15, { hero: 0.9, foe: 0.8 }, 64]);
+    expect([C.swap, C.hot, C.cold, C.r]).toEqual([40, 1.15, { hero: 0.9, foe: 0.8 }, 56]);
     for (const k of [C.art.hot, C.art.cold])
       for (const i of [0, 1, 2]) expect(ROOF_ZONES).toContain(`${k}_${i}`);
     for (const k of C.by) expect(FLOOR.sizes[k], k).toBeTruthy();
