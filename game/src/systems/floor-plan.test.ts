@@ -409,8 +409,7 @@ describe('Otopark (kat −3, maps.otopark)', () => {
               cy = pd.y + pd.h / 2 - p.room.y;
             if (!/^(light|pipe)$/.test(pd.style)) things.push({ ...pd, id });
             if (!/^(arrow-|up$)/.test(pd.style)) return;
-            // lobi elle yerleşik: yol oku asansör duvarının köşesine 3 birim değer (lobi düzeni kilitli)
-            if (p.zone !== LOBBY) arrows.push({ ...pd, id });
+            arrows.push({ ...pd, id });
             // yol: üst kenar doğuya, alt kenar batıya; geçit: sol kenar kuzeye, sağ kenar güneye
             if (cy < 0) expect(st, id).toBe('arrow-e');
             else if (cy > ROOM) expect(st, id).toBe('arrow-w');
