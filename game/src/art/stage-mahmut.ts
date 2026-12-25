@@ -512,12 +512,35 @@ function shirt(g: Fig) {
   ]);
 }
 
-/** Katlı gazete (yazı yok: bant, manşet çizgisi, grafik, sütun); `f` orta noktası. */
+/** Katlı gazete (yazı yok: bant, manşet çizgisi, grafik, sütun); `f` orta noktası. `back`: açılınca görünen arka sayfa */
 const PAGE = { w: 46, h: 68 };
-function page(g: Fig, f: Local) {
+function page(g: Fig, f: Local, back = false) {
   const { w, h } = PAGE,
     box = (x0: number, y0: number, x1: number, y1: number) =>
       loc(f, (x, y) => x + w / 2 >= x0 && x + w / 2 < x1 && y + h / 2 >= y0 && y + h / 2 < y1);
+  if (back) {
+    // bant yok: üstte büyük fotoğraf (gri dağ çizgisi), altta iki sütun
+    g.shape(box(0, 0, w, h), P.paper, [
+      [P.paperSh, any(box(w - 9, 0, w, h), box(0, h - 2.4, w, h))],
+      [P.head, box(4, 5, w - 11, 27)],
+      [P.paperSh, box(5.4, 6.4, w - 12.4, 25.6)],
+      [
+        P.line,
+        loc(f, (x, y) => y + h / 2 < 25.6 && y + h / 2 > 12 + Math.abs(((x + 60) % 17) - 8.5) && x < 11),
+      ],
+      [P.head, any(box(4, 31, w - 11, 34), box(4, 36, w * 0.5, 38.6))],
+      [
+        P.line,
+        any(
+          ...[43, 48, 53, 58, 63].flatMap((y, i) => [
+            box(4, y, 18 - (i % 2) * 3, y + 1.8),
+            box(21, y, w - 12 - (i % 3) * 3, y + 1.8),
+          ]),
+        ),
+      ],
+    ]);
+    return;
+  }
   // katın arka yaprağı
   g.shape(box(3, -3, w + 2.6, h - 3), P.paperSh);
   g.shape(box(0, 0, w, h), P.paper, [
@@ -694,12 +717,78 @@ const NEWS: Local = { o: [89, 152], a: 0.1 },
     rim: 2.4,
   };
 
-/**
- * Bekleyiş: `t` 1 nefes (üst gövde 1 px iner), `shut` göz kapalı, `by` tespihin yana salınması (px), `pull` tespihten
- * çekilen pay (0–1 tane)
- */
-export function stageMahmut(t: 0 | 1 = 0, shut = false, by = 0, pull = 0): InkFrame {
-  const g = new Fig();
+/** Duruş parametreleri; hepsi boşken bekleyişin 0. karesi. İmza hareketi (`stage-mahmut-move.ts`) bunlarla kurulur. */
+export interface MahmutStance {
+  /** üst gövde aşağı (px) */
+  dip?: number;
+  /** eğilme: artı sağa, eksi sola (px, başta) */
+  lean?: number;
+  head?: Pt;
+  /** saçın tepesi (px): artı sağa yatar */
+  hair?: number;
+  face?: Pick<Parameters<typeof mahmutInkPose>[0], 'shut' | 'look' | 'mouth' | 'brow'>;
+  /** gazete eli: `k` bize uzanınca büyüme, `open` arka sayfanın açılma payı (0–1), `curl` ucunun kıvrımı (px) */
+  news?: { f: Local; elbow: Pt; k?: number; open?: number; curl?: number };
+  /** tespih eli; `spin` verilirse tespih parmağın çevresinde o açıda döner (rad), yoksa sarkar */
+  beads?: { f?: Local; elbow?: Pt; by?: number; pull?: number; spin?: number };
+  /** en arkada (figürden önce) · gövdenin önünde, kolların ve başın arkasında · en önde */
+  behind?(g: Fig): void;
+  under?(g: Fig): void;
+  over?(g: Fig): void;
+}
+/** Dönen tespih: parmaktan `a` yönüne gergin, iki kolu hafif açık; püskül en uçta. `front` öndeki kol */
+function whirl(g: Fig, [x, y]: Pt, a: number, front: boolean) {
+  const c = Math.cos(a),
+    n = Math.sin(a),
+    at = (t: number, v: number): Pt => [x + t * c - v * n, y + t * n + v * c],
+    s = front ? 1 : -1;
+  strand(
+    g,
+    [
+      [2, 0],
+      [14, 5.4],
+      [30, 7.6],
+      [44, 5.6],
+      [55, 1.6],
+    ].map(([t, v]) => at(t, v * s)),
+    0,
+    y + 1,
+    front ? 0 : 2.8,
+  );
+  if (!front) return;
+  const e: Local = { o: at(58, 0), a: a - Math.PI / 2 };
+  g.shape(
+    loc(e, poly([-1.6, 0], [1.6, 0], [1.6, 7], [-1.6, 7])),
+    P.beadHi,
+    [[P.bead, loc(e, (u) => u > 0)]],
+    1,
+  );
+  g.shape(
+    loc(e, poly([-1.6, 8.4], [1.6, 8.4], [4, 18], [-4, 18])),
+    P.red,
+    [[P.redSh, loc(e, (u) => u > 0.8)]],
+    1,
+  );
+}
+export function mahmutStance(o: MahmutStance = {}): InkFrame {
+  const g = new Fig(),
+    dip = o.dip ?? 0,
+    { by = 0, pull = 0, spin } = o.beads ?? {},
+    bead = o.beads?.f ?? BEADS,
+    near: Arm = {
+      ...L,
+      p: [L.p[0], o.beads?.elbow ?? L.p[1], wrist(bead, 1)],
+      upper: o.beads?.elbow ? hinge(L.upper!, L.p[0], L.p[1], o.beads.elbow) : L.upper,
+    },
+    { f: news, elbow, k = 1, open = 0, curl = 0 } = o.news ?? { f: NEWS, elbow: R.p[1] },
+    w = wrist(news, -1),
+    far: Arm = {
+      ...R,
+      p: [R.p[0], elbow, [news.o[0] + (w[0] - news.o[0]) * k, news.o[1] + (w[1] - news.o[1]) * k]],
+      r: [R.r[0], R.r[1] * (1 + (k - 1) * 0.35), R.r[2] * (1 + (k - 1) * 0.7)],
+      upper: elbow === R.p[1] ? R.upper : hinge(R.upper!, R.p[0], R.p[1], elbow),
+    };
+  o.behind?.(g);
   g.bend = STAND;
   shoe(g, 'stand');
   g.plant(-60, 0, MAHMUT_SOLE);
@@ -707,54 +796,98 @@ export function stageMahmut(t: 0 | 1 = 0, shut = false, by = 0, pull = 0): InkFr
   shoe(g, 'loose');
   g.plant(14, 92, MAHMUT_SOLE - 3);
   trousers(g);
-  g.pad.shift = [0, t];
+  g.pad.shift = [0, dip];
   g.bend = BODY;
   shirt(g);
   g.bend = null;
-  arm(g, { ...R, only: 'upper' }, SHIRT);
-  arm(g, { ...L, only: 'upper' }, SHIRT);
+  o.under?.(g);
+  arm(g, { ...far, only: 'upper' }, SHIRT);
+  arm(g, { ...near, only: 'upper' }, SHIRT);
   // baş: onaylı figürün başı, gövdesiz
   let head: (string | null)[] = [];
   mahmutInkPose({
-    shut,
+    ...o.face,
     mid: (p) => void p.d.fill(null),
     front: (p) => void (head = p.d.slice()),
   });
-  lay(g, head, 240, [0, t]);
+  if (o.hair)
+    // kısa saç: yalnız tepe satırları kayar, alın çizgisi yerinde
+    for (let y = 0; y < 50; y++) {
+      const q = Math.round(o.hair * ((50 - y) / 24) ** 1.6),
+        row = head.slice(y * 240, (y + 1) * 240);
+      for (let x = 0; x < 240; x++) head[y * 240 + x] = row[x - q] ?? null;
+    }
+  const [hx, hy] = o.head ?? [0, 0];
+  lay(g, head, 240, [hx, dip + hy]);
   // gazete sağ kenarından tutulur, başparmak arkada
-  page(g, { o: [71, 158], a: 0.1 });
-  clasp(g, NEWS, -1, P);
-  arm(g, { ...R, only: 'fore' }, SHIRT);
+  const leaf: Local = o.news ? { o: out(news, [-17.3, 7.8]), a: news.a } : { o: [71, 158], a: 0.1 },
+    near2far = zoom(news.o, k);
+  if (open > 0) {
+    // arka sayfa katın kenarından açılır; ucu kıvrık
+    const c = Math.cos(leaf.a),
+      n = Math.sin(leaf.a);
+    g.bend = (x0, y0) => {
+      const [x, y] = near2far(x0, y0),
+        dx = x - leaf.o[0],
+        dy = y - leaf.o[1],
+        u = dx * c + dy * n,
+        q = (-PAGE.w / 2 - u) / open;
+      return [PAGE.w / 2 - q, dy * c - dx * n - curl * (q / PAGE.w) ** 2];
+    };
+    page(g, { o: [0, 0], a: 0 }, true);
+    g.bend = null;
+  }
+  if (k !== 1) g.bend = near2far;
+  page(g, leaf);
+  clasp(g, news, -1, P);
+  g.bend = null;
+  arm(g, { ...far, only: 'fore' }, SHIRT);
   // tespih işaret parmağından asılı: bir kolu elin arkasında, öbürü parmakların ve manşetin önünden iner
-  const [x, y] = BEADS.o,
+  const [x, y] = bead.o,
     low = y + 73,
     path = (...p: Pt[]) => p.map(([u, v]): Pt => [x + u, y + v]);
-  strand(g, path([13, 24], [16, 40], [15, 56], [9, 69]), by, low, 5.6 * (1 - pull));
-  clasp(g, BEADS, 1, P);
-  arm(g, { ...L, only: 'fore' }, SHIRT);
-  strand(g, path([5, -1], [4, 24], [2, 46], [3, 60], [6, 72]), by, low, 5.6 * pull);
-  // imame ve püskül
-  const e = x + 7 + by;
-  g.shape(
-    poly([e - 1.6, low], [e + 1.6, low], [e + 1.6, low + 7], [e - 1.6, low + 7]),
-    P.beadHi,
-    [[P.bead, (u) => u > e]],
-    1,
-  );
-  g.shape(
-    poly(
-      [e - 1.6, low + 9],
-      [e + 1.6, low + 9],
-      [e + 3.4 + by * 0.4, low + 19],
-      [e - 3.4 + by * 0.4, low + 19],
-    ),
-    P.red,
-    [[P.redSh, (u) => u > e + 0.6 + by * 0.2]],
-    1,
-  );
-  thumb(g, BEADS, 1, P);
+  if (spin !== undefined) {
+    const pin = out(bead, [13, -5]);
+    whirl(g, pin, spin, false);
+    clasp(g, bead, 1, P, 1, 1);
+    arm(g, { ...near, only: 'fore' }, SHIRT);
+    whirl(g, pin, spin, true);
+  } else {
+    strand(g, path([13, 24], [16, 40], [15, 56], [9, 69]), by, low, 5.6 * (1 - pull));
+    clasp(g, bead, 1, P);
+    arm(g, { ...near, only: 'fore' }, SHIRT);
+    strand(g, path([5, -1], [4, 24], [2, 46], [3, 60], [6, 72]), by, low, 5.6 * pull);
+    // imame ve püskül
+    const e = x + 7 + by;
+    g.shape(
+      poly([e - 1.6, low], [e + 1.6, low], [e + 1.6, low + 7], [e - 1.6, low + 7]),
+      P.beadHi,
+      [[P.bead, (u) => u > e]],
+      1,
+    );
+    g.shape(
+      poly(
+        [e - 1.6, low + 9],
+        [e + 1.6, low + 9],
+        [e + 3.4 + by * 0.4, low + 19],
+        [e - 3.4 + by * 0.4, low + 19],
+      ),
+      P.red,
+      [[P.redSh, (u) => u > e + 0.6 + by * 0.2]],
+      1,
+    );
+  }
+  thumb(g, bead, 1, P);
+  o.over?.(g);
+  tilt(g.pad, o.lean ?? 0);
   return stageFrame(g.pad);
 }
+/**
+ * Bekleyiş: `t` 1 nefes (üst gövde 1 px iner), `shut` göz kapalı, `by` tespihin yana salınması (px), `pull` tespihten
+ * çekilen pay (0–1 tane)
+ */
+export const stageMahmut = (t: 0 | 1 = 0, shut = false, by = 0, pull = 0): InkFrame =>
+  mahmutStance({ dip: t, face: { shut }, beads: { by, pull } });
 /** bekleyiş: nefes, tespihten bir tane çekilir ve ucu salınır, göz kırpma */
 export const MAHMUT_IDLE: readonly (() => InkFrame)[] = [
   () => stageMahmut(),
