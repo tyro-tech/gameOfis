@@ -7,13 +7,23 @@
  * GameScene bugünkü gibi (karanlık yalnız 18:00 "GM hâlâ ofiste" ve Fazla Mesai'de, eski hızla). `?f3=dark` ikisini açar.
  * Karartma yeni sistem değil: Fazla Mesai'nin `setOvertimeDark(on, level, fade)` örtüsü yeniden kullanılır.
  */
-import { F3_DARK, FAZ3, T_END, type DarkData, type Faz3Data } from '../data';
+import { F3_DARK, FAZ3, T_END, type DarkData, type Faz3Data, type VenueDark } from '../data';
 import { f3Hook } from './faz3-items';
+import { curveAt } from './interview';
 
 /** GameScene karanlık örtüsünün level 1'deki alfası (`drawLights`: `0.62 * dark`). */
 export const DARK_ALPHA1 = 0.62;
 /** Hedef alfa → `setOvertimeDark` level'ı (0,55 → ≈ 0,89). */
 export const levelFor = (alpha: number) => Math.min(1, Math.max(0, alpha / DARK_ALPHA1));
+
+/** Yüksek kontrast açıkken mekân karanlığının payı (ui/access.ts hiContrast). */
+export const HC_DARK = 0.5;
+/**
+ * Mekân karanlığı düzeyi (`survivor.json venues.<id>.dark`): saatle artan taban. Fazla Mesai / GM / R22 karanlığı
+ * bunun üstüne çıkar, bitince buraya iner (`max`). Mekânın karanlığı yoksa 0.
+ */
+export const venueDark = (t: number, d: VenueDark | undefined, hc = false): number =>
+  d?.at.length ? levelFor(curveAt(d.at, t) * (hc ? HC_DARK : 1)) : 0;
 
 /** Karartma kapısı (R22 maddesi, `faz3-items.itemOn('dark')` ile aynı kural): ana bayrak + `dark.approved`, ya da `?f3=dark`. */
 export const lightsGate = (search = '', d: DarkData = F3_DARK, master: Pick<Faz3Data, 'approved'> = FAZ3) =>

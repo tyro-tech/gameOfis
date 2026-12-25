@@ -36,7 +36,7 @@ import {
   firedZone,
 } from '../systems/fired';
 import { blockOf, nearestDoor, zoneAt } from '../systems/floor-plan';
-import { runVenue, venueMap } from '../systems/venue';
+import { runVenue, venueData, venueEw, venueMap } from '../systems/venue';
 import type { FiredSceneData } from './FiredScene';
 import { ALIASED } from '../ui/frame-alias';
 import { Audio } from '../systems/audio';
@@ -130,6 +130,7 @@ import { pasMul } from '../systems/card-num';
 import { Shatter } from '../systems/shatter';
 import { Debris } from '../systems/debris';
 import { ShadowPool } from '../systems/shadow-pool';
+import { HALO_K, haloTexture } from '../ui/frames';
 import { GlowPool } from '../systems/glow';
 import {
   codePool,
@@ -379,6 +380,7 @@ import {
   sparkFamily,
 } from '../systems/vfx';
 import {
+  DARK_ALPHA1,
   DARK_RATE0,
   cueT,
   darkRate,
@@ -390,6 +392,7 @@ import {
   shiftTick,
   shiftVal,
   sysLine,
+  venueDark,
   type ShiftSt,
 } from '../systems/lights';
 import {
@@ -1073,6 +1076,11 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
   private darkRate = DARK_RATE0;
   dark = 0;
   private darkRect?: Phaser.GameObjects.Rectangle;
+  /** mekân karanlığı (survivor.json venues.<id>.dark): taban düzey + düz örtü yerine ışık halkalı örtü */
+  private get vDark() {
+    return SURVIVOR.venues[this.venue]?.dark;
+  }
+  private haloImg?: Phaser.GameObjects.Image;
   /**
    * R22 Işıklar kapandı (systems/lights.ts): `lightsOut` bu run'da 17:30 karartması olacak mı (kapı + gün), `lightsDone`
    * tetiklendi mi, `darkBy` karanlığın sahibi (R22 17:30–18:00, sonra 18:00 GM anı devralır: düzey korunur, sıçrama
@@ -1119,6 +1127,8 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
   form: FormFx = FX0;
   /** run'ın mekânı (init; systems/venue.ts): harita, mülakat kartı, başarım ve form kademesi buradan okur */
   venue = SURVIVOR.venue;
+  /** mekânın Mülakat verisi (`venueData`: satır tipleri); Açık Ofis'te `SURVIVOR`'ın kendisi */
+  ivS = SURVIVOR;
   /** test/bot kancası: zorlanan kademe (init; yoksa null → kayıttaki seçim) */
   private formIn: number | null = null;
   /** K8 Kamera Her Yerde durumu ve bu adımın düşman hız katı (1 = kapalı) */
@@ -1295,6 +1305,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
       }),
     );
     if (this.iv) this.iv.venue = this.venue;
+    this.ivS = venueData(this.venue);
     this.camSt = { idle: 0, lv: 0 };
     this.camK = 1;
     this.waves = makeWaves(
@@ -1543,7 +1554,15 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     {
       // Faz 2 R13: boss gündem maddeleri ("Ertelendi" çizelgeyi kaydırır); kapalıyken çizelge aynı
       const plan = this.iv
-        ? { mods: {}, events: ivEvents(this.rng.seed, EVENTS, formElites(this.form, SURVIVOR)) } // Mülakat: §2.3 saat senaryosu (+ K4 ek elit), boss maddesi yok
+        ? {
+            mods: {},
+            events: ivEvents(
+              this.rng.seed,
+              EVENTS,
+              formElites(this.form, this.ivS),
+              SURVIVOR.venues[this.venue]?.start,
+            ),
+          } // Mülakat: §2.3 saat senaryosu (+ K4 ek elit), boss maddesi yok
         : f2BossPlan(
             this,
             this.tutorial ? [] : shiftBosses(scaleEvents(evenBosses(EVENTS), this.dfx.ew), this.dfx.boss),
@@ -1658,7 +1677,9 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     this.glowUnder = new GlowPool(this, 0, 4);
     this.darkOn = OVERTIME_HOOK;
     this.dark = OVERTIME_HOOK ? 1 : 0;
+    if (this.vDark) this.dark = Math.max(this.dark, venueDark(this.t, this.vDark, Access.hiContrast));
     this.darkRect = undefined;
+    this.haloImg = undefined;
     this.toneRect = undefined;
     this.debris.clear();
     const heroKey = heroTex(this, P.spr); // v2 çizimi (art/hero-look.ts) ya da atlas
@@ -2082,7 +2103,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
       this.mod,
       this.iv ? 1 : Save.weekNo(), // Mülakat Günü: takvimsiz, hafta 1 tip havuzu (ADR 0022)
       dossierOf(this.persona).nemesis,
-      this.dfx.ew,
+      venueEw(this.venue, this.dfx.ew),
       bossOn,
     );
   }
@@ -2892,7 +2913,10 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
         ? 0
         : Math.min(0.05, ms / 1000);
     // fazla mesai karanlığı ~0,7 sn'de iner/kalkar (gerçek zaman; kozmetik)
-    const dTo = this.darkOn ? this.darkMax : 0,
+    const dTo = Math.max(
+        this.darkOn ? this.darkMax : 0,
+        venueDark(this.t, this.vDark, Access.hiContrast), // mekân tabanı (Otopark)
+      ),
       dk = dTo - this.dark;
     if (dk)
       this.dark =
@@ -3056,7 +3080,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     if (this.spawnT <= 0 && !this.ot && !iv?.finale) {
       const bossOn = this.bosses.some((b) => !b.dead && !b.seg);
       // Mülakat Günü: yarım saat satırı (survivor.json rows): dalga + en az canlıya eksik, satırın tipleri, aralığı
-      const row = iv ? rowAt(this.t) : null,
+      const row = iv ? rowAt(this.t, this.ivS) : null,
         base = iv ? ivSpawnN(this, row) : waveSize(this.t);
       // F6L: grup kipinde bütçenin `waves.share`'ı kasaya (aşağıda kapıdan dökülür), kalanı şimdi gezgin
       const n = this.waves ? wavesFeed(this, this.waves, base, bossOn) : base;
@@ -4180,20 +4204,22 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     const F = this.fxUp,
       VA = Access.vfxAlpha; // silah parıltıları da aynı saydamlıkta (hero/boss/ulti ışıkları değişmez)
     // karanlık: dünya görüş alanını kaplayan koyu lacivert; ışıklar (havuz + monitörler) üstünde kalır
-    if (d > 0.01) {
+    const ring = this.vDark?.ring;
+    if (ring && d > 0.01) this.drawHalo(ring, d);
+    else if (d > 0.01) {
       const wv = this.cameras.main.worldView;
       this.darkRect ??= this.add.rectangle(0, 0, 1, 1, 0x070a1c).setOrigin(0).setDepth(DARK_D);
       this.darkRect
         .setPosition(wv.x - 64, wv.y - 64)
         .setScale(wv.width + 128, wv.height + 128)
-        .setAlpha(0.62 * d)
+        .setAlpha(DARK_ALPHA1 * d)
         .setVisible(true);
     } else this.darkRect?.setVisible(false);
     this.drawTone();
     this.office?.setNight(d > 0.3 ? { depth: GLOW_D } : null);
     gp.begin();
     // kahraman: sıcak ışık havuzu
-    gp.add(p.x, p.y - 8, 60 + 50 * d, 0xfff0c8, 0.05 + 0.4 * d);
+    gp.add(p.x, p.y - 8, 60 + 50 * d, 0xfff0c8, 0.05 + (ring ? 0.12 : 0.4) * d); // halkada zemin zaten aydınlık
     // fazla mesai karanlığında boss'lar: boss renginde (beyaza yarı karışık) ışık havuzu; koyu takımlı Bedo, GM ve
     // Kurul üyeleri karanlık zeminde siluete dönüyordu (UX 2026-12-02 P2-7). En çok 3 boss (Kurul), kahramandan sonra.
     if (d > 0.01)
@@ -4264,6 +4290,22 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
       if (sh.spr?.active && sh.spr.texture.key !== PXFX_TEX)
         gp.add(sh.spr.x, sh.spr.y, 12 * F, 0xfff3b0, 0.22 * VA);
     gp.end();
+  }
+
+  /**
+   * Işık halkalı karanlık (mekân kuralı): düz örtünün yerine, ortası saydam tek görsel (`haloTexture`); yine tek
+   * dörtgen, gölgelendirici yok. Halka hep kahramanın üstünde; görüş örtünün dışına taşarsa halka birlikte büyür.
+   */
+  private drawHalo([r0, r1]: [number, number], d: number) {
+    const wv = this.cameras.main.worldView,
+      p = this.p,
+      half = Math.max(p.x - wv.x, wv.right - p.x, p.y - wv.y, wv.bottom - p.y) + 64,
+      R = Math.max(r1 * HALO_K, half);
+    this.haloImg ??= this.add.image(0, 0, haloTexture(this, r0 / r1)).setDepth(DARK_D);
+    this.haloImg
+      .setPosition(p.x, p.y - 8)
+      .setDisplaySize(2 * R, 2 * R)
+      .setAlpha(DARK_ALPHA1 * d);
   }
 
   /**

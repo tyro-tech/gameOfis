@@ -153,7 +153,10 @@ export function ivNeed(lv: number): number {
 /** Satırın türü: `mix` olasılıkla satırın tiplerinden, yoksa günün havuzundan (böcek ve boss kuralları orada). */
 export function ivType(g: GameScene, row: IvRow, bossOn: boolean): string {
   // K7 Dijital Dönüşüm: bot payı ×w (listeye kopya; tek `pick`, RNG sayısı aynı; K0'da aynı dizi)
-  if (row.types.length && g.rng.next() < SURVIVOR.mix) return g.rng.pick(shootTypes(row.types, g.form.shoot));
+  if (row.types.length && g.rng.next() < SURVIVOR.mix) {
+    const ty = g.rng.pick(shootTypes(row.types, g.form.shoot));
+    return bossOn && ED[ty]?.bug ? 'zombie' : ty; // boss varken böcek doğmaz (pickType kuralı; mekân satırı)
+  }
   return g.waveType(bossOn);
 }
 

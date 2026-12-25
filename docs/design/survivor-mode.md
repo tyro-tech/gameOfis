@@ -2,7 +2,7 @@
 title: Survivor modu — Mülakat Günü (VS çekirdeği, plaza dünyası)
 owner: game-designer
 status: approved
-updated: 2026-12-23
+updated: 2026-12-25
 ---
 
 # Survivor modu: Mülakat Günü
@@ -547,6 +547,15 @@ Duvar kuralı (her odada iki kapı, düşman duvardan geçer) her mekânda geçe
 | **Arşiv Bodrumu** · −2 | Raf labirenti, ıslak imzalı dosyalar | onay, kidemli, salyangoz, sahmeran, fitne | Labirent: kısa görüş hatları, dar koridor | Sıfır Numaralı Dosya → Kurumsal Değerler (P3) | Başarım 12 | L |
 | **Çatı** · teras | Teknik çatı: mola alanı, klima üniteleri, güneş paneli, jeneratör, anten | dakika, yalaka, sinek, fitne | Mola kotası ve klima kavgası (aşağıda) | Anten Şifresi → Ters Mülakat düğmesi | Başarım 15 | L |
 | **Metrobüs** · hat | Dar uzun araç, duraklarda dalga biner; ofise hiç varılmaz | zombie, wa, mail, sinek | Yatay koridor (VS yatay kütüphane); her 45 sn "durak" dalgası iki kapıdan; **15 dk** | (gizli mekân; öğe yok) | Başarım 16, Kat Rehberi'nde "?" | M (commute varlıkları) |
+
+**Otopark kuralı (oyunda, 2026-12-25; veri `survivor.json venues.otopark`: `dark`, `mix`, `start`).** Karanlık: ışık halkası
+kahramanda (70 birime kadar tam aydınlık, 190'da tam karanlık), örtü 09:00'da 0,18 → 18:00'de 0,34 (ilk deneme 0,42 kenarda
+koyu takımlı düşmanı bastırıyordu); Fazla Mesai karanlığı üstüne çıkar, buraya iner; yüksek kontrastta yarısı. Karışım: 11:30'a
+kadar satırlar Açık Ofis'in; sonra torpilli, kidemli, zombie, 15:00'ten itibaren salyangoz (tavanı 1); sayı, saat, tavan, imza olay
+ve boss sırası aynı. Ölçüm (orta profil K0, telefon z3, 4 persona × 8 × tohum 1 ve 101 = 64 koşu): 18:00'e ulaşma **Otopark %48,
+Açık Ofis %47** (tohum 1: 44/44, tohum 101: 53/50); persona (16'da) Pınar 12/12, Mahmut 6/4, İbrahim 5/6, Serkan 8/8. Karar:
+can/hasar çarpanı gerekmedi, ayar turu yok. Yan etki: kalın tipler yüzünden devrilen medyanı 1557 (Açık Ofis 2001). Performans
+(Mac, ~240 düşman, telefon boyu): örtülü ve örtüsüz kare süresi aynı (~15 ms), Açık Ofis'in altında; iPhone ölçümü açık.
 
 **Çatı kuralları (Cenk 2026-12-17: "Kalsın, dikkatli"):** kenara itme ya da düşürme mekaniği yok; çatıda ölüm ve kaybetme
 animasyonu standart olanla aynı; kenar yüksek korkuluk ya da cam panelle kapalı çizilir (yürünemez, görünmez kenar yok);
