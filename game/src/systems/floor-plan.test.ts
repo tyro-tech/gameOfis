@@ -5,6 +5,7 @@ import { officeArtPixels, ZONE_ICON_FRAMES } from '../art/office-art';
 import { CANTEEN_DOORS, CANTEEN_MARKS } from '../art/canteen-art';
 import { PARKING_DOORS, PARKING_MARKS, markStyle } from '../art/parking-art';
 import { MEETING_DOORS, MEETING_MARKS } from '../art/meeting-art';
+import { METROBUS_DOORS, METROBUS_MARKS } from '../art/metrobus-art';
 import { SERVER_MARKS } from '../art/server-art';
 import { VENUE_PAINT } from '../art/venue-paint';
 import {
@@ -27,6 +28,7 @@ import {
   mapOf,
   nearestDoor,
   openKey,
+  shutKey,
   decorOf,
   planBlock,
   solidItems,
@@ -37,7 +39,7 @@ import {
 
 const SEEDS = Array.from({ length: 500 }, (_, k) => (k * 2654435761 + 12345) >>> 0);
 /** kendi haritası ve zemin resmi olan Survivor mekânları (veri sırasıyla) */
-const VENUES = ['otopark', 'yemekhane', 'sunucu', 'toplanti', 'arsiv'];
+const VENUES = ['otopark', 'yemekhane', 'sunucu', 'toplanti', 'arsiv', 'metrobus'];
 const R = 6; // her tohumda (−6..6)² = 169 blok
 
 describe('kat planı (F6M)', () => {
@@ -322,6 +324,7 @@ describe.each(VENUES)('Survivor mekânı: %s (ortak kurallar)', (map) => {
     KEYS = new Set(allVariants(map).flatMap(({ v }) => (v.items ?? []).map((it) => it[0])));
 
   it('lobi bugünkü lobiye sadık: üç asansör ve kapıları aynı yerde, duvar aynı', () => {
+    if (map === 'metrobus') return; // durakta asansör yok, üst geçit merdiveni var (kendi testi aşağıda)
     const o = planBlock(0, 0, 7, map),
       m = planBlock(0, 0, 7, 'modern');
     expect(o.zone).toBe(LOBBY);
@@ -348,9 +351,13 @@ describe.each(VENUES)('Survivor mekânı: %s (ortak kurallar)', (map) => {
     for (const id of [...Object.keys(M.zones), LOBBY]) expect(n[id] ?? 0, id).toBeGreaterThan(0);
     expect(Object.values(M.zones).filter((z) => z.variants.some((v) => v.rooms?.length))).toHaveLength(1);
   });
-  it('her eşya ya katı ya süs (ikisi birden değil); asansör ikisi de değil', () => {
+  it('her eşya ya katı ya süs (ikisi birden değil); asansör ve oda gövdesi (`shell`) ikisi de değil', () => {
     for (const k of KEYS) {
       if (k === 'elevator') continue;
+      if (M.shell?.includes(k)) {
+        expect(M.solid.includes(k) || !!decorOf(k, map), k).toBe(false);
+        continue;
+      }
       expect(M.solid.includes(k) !== !!decorOf(k, map), k).toBe(true);
     }
   });
@@ -769,6 +776,144 @@ describe('Arşiv Bodrumu (kat −2, maps.arsiv)', () => {
         if (/^(rail|mat|paper)$/.test(pd.style))
           for (const t of things) expect(hit(pd, t), `${v.id} ${pd.style} × ${t.id}`).toBe(false);
     }
+  });
+});
+
+describe('Metrobüs (hat, maps.metrobus)', () => {
+  const V = allVariants('metrobus'),
+    M = mapOf('metrobus')!,
+    C = FLOOR.cell,
+    BUSES = V.filter(({ v }) => v.rooms?.length),
+    hit = (a: PlanRect, b: PlanRect) =>
+      a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+
+  it('zemin işaretleri çizilebilir ve yazısız; doluluk ≤ %35 (araç gövdesi hariç), 64×64 boş cep; süste kırılabilir türü yok', () => {
+    for (const { v } of V)
+      for (const mirror of [false, true]) {
+        const loc = expandVariant(v, mirror, 'metrobus'),
+          items = loc.items.filter((it) => !M.shell!.includes(it.key)),
+          p = { ...planBlock(0, 0, 1), ...loc, items, room: { x: 0, y: 0, w: ROOM, h: ROOM } };
+        expect(fillRatio(p), v.id).toBeLessThanOrEqual(FLOOR.fillMax);
+        expect(hasPocket(p), v.id).toBe(true);
+        for (const pd of loc.pads) {
+          expect(METROBUS_MARKS, `${v.id} ${pd.style}`).toContain(pd.style);
+          expect(pd.t, v.id).toBeUndefined();
+        }
+      }
+    for (const k of M.decor!.keys) expect(k).not.toMatch(/bin|cop|sebil|cooler|print|yazici|box|koli/);
+    expect(M.obstacle.areaMax).toBeLessThanOrEqual(0.03);
+  });
+  it('araç: iç genişlik ≥ 100, uzun; iki uzun kenarda karşılıklı çift kanat kapı, kapıdan kapıya yol açık; içeride katı yok', () => {
+    expect(BUSES.map(({ zone }) => zone)).toEqual(['bus', 'bus']);
+    for (const { v } of BUSES)
+      for (const mirror of [false, true]) {
+        const [rm] = v.rooms!,
+          e = expandVariant(v, mirror, 'metrobus'),
+          [r] = e.rooms,
+          cells = e.walls.filter((w) => w.door),
+          ds = e.doors.filter((d) => d.room);
+        expect(v.rooms, v.id).toHaveLength(1);
+        expect(rm.w - 2 * C).toBeGreaterThanOrEqual(100);
+        expect(rm.h / rm.w).toBeGreaterThan(1.8);
+        // ızgaraya oturur (ayna yuvarlaması kaymasın)
+        for (const n of [rm.x, rm.y, rm.w, rm.h]) expect(n % C).toBe(0);
+        expect(ds.map((d) => d.dir).sort(), v.id).toEqual(['e', 'w']);
+        expect(ds[0].y, v.id).toBe(ds[1].y);
+        expect(ds.map((d) => d.span)).toEqual([2, 2]);
+        expect(ds.filter((d) => d.spawn)).toHaveLength(1);
+        // üst hücre `_a`, alt hücre `_b` kanat; açık ve kapalı kareleri çizili
+        expect(cells.map((w) => w.key)).toEqual([
+          'mb_door_v_a_0',
+          'mb_door_v_a_0',
+          'mb_door_v_b_0',
+          'mb_door_v_b_0',
+        ]);
+        expect(cells[2].y - cells[0].y).toBe(C);
+        for (const { key } of cells)
+          for (const k of [key, openKey(key), shutKey(key)]) {
+            expect(METROBUS_DOORS).toContain(k);
+            expect(officeArtPixels(k), k).toBeTruthy();
+          }
+        for (const s of solidItems(e as unknown as BlockPlan, 'metrobus'))
+          expect(hit(s, { x: r.x + C, y: r.y + C, w: r.w - 2 * C, h: r.h - 2 * C }), v.id).toBe(false);
+      }
+  });
+  it('araç gövdesi duvar hücrelerinin tam üstünde: hücre dolu piksel, kapı ağzı boş, duvar karesi yok', () => {
+    for (const { v } of BUSES)
+      for (const mirror of [false, true]) {
+        const e = expandVariant(v, mirror, 'metrobus'),
+          art = e.items
+            .filter((it) => M.shell!.includes(it.key) || it.key === 'mb_nose')
+            .map((it) => ({ r: itemRect(it), g: officeArtPixels(`${it.key}_0`)! })),
+          full = (x: number, y: number) =>
+            art.some(({ r, g }) => {
+              const i = x - r.x,
+                j = y - r.y;
+              return i >= 0 && j >= 0 && i < r.w && j < r.h && !!g.px[j * g.w + i];
+            });
+        expect(art).toHaveLength(2);
+        for (const w of e.walls) {
+          let n = 0;
+          for (let y = 0; y < C; y++) for (let x = 0; x < C; x++) if (full(w.x + x, w.y + y)) n++;
+          if (w.door) expect(n, `${v.id} kapı ${w.x},${w.y}`).toBe(0);
+          else {
+            expect(n / (C * C), `${v.id} gövde ${w.x},${w.y}`).toBeGreaterThan(0.7);
+            expect(w.key).toMatch(/^mb_hull_/);
+            expect(officeArtPixels(w.key)).toBeNull();
+          }
+        }
+      }
+    // başka haritada duvar ve kapı adı değişmez
+    const plain = expandVariant(BUSES[0].v, false).walls;
+    for (const w of plain) expect(w.key).toMatch(/^glass(door_v)?_/);
+  });
+  it('ilk ekran: lobide merdiven ve tabela, altında her tohumda araç; komşusu araç değil', () => {
+    const o = planBlock(0, 0, 7, 'metrobus');
+    expect(o.zone).toBe(LOBBY);
+    expect(o.walls).toEqual([]);
+    expect(o.items.filter((it) => it.key === 'mb_stairs')).toHaveLength(1);
+    expect(new Set(o.doors.map((d) => d.kind))).toEqual(new Set(['stair']));
+    for (const r of solidItems(o, 'metrobus')) expect(hit(r, { x: -44, y: -44, w: 88, h: 88 })).toBe(false);
+    const seen = new Set<string>();
+    for (let seed = 0; seed < 100; seed++) {
+      const p = planBlock(0, 1, seed, 'metrobus');
+      expect(p.zone, `${seed}`).toBe('bus');
+      seen.add(p.variant);
+      for (const [i, j] of [
+        [-1, 1],
+        [1, 1],
+        [0, 2],
+      ])
+        expect(zoneAt(i, j, seed, 'metrobus'), `${seed} ${i},${j}`).not.toBe('bus');
+    }
+    expect(seen.size).toBe(BUSES.length);
+  });
+  it('araçların payı %10–30; kabartma şerit omurga dışı her blokta aynı iki hizada, hiçbir şeyin altında kalmaz', () => {
+    let n = 0,
+      all = 0;
+    for (const seed of SEEDS.slice(0, 4))
+      for (let i = -12; i <= 12; i++)
+        for (let j = -12; j <= 12; j++) {
+          all++;
+          if (zoneAt(i, j, seed, 'metrobus') === 'bus') n++;
+        }
+    expect(n / all).toBeGreaterThanOrEqual(0.1);
+    expect(n / all).toBeLessThanOrEqual(0.3);
+    for (const { zone, v } of V)
+      for (const mirror of [false, true]) {
+        const e = expandVariant(v, mirror, 'metrobus'),
+          strips = e.pads.filter((p) => p.style === 'strip');
+        expect(strips.length, v.id).toBe(zone === M.spine!.zone ? 0 : 2);
+        if (!strips.length) continue;
+        expect(strips.map((s) => s.x).sort((a, b) => a - b)).toEqual([44, 232]);
+        for (const s of strips) {
+          if (zone !== LOBBY) expect([s.y, s.h]).toEqual([-16, FLOOR.block]);
+          expect(s.y + s.h).toBe(ROOM + 16);
+          for (const it of e.items)
+            if (!M.shell!.includes(it.key)) expect(hit(s, itemRect(it)), `${v.id} ${it.key}`).toBe(false);
+          for (const w of e.walls) expect(hit(s, w), v.id).toBe(false);
+        }
+      }
   });
 });
 

@@ -6,6 +6,7 @@ import type { FloorBody, FloorMark } from './block-floor';
 import { ARCHIVE_FRAMES, archiveFloor } from './archive-art';
 import { CANTEEN_DOORS, CANTEEN_FRAMES, canteenFloor } from './canteen-art';
 import { MEETING_DOORS, MEETING_FRAMES, meetingFloor } from './meeting-art';
+import { METROBUS_DOORS, METROBUS_FRAMES, metrobusFloor } from './metrobus-art';
 import { PARKING_CODES, PARKING_DOORS, PARKING_FRAMES, codeSpots, parkingFloor } from './parking-art';
 import { SERVER_FRAMES, serverFloor } from './server-art';
 
@@ -28,6 +29,7 @@ export const VENUE_PAINT: Record<string, VenuePaint> = {
   server: { frames: SERVER_FRAMES, floor: serverFloor },
   meeting: { frames: [...MEETING_FRAMES, ...MEETING_DOORS], floor: meetingFloor },
   archive: { frames: ARCHIVE_FRAMES, floor: archiveFloor },
+  metrobus: { frames: [...METROBUS_FRAMES, ...METROBUS_DOORS], floor: metrobusFloor },
 };
 /** haritanın çizimi; `paint` alanı yoksa null (desen/döşeme zeminli kat) */
 export const paintOf = (m: { paint?: string } | null | undefined): VenuePaint | null =>

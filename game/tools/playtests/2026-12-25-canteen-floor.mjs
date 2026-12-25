@@ -1,9 +1,9 @@
 // Yemekhane (kat −1; office-rooms.json maps.yemekhane, art/canteen-art.ts) kareleri: lobi, salon, servis hattı, mutfak,
 // kasa, iade, kalabalık an (~180 düşman, XP, düşman mermisi), 3×3 blok kuşbakışı ve "Açık Ofis | Otopark | Yemekhane"
 // yan yana (aynı tohum, aynı kalabalık). Telefon 402×874 (DPR 3), PC 1440×900. Sonraki mekân için SPOTS, ROOM_SPOT ve
-// YAN'a satır ekle (Sunucu Odası: VENUE=sunucu, Arşiv Bodrumu: VENUE=arsiv).
+// YAN'a satır ekle (Sunucu Odası: VENUE=sunucu, Arşiv Bodrumu: VENUE=arsiv, Metrobüs: VENUE=metrobus).
 // Önce derle (`npm run game:build`). Sessiz (?test, --mute-audio, of_mute=1).
-//   npx vite-node game/tools/playtests/2026-12-25-canteen-floor.mjs [klasör]   (VENUE=yemekhane|sunucu|toplanti|arsiv, DIST=<dist>,
+//   npx vite-node game/tools/playtests/2026-12-25-canteen-floor.mjs [klasör]   (VENUE=yemekhane|sunucu|toplanti|arsiv|metrobus, DIST=<dist>,
 //   SEED=7, ONLY=yer,kalabalik,ozet,kus,kapi,yan,kart)
 import { spawn } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -46,15 +46,30 @@ const SPOTS = {
     kompakt: ['compact-a', 144, 150],
     kabul: ['intake-a', 144, 150],
   },
+  metrobus: {
+    arac: ['bus-a', 136, 190],
+    arac2: ['bus-b', 120, 150],
+    peron: ['platform-a', 144, 150],
+    sundurma: ['shelter-a', 144, 190],
+    turnike: ['gates-a', 144, 200],
+    simit: ['kiosk-a', 144, 170],
+  },
 }[VENUE];
 const CROWD = Object.values(SPOTS)[0];
 /** duvarlı odanın karesi (kapı kareleri buradan) ve yan yana karşılaştırılan mekânlar */
-const ROOM_SPOT = { yemekhane: 'mutfak', sunucu: 'izleme', toplanti: 'salon', arsiv: 'imza' }[VENUE];
+const ROOM_SPOT = {
+  yemekhane: 'mutfak',
+  sunucu: 'izleme',
+  toplanti: 'salon',
+  arsiv: 'imza',
+  metrobus: 'arac',
+}[VENUE];
 const YAN = {
   yemekhane: ['acik', 'otopark', VENUE],
   sunucu: ['otopark', 'yemekhane', VENUE],
   toplanti: ['yemekhane', 'sunucu', VENUE],
   arsiv: ['yemekhane', 'sunucu', VENUE],
+  metrobus: ['yemekhane', 'sunucu', VENUE],
 }[VENUE];
 const here = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const OUT = path.resolve(process.argv[2] || path.join(here, `../docs/generated/mekan-${VENUE}`));
@@ -288,9 +303,10 @@ if (want('kus')) {
   await ctx.close();
 }
 
-// oda yakın kare: kapılar kapalı, sonra açık (grup doğarkenki çizim)
-if (want('kapi') && ROOM_SPOT) {
-  const { bi, bj } = spot(SPOTS[ROOM_SPOT]);
+// oda yakın kare: kapılar kapalı, sonra açık (grup doğarkenki çizim). Duvarlı, kapılı odası olmayan mekânda atlanır.
+const ROOM = ROOM_SPOT && spot(SPOTS[ROOM_SPOT]);
+if (want('kapi') && ROOM && planBlock(ROOM.bi, ROOM.bj, SEED, VENUE).doors.some((d) => d.room)) {
+  const { bi, bj } = ROOM;
   const { ctx, pg } = await open('pc', VENUE);
   await go(pg, roomX0(bi) + 144, roomX0(bj) + 170);
   for (const open of [false, true]) {

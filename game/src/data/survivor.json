@@ -510,7 +510,8 @@
     },
     "metrobus": {
       "top": "Saha Adayı (Hareketli) · HAT · Anons Sistemi",
-      "q": "Ayakta mülakat. Oturacak yer pozisyonla gelir."
+      "q": "Ayakta mülakat. Oturacak yer pozisyonla gelir.",
+      "map": "metrobus"
     }
   },
   "_pay": "Mülakat primi (survivor-mode.md §7.1; interview-result.ts ivPay): taban = (etkisiz/kills + seviye×lv + (t/900)×time + 18:00'e ulaştıysa win) × k + ek prim; sonra dayanma primi ve Teklif Paketi Hisse Opsiyonu çarpanı. Hedef orta profil K0: 18:00 ≈ ₺100, 13:00 ölüm ≈ ₺40 (bot DUMP ölçümü raporda). Kalibrasyon 2026-12-18 (IV=1 orta K0, 16 koşu, hr[].k): 18:00 medyanı 4.880 etkisiz, Sv 18, dayanma +%4 → ₺100; 13:00 medyanı 954 etkisiz, Sv 9,5 → ₺40. Prim çoğunlukla dayanılan süreden: etkisiz terimi küçük (persona/build farkı primi oynatmasın). Eski değer (Hikâye formülü) {kills 24, lv 2,4, time 45, win 45, k 0,5} orta 18:00'de ≈ ₺180 veriyordu. Yeniden kalibrasyon 2026-12-18 (Bedo, zorluk + temas tavanı sonrası): time 64 → 68; K0 orta 18:00'e ulaşan run medyanı ₺96–97 → ₺100–102 (iki tohum seti × 32, dayanma dahil, Hisse yok), güçlü ₺103–104. 7,5 dk (2026-12-18): öldürme ~%25 azaldı, time 68 → 70; K0 orta 18:00 medyanı ₺99–100 (tohum 1 ve 101 × 32), güçlü ₺96–99, orta +YH ₺99,5–102. Loot paketi (Bedo 2026-12-18): ek prim = kırılabilir ₺ + zarf ₺ (loot.json rules.iv.lira, modes.json evoRules.zarf.lira); toplam hedef aynı kalsın diye k 1 → 0,86.",

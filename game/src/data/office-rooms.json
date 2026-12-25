@@ -118,7 +118,23 @@
     "ar_cart": [34, 34],
     "ar_steps": [24, 30],
     "ar_stool": [16, 18],
-    "ar_drawer": [34, 38]
+    "ar_drawer": [34, 38],
+    "mb_bus_a": [160, 272],
+    "mb_bus_b": [160, 272],
+    "mb_nose": [144, 40],
+    "mb_shelter_a": [112, 48],
+    "mb_shelter_b": [112, 48],
+    "mb_gates": [112, 32],
+    "mb_simit": [48, 48],
+    "mb_stairs": [128, 64],
+    "mb_seats_a": [112, 22],
+    "mb_seats_b": [112, 48],
+    "mb_seats_c": [112, 22],
+    "mb_backrow": [112, 23],
+    "mb_pole": [10, 40],
+    "mb_stop": [24, 52],
+    "mb_topup": [26, 40],
+    "mb_bench": [50, 20]
   },
   "anim": {
     "prack": 2,
@@ -3937,6 +3953,244 @@
                     }
                   ]
                 }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "metrobus": {
+      "_doc": "Metrobüs, hat (docs/design/survivor-mode.md §5): bitmeyen aktarma durağı, ofise hiç varılmaz. Alanlar otopark ile aynı; paint = art/metrobus-art.ts metrobusFloor (kayıt art/venue-paint.ts), pads = METROBUS_MARKS (strip sarı kabartma şerit: lobi ve omurga dışı bütün bloklarda aynı iki hizada, dikişsiz; bus araç içi + gölgesi, joint körük tablası, step kapı eşiği, lamp ışık, loop boyalı ∞, water eski su izi, card düşmüş kart; oda koordinatı). spine: her ikinci sütun boş peron; araçlar aradaki sütunlarda. near: lobinin hemen altında her tohumda araç. Araç: 9×17 hücrelik oda, iç genişlik 112; duvar hücreleri görünmez (skin: karesi yok), gövdeyi tek parça shell eşyası çizer, ön yüz mb_nose katı. Kapılar iki uzun kenarda karşılıklı, çift kanat (span 2, leaves: üst _a, alt _b): mb_door_v_a / _b, _0 günlük (geçilir, yeşil), _1 sonuna kadar açık (durak dalgası inerken), _2 kapalı (buzlu, kırmızı). Hat adı, numara, yazı yok: yalnız araç simgesi, ok ve ∞. Seçim: survivor.json venues.metrobus.",
+      "_density": "Engel az ve büyük: araç gövdesi, sundurma, turnike sırası, simit tezgâhı. Eşya payı ≤ %3, duvar + eşya ≤ %4 (floor-density.test); katılar arası ≤ 8 ya da ≥ 44 birim (floor-plan.test). Süste çöp kovası, sebil yok: kırılabilir (loot.json) sanılmasın.",
+      "pic": { "at": "bus-a", "x": 150, "y": 240 },
+      "paint": "metrobus",
+      "walls": { "glass": "mb_door" },
+      "leaves": true,
+      "skin": { "glass": "mb_hull" },
+      "shell": ["mb_bus_a", "mb_bus_b"],
+      "sign": "mb_sign",
+      "spine": { "every": 2, "zone": "platform" },
+      "near": { "at": [0, 1], "zone": "bus" },
+      "solid": ["mb_nose", "mb_shelter_a", "mb_shelter_b", "mb_gates", "mb_simit", "mb_stairs"],
+      "decor": {
+        "alpha": 0.92,
+        "tint": "#d6d6d2",
+        "keys": [
+          "mb_seats_a",
+          "mb_seats_b",
+          "mb_seats_c",
+          "mb_backrow",
+          "mb_pole",
+          "mb_stop",
+          "mb_topup",
+          "mb_bench"
+        ]
+      },
+      "obstacle": { "areaMax": 0.03, "gapMin": 170 },
+      "lobby": {
+        "floor": { "pattern": "tile", "a": "#a9a7a3", "b": "#b3b1ad" },
+        "variant": {
+          "id": "lobby",
+          "pads": [
+            { "x": 44, "y": 64, "w": 12, "h": 240, "style": "strip" },
+            { "x": 232, "y": 64, "w": 12, "h": 240, "style": "strip" },
+            { "x": 34, "y": 54, "w": 220, "h": 190, "style": "lamp" }
+          ],
+          "items": [
+            ["mb_stairs", 144, 32],
+            ["mb_topup", 238, 30],
+            ["mb_bench", 44, 40]
+          ],
+          "doors": [
+            [112, 64, "s", "stair"],
+            [144, 64, "s", "stair"],
+            [176, 64, "s", "stair"]
+          ]
+        }
+      },
+      "corridor": { "pattern": "tile", "a": "#a9a7a3", "b": "#b3b1ad" },
+      "zones": {
+        "platform": {
+          "weight": 0,
+          "floor": {
+            "pattern": "tile",
+            "a": "#a9a7a3",
+            "b": "#b3b1ad"
+          },
+          "variants": [
+            {
+              "id": "platform-a",
+              "pads": [
+                { "x": 40, "y": 40, "w": 210, "h": 200, "style": "lamp" },
+                { "x": 96, "y": 124, "w": 96, "h": 44, "style": "loop" }
+              ],
+              "items": [["mb_stop", 226, 70]]
+            },
+            {
+              "id": "platform-b",
+              "pads": [{ "x": 0, "y": 20, "w": 190, "h": 180, "style": "lamp" }],
+              "items": [
+                ["mb_bench", 96, 120],
+                ["mb_stop", 50, 104]
+              ]
+            },
+            {
+              "id": "platform-c",
+              "pads": [
+                { "x": 110, "y": 90, "w": 170, "h": 190, "style": "lamp" },
+                { "x": 206, "y": 176, "w": 9, "h": 6, "style": "card" }
+              ],
+              "items": [["mb_topup", 224, 150]]
+            }
+          ]
+        },
+        "bus": {
+          "weight": 70,
+          "floor": {
+            "pattern": "tile",
+            "a": "#a9a7a3",
+            "b": "#b3b1ad"
+          },
+          "variants": [
+            {
+              "id": "bus-a",
+              "pads": [
+                { "x": 44, "y": -16, "w": 12, "h": 320, "style": "strip" },
+                { "x": 232, "y": -16, "w": 12, "h": 320, "style": "strip" },
+                { "x": 64, "y": 0, "w": 144, "h": 272, "style": "bus" },
+                { "x": 80, "y": 72, "w": 112, "h": 24, "style": "joint" },
+                { "x": 64, "y": 144, "w": 24, "h": 32, "style": "step" },
+                { "x": 184, "y": 144, "w": 24, "h": 32, "style": "step" }
+              ],
+              "items": [
+                ["mb_bus_a", 136, 136],
+                ["mb_backrow", 136, 36],
+                ["mb_seats_b", 136, 122],
+                ["mb_pole", 112, 126],
+                ["mb_seats_c", 136, 198],
+                ["mb_pole", 160, 196],
+                ["mb_nose", 136, 276]
+              ],
+              "rooms": [
+                {
+                  "x": 64,
+                  "y": 0,
+                  "w": 144,
+                  "h": 272,
+                  "wall": "glass",
+                  "doors": [
+                    { "side": "w", "at": 0.5882, "span": 2, "kind": "bus" },
+                    { "side": "e", "at": 0.5882, "span": 2, "kind": "bus", "spawn": false }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "bus-b",
+              "pads": [
+                { "x": 44, "y": -16, "w": 12, "h": 320, "style": "strip" },
+                { "x": 232, "y": -16, "w": 12, "h": 320, "style": "strip" },
+                { "x": 64, "y": 0, "w": 144, "h": 272, "style": "bus" },
+                { "x": 80, "y": 168, "w": 112, "h": 24, "style": "joint" },
+                { "x": 64, "y": 80, "w": 24, "h": 32, "style": "step" },
+                { "x": 184, "y": 80, "w": 24, "h": 32, "style": "step" }
+              ],
+              "items": [
+                ["mb_bus_b", 136, 136],
+                ["mb_backrow", 136, 36],
+                ["mb_seats_a", 136, 66],
+                ["mb_pole", 160, 74],
+                ["mb_seats_b", 136, 140],
+                ["mb_pole", 112, 132],
+                ["mb_seats_a", 136, 210],
+                ["mb_nose", 136, 276]
+              ],
+              "rooms": [
+                {
+                  "x": 64,
+                  "y": 0,
+                  "w": 144,
+                  "h": 272,
+                  "wall": "glass",
+                  "doors": [
+                    { "side": "w", "at": 0.3529, "span": 2, "kind": "bus" },
+                    { "side": "e", "at": 0.3529, "span": 2, "kind": "bus", "spawn": false }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "shelter": {
+          "weight": 12,
+          "floor": {
+            "pattern": "tile",
+            "a": "#a9a7a3",
+            "b": "#b3b1ad"
+          },
+          "variants": [
+            {
+              "id": "shelter-a",
+              "pads": [
+                { "x": 44, "y": -16, "w": 12, "h": 320, "style": "strip" },
+                { "x": 232, "y": -16, "w": 12, "h": 320, "style": "strip" },
+                { "x": 60, "y": 60, "w": 180, "h": 170, "style": "lamp" }
+              ],
+              "items": [["mb_shelter_a", 144, 120]]
+            },
+            {
+              "id": "shelter-b",
+              "pads": [
+                { "x": 44, "y": -16, "w": 12, "h": 320, "style": "strip" },
+                { "x": 232, "y": -16, "w": 12, "h": 320, "style": "strip" },
+                { "x": 60, "y": 100, "w": 180, "h": 170, "style": "lamp" }
+              ],
+              "items": [["mb_shelter_b", 144, 168]]
+            }
+          ]
+        },
+        "gates": {
+          "weight": 10,
+          "floor": {
+            "pattern": "tile",
+            "a": "#a9a7a3",
+            "b": "#b3b1ad"
+          },
+          "variants": [
+            {
+              "id": "gates-a",
+              "pads": [
+                { "x": 44, "y": -16, "w": 12, "h": 320, "style": "strip" },
+                { "x": 232, "y": -16, "w": 12, "h": 320, "style": "strip" },
+                { "x": 60, "y": 60, "w": 180, "h": 170, "style": "lamp" },
+                { "x": 110, "y": 172, "w": 9, "h": 6, "style": "card" }
+              ],
+              "items": [
+                ["mb_gates", 144, 144],
+                ["mb_topup", 214, 100]
+              ]
+            }
+          ]
+        },
+        "kiosk": {
+          "weight": 6,
+          "floor": {
+            "pattern": "tile",
+            "a": "#a9a7a3",
+            "b": "#b3b1ad"
+          },
+          "variants": [
+            {
+              "id": "kiosk-a",
+              "pads": [
+                { "x": 44, "y": -16, "w": 12, "h": 320, "style": "strip" },
+                { "x": 232, "y": -16, "w": 12, "h": 320, "style": "strip" },
+                { "x": 50, "y": 50, "w": 190, "h": 170, "style": "lamp" },
+                { "x": 150, "y": 186, "w": 64, "h": 44, "style": "water" }
+              ],
+              "items": [
+                ["mb_simit", 128, 120],
+                ["mb_bench", 196, 136]
               ]
             }
           ]

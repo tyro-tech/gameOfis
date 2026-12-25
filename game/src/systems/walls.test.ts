@@ -220,7 +220,7 @@ function flood(g: WallGrid, sx: number, sy: number, S = 4) {
   return { seen, n, x0, S, free };
 }
 
-const VENUES = ['otopark', 'yemekhane', 'sunucu', 'toplanti', 'arsiv'];
+const VENUES = ['otopark', 'yemekhane', 'sunucu', 'toplanti', 'arsiv', 'metrobus'];
 const VARS = [...allVariants(), ...VENUES.flatMap((m) => allVariants(m))];
 
 describe('kat planı geçilebilirliği (tüm varyantlar × ayna)', () => {
