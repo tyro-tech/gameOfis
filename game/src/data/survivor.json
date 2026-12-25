@@ -186,7 +186,7 @@
           "murat": "Karnı şef doyurur abim, kulağı çay. 18:00'e kadar dayan."
         }
       },
-      "_rush": "Öğle akını (survivor-mode.md §5). at: olay bandı saati; title ve sub boşken bant yok. queues: yemek kuyruğu (systems/venue.ts venueData → imza olay `form: queue`; interview.ts queuePlan): `at` saatlerinde cols sıra × len kişi, spd birim/sn, oyuncunun off [en az, en çok] birim yanından düz geçer; yön ve yan her kuyrukta değişir, ilki tohumdan. types sırayla dizilir. En sonda tek kişi: ring renkli ince halka, devrilince food'dan sıradaki eşya. Saha doluysa (tavan 220) uzaktaki sıradan düşmanlar yer açar.",
+      "_rush": "Öğle akını (survivor-mode.md §5). at: olay bandı saati; title ve sub boşken bant yok. queues: yemek kuyruğu (systems/venue.ts venueData → imza olay `form: queue`; interview.ts queuePlan): `at` saatlerinde cols sıra × len kişi, spd birim/sn, oyuncunun off [en az, en çok] birim yanından düz geçer; yön ve yan her kuyrukta değişir, ilki tohumdan. types sırayla dizilir. En sonda, tailGap birim geride tek kişi (halkası öndekilerin altında kalmasın): ring renkli ince halka, devrilince food'dan sıradaki eşya. Saha doluysa (tavan 220) uzaktaki sıradan düşmanlar yer açar.",
       "rush": {
         "at": "12:00",
         "title": "KUYRUK YOLA ÇIKTI",
@@ -198,6 +198,7 @@
           "types": ["zombie", "zombie", "zombie", "hediye", "zombie"],
           "gapX": 14,
           "gapY": 15,
+          "tailGap": 38,
           "spd": 65,
           "off": [40, 100],
           "ring": "#8ce99a",

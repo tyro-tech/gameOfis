@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ED, EVENTS, PERSONA, SURVIVOR } from '../data';
 import { venueCols } from '../ui/venue-place';
 import { allVariants, mapOf } from './floor-plan';
-import { firstRowT, hm, ivEvents, queuePlan, queueWay } from './interview';
+import { clearLane, firstRowT, hm, ivEvents, queuePlan, queueWay } from './interview';
 import { venueDark } from './lights';
 import {
   pickVenue,
@@ -218,6 +218,11 @@ describe('Yemekhane: yemek kuyruğu ve karışım (venues.yemekhane: rush, mix, 
         expect(Math.abs(side)).toBeGreaterThanOrEqual(Q.off[0]);
         expect(Math.abs(side)).toBeLessThanOrEqual(Q.off[1]);
       }
+  });
+  it('şerit: tohumun yeri boşsa orası; doluysa aynı yanda, aralık içinde en az engelli', () => {
+    expect(clearLane(-57, Q.off, () => 0)).toBe(-57);
+    expect(clearLane(-57, Q.off, (x) => (x === -80 ? 0 : 3))).toBe(-80);
+    expect(clearLane(57, Q.off, () => 2)).toBe(57); // hepsi eşit: yerinde kalır
   });
   it('yön ve yan art arda terse döner; aynı tohum aynı kuyruk', () => {
     for (const seed of [1, 7, 101]) {

@@ -540,7 +540,7 @@ Duvar kuralı (her odada iki kapı, düşman duvardan geçer) her mekânda geçe
 | Mekân · kat | Konsept (tek satır) | Düşman karışımı | Kural kırılması | Gizli öğe → açtığı | Açılma | Maliyet |
 | --- | --- | --- | --- | --- | --- | --- |
 | **Açık Ofis** · 24 | Kartal Yuvası'nın kendisi, temel harita | zombie, mail, wa, yalaka, dakika | yok (temel) | Kayıp Yaka Kartı → evrim tarifleri görünür | başta açık | 0 (var) |
-| **Yemekhane** · −1 | Tepsi koridorları, öğle akını | wa, zombie, hediye, hamam, sinek | 12:00–13:00 doğuş ×1,5, çay/simit düşüşü ×2 | Altın Kepçe → zarf kalınlığı ×1,5 | Başarım 2 | S (`kitchen` bölgesi var) |
+| **Yemekhane** · −1 | Tepsi koridorları, öğle akını | wa, zombie, hediye, hamam, sinek | 12:00–13:00 dört yemek kuyruğu; sonuncuyu deviren simit/çay alır | Altın Kepçe → zarf kalınlığı ×1,5 | Başarım 2 | S (`kitchen` bölgesi var) |
 | **Toplantı Katı** · 22 | Cam salonlar, her kapıdan davet | cal, dakika, fikir, yalaka, onay | Salon kapıları 60 sn'de bir 10 sn kapanır (2 sn uyarı); **15 dk** | Rezervasyon Kartı → Kapsam Dışı Yan Hakkı | Başarım 5 | M (`meeting` var; kapı mekaniği yeni) |
 | **Sunucu Odası** · 23 | Soğuk koridor, raf sıraları; dikey eksen | bot, mail, fikir, kene | Dikey koridor (VS dikey kule); mermi atan payı ×1,5 | Root Yetkisi → birleşim evrimleri | Başarım 7 | M (`server` var; dikey şablon yeni) |
 | **Otopark** · −3 | Beton sütunlar, şeritler, far ışığı | torpilli, kidemli, zombie, salyangoz | Karanlık: oyuncu çevresinde ışık halkası (Fazla Mesai karanlığı yeniden) | Vale Fişi → Hızlandırılmış Mülakat (6 dk) | Başarım 9 | L (yeni karo, sütun) |
@@ -557,13 +557,15 @@ Açık Ofis %47** (tohum 1: 44/44, tohum 101: 53/50); persona (16'da) Pınar 12/
 can/hasar çarpanı gerekmedi, ayar turu yok. Yan etki: kalın tipler yüzünden devrilen medyanı 1557 (Açık Ofis 2001). Performans
 (Mac, ~240 düşman, telefon boyu): örtülü ve örtüsüz kare süresi aynı (~15 ms), Açık Ofis'in altında; iPhone ölçümü açık.
 
-**Yemekhane kuralı (veride, 2026-12-25; `survivor.json venues.yemekhane`: `rush`, `mix`; mekân kapalı, harita ayrı iş).** Akın:
-12:00–13:00 dalga hızı ×1,5, çay/simit düşüşü ×2, tavan 220 aynı; bant metni boşken bant yok. Karışım: 11:30'a kadar Açık
-Ofis; sonra zombie ve wa ağırlıkta, hediye, hamam (tavanı 4), sinek sürüsü arada. Ölçüm (Otopark'la aynı profil, modern harita,
-64 koşu): 18:00'e ulaşma **%47** (Açık Ofis %47; tohum 1: 50, 101: 44); persona (16'da) Pınar 11, Mahmut 3, İbrahim 6, Serkan 10.
-Ayar turu yok. **Akın sayıda neredeyse yok:** o saatte saha zaten tavana yakın; eşli 24 koşuda ×1 → ×1,5 ortalama canlı 162 →
-166, devirme 270 → 279 (×3: 175 / 315). Simit ×2 de seyrek: run başına ~2,6 kırılabilir, akın saatine düşen ~0,3 (oranla tahmin); düşman simit
-bırakmaz, Murat o saatte gelmez. Akını hissettirecek kol (yön, tip, Murat ziyareti) Designer kararı bekliyor.
+**Yemekhane kuralı (veride, 2026-12-25; `survivor.json venues.yemekhane`: `rush`, `mix`, `start`; mekân kapalı).** Akın: 12:00'de
+bant, 12:10, 12:20, 12:40 ve 12:50'de birer yemek kuyruğu (2 sıra × 10, zombie ve hediye) sahayı düz geçer; yön ve yan her
+seferinde değişir, ilki tohumdan (ayrı akış). Oyuncunun 40–100 birim yanından geçer, eşyaya takılmaz, uyarısı süpürmeninki.
+En sonda yeşil ince halkalı tek kişi (elit değil): devrilince sırayla simit, çay; run başına en çok 4. Tavan 220 aynı: uzaktaki
+sıradan düşmanlar yer açar, yetmezse kuyruk önden kısalır. Genel ×1,5 doğuş ve ×2 düşüş kaldırıldı: saha o saatte zaten
+tavanda, fark yoktu (canlı 162 → 166). Karışım: 11:30'a kadar Açık Ofis; sonra zombie ve wa ağırlıkta, hediye, hamam (tavanı
+4), sinek sürüsü arada. Ölçüm (Otopark'la aynı profil, mekânın kendi haritası, 64 koşu): 18:00'e ulaşma **%52** (tohum 1: 47,
+101: 56); persona (16'da) Pınar 15, Mahmut 5, İbrahim 3, Serkan 10. Ayar turu yok. Son kişi 245 kuyruğun 89'unda devrildi (%36;
+Pınar 45/64, Mahmut 4/61): menzili kısa persona yiyeceğe zor ulaşıyor.
 
 18:00'e ulaşan orta oyuncunun primi (`ivPay`, koşu kaydından; 64'er koşu, medyan):
 
@@ -571,7 +573,7 @@ bırakmaz, Murat o saatte gelmez. Akını hissettirecek kol (yön, tip, Murat zi
 | --- | --- | --- | --- | --- |
 | Açık Ofis | ₺113,5 | – | 3618 | ₺76 |
 | Otopark | ₺108 | −%5 | 2938 | ₺77 |
-| Yemekhane | ₺108,5 | −%4 | 3627 | ₺87,5 |
+| Yemekhane | ₺113 | 0 | 4234 | ₺96 |
 
 **Çatı kuralları (Cenk 2026-12-17: "Kalsın, dikkatli"):** kenara itme ya da düşürme mekaniği yok; çatıda ölüm ve kaybetme
 animasyonu standart olanla aynı; kenar yüksek korkuluk ya da cam panelle kapalı çizilir (yürünemez, görünmez kenar yok);

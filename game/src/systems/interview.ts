@@ -293,13 +293,13 @@ export function queuePlan(
   h: number,
   dir: Vec,
   side: number,
-  Q: Pick<VenueQueue, 'cols' | 'len' | 'types' | 'gapX' | 'gapY' | 'spd'>,
+  Q: Pick<VenueQueue, 'cols' | 'len' | 'types' | 'gapX' | 'gapY' | 'tailGap' | 'spd'>,
   warn: number,
 ): QueueMember[] {
   const along = dir.x !== 0 ? w / 2 : h / 2,
     start = along + 8 + Q.spd * warn,
     // son kişi de karşı kenarı geçsin
-    life = (start + (Q.len + 1) * Q.gapY + along + 24) / Math.max(1e-6, Q.spd),
+    life = (start + Q.len * Q.gapY + Q.tailGap + along + 24) / Math.max(1e-6, Q.spd),
     out: QueueMember[] = [],
     put = (back: number, off: number, type: string, tail: boolean) =>
       out.push({
@@ -316,8 +316,26 @@ export function queuePlan(
       Q.types[i % Q.types.length],
       false,
     );
-  put(start + (Q.len + 0.5) * Q.gapY, side, Q.types[0], true);
+  put(start + (Q.len - 1) * Q.gapY + Q.tailGap, side, Q.types[0], true);
   return out;
+}
+
+/**
+ * Kuyruğun şeridi: `side` ile aynı yanda, [en az, en çok] aralığında 10'ar birimlik adaylardan en az engelli (`hits`)
+ * olanı; eşitlikte tohumun seçtiğine en yakını (engelsizse kendisi).
+ */
+export function clearLane(side: number, [a, b]: [number, number], hits: (at: number) => number): number {
+  let best = side,
+    n = hits(side);
+  const sg = side < 0 ? -1 : 1;
+  for (let k = a; n > 0 && k <= b; k += 10) {
+    const h = hits(sg * k);
+    if (h < n || (h === n && Math.abs(sg * k - side) < Math.abs(best - side))) {
+      best = sg * k;
+      n = h;
+    }
+  }
+  return best;
 }
 
 /** Kuyruğun yönü ve yanı: run tohumunun ayrı akışından; ikisi de her kuyrukta (`i`) terse döner. */

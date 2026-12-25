@@ -1504,6 +1504,8 @@ export interface VenueQueue {
   types: string[];
   gapX: number;
   gapY: number;
+  /** son kişinin sıradan geri kalması (birim) */
+  tailGap: number;
   spd: number;
   /** kuyruğun oyuncuya yan uzaklığı [en az, en çok] (dünya birimi) */
   off: [number, number];
