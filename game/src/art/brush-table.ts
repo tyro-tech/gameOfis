@@ -15,6 +15,7 @@ import {
   splash,
   stroke,
 } from './brush-forms';
+import { ACC1, ACC2 } from './brush-forms';
 import type { Stuff } from './brush-forms';
 import { code, deskGround, fax, heart, rose, roseTail, shade, tea, trayArc, trayWake } from './brush-desk';
 import type { DeskGround } from './brush-desk';
@@ -197,6 +198,10 @@ export const BLOT_T = [0.2, 0.36, 0.5, 0.62] as const;
 export const MARK_T = [0.09, 0.16, 0.23, 0.5] as const;
 /** sıvı sıçraması ve söz balonu: hazırlık → PATLAMA → içi boşalır → kopar → damlalar */
 export const POP_T = [0.033, 0.083, 0.14, 0.2, 0.27, 0.36] as const;
+/** yere konan sözün onay mührü (Mülakat Günü): hazırlık → PATLAMA → zeminde yaylar kopar, mühür kurur */
+export const SEAL_T = [0.033, 0.083, 0.14, 0.2, 0.27, 0.36] as const,
+  /** yayların zemine indiği kare: kalabalık örtülmez */
+  SEAL_LOW = 2;
 /** kart kesiği, zarf, kıvrım */
 export const CUT_T = [0.04, 0.085, 0.15, 0.22] as const;
 /** kart yelpazesi (atışta, elde) */
@@ -424,6 +429,85 @@ export function popCell(s: BrushSpec, R: number, v: number, f: number): Cell {
   p.clip(R + 0.5);
   return p.cell();
 }
+/** zincir kuşağının boyu: patlama kuşak büyüdükçe küçülür (hasar yarıçapı aynı kalır) */
+export const SEAL_GEN = [1, 0.66, 0.44] as const;
+/** Sözün patlaması: dış kenarı tam `R` × kuşak payı; ilk iki kare yıldız, sonra dört fırça yayı (zeminde). */
+export function sealCell(R: number, gen: number, f: number): Cell {
+  const S = R * SEAL_GEN[gen],
+    p = new Pad(Math.ceil(S) + 2),
+    seed = 1700 + gen * 29;
+  if (f === 0) star(p, S * 0.4, 7, -0.6, seed, 0, 0.8);
+  else if (f === 1) star(p, S, 12, -0.6, seed, 0.46, 0.7);
+  if (f) {
+    // dört yay: arası açık, kalabalık görünür
+    const n = 4,
+      wear = [0, 0, 0.08, 0.3, 0.55, 0.8][f],
+      r = f === 1 ? S * 0.92 : S;
+    for (let i = 0; i < n; i++)
+      arc(
+        p,
+        {
+          seed: seed + i * 3,
+          tail: 0.16,
+          dry: 0.34,
+          core: 0.3,
+          R: r,
+          w: Math.max(2.6, S * 0.1) * (f === 1 ? 1.4 : 1),
+          from: ((i + 0.1 + hsh(seed, i) * 0.2) / n) * Math.PI * 2 + 0.3,
+          sweep: ((Math.PI * 2) / n) * (0.7 - wear * 0.3),
+          wear,
+          heat: [0, 0.5, 0.08, -0.06, -0.14, -0.24][f],
+        },
+        true,
+      );
+  }
+  clean(p, 3);
+  p.clip(S + 0.5);
+  return p.cell();
+}
+/** mührün yarı eni (px): temel silah, sonra evrimin kuşakları */
+const STAMP_W = { base: [11], rich: [10, 7.5, 5.5] };
+/**
+ * Onay mührü: eğik basılmış lastik damga çerçevesi, içinden taşan fırça tik (dolu rozet değil: sosyal medya onay
+ * rozetini çağrıştırmasın, içi açık kalsın). Son kuşakta yalnız tik. `f` 1 iri basılır, 2–3 oturur, ≥ 4 kurur.
+ */
+export function stampCell(rich: boolean, gen: number, f: number): Cell {
+  const big = f === 1 ? 1.22 : 1,
+    W = (rich ? STAMP_W.rich : STAMP_W.base)[gen] * big,
+    H = W * 0.7,
+    p = new Pad(20),
+    dry = [0, 0, 0, 0.1, 0.42, 0.74][f],
+    ux = Math.cos(-0.2),
+    uy = Math.sin(-0.2);
+  if (gen < 2) {
+    const side = (x: number, y: number) =>
+        Math.max(Math.abs(x * ux + y * uy) - W, Math.abs(-x * uy + y * ux) - H),
+      T = gen ? 1.5 : 2;
+    p.fill((x, y) => {
+      const d = side(x, y);
+      if (d > 1 || d < -T - 1) return 0;
+      if (hsh(1801 + gen, (x + 24) >> 1, (y + 24) >> 1) < dry) return 0;
+      if (d > 0 || d < -T) return dry > 0.4 ? 0 : INK;
+      return f === 1 ? HOT : x + y < 0 ? LIT : MAIN;
+    });
+  }
+  const k = W * 0.95;
+  stroke(
+    p,
+    [
+      [-k * 0.62, -k * 0.02],
+      [-k * 0.14, k * 0.44],
+      [k * 0.84, -k * 0.66],
+    ],
+    Math.max(2.6, W * 0.38),
+    0,
+    1,
+    [rich ? ACC1 : HOT, rich ? ACC2 : LIT, INK],
+    1811,
+    dry * 0.9,
+  );
+  return p.cell();
+}
 /** Sağ alt kenara koyu kontur (şeklin içinden): açık zeminde de okunur, sınır büyümez. */
 function edge(p: Pad) {
   const { n, d } = p,
@@ -596,8 +680,8 @@ export function markCell(f: number): Cell {
 }
 
 const range = (n: number) => Array.from({ length: n }, (_, i) => i);
-/** Yarıçapa bağlı kare takımı: `blade` hilal, `ring` halka, `pop` sıçrama / balon. */
-export type Radial = 'blade' | 'ring' | 'pop';
+/** Yarıçapa bağlı kare takımı: `blade` hilal, `ring` halka, `pop` sıçrama / balon, `seal` söz mührü. */
+export type Radial = 'blade' | 'ring' | 'pop' | 'seal';
 const RADIAL: Partial<Record<BrushSpec['shape'], Radial>> = {
   palm: 'blade',
   hush: 'ring',
@@ -613,6 +697,10 @@ export function radialJobs(s: BrushSpec, kind: Radial, R: number): Job[] {
     return range(ringVariants(R)).flatMap((v) =>
       HUSH_T.map((_, f): Job => [`ring_${v}_${f}`, () => ringCell(R, v, f, s.particle)]),
     );
+  if (kind === 'seal')
+    return range(sealGens(s)).flatMap((g) =>
+      SEAL_T.map((_, f): Job => [`seal_${g}_${f}`, () => sealCell(R, g, f)]),
+    );
   if (kind === 'pop')
     return range(popVariants(s, R)).flatMap((v) =>
       POP_T.map((_, f): Job => [`pop_${v}_${f}`, () => popCell(s, R, v, f)]),
@@ -623,6 +711,8 @@ export function radialJobs(s: BrushSpec, kind: Radial, R: number): Job[] {
     ),
   );
 }
+/** Mührün kuşak sayısı: zincir yalnız evrimde. */
+export const sealGens = (s: BrushSpec) => (s.rich ? SEAL_GEN.length : 1);
 /** Büyük alanda (evrim, alan kartları) tek çizim: doku büyümesin. */
 export const popVariants = (s: BrushSpec, R: number) => (R > 84 ? 1 : s.variants);
 /** Büyük halkada (evrim, alan kartları) çizim sayısı azalır: doku büyümesin; aynalama yine iki katına çıkarır. */
@@ -648,7 +738,13 @@ export function fixedJobs(s: BrushSpec): Job[] {
     case 'latte':
       return [...bits(s, 2), ...ground(s, 3), ...range(4).map((k): Job => [`drop_${k}`, () => dropCell(k)])];
     case 'talk':
-      return [...bits(s, 2), ...ground(s, 1)];
+      return [
+        ...bits(s, 2),
+        ...ground(s, 1),
+        ...range(sealGens(s)).flatMap((g) =>
+          SEAL_T.slice(1).map((_, i): Job => [`stamp_${g}_${i + 1}`, () => stampCell(rich, g, i + 1)]),
+        ),
+      ];
     case 'fax':
     case 'code':
     case 'shade':
