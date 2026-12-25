@@ -106,8 +106,7 @@ describe('Arşiv Bodrumu: çizelge ve veri (venues.arsiv)', () => {
     expect(F.xp).toBe(0.5);
     expect(PICK_FRAMES).toHaveProperty('dosya_0');
   });
-  it('istem yalnız burada; mekân hâlâ kapalı; öteki mekânların olayları aynı', () => {
-    expect(V.open).toBeUndefined();
+  it('istem yalnız burada; öteki mekânların olayları aynı', () => {
     for (const [id, v] of Object.entries(SURVIVOR.venues))
       if (id !== 'arsiv') {
         expect(v.fetch, id).toBeUndefined();

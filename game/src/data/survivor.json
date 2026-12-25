@@ -369,6 +369,7 @@
       "top": "Toplantı Sonrası Toplantı Koordinatörü · KAT 22 · İK",
       "q": "Zayıf yönünüz? 'Mükemmeliyetçilik' alındı.",
       "map": "toplanti",
+      "open": true,
       "_start": "açılış bandı (events.json q start yerine; onaylı 2026-12-25, approvals/2026-12-25-toplanti-arsiv-lines.json)",
       "start": {
         "sub": "Toplantı katı, kat 22. Salonlar cam, gündem zombi. 18:00'e kadar dayan.",
@@ -438,6 +439,7 @@
       "top": "Islak İmza Sorumlusu (Kadrosuz) · KAT -2 · Arşiv Kurulu",
       "q": "CV'nizi aldık. Üç nüsha, ıslak imzalı istemiştik.",
       "map": "arsiv",
+      "open": true,
       "_start": "açılış bandı (events.json q start yerine; onaylı 2026-12-25, approvals/2026-12-25-toplanti-arsiv-lines.json)",
       "start": {
         "sub": "Arşiv bodrumu, kat -2. Tavan ıslak, imza hâlâ kuru. 18:00'e kadar dayan.",
