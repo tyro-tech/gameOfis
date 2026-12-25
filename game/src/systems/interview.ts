@@ -144,18 +144,24 @@ export const IV_MIN = minT(1);
  * Tek gün olay çizelgesi: gün olaylarından halka/fırtına/boss düşer, imza olaylar + elitler + boss saatleri girer.
  * Boss dakikası boş kalır: boss saatinin bir oyun dakikası içine düşen gün olayı (bant, Murat, hediye) boss'tan bir
  * dakika sonraya kayar (saat boss ayaktayken durur: olay boss düşünce, susturma kapısından gelir); tip bandı tipin
- * ilk satırını geçecekse bir dakika öncesine. `start`: mekânın açılış bandı metni (yoksa olayın kendi metni).
+ * ilk satırını geçecekse bir dakika öncesine. `V`: mekânın açılış bandı metni (`start`; yoksa olayın kendi metni) ve
+ * akın bandı (`rush.title/sub`; ikisi de boşsa bant yok).
  */
 export function ivEvents(
   seed: number,
   base: readonly DayEvent[],
   S: SurvivorData = SURVIVOR,
-  start?: IvVenue['start'],
+  V: Pick<IvVenue, 'start' | 'rush'> = {},
 ): DayEvent[] {
-  const out: DayEvent[] = [];
+  const out: DayEvent[] = [],
+    { start, rush } = V;
   const bossOf = (type: string) => base.find((e) => e.do === 'boss' && e.type === type);
   const bossT = [...S.bosses.at, S.bosses.finalAt].map(hm);
-  for (const e of base) {
+  const day: readonly DayEvent[] =
+    rush && (rush.title || rush.sub)
+      ? [...base, { t: hm(rush.from), do: 'banner', title: rush.title ?? '', sub: rush.sub ?? '' }]
+      : base;
+  for (const e of day) {
     if (S.skip.includes(e.do)) continue;
     const ty = e.do === 'banner' && e.q ? S.intro[e.q] : undefined,
       lim = ty ? firstRowT(ty, S) : Infinity;

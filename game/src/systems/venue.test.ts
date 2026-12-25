@@ -14,6 +14,7 @@ import {
   venueHud,
   venueMap,
   venueName,
+  venueRush,
   VENUES,
 } from './venue';
 import { wallRuleOf } from './walls';
@@ -44,6 +45,10 @@ describe('Survivor mekânı', () => {
     expect(runVenue({}, { iv: true, search: '?test&venue=otopark' })).toBe('otopark');
     expect(runVenue({}, { iv: true, search: '?venue=otopark' })).toBe('acik');
     expect(runVenue({}, { iv: true, search: '?test&venue=yok' })).toBe('acik');
+    // kapalı mekân yalnız test kancasıyla açılır
+    expect(runVenue({}, { iv: true, search: '?test&venue=cati' })).toBe('cati');
+    expect(runVenue({}, { iv: true, search: '?venue=cati' })).toBe('acik');
+    expect(runVenue({ venue: 'cati' }, { iv: true, search: '?test' })).toBe('acik');
   });
   it('harita: mekânınki, yoksa modunki; haritasız run haritasız kalır', () => {
     expect(venueMap('otopark', 'modern')).toBe('otopark');
@@ -107,7 +112,7 @@ describe('mekân kuralı (survivor.json venues.<id>: mix, start, dark)', () => {
     expect(venueData('acik')).toBe(SURVIVOR);
     expect(venueEw('acik', EW)).toBe(EW);
     expect(SURVIVOR.venues.acik.start).toBeUndefined();
-    expect(ivEvents(7, EVENTS, venueData('acik'), SURVIVOR.venues.acik.start)).toEqual(ivEvents(7, EVENTS));
+    expect(ivEvents(7, EVENTS, venueData('acik'), SURVIVOR.venues.acik)).toEqual(ivEvents(7, EVENTS));
     expect(venueDark(900, SURVIVOR.venues.acik.dark)).toBe(0);
   });
   it('karışım yalnız tipi değiştirir: saat, sayı, aralık, nefes aynı; 11:30 öncesi satırlar birebir', () => {
@@ -121,7 +126,7 @@ describe('mekân kuralı (survivor.json venues.<id>: mix, start, dark)', () => {
       expect(S.rows.some((r) => r.types.includes(ty))).toBe(true);
   });
   it('elit böcek değil; imza olay ve elit tipi satırda tanıtıldıktan sonra gelir', () => {
-    const ev = ivEvents(1, EVENTS, S, PARK.start);
+    const ev = ivEvents(1, EVENTS, S, PARK);
     for (const e of ev.filter((x) => x.do === 'elite' || x.do === 'iv')) {
       expect(ED[e.type!].bug).toBeUndefined();
       expect(firstRowT(e.type!, S), `${e.do} ${e.time}`).toBeLessThanOrEqual(e.t);
@@ -129,15 +134,16 @@ describe('mekân kuralı (survivor.json venues.<id>: mix, start, dark)', () => {
   });
   it('aynı tohum + mekân aynı çizelge; boss sırası ve olay saatleri Açık Ofis ile aynı', () => {
     for (const seed of [1, 7, 101]) {
-      const a = ivEvents(seed, EVENTS, S, PARK.start);
-      expect(ivEvents(seed, EVENTS, venueData('otopark'), PARK.start)).toEqual(a);
+      const a = ivEvents(seed, EVENTS, S, PARK);
+      expect(ivEvents(seed, EVENTS, venueData('otopark'), PARK)).toEqual(a);
       const cut = (l: typeof a) =>
         l.filter((e) => e.do !== 'banner').map((e) => [e.t, e.do, e.do === 'elite' ? '' : e.type]);
       expect(cut(a)).toEqual(cut(ivEvents(seed, EVENTS)));
     }
   });
   it('açılış bandı mekândan; `start` yoksa ve personaya özel satır yoksa düşüş doğru', () => {
-    const at = (st?: typeof PARK.start) => ivEvents(1, EVENTS, S, st).find((e) => e.q === 'start')!;
+    const at = (st?: typeof PARK.start) =>
+      ivEvents(1, EVENTS, S, { start: st }).find((e) => e.q === 'start')!;
     expect(at(PARK.start)).toMatchObject({ sub: PARK.start!.sub, subBy: PARK.start!.subBy });
     expect(at({ sub: 'x' })).toMatchObject({ sub: 'x', subBy: undefined });
     expect(at().sub).toBe(EVENTS.find((e) => e.q === 'start')!.sub);
@@ -159,5 +165,56 @@ describe('mekân kuralı (survivor.json venues.<id>: mix, start, dark)', () => {
     }
     expect(prev * 0.62).toBeLessThanOrEqual(0.5);
     expect(d.ring[0]).toBeLessThan(d.ring[1]);
+  });
+});
+
+describe('Yemekhane: öğle akını ve karışım (venues.yemekhane: rush, mix)', () => {
+  const CAN = SURVIVOR.venues.yemekhane,
+    R = CAN.rush!,
+    S = venueData('yemekhane');
+  it('akın yalnız kendi saatinde ve kendi katında; bozuk saatte çarpan 1', () => {
+    const calm = { spawn: 1, food: 1 };
+    expect(hm(R.from)).toBeLessThan(hm(R.to));
+    expect(R.spawn).toBeGreaterThan(1);
+    expect(R.food).toBeGreaterThan(1);
+    for (const t of [hm(R.from), hm(R.to) - 0.01]) expect(venueRush('yemekhane', t)).toMatchObject(R);
+    for (const t of [0, hm(R.from) - 0.01, hm(R.to), 900, NaN])
+      expect(venueRush('yemekhane', t)).toEqual(calm);
+    for (const id of ['acik', 'otopark', 'yok']) expect(venueRush(id, hm(R.from))).toEqual(calm);
+  });
+  it('bant: metin boşken çizelge aynı, yazılınca akın saatinde bir bant girer', () => {
+    const at = (rush: typeof R) => ivEvents(7, EVENTS, S, { rush });
+    const none = at({ ...R, title: '', sub: '' });
+    expect(none).toEqual(ivEvents(7, EVENTS, S));
+    const ev = at({ ...R, title: 'X', sub: 'Y' });
+    expect(ev.length).toBe(none.length + 1);
+    expect(ev.find((e) => e.title === 'X')).toMatchObject({ t: hm(R.from), do: 'banner', sub: 'Y' });
+  });
+  it('karışım: 11:30 öncesi ve sayılar Açık Ofis ile aynı; zombie ve wa ağırlıkta, hediye, hamam, sinek var', () => {
+    const bare = (rows: typeof S.rows) => rows.map(({ types: _t, ...r }) => r);
+    expect(bare(S.rows)).toEqual(bare(SURVIVOR.rows));
+    const early = (rows: typeof S.rows) => rows.filter((r) => hm(r.at) < hm('11:30'));
+    expect(early(S.rows)).toEqual(early(SURVIVOR.rows));
+    for (const at of Object.keys(CAN.mix!.rows!)) expect(SURVIVOR.rows.map((r) => r.at)).toContain(at);
+    const n: Record<string, number> = {};
+    for (const ty of Object.values(CAN.mix!.rows!).flat()) {
+      expect(ED[ty], ty).toBeTruthy();
+      n[ty] = (n[ty] ?? 0) + 1;
+    }
+    for (const ty of ['hediye', 'hamam', 'sinek']) {
+      expect(n[ty], ty).toBeGreaterThan(0);
+      expect(Math.min(n.zombie, n.wa), ty).toBeGreaterThan(n[ty]);
+    }
+  });
+  it('elit böcek ya da hasarsız tip değil; imza olay ve elit tipi satırda tanıtıldıktan sonra; boss sırası aynı', () => {
+    const ev = ivEvents(1, EVENTS, S, CAN);
+    for (const e of ev.filter((x) => x.do === 'elite' || x.do === 'iv')) {
+      expect(ED[e.type!].bug).toBeUndefined();
+      expect(ED[e.type!].dmg).toBeGreaterThan(0);
+      expect(firstRowT(e.type!, S), `${e.do} ${e.time}`).toBeLessThanOrEqual(e.t);
+    }
+    const cut = (l: typeof ev) =>
+      l.filter((e) => e.do !== 'banner').map((e) => [e.t, e.do, e.do === 'elite' ? '' : e.type]);
+    expect(cut(ev)).toEqual(cut(ivEvents(1, EVENTS)));
   });
 });

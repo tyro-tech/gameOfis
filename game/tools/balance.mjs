@@ -31,7 +31,7 @@
 // kalabalık değilse baskı altında da gider (zarf > sebil/yazıcı eşyası > simit (can azsa) > kırılabilir > gem).
 // Kapı: balance-gate.mjs ayrı "Mülakat güçlü usta" satırlarına SKILL=1 ekler (yalnız BİLGİ, yargı dışı; `GATE_SKILL=0`
 // atlar). Yargılı güçlü satırı eski botla koşar (Cenk 2026-12-18).
-// VENUE=otopark: Survivor mekânı (IV=1 ile; `?test&venue=`); yoksa Açık Ofis. DUMP koşu başı `venue`.
+// VENUE=<id>: Survivor mekânı (IV=1 ile; `?test&venue=`; kapalı mekân da olur); yoksa Açık Ofis. DUMP koşu başı `venue`.
 // Her koşu of_mute=1 ile başlar (ses yok).
 // MODE=overtime (docs/design/overtime-mode.md §9): Fazla Mesai. ENTRY=title (başlıktan, yeni build) | stay (1. hafta
 // Cuma'sını oyna, kazanınca "Kal"). Bot eve hiç gitmez, nefeste lanet adaylarından seed'li rastgele seçer; koşu 24:00'e

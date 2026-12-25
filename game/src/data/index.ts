@@ -1492,6 +1492,18 @@ export interface VenueDark {
   /** oyuncunun çevresi (dünya birimi): [tam aydınlık yarıçap, tam karanlık yarıçap] */
   ring: [number, number];
 }
+/** Mekân akını (systems/venue.ts `venueRush`): `from`–`to` oyun saatinde ("HH:MM", `to` hariç) çarpanlar */
+export interface VenueRush {
+  from: string;
+  to: string;
+  /** dalga doğuş hızı çarpanı (düşman tavanı aynı) */
+  spawn: number;
+  /** çay/simit düşüş çarpanı */
+  food: number;
+  /** başlangıç bandı; ikisi de boş/yoksa bant yok */
+  title?: string;
+  sub?: string;
+}
 /** Survivor mekânı: kart metni + kendi kuralı (alan yoksa Açık Ofis davranışı) */
 export interface IvVenue {
   top: string;
@@ -1501,6 +1513,7 @@ export interface IvVenue {
   dark?: VenueDark;
   /** düşman karışımı: `rows` saat satırının ana tipleri (sayı, aralık, nefes aynı), `ew` gün havuzu ağırlık çarpanı */
   mix?: { rows?: Record<string, string[]>; ew?: Record<string, number> };
+  rush?: VenueRush;
   /** açılış bandı (events.json `q: start` yerine) */
   start?: { sub: string; subBy?: Record<string, string> };
 }

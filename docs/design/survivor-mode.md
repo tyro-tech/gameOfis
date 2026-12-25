@@ -557,6 +557,22 @@ Açık Ofis %47** (tohum 1: 44/44, tohum 101: 53/50); persona (16'da) Pınar 12/
 can/hasar çarpanı gerekmedi, ayar turu yok. Yan etki: kalın tipler yüzünden devrilen medyanı 1557 (Açık Ofis 2001). Performans
 (Mac, ~240 düşman, telefon boyu): örtülü ve örtüsüz kare süresi aynı (~15 ms), Açık Ofis'in altında; iPhone ölçümü açık.
 
+**Yemekhane kuralı (veride, 2026-12-25; `survivor.json venues.yemekhane`: `rush`, `mix`; mekân kapalı, harita ayrı iş).** Akın:
+12:00–13:00 dalga hızı ×1,5, çay/simit düşüşü ×2, tavan 220 aynı; bant metni boşken bant yok. Karışım: 11:30'a kadar Açık
+Ofis; sonra zombie ve wa ağırlıkta, hediye, hamam (tavanı 4), sinek sürüsü arada. Ölçüm (Otopark'la aynı profil, modern harita,
+64 koşu): 18:00'e ulaşma **%47** (Açık Ofis %47; tohum 1: 50, 101: 44); persona (16'da) Pınar 11, Mahmut 3, İbrahim 6, Serkan 10.
+Ayar turu yok. **Akın sayıda neredeyse yok:** o saatte saha zaten tavana yakın; eşli 24 koşuda ×1 → ×1,5 ortalama canlı 162 →
+166, devirme 270 → 279 (×3: 175 / 315). Simit ×2 de seyrek: run başına ~2,6 kırılabilir, akın saatine düşen ~0,3 (oranla tahmin); düşman simit
+bırakmaz, Murat o saatte gelmez. Akını hissettirecek kol (yön, tip, Murat ziyareti) Designer kararı bekliyor.
+
+18:00'e ulaşan orta oyuncunun primi (`ivPay`, koşu kaydından; 64'er koşu, medyan):
+
+| Mekân | 18:00 primi | Açık Ofis'e fark | o run'ların devirmesi | bütün run'lar |
+| --- | --- | --- | --- | --- |
+| Açık Ofis | ₺113,5 | – | 3618 | ₺76 |
+| Otopark | ₺108 | −%5 | 2938 | ₺77 |
+| Yemekhane | ₺108,5 | −%4 | 3627 | ₺87,5 |
+
 **Çatı kuralları (Cenk 2026-12-17: "Kalsın, dikkatli"):** kenara itme ya da düşürme mekaniği yok; çatıda ölüm ve kaybetme
 animasyonu standart olanla aynı; kenar yüksek korkuluk ya da cam panelle kapalı çizilir (yürünemez, görünmez kenar yok);
 mizah sistemden gelir. Mekanik: **mola alanı** run başına 3 kez 5 sn güvenli bölge (mola kotası); **klima üniteleri** iki

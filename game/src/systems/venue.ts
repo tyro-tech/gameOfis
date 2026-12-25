@@ -4,6 +4,7 @@
  * Seçim kayıtta (`SaveData.venue`), run başında GameScene `venue` alanına kilitlenir; herkes oradan okur.
  */
 import { ACH, SURVIVOR, type SurvivorData } from '../data';
+import { hm } from './interview';
 import type { SaveData } from './save';
 
 /** seçilebilir mekânlar, veri sırasıyla */
@@ -24,7 +25,7 @@ export function setVenue(sv: Pick<SaveData, 'venue'>, id: string): string {
 
 /**
  * Run'ın mekânı. Mülakat değilse ya da Günün Vakası'ysa hep varsayılan (Vaka skoru aynı katta karşılaştırılır);
- * devam edilen run kendi mekânında sürer. `?test&venue=<id>` yalnız testte seçimi ezer.
+ * devam edilen run kendi mekânında sürer. `?test&venue=<id>` yalnız testte seçimi ezer (kapalı mekânı da açar).
  */
 export function runVenue(
   sv: Pick<SaveData, 'venue'>,
@@ -34,7 +35,7 @@ export function runVenue(
   if (known(o.snap)) return o.snap;
   const q = o.search ?? '',
     forced = /[?&]test\b/.test(q) ? /[?&]venue=([a-z]+)/.exec(q)?.[1] : undefined;
-  return known(forced) ? forced : pickVenue(sv);
+  return forced && SURVIVOR.venues[forced] ? forced : pickVenue(sv);
 }
 
 /** mekânın adı (`goals.json survivor.stages`) */
@@ -66,4 +67,17 @@ export function venueEw(id: string, ew: Record<string, number>): Record<string, 
   const out = { ...ew };
   for (const k in w) out[k] = (ew[k] ?? 1) * w[k];
   return out;
+}
+
+/** Akın dışındaki çarpanlar */
+const CALM = { spawn: 1, food: 1 };
+
+/** Mekân akını (`rush`): `t` (oyun sn) akın saatindeyse doğuş ve çay/simit çarpanı, değilse 1. */
+export function venueRush(
+  id: string,
+  t: number,
+  S: Pick<SurvivorData, 'venues'> = SURVIVOR,
+): { spawn: number; food: number } {
+  const r = S.venues[id]?.rush;
+  return r && t >= hm(r.from) && t < hm(r.to) ? r : CALM;
 }

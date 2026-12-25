@@ -36,7 +36,7 @@ import {
   firedZone,
 } from '../systems/fired';
 import { blockOf, nearestDoor, zoneAt } from '../systems/floor-plan';
-import { runVenue, venueData, venueEw, venueMap } from '../systems/venue';
+import { runVenue, venueData, venueEw, venueMap, venueRush } from '../systems/venue';
 import type { FiredSceneData } from './FiredScene';
 import { ALIASED } from '../ui/frame-alias';
 import { Audio } from '../systems/audio';
@@ -1560,7 +1560,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
               this.rng.seed,
               EVENTS,
               formElites(this.form, this.ivS),
-              SURVIVOR.venues[this.venue]?.start,
+              SURVIVOR.venues[this.venue],
             ),
           } // Mülakat: §2.3 saat senaryosu (+ K4 ek elit), boss maddesi yok
         : f2BossPlan(
@@ -3093,7 +3093,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
       // yetişemiyorsun"); işe alışma temas hasarını kısar, doğmayı az kısar
       const spawnEase = this.ws.ease ? spawnEaseMul(this.t) : 1; // ilk dakikalar biraz seyrek (Cenk: "bir tık daha kolay, abartmadan")
       this.spawnT = row
-        ? ivGap(this, row)
+        ? ivGap(this, row) / venueRush(this.venue, this.t).spawn
         : spawnGap(this.t) /
           spawnEase /
           this.ws.spawn /
