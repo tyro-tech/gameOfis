@@ -15,6 +15,7 @@ import {
   lobbyFloorOf,
   mapOf,
   openKey,
+  shutKey,
   planBlock,
   solidItems,
   type BlockPlan,
@@ -81,6 +82,8 @@ export class Office {
   private night: { depth: number } | null = null;
   /** F6S: şu an açık çizilen kapı kareleri */
   private opened = new Set<Phaser.GameObjects.Image>();
+  /** kapı kuralı: kapalı karesi (`_2`) çizilen kapılar */
+  private closed = new Set<Phaser.GameObjects.Image>();
   /** ölçüm (F6M rapor): kurulan blok sayısı ve toplam kurma süresi (ms) */
   readonly perf = { built: 0, buildMs: 0 };
 
@@ -122,8 +125,8 @@ export class Office {
     });
   }
 
-  /** `open`: grup çıkan oda kapıları (F6S, `waves-fx openDoors`); o kapıların karesi açık (`_1`) çizilir. */
-  update(time: number, open: GateDoor[] | null = null) {
+  /** `open`: grup çıkan oda kapıları (F6S, `waves-fx openDoors`); o kapıların karesi açık (`_1`) çizilir. `shut`: bütün oda kapıları kapalı (`_2`). */
+  update(time: number, open: GateDoor[] | null = null, shut = false) {
     const v = this.scene.cameras.main.worldView;
     const r = (m: number) => [
       blockOf(v.x - m),
@@ -152,7 +155,8 @@ export class Office {
       this.anims = [...this.blocks.values()].flatMap((b) => b.imgs).filter((m) => m.getData('k'));
     }
     this.cull(v);
-    this.openDoors(open);
+    this.openDoors(shut ? null : open);
+    this.shutDoors(shut);
     const f = Math.floor(time / 400);
     this.anims.forEach((m, n) => {
       const k = m.getData('k') as string;
@@ -186,6 +190,22 @@ export class Office {
         const k = openKey(m.getData('door') as string);
         if (m.texture.has(k)) m.setFrame(k);
         this.opened.add(m);
+      }
+  }
+
+  /** Kapı kuralı (`WallGrid.shut`): kapalıyken görünen bütün kapılar `_2` karesinde, açılınca eski kareye. Yalnız çizim. */
+  private shutDoors(on: boolean) {
+    if (!on) {
+      for (const m of this.closed) if (m.active && !this.opened.has(m)) m.setFrame(m.getData('door'));
+      this.closed.clear();
+      return;
+    }
+    for (const b of this.blocks.values())
+      for (const m of b.doors.values()) {
+        if (this.closed.has(m)) continue;
+        const k = shutKey(m.getData('door') as string);
+        if (m.texture.has(k)) m.setFrame(k);
+        this.closed.add(m);
       }
   }
 
@@ -233,6 +253,7 @@ export class Office {
         b.tile?.destroy();
         b.imgs.forEach((m) => {
           this.opened.delete(m);
+          this.closed.delete(m);
           m.destroy();
         });
         this.blocks.delete(id);

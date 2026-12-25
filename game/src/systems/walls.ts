@@ -68,6 +68,8 @@ interface Blk {
   furn: Float32Array;
   /** merkezi katı eşya kutusunda kalan hücreler (akış alanı; yoksa null) */
   fbits: Uint32Array | null;
+  /** oda kapısı hücreleri (`WallGrid.shut` iken katı; kapısız blokta null) */
+  door: Uint32Array | null;
 }
 const NO_FURN = new Float32Array(0);
 
@@ -76,6 +78,8 @@ export class WallGrid {
   private lastK = NaN;
   private lastB: Blk | null = null;
   private kinds: Set<string>;
+  /** oda kapıları kapalı: kapı hücresi de duvar (Toplantı Katı, `venue-doors-fx.ts`); başka mekânda hep false */
+  shut = false;
   /** ölçüm: kurulan blok ızgarası sayısı */
   built = 0;
 
@@ -141,17 +145,43 @@ export class WallGrid {
       const i = ly * N + lx;
       bits[i >> 5] |= 1 << (i & 31);
     }
+    let door: Uint32Array | null = null;
+    for (const w of plan?.walls ?? []) {
+      if (!w.door || !this.kinds.has(w.kind)) continue;
+      const i = (Math.round(w.y / C) - gy0) * N + Math.round(w.x / C) - gx0;
+      door ??= new Uint32Array(bits.length);
+      door[i >> 5] |= 1 << (i & 31);
+    }
     this.built++;
-    return { bits, furn, fbits };
+    return { bits, furn, fbits, door };
   }
 
   /** Dünya hücresi (gx, gy) katı mı (hücre = 16'lık ızgara, sol üst gx × 16). Yalnız duvar/cam (eşya değil). */
   solid(gx: number, gy: number): boolean {
     const bi = Math.floor((gx + HALF) / N),
       bj = Math.floor((gy + HALF) / N),
-      b = this.block(bi, bj).bits,
+      b = this.block(bi, bj),
+      i = (gy + HALF - bj * N) * N + (gx + HALF - bi * N),
+      m = 1 << (i & 31);
+    return (b.bits[i >> 5] & m) !== 0 || (this.shut && b.door !== null && (b.door[i >> 5] & m) !== 0);
+  }
+
+  /** Dünya hücresi oda kapısı mı (açık ya da kapalı). */
+  doorCell(gx: number, gy: number): boolean {
+    const bi = Math.floor((gx + HALF) / N),
+      bj = Math.floor((gy + HALF) / N),
+      d = this.block(bi, bj).door,
       i = (gy + HALF - bj * N) * N + (gx + HALF - bi * N);
-    return (b[i >> 5] & (1 << (i & 31))) !== 0;
+    return d !== null && (d[i >> 5] & (1 << (i & 31))) !== 0;
+  }
+
+  /** Kutunun değdiği ilk oda kapısı hücresi, yoksa null (bozuk girdi null). */
+  doorHit(x: number, y: number, hw: number, hh: number): { gx: number; gy: number } | null {
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return null;
+    for (let gy = Math.floor((y - hh) / C); gy <= Math.floor((y + hh - EPS) / C); gy++)
+      for (let gx = Math.floor((x - hw) / C); gx <= Math.floor((x + hw - EPS) / C); gx++)
+        if (this.doorCell(gx, gy)) return { gx, gy };
+    return null;
   }
 
   /** Kutu [x0, x1) × [y0, y1) bir katı eşyaya değiyor mu (kutunun değdiği bloklar; classic'te hep false). */
@@ -176,7 +206,11 @@ export class WallGrid {
       b = this.block(bi, bj),
       i = (gy + HALF - bj * N) * N + (gx + HALF - bi * N),
       m = 1 << (i & 31);
-    return (b.bits[i >> 5] & m) !== 0 || (b.fbits !== null && (b.fbits[i >> 5] & m) !== 0);
+    return (
+      (b.bits[i >> 5] & m) !== 0 ||
+      (b.fbits !== null && (b.fbits[i >> 5] & m) !== 0) ||
+      (this.shut && b.door !== null && (b.door[i >> 5] & m) !== 0)
+    );
   }
 
   /**

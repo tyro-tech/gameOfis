@@ -61,6 +61,12 @@ export class FlowField {
     return true;
   }
 
+  /** Engeller değişti (salon kapısı kapandı/açıldı): ilk `update` beklemeden yeniden kurar. */
+  reset() {
+    this.cx = this.cy = NaN;
+    this.last = -Infinity;
+  }
+
   private build(gx: number, gy: number) {
     const S = this.size,
       R = this.rad,

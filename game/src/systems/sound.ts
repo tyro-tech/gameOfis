@@ -19,7 +19,7 @@ export interface CueDef {
   /** aynı ses en sık (sn) */
   every?: number;
 }
-export type SoundEvent = 'warn' | 'hurt' | 'promo' | 'evo' | 'envelope' | 'bossdown' | 'closing';
+export type SoundEvent = 'warn' | 'hurt' | 'promo' | 'evo' | 'envelope' | 'bossdown' | 'closing' | 'door';
 interface SoundData {
   mix: {
     own: number;

@@ -5,6 +5,7 @@
  */
 import { ACH, SURVIVOR, type IvEventDef, type SurvivorData } from '../data';
 import type { SaveData } from './save';
+import { doorTimes } from './venue-doors';
 
 /** seçilebilir mekânlar, veri sırasıyla */
 export const VENUES: string[] = Object.keys(SURVIVOR.venues).filter((id) => SURVIVOR.venues[id].open);
@@ -53,14 +54,16 @@ export const venueMap = (id: string, map: string | null): string | null =>
 
 /**
  * Mekânın Mülakat verisi: `mix.rows` saat satırının ana tiplerini değiştirir (saat, sayı, aralık, nefes, boss sırası
- * aynı), `rush.queues` imza olaylara kuyruk (`q0`, `q1`…), `restart` yeniden başlatma (`r0`…) ekler. Kuralı olmayan mekânda (Açık Ofis) verinin kendisi döner.
+ * aynı), `rush.queues` imza olaylara kuyruk (`q0`, `q1`…), `restart` yeniden başlatma (`r0`…),
+ * `doors` kapı kapanması (`d0`…) ekler. Kuralı olmayan mekânda (Açık Ofis) verinin kendisi döner.
  */
 export function venueData(id: string, S: SurvivorData = SURVIVOR): SurvivorData {
   const V = S.venues[id],
     rows = V?.mix?.rows,
     Q = V?.rush?.queues,
-    R = V?.restart;
-  if (!rows && !Q && !R) return S;
+    R = V?.restart,
+    D = V?.doors;
+  if (!rows && !Q && !R && !D) return S;
   const extra: IvEventDef[] = [
     ...(Q?.at ?? []).map((at, i) => ({
       id: `q${i}`,
@@ -77,6 +80,14 @@ export function venueData(id: string, S: SurvivorData = SURVIVOR): SurvivorData 
       type: '',
       n: 0,
       restart: R,
+    })),
+    ...(D ? doorTimes(D, S.scale) : []).map((at, i) => ({
+      id: `d${i}`,
+      at,
+      form: 'doors' as const,
+      type: '',
+      n: 0,
+      gate: D,
     })),
   ];
   return {

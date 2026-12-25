@@ -472,6 +472,8 @@ export function doorCells(p: BlockPlan, x: number, y: number): PlanWall[] {
 
 /** Açık kapı karesi adı (`door_h_0` → `door_h_1`). */
 export const openKey = (key: string) => key.replace(/_0$/, '_1');
+/** Kapalı (kilitli) kapı karesi adı (`mt_door_h_0` → `mt_door_h_2`); yalnız kapı kuralı olan mekânda çizilir. */
+export const shutKey = (key: string) => key.replace(/_0$/, '_2');
 
 /** Kapı türünün uyarı ikonu (`zone_<ikon>_0`), yoksa undefined (uyarı grubun tipinin ikonuna düşer). */
 export const doorIcon = (kind: string): string | undefined => FLOOR.doorIcon[kind];
@@ -527,6 +529,37 @@ export function nearestDoor(
 }
 
 /** Eşyanın kapladığı dikdörtgen (sprite merkezli; boy `sizes`'tan, yoksa 16×16). */
+/** (x, y)'yi içine alan duvarlı oda (duvar dahil dış kutu) ve bloğun planı; oda dışında null. */
+export function roomAt(
+  x: number,
+  y: number,
+  seed: number,
+  map?: string | null,
+): { plan: BlockPlan; room: PlanRect } | null {
+  if (!Number.isFinite(x) || !Number.isFinite(y)) return null;
+  const plan = planCached(blockOf(x), blockOf(y), seed, map),
+    room = plan.rooms.find((r) => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h);
+  return room ? { plan, room } : null;
+}
+
+/** Dünya dikdörtgenine değen oda kapısı hücreleri (kapı uyarısı çizimi). */
+export function doorCellsIn(
+  x0: number,
+  y0: number,
+  x1: number,
+  y1: number,
+  seed: number,
+  map?: string | null,
+): PlanWall[] {
+  const out: PlanWall[] = [];
+  if (![x0, y0, x1, y1].every(Number.isFinite)) return out;
+  for (let i = blockOf(x0); i <= blockOf(x1); i++)
+    for (let j = blockOf(y0); j <= blockOf(y1); j++)
+      for (const w of planCached(i, j, seed, map).walls)
+        if (w.door && w.x < x1 && w.x + w.w > x0 && w.y < y1 && w.y + w.h > y0) out.push(w);
+  return out;
+}
+
 export function itemRect(it: PlanItem): PlanRect {
   const [w, h] = FLOOR.sizes[it.key] ?? [16, 16];
   return { x: it.x - w / 2, y: it.y - h / 2, w, h };

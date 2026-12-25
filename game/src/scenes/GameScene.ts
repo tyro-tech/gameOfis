@@ -1659,7 +1659,13 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
           const v = this.view();
           return flowAngle(a, v.w, v.h, F);
         };
-      bindDoors(this.waves, this.rng.seed, () => this.p && { x: this.p.x, y: this.p.y, ...this.view() }, map);
+      bindDoors(
+        this.waves,
+        this.rng.seed,
+        () => this.p && { x: this.p.x, y: this.p.y, ...this.view() },
+        map,
+        () => !!this.walls?.shut,
+      );
     }
     this.tut = null;
     this.speech = new Speech(this);
@@ -3894,7 +3900,8 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     this.drawFx();
     this.drawLights();
     if (this.tut) drawBus(this, this.tut);
-    else this.office?.update(this.time.now, this.waves ? openDoors(this, this.waves) : null);
+    else
+      this.office?.update(this.time.now, this.waves ? openDoors(this, this.waves) : null, this.walls?.shut);
   }
 
   /** Silah efektleri tek bir Graphics katmanına çizilir. */

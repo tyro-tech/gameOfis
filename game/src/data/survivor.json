@@ -368,7 +368,71 @@
     "toplanti": {
       "top": "Toplantı Sonrası Toplantı Koordinatörü · KAT 22 · İK",
       "q": "Zayıf yönünüz? 'Mükemmeliyetçilik' alındı.",
-      "map": "toplanti"
+      "map": "toplanti",
+      "_start": "açılış bandı (events.json q start yerine; onaylı 2026-12-25, approvals/2026-12-25-toplanti-arsiv-lines.json)",
+      "start": {
+        "sub": "Toplantı katı, kat 22. Salonlar cam, gündem zombi. 18:00'e kadar dayan.",
+        "subBy": {
+          "pinar": "Cam duvar tam selfie'lik. Kadraja giren ısırıyor. 18:00'e kadar dayan.",
+          "mahmut": "Oval masanın başı olmaz. Sen yine de oraya oturdun. 18:00'e kadar dayan.",
+          "ibo": "Ekran bozuk diye çağırdılar. Zombileri yazmamışlar. 18:00'e kadar dayan.",
+          "serkan": "Salonu saatlik kiraya verdin abi. Kiracılar ısırıyor. 18:00'e kadar dayan.",
+          "hale": "Boş salona saklandın. Duvarlar cam. Neyse. 18:00'e kadar dayan.",
+          "huseyin": "Davet on kişilikti. İki yüz zombi 'geliyorum' dedi. 18:00'e kadar dayan.",
+          "erhan": "Rezervasyon ekranı 'boş' diyor. Camın arkası zombi. 18:00'e kadar dayan.",
+          "mehmet": "Cam salonda gizli görüşme. Zombiler dudak okuyor. 18:00'e kadar dayan.",
+          "timur": "Boş ekran en iyi sunumdur. Zombiler bile uyudu. 18:00'e kadar dayan.",
+          "nuri": "Cam salon senin vitrinin. Zombiler cama yapıştı. 18:00'e kadar dayan.",
+          "murat": "On çay bıraktım abim. Bardaklar dolu, laflar boş. 18:00'e kadar dayan."
+        }
+      },
+      "_doors": "Salon kapıları (survivor-mode.md §5; systems/venue.ts venueData → imza olay `form: doors`; venue-doors.ts, venue-doors-fx.ts): first saatinden başlayıp her every gerçek sn'de önce warn sn uyarı (eşikte yavaşça kapanan ışık, light rengi), sonra shut sn bütün oda kapıları duvar (oyuncu, düşman, mermi, alan etkisi geçmez). Eşikte kalan push birim/sn ile yakın tarafa itilir. Boss sahadaysa atlanır, kapalıyken boss gelirse kapılar açılır. Bant (title, sub) yalnız günün ilk kapanışında. shut bant metninde yazıyor: değiştirme.",
+      "doors": {
+        "every": 60,
+        "shut": 10,
+        "warn": 2,
+        "first": "09:40",
+        "push": 60,
+        "light": "#ff9d5c",
+        "title": "KAPIYI KAPATIR MISIN?",
+        "sub": "Salonlar 10 sn kilitli. İçerideysen ikram var: çay ya da simit."
+      },
+      "_treat": "İkram: kapılar kapandığında salonda olan oyuncuya masanın yanına food'dan sıradaki; run başına en çok max.",
+      "treat": {
+        "max": 3,
+        "food": ["cay", "simit"]
+      },
+      "_mix": "Düşman karışımı (alanlar Otopark `_mix` ile aynı): 11:30'a kadar Açık Ofis satırları; sonra önce cal, sonra dakika (12:00), onay (13:30), yalaka, fikir (14:00) eklenir. zombie ve kidemli birer satırda (geçiş; imza olayını tanıtır).",
+      "mix": {
+        "rows": {
+          "11:30": ["cal", "zombie", "cal"],
+          "12:00": ["dakika", "cal"],
+          "12:30": ["cal", "dakika", "yalaka"],
+          "13:00": ["dakika", "yalaka"],
+          "13:30": ["cal", "dakika", "onay"],
+          "14:00": ["yalaka", "cal", "fikir"],
+          "14:30": ["cal", "fikir"],
+          "15:00": ["dakika", "fikir", "onay"],
+          "15:30": ["yalaka", "cal", "fikir", "dakika"],
+          "16:00": ["dakika", "cal"],
+          "16:30": ["cal", "fikir", "onay", "kidemli"],
+          "17:00": ["cal", "yalaka", "dakika", "onay"],
+          "17:30": ["cal", "fikir", "dakika", "onay"]
+        },
+        "ew": {
+          "cal": 2.5,
+          "dakika": 2,
+          "fikir": 2,
+          "yalaka": 2,
+          "onay": 2,
+          "zombie": 0.5,
+          "wa": 0.5,
+          "mail": 0.5,
+          "bot": 0.5,
+          "torpilli": 0.5,
+          "kidemli": 0.5
+        }
+      }
     },
     "arsiv": {
       "top": "Islak İmza Sorumlusu (Kadrosuz) · KAT -2 · Arşiv Kurulu",

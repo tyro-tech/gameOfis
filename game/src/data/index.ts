@@ -1448,7 +1448,7 @@ export interface IvRow {
 export interface IvEventDef {
   id: string;
   at: string;
-  form: 'sweep' | 'ring' | 'wall' | 'stream' | 'queue' | 'restart';
+  form: 'sweep' | 'ring' | 'wall' | 'stream' | 'queue' | 'restart' | 'doors';
   type: string;
   n: number;
   doors?: number;
@@ -1457,6 +1457,8 @@ export interface IvEventDef {
   queue?: VenueQueue & { i: number };
   /** yeniden başlatma (`form: restart`) verisi */
   restart?: VenueRestart;
+  /** salon kapıları (`form: doors`) verisi */
+  gate?: VenueDoors;
 }
 export interface IvFinale {
   clear: number;
@@ -1542,6 +1544,27 @@ export interface VenueRestart {
   title?: string;
   sub?: string;
 }
+/** Salon kapıları (systems/venue-doors.ts): bütün oda kapıları `every` gerçek sn'de bir `shut` sn duvar olur */
+export interface VenueDoors {
+  every: number;
+  /** kapalı kalma (sn; bant metni aynı sayıyı söyler) */
+  shut: number;
+  /** kapanmadan önceki uyarı (sn) */
+  warn: number;
+  /** ilk uyarı saati ("HH:MM") */
+  first: string;
+  /** eşikte kalanın itilme hızı (birim/sn) */
+  push: number;
+  /** uyarı ışığının rengi */
+  light: string;
+  title?: string;
+  sub?: string;
+}
+/** İkram: kapılar kapandığında salonda olana masanın yanına sırayla `food`, run başına en çok `max` */
+export interface VenueTreat {
+  max: number;
+  food: ('simit' | 'cay')[];
+}
 /** Survivor mekânı: kart metni + kendi kuralı (alan yoksa Açık Ofis davranışı) */
 export interface IvVenue {
   top: string;
@@ -1554,6 +1577,8 @@ export interface IvVenue {
   rush?: VenueRush;
   flow?: VenueFlow;
   restart?: VenueRestart;
+  doors?: VenueDoors;
+  treat?: VenueTreat;
   /** açılış bandı (events.json `q: start` yerine) */
   start?: { sub: string; subBy?: Record<string, string> };
 }
