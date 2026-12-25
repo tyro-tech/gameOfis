@@ -174,7 +174,60 @@
       "top": "Ayrılmış Yer Adayı · KAT -3 · Kilitçioğlu",
       "q": "Maaş beklentiniz? Not aldık. Güldük.",
       "open": true,
-      "map": "otopark"
+      "map": "otopark",
+      "_dark": "Karanlık + ışık halkası (survivor-mode.md §5; systems/lights.ts venueDark, GameScene.drawHalo). at: [oyun t, örtü alfası], noktalar arası doğrusal; Fazla Mesai / GM karanlığı bunun üstüne çıkar. ring: kahramanın çevresinde [tam aydınlık, tam karanlık] yarıçap (dünya birimi). Yüksek kontrast açıkken yarısı.",
+      "dark": {
+        "at": [
+          [0, 0.18],
+          [450, 0.26],
+          [900, 0.34]
+        ],
+        "ring": [70, 190]
+      },
+      "_mix": "Düşman karışımı (systems/venue.ts venueData, venueEw): rows = o saat satırının ana tipleri (yazılmayan saat Açık Ofis'le aynı; ilk tip elitin tipi; tekrar = ağırlık), ew = günün tip havuzunda ağırlık çarpanı. Sayı, aralık, nefes, imza olay, boss sırası ve tip tavanı (salyangoz 1) aynı. 11:30'a kadar satırlar Açık Ofis'in.",
+      "mix": {
+        "rows": {
+          "11:30": ["zombie", "zombie", "torpilli"],
+          "12:00": ["zombie", "wa", "torpilli", "fikir"],
+          "12:30": ["torpilli", "zombie", "dakika"],
+          "13:00": ["zombie", "dakika"],
+          "13:30": ["zombie", "torpilli", "onay"],
+          "14:00": ["torpilli", "kidemli"],
+          "14:30": ["zombie", "kidemli"],
+          "15:00": ["torpilli", "zombie", "kidemli", "salyangoz"],
+          "15:30": ["torpilli", "zombie", "hediye", "salyangoz"],
+          "16:00": ["kidemli", "zombie"],
+          "16:30": ["kidemli", "torpilli", "zombie", "salyangoz"],
+          "17:00": ["zombie", "torpilli", "kidemli", "salyangoz"],
+          "17:30": ["kidemli", "torpilli", "zombie", "salyangoz"]
+        },
+        "ew": {
+          "torpilli": 2.5,
+          "kidemli": 2.5,
+          "yalaka": 0.5,
+          "wa": 0.5,
+          "mail": 0.5,
+          "cal": 0.5,
+          "bot": 0.5
+        }
+      },
+      "_start": "açılış bandı (events.json q start yerine; CEO onaylı 2026-12-25, approvals/2026-12-25-otopark-start.json)",
+      "start": {
+        "sub": "Otopark, kat -3. Boş yer yok, zombiler çift sıra. 18:00'e kadar dayan.",
+        "subBy": {
+          "pinar": "Kat -3. Işık red flag, zombiler filtresiz. 18:00'e kadar dayan.",
+          "mahmut": "Park yeri için dilekçen hâlâ sırada. Zombiler önde. 18:00'e kadar dayan.",
+          "ibo": "Bariyerin kodu senden. Zombilere de açılıyor. 18:00'e kadar dayan.",
+          "serkan": "Vale tanıdık abi. Zombiler değil, onu da hallederiz. 18:00'e kadar dayan.",
+          "hale": "Kat -3, telefon çekmiyor. Zombiler yine buldu. Neyse. 18:00'e kadar dayan.",
+          "huseyin": "Park düzenini gruba attın. Zombiler okudu, uymadı. 18:00'e kadar dayan.",
+          "erhan": "Kat -3'te hava hep kapalı. Yer yer zombi bekleniyor. 18:00'e kadar dayan.",
+          "mehmet": "Kat -3. Plakalar kayıtlı, zombiler kayıt dışı. 18:00'e kadar dayan.",
+          "timur": "Acele eden yer arar. Bekleyeni zombi bulur. 18:00'e kadar dayan.",
+          "nuri": "Loş ışık sana yakıştı. Zombiler de fark etti. 18:00'e kadar dayan.",
+          "murat": "Otopark yankı yapar abim, her laf duyulur. 18:00'e kadar dayan."
+        }
+      }
     },
     "sunucu": {
       "top": "Geçici Pozisyon (İnsan) · KAT 23 · BEDO AI",

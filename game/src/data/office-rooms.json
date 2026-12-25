@@ -1673,7 +1673,7 @@
       }
     },
     "otopark": {
-      "_doc": "Otopark, kat −3 (docs/design/survivor-mode.md §5; Survivor'ın ilk yeni mekânı). Yalnız test kancası `?test&venue=otopark` açar (floor-plan.ts venueMap); modes.json hâlâ modern. Alanlar modern ile aynı, ek olarak: paint = blok zemini art/parking-art.ts parkingFloor ile varyant başına tek resim (koridor/oda deseni çizilmez), pads = o resmin işaretleri (PARKING_MARKS: park çizgisi, ok, ışık, far, rampa…; spot = blok kodunun yeri, kod floor-plan blockCode ile koordinattan; oda koordinatı, yola −16'ya kadar taşabilir), walls = duvar türünün kapı karesi (metal kapı), sign = lobi tabelası karesi. Metin yok, yalnız kat numarası ve kod.",
+      "_doc": "Otopark, kat −3 (docs/design/survivor-mode.md §5; Survivor'ın ilk yeni mekânı). Karakter ekranındaki kat düğmesiyle seçilir (systems/venue.ts, survivor.json venues.otopark.map); testte `?test&venue=otopark`. Alanlar modern ile aynı, ek olarak: paint = blok zemini art/parking-art.ts parkingFloor ile varyant başına tek resim (koridor/oda deseni çizilmez), pads = o resmin işaretleri (PARKING_MARKS: park çizgisi, ok, ışık, far, rampa…; spot = blok kodunun yeri, kod floor-plan blockCode ile koordinattan; oda koordinatı, yola −16'ya kadar taşabilir), walls = duvar türünün kapı karesi (metal kapı), sign = lobi tabelası karesi. Metin yok, yalnız kat numarası ve kod.",
       "_density": "Engel az ve büyük: sütun, araç, kulübe. floor-density 4 tohum: duvar + katı toplamı ve ekran başına küme modern'den düşük (floor-density.test). Araçlar ya bitişik (≤ 8 birim: aradan kimse geçemez) ya ≥ 44 birim ayrı (≥ 3 karakter; floor-plan.test).",
       "pic": { "at": "lot-c", "x": 144, "y": 48 },
       "paint": "parking",

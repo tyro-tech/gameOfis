@@ -89,3 +89,26 @@ export function glowTexture(scene: Phaser.Scene) {
   }
   return key;
 }
+
+/** Işık halkalı karanlık örtüsü: görselin yarı boyu / tam karanlık yarıçapı (dışarısı düz karanlık, görüşü kaplar) */
+export const HALO_K = 6;
+/** Örtü dokusu: ortası saydam, `inner` (tam aydınlık / tam karanlık yarıçap) sonrası yumuşak geçişle koyu lacivert. */
+export function haloTexture(scene: Phaser.Scene, inner: number) {
+  const key = `fx_halo_${Math.round(inner * 100)}`;
+  if (!scene.textures.exists(key)) {
+    const N = 512,
+      c = N / 2,
+      cv = document.createElement('canvas');
+    cv.width = cv.height = N;
+    const g = cv.getContext('2d')!,
+      gr = g.createRadialGradient(c, c, (c / HALO_K) * inner, c, c, c / HALO_K);
+    gr.addColorStop(0, 'rgba(7,10,28,0)');
+    gr.addColorStop(0.5, 'rgba(7,10,28,0.5)');
+    gr.addColorStop(1, 'rgba(7,10,28,1)');
+    g.fillStyle = gr;
+    g.fillRect(0, 0, N, N);
+    scene.textures.addCanvas(key, cv);
+    scene.textures.get(key).setFilter(Phaser.Textures.FilterMode.LINEAR);
+  }
+  return key;
+}

@@ -2,7 +2,7 @@
 title: Survivor modu — Mülakat Günü (VS çekirdeği, plaza dünyası)
 owner: game-designer
 status: approved
-updated: 2026-12-23
+updated: 2026-12-25
 ---
 
 # Survivor modu: Mülakat Günü
@@ -33,7 +33,7 @@ oynarsan oyna sonuç aynı cümle; ölçülen şey ne kadar dayandığın. Çok 
 | Son | 18:00 **kaçınılmaz son** (§3a). 18:00'e ulaşmak "mülakat tamamlandı" sayılır, ödül ve açılım verir |
 | Dalga | Saat senaryosu: her oyun saatinin sabit bir **imza grup olayı** var, nefes saatleri boss'a denk gelir [R K5]. Gruplar kapıdan çıkar (Cenk'in kuralı). İki yeni biçim: **süpürme** (düz geçen sürü) ve **kuşatma** (halka) |
 | Build | 4 silah + **4 pasif** yuva, kademe 3. Evrim yalnız 12:00'den sonra **boss/elit zarfından** gelir (VS sandığı); zarf ek ekran açmaz (T39/T40 korunur) |
-| Mekân | 8 mekân (kat = başvurulan departman). Seçim lobideki **Kat Rehberi**nden yapılır, asansör yolculuğu gösterilmez. Her mekânda tek kural kırılması ve bir gizli öğe (sistem açar) |
+| Mekân | 8 mekân (kat = başvurulan departman). Seçim karakter ekranındaki kat düğmesinden yapılır (2026-12-25; eski plan: lobideki Kat Rehberi), mekânlar baştan açıktır; asansör yolculuğu gösterilmez. Her mekânda tek kural kırılması ve bir gizli öğe (sistem açar) |
 | Kalıcılık | ₺ ölünce de kalır. **Teklif Paketi** (Yan Haklar): 10 kalem, VS tipi tırmanan fiyat, tek tuşla tam iade. Tavan küçük (hasar en çok +%25). İlk 20 başarımın her biri bir şey açar |
 | Zorluk | **Aday Beyan Formu** (Şirket Politikaları): 10 kademe, birikimli, her biri bir öncekini bitirince açılır. ₺ çarpanı ×1,1 → ×2,0. Survivor'da Performans Notu'nun yerini alır |
 | Özgün katman | Gündem olayları, persona laf sokmaları, Murat Bey ziyareti kalır. Boss sırasında bildirim yok (T20) |
@@ -547,6 +547,15 @@ Duvar kuralı (her odada iki kapı, düşman duvardan geçer) her mekânda geçe
 | **Arşiv Bodrumu** · −2 | Raf labirenti, ıslak imzalı dosyalar | onay, kidemli, salyangoz, sahmeran, fitne | Labirent: kısa görüş hatları, dar koridor | Sıfır Numaralı Dosya → Kurumsal Değerler (P3) | Başarım 12 | L |
 | **Çatı** · teras | Teknik çatı: mola alanı, klima üniteleri, güneş paneli, jeneratör, anten | dakika, yalaka, sinek, fitne | Mola kotası ve klima kavgası (aşağıda) | Anten Şifresi → Ters Mülakat düğmesi | Başarım 15 | L |
 | **Metrobüs** · hat | Dar uzun araç, duraklarda dalga biner; ofise hiç varılmaz | zombie, wa, mail, sinek | Yatay koridor (VS yatay kütüphane); her 45 sn "durak" dalgası iki kapıdan; **15 dk** | (gizli mekân; öğe yok) | Başarım 16, Kat Rehberi'nde "?" | M (commute varlıkları) |
+
+**Otopark kuralı (oyunda, 2026-12-25; veri `survivor.json venues.otopark`: `dark`, `mix`, `start`).** Karanlık: ışık halkası
+kahramanda (70 birime kadar tam aydınlık, 190'da tam karanlık), örtü 09:00'da 0,18 → 18:00'de 0,34 (ilk deneme 0,42 kenarda
+koyu takımlı düşmanı bastırıyordu); Fazla Mesai karanlığı üstüne çıkar, buraya iner; yüksek kontrastta yarısı. Karışım: 11:30'a
+kadar satırlar Açık Ofis'in; sonra torpilli, kidemli, zombie, 15:00'ten itibaren salyangoz (tavanı 1); sayı, saat, tavan, imza olay
+ve boss sırası aynı. Ölçüm (orta profil K0, telefon z3, 4 persona × 8 × tohum 1 ve 101 = 64 koşu): 18:00'e ulaşma **Otopark %48,
+Açık Ofis %47** (tohum 1: 44/44, tohum 101: 53/50); persona (16'da) Pınar 12/12, Mahmut 6/4, İbrahim 5/6, Serkan 8/8. Karar:
+can/hasar çarpanı gerekmedi, ayar turu yok. Yan etki: kalın tipler yüzünden devrilen medyanı 1557 (Açık Ofis 2001). Performans
+(Mac, ~240 düşman, telefon boyu): örtülü ve örtüsüz kare süresi aynı (~15 ms), Açık Ofis'in altında; iPhone ölçümü açık.
 
 **Çatı kuralları (Cenk 2026-12-17: "Kalsın, dikkatli"):** kenara itme ya da düşürme mekaniği yok; çatıda ölüm ve kaybetme
 animasyonu standart olanla aynı; kenar yüksek korkuluk ya da cam panelle kapalı çizilir (yürünemez, görünmez kenar yok);

@@ -1486,6 +1486,24 @@ export interface IvTrickle {
   every: number;
   max: number;
 }
+/** Mekân karanlığı (systems/lights.ts `venueDark`): `at` [oyun t, örtü alfası] eğrisi, `ring` ışık halkası */
+export interface VenueDark {
+  at: [number, number][];
+  /** oyuncunun çevresi (dünya birimi): [tam aydınlık yarıçap, tam karanlık yarıçap] */
+  ring: [number, number];
+}
+/** Survivor mekânı: kart metni + kendi kuralı (alan yoksa Açık Ofis davranışı) */
+export interface IvVenue {
+  top: string;
+  q: string;
+  open?: boolean;
+  map?: string;
+  dark?: VenueDark;
+  /** düşman karışımı: `rows` saat satırının ana tipleri (sayı, aralık, nefes aynı), `ew` gün havuzu ağırlık çarpanı */
+  mix?: { rows?: Record<string, string[]>; ew?: Record<string, number> };
+  /** açılış bandı (events.json `q: start` yerine) */
+  start?: { sub: string; subBy?: Record<string, string> };
+}
 export interface SurvivorData {
   on: boolean;
   /** Mülakat primi formülü (interview-result.ts ivPay) */
@@ -1530,8 +1548,8 @@ export interface SurvivorData {
   /** Köprülü persona koşulunun Mülakat sayısı (Aday Beyan Formu yokken; systems/unlocks.ts `UNLOCK[id].iv`) */
   bridge?: { nuri?: number };
   venue: string;
-  /** mekânlar (systems/venue.ts): `open` seçilebilir, `map` kat planı (`office-rooms.json maps`) */
-  venues: Record<string, { top: string; q: string; open?: boolean; map?: string }>;
+  /** mekânlar (systems/venue.ts): `open` seçilebilir, `map` kat planı (`office-rooms.json maps`), kalanı mekân kuralı */
+  venues: Record<string, IvVenue>;
   text: {
     stamp: string;
     inner: string;

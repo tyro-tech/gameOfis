@@ -31,6 +31,7 @@
 // kalabalık değilse baskı altında da gider (zarf > sebil/yazıcı eşyası > simit (can azsa) > kırılabilir > gem).
 // Kapı: balance-gate.mjs ayrı "Mülakat güçlü usta" satırlarına SKILL=1 ekler (yalnız BİLGİ, yargı dışı; `GATE_SKILL=0`
 // atlar). Yargılı güçlü satırı eski botla koşar (Cenk 2026-12-18).
+// VENUE=otopark: Survivor mekânı (IV=1 ile; `?test&venue=`); yoksa Açık Ofis. DUMP koşu başı `venue`.
 // Her koşu of_mute=1 ile başlar (ses yok).
 // MODE=overtime (docs/design/overtime-mode.md §9): Fazla Mesai. ENTRY=title (başlıktan, yeni build) | stay (1. hafta
 // Cuma'sını oyna, kazanınca "Kal"). Bot eve hiç gitmez, nefeste lanet adaylarından seed'li rastgele seçer; koşu 24:00'e
@@ -226,6 +227,8 @@ await pg.goto(
     (process.env.GROUPS === '1' ? '&groups=1' : process.env.GROUPS === '0' ? '&groups=0' : '') + // F6L grup doğuşu
     (process.env.WALLS === '1' ? '&walls=1' : process.env.WALLS === '0' ? '&walls=0' : '') + // E6 duvar çarpışması
     (IV ? '&iv=1' : '') +
+    // VENUE=otopark: Mülakat mekânı (yalnız IV=1; yoksa Açık Ofis, systems/venue.ts runVenue)
+    (/^[a-z]+$/.test(process.env.VENUE ?? '') ? `&venue=${process.env.VENUE}` : '') +
     // FORM=N: Aday Beyan Formu kademesi zorla (yalnız IV=1'de etkili; yoksa kayıttaki seçim, bot kaydında K0)
     (/^\d+$/.test(process.env.FORM ?? '') ? `&form=${process.env.FORM}` : '') +
     (FAZ2 ? '&faz2' : '') +
@@ -1186,6 +1189,7 @@ for (const K of STRESS)
             bossDead,
             win: R ? otWin : G.over && G.t >= 900, // FM koşusunda modun FM kazanma tanımı (yukarıda)
             stuck: !G.over,
+            venue: G.venue,
             zoom: G.cameras.main.zoom, // PHONE=1 + IV=1: 3 (geniş kamera); DPR 1: 1
             ofx: G.ofx?.fx, // UP: run'da geçerli Teklif Paketi / Özlük toplam etkisi (tavanlı)
             iv: ivm

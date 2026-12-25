@@ -3,7 +3,7 @@
  * `open: true` olan mekân seçilebilir; `map` kat planı profilidir (`office-rooms.json maps`), yoksa modun haritası.
  * Seçim kayıtta (`SaveData.venue`), run başında GameScene `venue` alanına kilitlenir; herkes oradan okur.
  */
-import { ACH, SURVIVOR } from '../data';
+import { ACH, SURVIVOR, type SurvivorData } from '../data';
 import type { SaveData } from './save';
 
 /** seçilebilir mekânlar, veri sırasıyla */
@@ -49,3 +49,21 @@ export const venueHud = (id: string): string => venueFloor(id).replace(/^KAT (-?
 /** mekânın kat planı; haritasız run'a (Hikâye, FM: `map` null) dokunmaz */
 export const venueMap = (id: string, map: string | null): string | null =>
   map ? (SURVIVOR.venues[id]?.map ?? map) : null;
+
+/**
+ * Mekânın Mülakat verisi: `mix.rows` saat satırının ana tiplerini değiştirir; saat, sayı, aralık, nefes, imza olay ve
+ * boss sırası aynı kalır. Karışımı olmayan mekânda (Açık Ofis) verinin kendisi döner.
+ */
+export function venueData(id: string, S: SurvivorData = SURVIVOR): SurvivorData {
+  const rows = S.venues[id]?.mix?.rows;
+  return rows ? { ...S, rows: S.rows.map((r) => (rows[r.at] ? { ...r, types: rows[r.at] } : r)) } : S;
+}
+
+/** Günün tip ağırlığı × mekânınki (`mix.ew`); mekân ağırlığı yoksa günün nesnesi aynen. */
+export function venueEw(id: string, ew: Record<string, number>): Record<string, number> {
+  const w = SURVIVOR.venues[id]?.mix?.ew;
+  if (!w) return ew;
+  const out = { ...ew };
+  for (const k in w) out[k] = (ew[k] ?? 1) * w[k];
+  return out;
+}

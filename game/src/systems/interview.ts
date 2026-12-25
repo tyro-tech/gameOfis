@@ -1,4 +1,4 @@
-import { SURVIVOR, type DayEvent, type IvRow, type SurvivorData } from '../data';
+import { SURVIVOR, type DayEvent, type IvRow, type IvVenue, type SurvivorData } from '../data';
 import { minT } from './boss-schedule';
 import { streamRng } from './gen';
 import { edgeDist } from './spawn-ring';
@@ -144,9 +144,14 @@ export const IV_MIN = minT(1);
  * Tek gün olay çizelgesi: gün olaylarından halka/fırtına/boss düşer, imza olaylar + elitler + boss saatleri girer.
  * Boss dakikası boş kalır: boss saatinin bir oyun dakikası içine düşen gün olayı (bant, Murat, hediye) boss'tan bir
  * dakika sonraya kayar (saat boss ayaktayken durur: olay boss düşünce, susturma kapısından gelir); tip bandı tipin
- * ilk satırını geçecekse bir dakika öncesine.
+ * ilk satırını geçecekse bir dakika öncesine. `start`: mekânın açılış bandı metni (yoksa olayın kendi metni).
  */
-export function ivEvents(seed: number, base: readonly DayEvent[], S: SurvivorData = SURVIVOR): DayEvent[] {
+export function ivEvents(
+  seed: number,
+  base: readonly DayEvent[],
+  S: SurvivorData = SURVIVOR,
+  start?: IvVenue['start'],
+): DayEvent[] {
   const out: DayEvent[] = [];
   const bossOf = (type: string) => base.find((e) => e.do === 'boss' && e.type === type);
   const bossT = [...S.bosses.at, S.bosses.finalAt].map(hm);
@@ -158,7 +163,7 @@ export function ivEvents(seed: number, base: readonly DayEvent[], S: SurvivorDat
     let t = Math.min(e.t, lim);
     const b = e.do === 'end' ? undefined : bossT.find((x) => Math.abs(t - x) < IV_MIN);
     if (b !== undefined) t = b + IV_MIN > lim ? b - IV_MIN : b + IV_MIN;
-    out.push({ ...e, t });
+    out.push(start && e.q === 'start' ? { ...e, t, sub: start.sub, subBy: start.subBy } : { ...e, t });
   }
   // T21: boss ayaktayken de ertelenmez (sabit saat; boss-hush.ts PASS_DO), kart değil, kendi uyarı rozeti var
   for (const v of S.events) out.push({ t: hm(v.at), do: 'iv', id: v.id, type: v.type, n: v.n, time: v.at });
