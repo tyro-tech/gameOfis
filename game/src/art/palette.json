@@ -126,11 +126,11 @@
     "rubber": ["4b5245", "545b4e", "5d6457", "666d60", "6f7669", "787f72", "81887b", "8a9184"]
   },
   "roof": {
-    "_note": "Çatı terası zemin rampaları, koyudan açığa; roof-art.ts okur. Güneşte solmuş gri-bej kaplama: koyu uç serin (gölge), açık uç sıcak (güneş); Yemekhane'nin kreminden gri. Lacivert takım (435a99) kaplama, çakıl, plak ve şaptan en az 60 parlaklık ayrışır; beyaz mermi açık kalır. petrol panel camı, ochre jeneratör sacı (eşya karelerinde). OFIS'e girmez.",
-    "skin": ["858b99", "979da8", "adaeaf", "bebaae", "c6c2b5", "cecabb", "d6d1c1", "ded8c7"],
-    "gravel": ["7f8590", "92979f", "a5a4a1", "b2aea3", "bbb7ab", "c4bfb2", "cdc8ba", "d6d0c1"],
-    "deck": ["84766f", "978473", "aa9178", "ba9f7e", "c7ab87", "d1b693", "dac1a0", "e2ccad"],
-    "paver": ["8c929e", "a0a5ae", "b5b5b4", "c8c5bb", "cfccc1", "d6d2c6", "dcd8cb", "e2ddd0"],
+    "_note": "Çatı terası zemin rampaları, koyudan açığa; roof-art.ts okur. Güneşte ısınmış kum: ilk iki ton serin mavi (güneş gölgesi), gerisi sıcak. Oyunun sabah katmanı (UIScene.updateMood: 4d65b4, %12) sıcaklığı alır; kaplama bu yüzden ham hâliyle fazla sıcak, 09:00'da R−B 30 okunur. Ton 33°: altı pembe, üstü Yemekhane kremi. Lacivert takım (435a99) kaplama, çakıl, plak, deck ve şaptan en az 60 parlaklık ayrışır. petrol panel camı, ochre jeneratör sacı (eşya karelerinde). OFIS'e girmez.",
+    "skin": ["7e849a", "969aac", "c2ad94", "d1bda1", "d5c1a5", "d9c6aa", "e0ceb3", "e7d8bf"],
+    "gravel": ["76798b", "9598a6", "ada7a3", "c0b09c", "cabba6", "d2c4b0", "dacdba", "e1d5c3"],
+    "deck": ["7c6d76", "8a726e", "96796b", "bb8e67", "c49972", "cda47d", "d5af89", "ddbb96"],
+    "paver": ["868b9e", "a0a3b2", "b8b2ae", "d2c7b6", "d8cebe", "ddd3c3", "e1d7c8", "e5dccc"],
     "slab": ["7f858c", "8e949a", "9da2a7", "abafb2", "b6b9ba", "c0c2c1", "c9cac7", "d2d2cd"],
     "petrol": ["16292e", "1c363c", "23444a", "2c535a", "38656c", "4b7c82", "6b999c", "9dc0bf"],
     "ochre": ["4f3d28", "6b5233", "8a6c42", "a68452", "bb9a63", "ccae78", "dcc393", "e9d7b3"]
