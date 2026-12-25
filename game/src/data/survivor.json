@@ -421,8 +421,8 @@
           "17:30": ["cal", "fikir", "dakika", "onay"]
         },
         "ew": {
-          "cal": 2.5,
-          "dakika": 2,
+          "cal": 1.8,
+          "dakika": 1.6,
           "fikir": 2,
           "yalaka": 2,
           "onay": 2,
