@@ -1671,9 +1671,10 @@
       }
     },
     "otopark": {
-      "_doc": "Otopark, kat −3 (docs/design/survivor-mode.md §5; Survivor'ın ilk yeni mekânı). Yalnız test kancası `?test&venue=otopark` açar (floor-plan.ts venueMap); modes.json hâlâ modern. Alanlar modern ile aynı, ek olarak: paint = blok zemini art/parking-art.ts parkingFloor ile varyant başına tek resim (koridor/oda deseni çizilmez), pads = o resmin işaretleri (PARKING_MARKS: park çizgisi, ok, kısa kod `t`, ışık, far, rampa…; oda koordinatı, yola −16'ya kadar taşabilir), sign = lobi tabelası karesi. Metin yok, yalnız kat numarası ve kod.",
+      "_doc": "Otopark, kat −3 (docs/design/survivor-mode.md §5; Survivor'ın ilk yeni mekânı). Yalnız test kancası `?test&venue=otopark` açar (floor-plan.ts venueMap); modes.json hâlâ modern. Alanlar modern ile aynı, ek olarak: paint = blok zemini art/parking-art.ts parkingFloor ile varyant başına tek resim (koridor/oda deseni çizilmez), pads = o resmin işaretleri (PARKING_MARKS: park çizgisi, ok, ışık, far, rampa…; spot = blok kodunun yeri, kod floor-plan blockCode ile koordinattan; oda koordinatı, yola −16'ya kadar taşabilir), walls = duvar türünün kapı karesi (metal kapı), sign = lobi tabelası karesi. Metin yok, yalnız kat numarası ve kod.",
       "_density": "Engel az ve büyük: sütun, araç, kulübe. floor-density 4 tohum: duvar + katı toplamı ve ekran başına küme modern'den düşük (floor-density.test). Araçlar ya bitişik (≤ 8 birim: aradan kimse geçemez) ya ≥ 44 birim ayrı (≥ 3 karakter; floor-plan.test).",
       "paint": "parking",
+      "walls": { "wall": "pk_door" },
       "sign": "pk_sign",
       "spine": { "every": 4, "zone": "grid" },
       "solid": [
@@ -1741,7 +1742,7 @@
                 { "x": 196, "y": 76, "w": 40, "h": 22, "style": "hatch" },
                 { "x": 52, "y": 220, "w": 40, "h": 22, "style": "hatch" },
                 { "x": 196, "y": 220, "w": 40, "h": 22, "style": "hatch" },
-                { "x": 112, "y": 116, "w": 64, "h": 56, "style": "code", "t": "C1" },
+                { "x": 112, "y": 116, "w": 64, "h": 56, "style": "spot" },
                 { "x": 92, "y": -11, "w": 34, "h": 14, "style": "arrow-e" },
                 { "x": -13, "y": 190, "w": 12, "h": 32, "style": "arrow-n" }
               ],
@@ -1762,7 +1763,7 @@
                 { "x": 196, "y": 76, "w": 40, "h": 22, "style": "hatch" },
                 { "x": 52, "y": 220, "w": 40, "h": 22, "style": "hatch" },
                 { "x": 196, "y": 220, "w": 40, "h": 22, "style": "hatch" },
-                { "x": 176, "y": 116, "w": 64, "h": 56, "style": "code", "t": "C2" },
+                { "x": 176, "y": 116, "w": 64, "h": 56, "style": "spot" },
                 { "x": 170, "y": 285, "w": 34, "h": 14, "style": "arrow-w" },
                 { "x": 289, "y": 60, "w": 12, "h": 32, "style": "arrow-s" }
               ],
@@ -1807,7 +1808,7 @@
                 { "x": 50, "y": 74, "w": 188, "h": 140, "style": "light" },
                 { "x": 36, "y": 12, "w": 216, "h": 56, "style": "stalls-n" },
                 { "x": 36, "y": 220, "w": 216, "h": 56, "style": "stalls-s" },
-                { "x": 112, "y": 116, "w": 64, "h": 56, "style": "code", "t": "A1" },
+                { "x": 112, "y": 116, "w": 64, "h": 56, "style": "spot" },
                 { "x": 170, "y": 160, "w": 90, "h": 40, "style": "skid" },
                 { "x": 60, "y": -11, "w": 34, "h": 14, "style": "arrow-e" },
                 { "x": 170, "y": 285, "w": 34, "h": 14, "style": "arrow-w" }
@@ -1824,7 +1825,7 @@
                 { "x": 24, "y": 70, "w": 180, "h": 146, "style": "light" },
                 { "x": 36, "y": 12, "w": 216, "h": 56, "style": "stalls-n" },
                 { "x": 36, "y": 220, "w": 216, "h": 56, "style": "stalls-s" },
-                { "x": 82, "y": 115, "w": 64, "h": 56, "style": "code", "t": "A2" },
+                { "x": 82, "y": 115, "w": 64, "h": 56, "style": "spot" },
                 { "x": 206, "y": 120, "w": 34, "h": 26, "style": "oil" },
                 { "x": 180, "y": -11, "w": 34, "h": 14, "style": "arrow-e" },
                 { "x": -13, "y": 120, "w": 12, "h": 32, "style": "arrow-n" }
@@ -1842,7 +1843,7 @@
                 { "x": 0, "y": 176, "w": 130, "h": 110, "style": "light" },
                 { "x": 72, "y": 86, "w": 144, "h": 56, "style": "stalls-s" },
                 { "x": 72, "y": 146, "w": 144, "h": 56, "style": "stalls-n" },
-                { "x": 112, "y": 222, "w": 64, "h": 42, "style": "code", "t": "A3" },
+                { "x": 112, "y": 222, "w": 64, "h": 42, "style": "spot" },
                 { "x": 60, "y": 285, "w": 34, "h": 14, "style": "arrow-w" },
                 { "x": 289, "y": 180, "w": 12, "h": 32, "style": "arrow-s" }
               ],
@@ -1863,7 +1864,7 @@
                 { "x": 40, "y": 50, "w": 210, "h": 170, "style": "light" },
                 { "x": 36, "y": 220, "w": 216, "h": 56, "style": "stalls-s" },
                 { "x": 250, "y": -4, "w": 14, "h": 300, "style": "pipe" },
-                { "x": 92, "y": 90, "w": 110, "h": 80, "style": "code", "t": "B1" },
+                { "x": 92, "y": 90, "w": 110, "h": 80, "style": "spot" },
                 { "x": 40, "y": 190, "w": 27, "h": 13, "style": "drain" },
                 { "x": 30, "y": 24, "w": 110, "h": 36, "style": "skid" },
                 { "x": 120, "y": -11, "w": 34, "h": 14, "style": "arrow-e" },
@@ -1876,7 +1877,7 @@
               "pads": [
                 { "x": 110, "y": 60, "w": 170, "h": 150, "style": "light" },
                 { "x": 8, "y": 48, "w": 72, "h": 192, "style": "stalls-w" },
-                { "x": 164, "y": 106, "w": 64, "h": 56, "style": "code", "t": "B2" },
+                { "x": 164, "y": 106, "w": 64, "h": 56, "style": "spot" },
                 { "x": 150, "y": 214, "w": 40, "h": 30, "style": "oil" },
                 { "x": -13, "y": 40, "w": 12, "h": 32, "style": "arrow-n" },
                 { "x": 200, "y": 285, "w": 34, "h": 14, "style": "arrow-w" }
@@ -1892,7 +1893,7 @@
                 { "x": 60, "y": 150, "w": 170, "h": 120, "style": "light" },
                 { "x": 36, "y": 12, "w": 216, "h": 56, "style": "stalls-n" },
                 { "x": 85, "y": 66, "w": 82, "h": 104, "style": "beam" },
-                { "x": 112, "y": 192, "w": 64, "h": 56, "style": "code", "t": "B4" },
+                { "x": 112, "y": 192, "w": 64, "h": 56, "style": "spot" },
                 { "x": 200, "y": -11, "w": 34, "h": 14, "style": "arrow-e" },
                 { "x": -13, "y": 100, "w": 12, "h": 32, "style": "arrow-n" }
               ],
@@ -1914,7 +1915,7 @@
                 { "x": 20, "y": 150, "w": 180, "h": 126, "style": "light" },
                 { "x": 168, "y": 8, "w": 104, "h": 128, "style": "ramp" },
                 { "x": 112, "y": 98, "w": 52, "h": 62, "style": "hatch" },
-                { "x": 40, "y": 40, "w": 64, "h": 56, "style": "code", "t": "E1" },
+                { "x": 40, "y": 40, "w": 64, "h": 56, "style": "spot" },
                 { "x": 210, "y": 172, "w": 20, "h": 44, "style": "up" },
                 { "x": 60, "y": 285, "w": 34, "h": 14, "style": "arrow-w" }
               ],
@@ -1938,7 +1939,7 @@
                 { "x": 144, "y": 12, "w": 108, "h": 56, "style": "stalls-n" },
                 { "x": 121, "y": 66, "w": 82, "h": 96, "style": "beam" },
                 { "x": 20, "y": 196, "w": 112, "h": 72, "style": "hatch" },
-                { "x": 40, "y": 60, "w": 64, "h": 56, "style": "code", "t": "D1" },
+                { "x": 40, "y": 60, "w": 64, "h": 56, "style": "spot" },
                 { "x": 214, "y": 196, "w": 36, "h": 28, "style": "oil" },
                 { "x": 40, "y": -11, "w": 34, "h": 14, "style": "arrow-e" },
                 { "x": 289, "y": 200, "w": 12, "h": 32, "style": "arrow-s" }
@@ -1966,7 +1967,7 @@
                 { "x": 252, "y": 60, "w": 12, "h": 220, "style": "pipe" },
                 { "x": 164, "y": 76, "w": 72, "h": 44, "style": "hatch" },
                 { "x": 40, "y": 240, "w": 27, "h": 13, "style": "drain" },
-                { "x": 96, "y": 176, "w": 64, "h": 56, "style": "code", "t": "E2" },
+                { "x": 96, "y": 176, "w": 64, "h": 56, "style": "spot" },
                 { "x": -13, "y": 200, "w": 12, "h": 32, "style": "arrow-n" },
                 { "x": 150, "y": -11, "w": 34, "h": 14, "style": "arrow-e" }
               ],

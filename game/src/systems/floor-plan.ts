@@ -128,6 +128,8 @@ interface RawMap {
   corridor?: FloorStyle;
   /** blok zemini varyant başına tek resim (`art/parking-art.ts`); yoksa desen/döşeme + `pads` stilleri */
   paint?: 'parking';
+  /** duvar türü → kapı karesi öneki; yoksa ortak `walls` (Otopark: metal kapı) */
+  walls?: Record<string, string>;
   /** lobi tabelası karesi (`office` dokusu); yoksa Kartal Yuvası levhası + yazısı */
   sign?: string;
   zones: Record<string, RawZone>;
@@ -147,7 +149,7 @@ export function hash(a: number, b: number) {
   h = Math.imul(h ^ (h >>> 13), 1274126177);
   return (h ^ (h >>> 16)) >>> 0;
 }
-const SALT = { zone: 11, variant: 23, kitchen: 37, server: 41, shift: 53 } as const;
+const SALT = { zone: 11, variant: 23, kitchen: 37, server: 41, shift: 53, code: 67 } as const;
 const mix = (bi: number, bj: number, seed: number, salt: number) => hash(hash(bi, bj) ^ seed, salt);
 const unit = (h: number) => h / 4294967296;
 const mod = (a: number, n: number) => ((a % n) + n) % n;
@@ -297,13 +299,17 @@ export interface BlockPlan {
 
 const MIRROR_DIR: Record<Dir, Dir> = { n: 'n', s: 's', e: 'w', w: 'e' };
 
-/** Bir varyantı oda içi koordinatta açar (gruplar, aynalama, oda duvarları + kapı boşlukları). */
-export function expandVariant(v: RawVariant, mirror: boolean) {
+/**
+ * Bir varyantı oda içi koordinatta açar (gruplar, aynalama, oda duvarları + kapı boşlukları). `map` yalnız kapı
+ * karesinin adını etkiler (`maps.<id>.walls`).
+ */
+export function expandVariant(v: RawVariant, mirror: boolean, map?: string | null) {
   const R = ROOM,
     fx = (x: number) => (mirror ? R - x : x),
     fr = <T extends PlanRect>(r: T): T => (mirror ? { ...r, x: R - r.x - r.w } : { ...r });
   const items: PlanItem[] = [];
-  const walls: PlanWall[] = [];
+  const walls: PlanWall[] = [],
+    doorArt = mapOf(map)?.walls ?? FLOOR.walls;
   const rooms: PlanRect[] = (v.rooms ?? []).map((r) => fr({ x: r.x, y: r.y, w: r.w, h: r.h }));
   for (const [key, x, y] of v.items ?? []) {
     if (key.startsWith('@')) {
@@ -387,11 +393,21 @@ export function expandVariant(v: RawVariant, mirror: boolean) {
         ),
       )
       .join('');
-    const key = c.door ? `${FLOOR.walls[c.kind] ?? 'door'}_${c.door}_0` : `${c.kind}_${arms || 'ew'}_0`;
+    const key = c.door ? `${doorArt[c.kind] ?? 'door'}_${c.door}_0` : `${c.kind}_${arms || 'ew'}_0`;
     walls.push({ x: c.gx * C, y: c.gy * C, w: C, h: C, kind: c.kind, key, door: !!c.door });
   }
   walls.sort((a, b) => a.y - b.y || a.x - b.x);
   return { items, pads, walls, doors, rooms };
+}
+
+const CODE_N = 6;
+/**
+ * Blok kodu (`C4`; `spot` işareti): harf sütundan, rakam satırdan, kayma tohumdan. Komşu bloklarda ve her 6×6 blokluk
+ * pencerede tekrar etmez; aynı tohumda aynı yer aynı kod.
+ */
+export function blockCode(bi: number, bj: number, seed: number): string {
+  const h = mix(0, 0, seed >>> 0, SALT.code);
+  return 'ABCDEF'[mod(bi + (h & 255), CODE_N)] + (1 + mod(bj + ((h >>> 8) & 255), CODE_N));
 }
 
 /** Bir bloğun tam planı (dünya koordinatı). `map`: harita profili (`maps.<id>`), yoksa classic (bugünkü kat). */
@@ -410,7 +426,7 @@ export function planBlock(bi: number, bj: number, seed: number, map?: string | n
     floor = z.floor;
     mirror = ((h >>> 9) & 1) === 1;
   }
-  const loc = expandVariant(v, mirror),
+  const loc = expandVariant(v, mirror, map),
     ox = roomX0(bi),
     oy = roomX0(bj),
     mv = <T extends { x: number; y: number }>(o: T): T => ({ ...o, x: o.x + ox, y: o.y + oy });
@@ -424,7 +440,7 @@ export function planBlock(bi: number, bj: number, seed: number, map?: string | n
     block: { x: blockX0(bi), y: blockX0(bj), w: BLOCK, h: BLOCK },
     room: { x: ox, y: oy, w: ROOM, h: ROOM },
     items: loc.items.map(mv),
-    pads: loc.pads.map(mv),
+    pads: loc.pads.map((p) => mv(p.style === 'spot' ? { ...p, t: blockCode(bi, bj, seed) } : p)),
     walls: loc.walls.map(mv),
     doors: loc.doors.map(mv),
     rooms: loc.rooms.map(mv),

@@ -146,7 +146,7 @@ interface Arms {
 const ARM_SETS: string[] = [];
 for (let m = 1; m < 16; m++)
   ARM_SETS.push(['n', 'e', 's', 'w'].filter((_, i) => m & (1 << (3 - i))).join(''));
-const arms = (s: string): Arms => ({
+export const arms = (s: string): Arms => ({
   n: s.includes('n'),
   e: s.includes('e'),
   s: s.includes('s'),
@@ -158,7 +158,7 @@ const arms = (s: string): Arms => ({
  * Ön yüz y 6–21: yatay kolların altında ve (güney kolu yoksa) merkezin altında. Hücre kenarına değen kol uçları
  * çizgisiz (komşu parçaya bağlanır), diğer bütün kenarlar 1 px dış çizgi.
  */
-function wallPiece(a: Arms, glass: boolean): Grid {
+export function wallPiece(a: Arms, glass: boolean): Grid {
   const g = grid(16, 22);
   const cap = (x: number, y: number) =>
     (y >= 0 && y <= 5 && ((x >= 5 && x <= 10) || (a.w && x >= 0 && x <= 4) || (a.e && x >= 11 && x <= 15))) ||

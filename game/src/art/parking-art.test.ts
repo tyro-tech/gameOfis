@@ -2,8 +2,16 @@ import { describe, expect, it } from 'vitest';
 import { OFFICE_ART_FRAMES, OUTLINE, officeArtPixels } from './office-art';
 import { OFIS } from './palette';
 import PALETTE from './palette.json';
-import { PARKING_FRAMES, PK, parkingFloor } from './parking-art';
-import { FLOOR, ROOM, allVariants, expandVariant, mapOf } from '../systems/floor-plan';
+import {
+  CODE_SCALES,
+  PARKING_CODES,
+  PARKING_DOORS,
+  PARKING_FRAMES,
+  PK,
+  codeSpots,
+  parkingFloor,
+} from './parking-art';
+import { FLOOR, ROOM, allVariants, blockCode, expandVariant, mapOf } from '../systems/floor-plan';
 
 const { _note, ...RAMPS } = PALETTE.parking;
 const TONES = Object.values(RAMPS).flat();
@@ -45,6 +53,54 @@ describe('parking-art (Otopark, kat −3)', () => {
           expect(c, `${n} ${x},${y}`).toBe(OUTLINE);
       });
     }
+  });
+
+  it('metal kapı: dört kare ofis kapısıyla aynı ölçü ve aynı geçit boşluğu, ahşap/altın renk yok', () => {
+    expect(PARKING_DOORS).toEqual(['pk_door_h_0', 'pk_door_h_1', 'pk_door_v_0', 'pk_door_v_1']);
+    for (const n of PARKING_DOORS) {
+      expect(OFFICE_ART_FRAMES).not.toContain(n);
+      const f = officeArtPixels(n)!,
+        o = officeArtPixels(n.replace('pk_', ''))!;
+      expect([f.w, f.h]).toEqual([o.w, o.h]);
+      expect(
+        f.px.map((c) => c === null),
+        `${n} boşluk`,
+      ).toEqual(o.px.map((c) => c === null));
+      for (const c of f.px)
+        if (c) {
+          const [r, , b] = [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
+          expect(r - b, `${n} ${c} sıcak renk`).toBeLessThanOrEqual(8);
+        }
+    }
+  });
+
+  it('zemin kodu: her harf/rakam iki boyda yarı saydam kare; `spot` yerleri var olan kareye ve kutuya oturur', () => {
+    expect(PARKING_CODES).toHaveLength(12 * CODE_SCALES.length);
+    for (const n of PARKING_CODES) {
+      const f = officeArtPixels(n)!,
+        s = CODE_SCALES[+n.slice(-1)];
+      expect([f.w, f.h]).toEqual([5 * s, 7 * s]);
+      expect(
+        f.px.every((c) => c === null || /^#[0-9a-f]{6}8a$/.test(c)),
+        n,
+      ).toBe(true);
+      expect(f.px.filter(Boolean).length, `${n} okunur`).toBeGreaterThan(5 * 7 * s * s * 0.2);
+    }
+    let spots = 0;
+    for (const { v } of allVariants('otopark'))
+      for (const mirror of [false, true])
+        for (const p of expandVariant(v, mirror).pads)
+          if (p.style === 'spot') {
+            spots++;
+            const cs = codeSpots({ ...p, t: blockCode(3, -2, 7) });
+            expect(cs).toHaveLength(2);
+            for (const c of cs) {
+              expect(PARKING_CODES).toContain(c.key);
+              const f = officeArtPixels(c.key)!;
+              expect(c.x >= p.x && c.y >= p.y && c.x + f.w <= p.x + p.w && c.y + f.h <= p.y + p.h).toBe(true);
+            }
+          }
+    expect(spots).toBeGreaterThan(0);
   });
 
   it('zemin düşük kontrast ve düşük doygunluk (karakter dış çizgisi ve parlak XP ayrışır)', () => {

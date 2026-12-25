@@ -1,7 +1,7 @@
 // Otopark (kat −3; office-rooms.json maps.otopark, art/parking-art.ts) kareleri: lobi, açık park alanı, kalabalık an
 // (~170 düşman, XP, düşman mermisi), 3×3 blok kuşbakışı ve bugünkü kat | otopark yan yana (aynı tohum, aynı kalabalık).
 // Telefon 402×874 (DPR 3) ve PC 1440×900. Önce derle (`npm run game:build`). Sessiz (?test, --mute-audio, of_mute=1).
-//   npx vite-node game/tools/playtests/2026-12-25-parking-floor.mjs [klasör]   (DIST=<dist>, SEED=7, ONLY=lobi,kus)
+//   npx vite-node game/tools/playtests/2026-12-25-parking-floor.mjs [klasör]   (DIST=<dist>, SEED=7, ONLY=lobi,kus,teknik)
 import { spawn } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -225,6 +225,34 @@ if (want('kus')) {
     );
     await pg.waitForTimeout(1500);
     await shot(pg, n);
+  }
+  await ctx.close();
+}
+
+// teknik oda yakın kare: metal kapılar kapalı, sonra açık (grup doğarkenki çizim)
+if (want('teknik')) {
+  const [ti, tj] = find('tech-a', 'otopark');
+  info.teknik = [ti, tj];
+  const { ctx, pg } = await open('pc', 'otopark');
+  await go(pg, roomX0(ti) + 144, roomX0(tj) + 150);
+  for (const open of [false, true]) {
+    info[`teknik-${open ? 'acik' : 'kapali'}`] = await pg.evaluate(
+      ({ x, y, bi, bj, open }) => {
+        const g = window.__ofis,
+          G = g.scene.getScene('Game'),
+          cam = G.cameras.main,
+          b = G.office.blocks.get(`${bi},${bj}`);
+        g.scene.getScene('UI').cameras.main.setVisible(false);
+        cam.stopFollow();
+        cam.setZoom(5);
+        cam.centerOn(x, y);
+        G.office.openDoors(open ? b.plan.doors : null);
+        if (open) G.office.openDoors = () => {}; // sonraki kare kapatmasın
+        return [...b.doors.values()].map((m) => m.frame.name);
+      },
+      { x: roomX0(ti) + 144, y: roomX0(tj) + 90, bi: ti, bj: tj, open },
+    );
+    await shot(pg, `6-teknik-oda-${open ? 'acik' : 'kapali'}`);
   }
   await ctx.close();
 }

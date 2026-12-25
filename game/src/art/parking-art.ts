@@ -9,7 +9,20 @@
  *
  * Dokuya `office.ts addMapArt` ile girer (yalnız otopark haritasında): diğer katların `office` tuvali değişmez.
  */
-import { C, grid, outline, put, rect, registerOfficeArt, round, slab, type Grid } from './office-art';
+import {
+  C,
+  OUTLINE,
+  arms,
+  grid,
+  outline,
+  put,
+  rect,
+  registerOfficeArt,
+  round,
+  slab,
+  wallPiece,
+  type Grid,
+} from './office-art';
 import PALETTE from './palette.json';
 
 const T = PALETTE.parking;
@@ -359,10 +372,13 @@ const GLYPH: Record<string, string[]> = {
   C: ['.####', '#....', '#....', '#....', '#....', '#....', '.####'],
   D: ['####.', '#...#', '#...#', '#...#', '#...#', '#...#', '####.'],
   E: ['#####', '#....', '#....', '####.', '#....', '#....', '#####'],
+  F: ['#####', '#....', '#....', '####.', '#....', '#....', '#....'],
   '1': ['..#..', '.##..', '..#..', '..#..', '..#..', '..#..', '.###.'],
   '2': ['####.', '....#', '....#', '.###.', '#....', '#....', '#####'],
   '3': ['####.', '....#', '....#', '.###.', '....#', '....#', '####.'],
   '4': ['#...#', '#...#', '#...#', '#####', '....#', '....#', '....#'],
+  '5': ['#####', '#....', '#....', '####.', '....#', '....#', '####.'],
+  '6': ['.####', '#....', '#....', '####.', '#...#', '#...#', '####.'],
   '-': ['.....', '.....', '.....', '#####', '.....', '.....', '.....'],
 };
 /** Kod metni (`B3`, `-3`): dolu piksellerin sol üstü, `s` tam sayı ölçek; genişlik (6n − 1)·s. */
@@ -387,6 +403,46 @@ function floorSign(): Grid {
   return outline(g);
 }
 
+// ── Teknik oda kapısı ───────────────────────────────────────────────────────
+
+/** Metal kapı, yatay duvarda (ew) 16×22: gri çelik kanat, üstte havalandırma, altta tekmelik. Ölçü `door_h` ile aynı. */
+function steelDoorH(open: boolean): Grid {
+  const g = wallPiece(arms('ew'), false);
+  rect(g, 2, 6, 12, 15, OUTLINE); // kasa
+  if (open) {
+    rect(g, 3, 7, 10, 13, null); // geçit: zemin görünür
+    rect(g, 11, 7, 2, 13, C.steelLo); // içe açılmış kanadın kenarı
+    rect(g, 12, 7, 1, 13, C.gray);
+    rect(g, 3, 7, 8, 1, C.slate); // üst kasa gölgesi
+    return g;
+  }
+  slab(g, 3, 7, 10, 13, tone(T.white, 3), C.steelLo, C.gray);
+  for (const y of [9, 11]) rect(g, 5, y, 6, 1, C.slate); // havalandırma yarıkları
+  rect(g, 4, 16, 8, 3, C.gray); // tekmelik
+  rect(g, 4, 16, 8, 1, tone(T.white, 6));
+  rect(g, 10, 13, 2, 1, C.steelHi); // kol
+  put(g, 11, 14, C.slate);
+  return g;
+}
+/** Metal kapı, dikey duvarda (ns) 16×22: kuşbakışı kanat; açıkta boşluk + doğuya açılmış kanat. */
+function steelDoorV(open: boolean): Grid {
+  const g = wallPiece(arms('ns'), false);
+  if (!open) {
+    rect(g, 6, 2, 4, 12, tone(T.white, 3));
+    rect(g, 6, 2, 1, 12, C.steelLo);
+    rect(g, 9, 2, 1, 12, C.gray);
+    for (const y of [1, 14]) rect(g, 6, y, 4, 1, OUTLINE);
+    rect(g, 8, 7, 1, 2, C.steelHi); // kol
+    return g;
+  }
+  rect(g, 5, 2, 6, 12, null);
+  for (const y of [1, 14]) rect(g, 5, y, 6, 1, OUTLINE);
+  rect(g, 10, 0, 6, 4, OUTLINE);
+  rect(g, 11, 1, 4, 2, tone(T.white, 3));
+  rect(g, 11, 1, 4, 1, C.steelLo);
+  return g;
+}
+
 const FRAMES: Record<string, () => Grid> = {
   pk_hatch_a_0: () => carFront(PAINT.a),
   pk_hatch_b_0: () => carFront(PAINT.b),
@@ -408,7 +464,16 @@ const FRAMES: Record<string, () => Grid> = {
   pk_valet_0: valet,
   pk_sign_0: floorSign,
 };
-registerOfficeArt(FRAMES);
+/** Metal kapı kareleri (`maps.otopark.walls` → `pk_door`): `_0` kapalı, `_1` açık; ofis kapıları gibi hücre hizalı. */
+const DOORS: Record<string, () => Grid> = {
+  pk_door_h_0: () => steelDoorH(false),
+  pk_door_h_1: () => steelDoorH(true),
+  pk_door_v_0: () => steelDoorV(false),
+  pk_door_v_1: () => steelDoorV(true),
+};
+registerOfficeArt({ ...FRAMES, ...DOORS });
+/** Otopark kapı kareleri. */
+export const PARKING_DOORS: string[] = Object.keys(DOORS);
 /** Otopark eşya kareleri (`office` dokusuna `office.ts` ekler). */
 export const PARKING_FRAMES: string[] = Object.keys(FRAMES);
 
@@ -542,7 +607,7 @@ export interface FloorMark {
   w: number;
   h: number;
   style: string;
-  /** kısa kod (`code` işareti) */
+  /** kısa kod (`code`: veriden, `spot`: blok koordinatından) */
   t?: string;
 }
 const STALL = 36;
@@ -595,6 +660,11 @@ function blob(f: Floor, cx: number, cy: number, r: number, d: number) {
       else if (q < 0.9) f.lvl[idx(x, y)] += d * 0.5;
     }
 }
+/** Kutuya sığan en büyük tam sayı ölçekle ortalanmış kod: sol üst + ölçek. */
+function codeBox(p: FloorMark, n: number) {
+  const s = Math.max(1, Math.floor(Math.min(p.w / (n * 6 - 1), p.h / 7)));
+  return { s, x: Math.round(p.x + (p.w - (n * 6 - 1) * s) / 2), y: Math.round(p.y + (p.h - 7 * s) / 2) };
+}
 /** Yön oku (gövde + uç), `p` kutusuna oturur. */
 const arrow =
   (dir: 'n' | 's' | 'e' | 'w'): Painter =>
@@ -624,14 +694,14 @@ const PAINTERS: Record<string, Painter> = {
   'arrow-e': arrow('e'),
   'arrow-w': arrow('w'),
   up: arrow('n'),
-  // blok harf/numara: kutuya sığan en büyük tam sayı ölçek, ortalı
+  // sabit yazı (yalnız lobi, kat numarası)
   code: (f, p) => {
     const t = p.t ?? '',
-      s = Math.max(1, Math.floor(Math.min(p.w / (t.length * 6 - 1), p.h / 7))),
-      ox = Math.round(p.x + (p.w - (t.length * 6 - 1) * s) / 2),
-      oy = Math.round(p.y + (p.h - 7 * s) / 2);
-    glyphs(t, s, (x, y) => stain(f, ox + x, oy + y, t.startsWith('-') ? M.yellow : M.white, 0.84));
+      b = codeBox(p, t.length);
+    glyphs(t, b.s, (x, y) => stain(f, b.x + x, b.y + y, M.yellow, 0.84));
   },
+  // blok kodunun yeri: resme boyanmaz (resim varyant başına ortak), `office.ts` codeSpots kareleriyle koyar
+  spot: () => {},
   // park yasağı taraması: sarı çerçeve + 45° çizgiler
   hatch: (f, p) => {
     for (let y = 0; y < p.h; y++)
@@ -738,6 +808,35 @@ const PAINTERS: Record<string, Painter> = {
     }
   },
 };
+
+/** blok kodu karelerinin ölçekleri (kare `pk_code_<harf>_<sıra>`): normal ve açık alandaki büyük yazı */
+export const CODE_SCALES = [5, 10];
+const CODES: Record<string, () => Grid> = {};
+for (const ch of 'ABCDEF123456')
+  CODE_SCALES.forEach((s, n) => {
+    CODES[`pk_code_${ch.toLowerCase()}_${n}`] = () => {
+      const g = grid(5 * s, 7 * s),
+        k = ch.charCodeAt(0) * 7; // aşınma her harfte başka yerde
+      glyphs(ch, s, (x, y) => {
+        const wear = noise(x + k, y + k, 2, 5) * 0.7 + noise(x + k, y + k, 10, 6) * 0.3;
+        if (wear <= 0.84 - 0.06 * n) put(g, x, y, tone(T.white, 7) + '8a'); // yarı saydam: zeminin tonu alttan gelir
+      });
+      return g;
+    };
+  });
+registerOfficeArt(CODES);
+/** Zemin kodu kareleri (`office` dokusuna `office.ts` ekler): 6 harf + 6 rakam × 2 boy. */
+export const PARKING_CODES: string[] = Object.keys(CODES);
+/** `spot` işaretinin (kodu `t`) kareleri: ad + sol üst köşe, `p` ile aynı koordinatta. */
+export function codeSpots(p: FloorMark): { key: string; x: number; y: number }[] {
+  const t = p.t ?? '',
+    b = codeBox(p, t.length);
+  return [...t].map((ch, i) => ({
+    key: `pk_code_${ch.toLowerCase()}_${CODE_SCALES.indexOf(b.s)}`,
+    x: b.x + i * 6 * b.s,
+    y: b.y,
+  }));
+}
 /** `office-rooms.json maps.otopark` içinde geçerli işaret adları. */
 export const PARKING_MARKS: string[] = Object.keys(PAINTERS);
 /** Aynalı blokta dönen işaretler: sıra yönü, dikey oklar (trafik hep sağdan; yatay ok ve rampa oku `up` dönmez). */
@@ -747,6 +846,8 @@ const FLIP: Record<string, string> = {
   'arrow-n': 'arrow-s',
   'arrow-s': 'arrow-n',
 };
+/** İşaretin çizilen hâli (aynalı blokta yön döner). */
+export const markStyle = (style: string, mirror: boolean) => (mirror && FLIP[style]) || style;
 
 /** Eşya kutusu (blok koordinatı): katı olanların altına zemin gölgesi boyanır. */
 export interface FloorBody {
@@ -763,7 +864,7 @@ export interface FloorBody {
 export function parkingFloor(marks: FloorMark[], bodies: FloorBody[], mirror: boolean): Uint8ClampedArray {
   const b = base(),
     f: Floor = { mat: b.mat.slice(), lvl: b.lvl.slice(), wear: b.wear, rough: b.rough };
-  for (const m of marks) PAINTERS[(mirror && FLIP[m.style]) || m.style]?.(f, m);
+  for (const m of marks) PAINTERS[markStyle(m.style, mirror)]?.(f, m);
   // katı eşya gölgesi: ışık sol üst → sağ alta düşer
   for (const o of bodies)
     for (let y = o.y + o.h - 14; y < o.y + o.h + 5; y++)

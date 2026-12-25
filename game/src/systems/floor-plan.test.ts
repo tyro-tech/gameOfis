@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { officeArtPixels, ZONE_ICON_FRAMES } from '../art/office-art';
-import { PARKING_MARKS } from '../art/parking-art';
+import { PARKING_DOORS, PARKING_MARKS, markStyle } from '../art/parking-art';
 import {
   BLOCK,
   FLOOR,
   LOBBY,
   ROOM,
   allVariants,
+  blockCode,
   blockOf,
   corridorOf,
   doorCells,
@@ -24,6 +25,7 @@ import {
   planBlock,
   solidItems,
   zoneAt,
+  type PlanRect,
 } from './floor-plan';
 
 const SEEDS = Array.from({ length: 500 }, (_, k) => (k * 2654435761 + 12345) >>> 0);
@@ -346,10 +348,86 @@ describe('Otopark (kat −3, maps.otopark)', () => {
         expect(hasPocket(p), v.id).toBe(true);
         for (const pd of loc.pads) {
           expect(PARKING_MARKS, `${v.id} ${pd.style}`).toContain(pd.style);
-          if (pd.style === 'code') expect(pd.t, v.id).toMatch(/^(-3|[A-E][1-4])$/);
+          if (pd.style === 'code')
+            expect(pd.t, v.id).toBe('-3'); // blok kodu veride değil, koordinattan
           else expect(pd.t).toBeUndefined();
         }
       }
+  });
+  it('blok kodu: aynı tohum aynı kod; 3×3 içinde (her 6×6 pencerede) tekrar yok; plan `spot` işaretine yazar', () => {
+    for (const s of [...SEEDS.slice(0, 6), 0, 4294967295])
+      for (const [i0, j0] of [
+        [0, 0],
+        [-9, 4],
+        [-3, -40],
+      ]) {
+        const codes = [];
+        for (let i = i0; i < i0 + 6; i++) for (let j = j0; j < j0 + 6; j++) codes.push(blockCode(i, j, s));
+        expect(new Set(codes).size).toBe(36);
+        for (const c of codes) expect(c).toMatch(/^[A-F][1-6]$/);
+      }
+    let n = 0;
+    for (let i = -3; i <= 3; i++)
+      for (let j = -3; j <= 3; j++) {
+        const p = planBlock(i, j, 7, 'otopark');
+        expect(planBlock(i, j, 7, 'otopark')).toEqual(p);
+        for (const pd of p.pads)
+          if (pd.style === 'spot') {
+            n++;
+            expect(pd.t).toBe(blockCode(i, j, 7));
+          }
+      }
+    expect(n).toBeGreaterThan(20);
+  });
+  it('teknik oda kapısı metal (kapalı + açık kare); ofis katlarının kapısı aynı', () => {
+    const keys = (map?: string) =>
+      new Set(
+        allVariants(map).flatMap(({ v }) =>
+          expandVariant(v, false, map)
+            .walls.filter((w) => w.door)
+            .map((w) => w.key),
+        ),
+      );
+    expect([...keys('otopark')].sort()).toEqual(['pk_door_h_0', 'pk_door_v_0']);
+    for (const k of keys('otopark')) expect(PARKING_DOORS).toContain(openKey(k));
+    for (const m of [undefined, 'modern'])
+      for (const k of keys(m)) expect(k).toMatch(/^(door|glassdoor)_[hv]_0$/);
+  });
+  it('yön okları şeritle tutarlı (trafik sağdan) ve hiçbir şeyin üstüne binmez, komşu blok dahil', () => {
+    const hit = (a: PlanRect, b: PlanRect) =>
+      a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+    for (const seed of SEEDS.slice(0, 6)) {
+      const arrows: (PlanRect & { id: string })[] = [],
+        things: (PlanRect & { id: string })[] = [];
+      for (let i = -3; i <= 3; i++)
+        for (let j = -3; j <= 3; j++) {
+          const p = planBlock(i, j, seed, 'otopark');
+          p.pads.forEach((pd, k) => {
+            const id = `${p.variant} ${i},${j} ${k} ${pd.style}`,
+              st = markStyle(pd.style, p.mirror),
+              cx = pd.x + pd.w / 2 - p.room.x,
+              cy = pd.y + pd.h / 2 - p.room.y;
+            if (!/^(light|pipe)$/.test(pd.style)) things.push({ ...pd, id });
+            if (!/^(arrow-|up$)/.test(pd.style)) return;
+            // lobi elle yerleşik: yol oku asansör duvarının köşesine 3 birim değer (lobi düzeni kilitli)
+            if (p.zone !== LOBBY) arrows.push({ ...pd, id });
+            // yol: üst kenar doğuya, alt kenar batıya; geçit: sol kenar kuzeye, sağ kenar güneye
+            if (cy < 0) expect(st, id).toBe('arrow-e');
+            else if (cy > ROOM) expect(st, id).toBe('arrow-w');
+            else if (cx < 0) expect(st, id).toBe('arrow-n');
+            else if (cx > ROOM) expect(st, id).toBe('arrow-s');
+            else if (pd.style !== 'up') expect(st, id).toBe(cx < ROOM / 2 ? 'arrow-s' : 'arrow-n');
+          });
+          for (const w of p.walls) things.push({ x: w.x, y: w.y, w: 16, h: 22, id: 'duvar' });
+          for (const it of p.items) {
+            const [w, h] = FLOOR.sizes[it.key] ?? [32, 40];
+            things.push({ x: it.x - w / 2, y: it.y - h / 2, w, h, id: it.key });
+          }
+        }
+      expect(arrows.length).toBeGreaterThan(20);
+      for (const a of arrows)
+        for (const t of things) if (t.id !== a.id) expect(hit(a, t), `${a.id} × ${t.id}`).toBe(false);
+    }
   });
   it('her eşya ya katı ya süs (ikisi birden değil); asansör ikisi de değil', () => {
     for (const k of KEYS) {

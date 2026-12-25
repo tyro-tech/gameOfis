@@ -1,6 +1,13 @@
 import Phaser from 'phaser';
 import { addOfficeArtTexture, drawOfficeArt, officeArtPixels, officeArtSheet } from '../art/office-art';
-import { PARKING_FRAMES, PK, parkingFloor } from '../art/parking-art';
+import {
+  PARKING_CODES,
+  PARKING_DOORS,
+  PARKING_FRAMES,
+  PK,
+  codeSpots,
+  parkingFloor,
+} from '../art/parking-art';
 import { glowTexture } from '../ui/frames';
 import { LABEL_FONT, labelFontReady, pixelLabelCanvas } from '../ui/pixel-label';
 import {
@@ -97,7 +104,7 @@ export class Office {
     ])
       if (f.tile) this.floorTexture(f.tile);
     const m = mapOf(map);
-    if (m?.paint) this.addMapArt(PARKING_FRAMES);
+    if (m?.paint) this.addMapArt([...PARKING_FRAMES, ...PARKING_DOORS, ...PARKING_CODES]);
     if (m?.sign) {
       // haritanın kendi tabelası (Otopark: yalnız kat numarası, yazısız)
       scene.add.image(SIGN.x, SIGN.y, 'office', `${m.sign}_0`).setDepth(-9e5);
@@ -286,6 +293,17 @@ export class Office {
         ? [scene.add.image(B.x, B.y, paint).setOrigin(0, 0).setDepth(-1e6)]
         : [],
       doors = new Map<string, Phaser.GameObjects.Image>();
+    // blok kodu: resim varyant başına ortak, kod blok koordinatından; harf kareleri zeminin hemen üstünde
+    if (paint)
+      for (const p of plan.pads)
+        if (p.style === 'spot')
+          for (const c of codeSpots(p))
+            imgs.push(
+              scene.add
+                .image(c.x, c.y, 'office', c.key)
+                .setOrigin(0, 0)
+                .setDepth(-1e6 + 1),
+            );
     // duvar / cam / kapı (F6N): 16'lık hücre, kare 16×22 sol üstten, derinlik hücre alt kenarı
     for (const w of plan.walls)
       if (of.has(w.key)) {
