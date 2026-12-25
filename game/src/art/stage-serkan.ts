@@ -721,7 +721,7 @@ export function serkanStance(o: SerkanStance): InkFrame {
     dip = o.dip ?? 0,
     { f, elbow, k = 1, turn, fan } = o.hand ?? { f: { o: [75, 176], a: 0.07 } as Local, elbow: R.p[1] },
     // büyüyen elin bileği de ona göre
-    wr = out(f, [-0.6 * k, 13 * k]),
+    wr = out(f, [-0.6 * k, (k > 1 ? 10 : 13) * k]),
     far: Arm = {
       ...R,
       p: [R.p[0], elbow, wr],
