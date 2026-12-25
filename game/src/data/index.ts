@@ -1448,7 +1448,7 @@ export interface IvRow {
 export interface IvEventDef {
   id: string;
   at: string;
-  form: 'sweep' | 'ring' | 'wall' | 'stream' | 'queue' | 'restart' | 'doors' | 'fetch';
+  form: 'sweep' | 'ring' | 'wall' | 'stream' | 'queue' | 'restart' | 'doors' | 'fetch' | 'stop';
   type: string;
   n: number;
   doors?: number;
@@ -1461,6 +1461,8 @@ export interface IvEventDef {
   gate?: VenueDoors;
   /** ıslak imza istemi (`form: fetch`): kaçıncı ve verisi */
   fetch?: VenueFetch & { i: number };
+  /** durak (`form: stop`) verisi */
+  stop?: VenueStop;
 }
 export interface IvFinale {
   clear: number;
@@ -1624,6 +1626,29 @@ export interface VenueClima {
   /** leke kareleri (`office` dokusu, üçer kare) */
   art: { hot: string; cold: string };
 }
+/**
+ * Durak (systems/venue-stop.ts): `every` gerçek sn'de bir yakındaki `buses` aracın kapıları `open` sn sonuna kadar
+ * açılır; o anki sıradan doğuş ve grup halka yerine araçtan iner (ek düşman yok)
+ */
+export interface VenueStop {
+  /** araç kapısının türü (`office-rooms.json` rooms doors `kind`) */
+  kind: string;
+  every: number;
+  /** kapılar açılmadan önceki uyarı (sn) */
+  warn: number;
+  open: number;
+  buses: number;
+  /** durakta en az inen (iki araç toplamı); sıradan doğuş azsa ekran dışındakiler araca alınır */
+  group: number;
+  /** aracın kapısı oyuncuya en az / en çok bu kadar uzak (birim) */
+  r: [number, number];
+  /** ilk uyarı saati ("HH:MM"); sonrakiler dolu ana düşerse kayar (`stopTimes`) */
+  first: string;
+  /** eşik ışığının rengi */
+  light: string;
+  title?: string;
+  sub?: string;
+}
 /** Survivor mekânı: kart metni + kendi kuralı (alan yoksa Açık Ofis davranışı) */
 export interface IvVenue {
   top: string;
@@ -1641,6 +1666,7 @@ export interface IvVenue {
   fetch?: VenueFetch;
   rest?: VenueRest;
   clima?: VenueClima;
+  stop?: VenueStop;
   /** açılış bandı (events.json `q: start` yerine) */
   start?: { sub: string; subBy?: Record<string, string> };
 }

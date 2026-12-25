@@ -5,6 +5,7 @@ import { spawnBug } from './bugs';
 import { breathIn } from './interview';
 import { atDoor, clampOut, DOOR_SPAWN, pickDoor, type Eye } from './gate-door';
 import { spawnDist } from './spawn-ring';
+import { stopCovers, stopEnter } from './venue-stop-fx';
 import { groupsOn, memberXp, WaveDirector, type WaveWin } from './waves';
 
 /**
@@ -139,6 +140,7 @@ export function wavesStep(g: GameScene, wv: WaveDirector, cap: number) {
           : w.door
             ? spawnAtDoor(g, wv, w, ty)
             : g.spawnGate(ty, memberAngle(g, wv, w), r);
+      stopEnter(g, g.iv, e); // mekân durağı açıkken grup da araçtan iner
       if (w.door && !twin) wv.nDoor++;
       if (ty === lead) e.grp = true; // F6W: grubun ana tipi (gram altın şansı yüksek; kapıdan da halkadan da)
       e.xp *= memberXp(C); // G1: grup üyesinin puanı (küme hızlı ölünce terfi sıkışmasın)
@@ -171,19 +173,23 @@ export function wavesWarnings(g: GameScene, wv: WaveDirector): WarnSrc[] {
     vh = cam.height / cam.zoom,
     edge = g.ringEdge;
   const F = g.form ?? FX0;
-  const ws = wv.warnings(g.t, bossOn).map((w) => {
-    const R = spawnDist(vw, vh, w.ang, edge),
-      src = w.door ?? { x: p.x + Math.cos(w.ang) * R, y: p.y + Math.sin(w.ang) * R };
-    return {
-      x: src.x,
-      y: src.y,
-      n: w.n,
-      icon: w.icon,
-      label: w.label,
-      age: w.age / Math.max(1e-6, wv.scale),
-      ang: w.ang,
-    };
-  });
+  // mekân durağına denk gelen grup araçtan iner: kendi kapısını göstermez, rozeti durağınki
+  const ws = wv
+    .warnings(g.t, bossOn)
+    .filter((w) => !stopCovers(g, w.left / wv.scale))
+    .map((w) => {
+      const R = spawnDist(vw, vh, w.ang, edge),
+        src = w.door ?? { x: p.x + Math.cos(w.ang) * R, y: p.y + Math.sin(w.ang) * R };
+      return {
+        x: src.x,
+        y: src.y,
+        n: w.n,
+        icon: w.icon,
+        label: w.label,
+        age: w.age / Math.max(1e-6, wv.scale),
+        ang: w.ang,
+      };
+    });
   if (F.doors <= 1) return ws.map(({ ang: _a, ...w }) => w);
   // K5 Açık Kapı Politikası: ikiz yarı karşı halkadan doğar (`wavesStep`, kapı ardı değil) → orada da uyarı; sayı ikiye
   return ws.flatMap(({ ang, ...w }) => {

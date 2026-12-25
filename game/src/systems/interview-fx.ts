@@ -22,6 +22,7 @@ import { doorsDraw, doorsTick, doorsWarn, type DoorsRun } from './venue-doors-fx
 import { climaDraw, type ClimaRun } from './venue-clima-fx';
 import { fetchDraw, fetchStart, fetchTick, type FetchRun } from './venue-fetch-fx';
 import { restDraw, restTick, type RestRun } from './venue-rest-fx';
+import { stopDraw, stopStart, stopTick, stopWarnings, type StopRun } from './venue-stop-fx';
 import { warnIcon } from './waves';
 import type { WarnSrc } from './waves-fx';
 import { budgetNeed, type ModeBudget } from './xp-budget';
@@ -114,6 +115,8 @@ export interface IvRun {
   fetch: FetchRun | null;
   /** mola alanı: süren mola */
   rest: RestRun | null;
+  /** durak: süren uyarı ya da iniş */
+  stop: StopRun | null;
   /** klima bölgeleri (GameScene create kurar; kuralı olmayan mekânda null) */
   clima: ClimaRun | null;
   rng: Rng;
@@ -143,6 +146,7 @@ export function newIvRun(seed: number): IvRun {
     doors: null,
     fetch: null,
     rest: null,
+    stop: null,
     clima: null,
     rng: streamRng(seed, 'iv:fx'),
   };
@@ -202,17 +206,21 @@ export { rowAt };
 /** Oyuncunun hareket açısı (duruyorsa baktığı yön). */
 const moveAng = (g: GameScene) => Math.atan2(g.p.dy || 0, g.p.dx || g.p.face || 1);
 
-/** Tavanda `n` kişilik yer: görüş dışındaki sıradan düşmanların en uzağı sessizce çekilir. Döner: boş yer. */
+/** Görüş dışındaki sıradan düşmanlar, en uzaktan başlayarak (formasyon, zincir, maiyet ve hırsız hariç). */
+function farOff(g: GameScene): Enemy[] {
+  const d2 = (e: Enemy) => (e.x - g.p.x) ** 2 + (e.y - g.p.y) ** 2;
+  return g.en
+    .filter((e) => sweepable(e) && !e.line && !e.form && !e.lead && !e.chain && !e.took && !e.stolen)
+    .filter((e) => !g.onScreen(e, 20))
+    .sort((a, b) => d2(b) - d2(a));
+}
+
+/** Tavanda `n` kişilik yer: `farOff` başından sessizce çekilir. Döner: boş yer. */
 function freeRoom(g: GameScene, n: number): number {
   const live = g.en.filter((e) => !e.dead).length,
     over = live + n - BAL.enemy.cap;
   if (over <= 0) return n;
-  const d2 = (e: Enemy) => (e.x - g.p.x) ** 2 + (e.y - g.p.y) ** 2,
-    far = g.en
-      .filter((e) => sweepable(e) && !e.line && !e.form && !e.lead && !e.chain && !e.took && !e.stolen)
-      .filter((e) => !g.onScreen(e, 20))
-      .sort((a, b) => d2(b) - d2(a))
-      .slice(0, over);
+  const far = farOff(g).slice(0, over);
   for (const e of far) g.kill(e, true);
   return Math.max(0, n - over + far.length);
 }
@@ -281,6 +289,12 @@ export function ivEvent(g: GameScene, iv: IvRun, ev: DayEvent) {
   }
   if (d.form === 'fetch') {
     if (d.fetch) fetchStart(g, iv, d.fetch, d.fetch.i);
+    return;
+  }
+  if (d.form === 'stop') {
+    // rozetteki tahmin: sıradan doğuşun şu anki hızı (düşman / gerçek sn)
+    const row = rowAt(g.t, g.ivS);
+    if (d.stop) stopStart(g, iv, d.stop, ivSpawnN(g, row) / ivGap(g, row), farOff(g).length);
     return;
   }
   const v = g.view(),
@@ -513,6 +527,7 @@ export function ivTick(g: GameScene, iv: IvRun, raw: number, wdt: number) {
   if (iv.doors) doorsTick(g, iv, raw);
   if (iv.fetch) fetchTick(g, iv, raw);
   restTick(g, iv, raw);
+  if (iv.stop) stopTick(g, iv, raw, () => farOff(g));
   iv.clima?.f.tick(now);
   if (!still) for (const m of iv.marks) m.t += wdt; // donuk duvarın işareti de bekler
   iv.marks = iv.marks.filter((m) => m.t < m.T);
@@ -585,7 +600,7 @@ export const ivEndure = (iv: IvRun) => (iv.finale ? siziPay(iv.finale.T) : 0);
 
 /** Uyarı rozetleri (UIScene `drawWaveWarn` grup rozetleriyle birlikte). */
 export function ivWarnings(g: GameScene, iv: IvRun): WarnSrc[] {
-  const out: WarnSrc[] = [],
+  const out: WarnSrc[] = stopWarnings(g, iv),
     now = g.rt,
     v = g.view();
   for (const w of iv.warns) {
@@ -613,6 +628,7 @@ export function ivDraw(g: GameScene, iv: IvRun, gr: Phaser.GameObjects.Graphics)
   if (iv.fetch) fetchDraw(iv, gr);
   if (iv.clima) climaDraw(g, iv);
   if (iv.rest) restDraw(iv, gr);
+  if (iv.stop) stopDraw(g, iv, gr);
   for (const m of iv.marks) {
     const a = Math.min(1, m.t / 0.2) * Math.max(0, Math.min(1, (m.T - m.t) / 0.4));
     gr.lineStyle(2, m.wall ? WALL_COL : 0xff5d73, (m.wall ? 0.55 : 0.7) * a);

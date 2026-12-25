@@ -35,10 +35,12 @@ import {
   firedTap,
   firedZone,
 } from '../systems/fired';
-import { blockOf, nearestDoor, zoneAt } from '../systems/floor-plan';
+import { blockOf, nearestDoor, zoneAt, type PlanDoor } from '../systems/floor-plan';
 import { runVenue, venueData, venueEw, venueMap } from '../systems/venue';
 import { climaOn, climaRun } from '../systems/venue-clima-fx';
 import { restHold, restSafe } from '../systems/venue-rest-fx';
+import type { Bus } from '../systems/venue-stop';
+import { stopDoors, stopEnter, stopExit } from '../systems/venue-stop-fx';
 import type { FiredSceneData } from './FiredScene';
 import { ALIASED } from '../ui/frame-alias';
 import { Audio } from '../systems/audio';
@@ -618,6 +620,8 @@ export interface Enemy {
   elite?: boolean;
   /** yemek kuyruğu üyesi: duvar ve eşyaya takılmaz, düz geçer */
   pass?: boolean;
+  /** mekân durağından inen: önce aracın kapısından çıkar (`venue-stop-fx.ts stopExit`) */
+  exit?: { b: Bus; d: PlanDoor; until: number };
   /** yemek kuyruğunun son kişisi: ince halka, devrilince yiyecek bırakır (elit değil) */
   tail?: { food: PickKind; ring: number };
   /** vuruş başına hasar tavanı (can) */
@@ -2112,8 +2116,9 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     const v = this.view(),
       a0 = this.rng.next() * TAU,
       a = this.flow && near === undefined ? flowAngle(a0, v.w, v.h, this.flow) : a0,
-      R = near ? openDist(v.w, v.h, a, near.inset, near.vy) : spawnDist(v.w, v.h, a, v.edge);
-    return this.spawn(type, this.p.x + Math.cos(a) * R, this.p.y + Math.sin(a) * R);
+      R = near ? openDist(v.w, v.h, a, near.inset, near.vy) : spawnDist(v.w, v.h, a, v.edge),
+      e = this.spawn(type, this.p.x + Math.cos(a) * R, this.p.y + Math.sin(a) * R);
+    return near === undefined ? stopEnter(this, this.iv, e) : e; // mekân durağı: aynı düşman araçtan iner
   }
   /**
    * F6L grup üyesi: açı `b` (radyan; yayı `waves-fx` seçer), uzaklık halka kuralı (spawnDist, FB4) + dışa doğru
@@ -3452,7 +3457,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
         }
         // oda fiziği: oyuncu duvarın ardındaysa akış alanıyla kapıya (doğrudan yol varsa eskisi gibi)
         if (rm && tx === p.x && ty === p.y) {
-          const w = rm.steer(e.x, e.y);
+          const w = (e.exit && stopExit(this, e)) || rm.steer(e.x, e.y); // duraktan inen önce araçtan çıkar
           if (w) {
             tx = w.x;
             ty = w.y;
@@ -3909,7 +3914,11 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     this.drawLights();
     if (this.tut) drawBus(this, this.tut);
     else
-      this.office?.update(this.time.now, this.waves ? openDoors(this, this.waves) : null, this.walls?.shut);
+      this.office?.update(
+        this.time.now,
+        this.waves ? [...openDoors(this, this.waves), ...stopDoors(this.iv)] : null,
+        this.walls?.shut,
+      );
   }
 
   /** Silah efektleri tek bir Graphics katmanına çizilir. */

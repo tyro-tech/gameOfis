@@ -3,9 +3,11 @@
  * `open: true` olan mekân seçilebilir; `map` kat planı profilidir (`office-rooms.json maps`), yoksa modun haritası.
  * Seçim kayıtta (`SaveData.venue`), run başında GameScene `venue` alanına kilitlenir; herkes oradan okur.
  */
-import { ACH, SURVIVOR, type IvEventDef, type SurvivorData } from '../data';
+import { ACH, EVENTS, SURVIVOR, type IvEventDef, type SurvivorData } from '../data';
 import type { SaveData } from './save';
+import { ivEvents } from './interview';
 import { doorTimes } from './venue-doors';
+import { stopTimes } from './venue-stop';
 
 /** seçilebilir mekânlar, veri sırasıyla */
 export const VENUES: string[] = Object.keys(SURVIVOR.venues).filter((id) => SURVIVOR.venues[id].open);
@@ -55,7 +57,8 @@ export const venueMap = (id: string, map: string | null): string | null =>
 /**
  * Mekânın Mülakat verisi: `mix.rows` saat satırının ana tiplerini değiştirir (saat, sayı, aralık, nefes, boss sırası
  * aynı), `rush.queues` imza olaylara kuyruk (`q0`, `q1`…), `restart` yeniden başlatma (`r0`…),
- * `doors` kapı kapanması (`d0`…), `fetch` ıslak imza istemi (`f0`…) ekler. Kuralı olmayan mekânda (Açık Ofis) verinin kendisi döner.
+ * `doors` kapı kapanması (`d0`…), `fetch` ıslak imza istemi (`f0`…), `stop` durak (`b0`…; ötekilerin hepsinden uzağa kayar)
+ * ekler. Kuralı olmayan mekânda (Açık Ofis) verinin kendisi döner.
  */
 export function venueData(id: string, S: SurvivorData = SURVIVOR): SurvivorData {
   const V = S.venues[id],
@@ -63,8 +66,9 @@ export function venueData(id: string, S: SurvivorData = SURVIVOR): SurvivorData 
     Q = V?.rush?.queues,
     R = V?.restart,
     D = V?.doors,
-    F = V?.fetch;
-  if (!rows && !Q && !R && !D && !F) return S;
+    F = V?.fetch,
+    T = V?.stop;
+  if (!rows && !Q && !R && !D && !F && !T) return S;
   const extra: IvEventDef[] = [
     ...(Q?.at ?? []).map((at, i) => ({
       id: `q${i}`,
@@ -99,11 +103,25 @@ export function venueData(id: string, S: SurvivorData = SURVIVOR): SurvivorData 
       fetch: { ...F!, i },
     })),
   ];
-  return {
+  const out = {
     ...S,
     rows: rows ? S.rows.map((r) => (rows[r.at] ? { ...r, types: rows[r.at] } : r)) : S.rows,
     events: extra.length ? [...S.events, ...extra] : S.events,
   };
+  if (T)
+    // boss sırası tohumdan ama saatler sabit: çizelge her tohumda aynı
+    out.events = [
+      ...out.events,
+      ...stopTimes(T, ivEvents(0, EVENTS, out, V), S.scale).map((at, i) => ({
+        id: `b${i}`,
+        at,
+        form: 'stop' as const,
+        type: '',
+        n: 0,
+        stop: T,
+      })),
+    ];
+  return out;
 }
 
 /** Günün tip ağırlığı × mekânınki (`mix.ew`); mekân ağırlığı yoksa günün nesnesi aynen. */

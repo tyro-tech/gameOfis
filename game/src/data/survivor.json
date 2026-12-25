@@ -582,7 +582,68 @@
     "metrobus": {
       "top": "Saha Adayı (Hareketli) · HAT · Anons Sistemi",
       "q": "Ayakta mülakat. Oturacak yer pozisyonla gelir.",
-      "map": "metrobus"
+      "map": "metrobus",
+      "_start": "açılış bandı (events.json q start yerine; onaylı 2026-12-25, approvals/2026-12-25-cati-metrobus-lines.json; stop bandı da oradan)",
+      "start": {
+        "sub": "Metrobüs, aktarma durağı. Ofise hep bir durak kalıyor. 18:00'e kadar dayan.",
+        "subBy": {
+          "pinar": "'Yoldayım' story'si 24 saatte silindi. Hâlâ yoldasın. 18:00'e kadar dayan.",
+          "mahmut": "Cam kenarı, güneş, boş koltuk. Varmasan da olur. 18:00'e kadar dayan.",
+          "ibo": "Hat sonsuz döngüde. Bu sefer kodu sen yazmadın. 18:00'e kadar dayan.",
+          "serkan": "Yolu saatlik yazıyorsun abi. Varmak işine gelmez. 18:00'e kadar dayan.",
+          "hale": "Ofise hiç varılmıyormuş. İlk iyi haber. Neyse. 18:00'e kadar dayan.",
+          "huseyin": "Gecikme için tutanak tuttun. Bütün durak imzaladı. 18:00'e kadar dayan.",
+          "erhan": "Arıza yok, gecikme yok, ofis de yok. Şüphelendin. 18:00'e kadar dayan.",
+          "mehmet": "Kart kaydını inceledin: kırk biniş, sıfır varış. 18:00'e kadar dayan.",
+          "timur": "'Önemli olan yolculuk' derler. Aktarma yapmamışlar. 18:00'e kadar dayan.",
+          "nuri": "Her durakta yeni seyirci geliyor. Ofis bekleyebilir. 18:00'e kadar dayan.",
+          "murat": "Ofis gelmezse çay gelir abim. Termos benden. 18:00'e kadar dayan."
+        }
+      },
+      "_stop": "Durak (survivor-mode.md §5; venue-stop.ts, venue-stop-fx.ts; systems/venue.ts venueData → imza olay form: stop): first saatinden başlayıp her every gerçek sn'de, oyuncuya kapısı r aralığındaki en yakın buses araç warn sn uyarır (eşik ışığı light, rozet), sonra kapıları open sn sonuna kadar açılır. Dolu ana (olay, elit, boss, bant; 5 gerçek sn) düşen durak en yakın boş dakikaya kayar. İnenler ek düşman değil: o sürede doğan herkes (gezgin ve grup) halka yerine araçtan çıkar; sayı group'a varmazsa ekran dışındaki en uzak sıradan düşmanlar araca alınır. Toplam doğuş, anı ve tipi kuralsız koşuyla aynı. Oyuncunun içinde durduğu araç seçilmez; uygun araç yoksa doğuş her zamanki gibi. Boss sahadaysa atlanır. kind: araç kapısının türü (office-rooms.json). Bant (title, sub) yalnız günün ilk durağında.",
+      "stop": {
+        "kind": "bus",
+        "every": 45,
+        "warn": 2,
+        "open": 5,
+        "buses": 2,
+        "group": 16,
+        "r": [160, 520],
+        "first": "09:48",
+        "light": "#ffb454",
+        "title": "İNENLERE ÖNCELİK",
+        "sub": "Her durakta araç kapıları açılır, zombiler iner. Binen yok."
+      },
+      "_mix": "Düşman karışımı (alanlar Otopark `_mix` ile aynı): 11:30'a kadar Açık Ofis satırları; sonra zombie ve wa, 12:30'dan mail, 14:30'dan sinek sürüsü (45 gerçek sn'de bir). onay, fikir, kidemli birer satırda (imza olaylarını tanıtır). Yalnız temas: atıcı yok. Satırın ilk tipi elit olabilir: böcek (sinek) başa yazılmaz.",
+      "mix": {
+        "rows": {
+          "11:30": ["zombie", "wa"],
+          "12:00": ["wa", "zombie"],
+          "12:30": ["zombie", "mail"],
+          "13:00": ["zombie", "wa"],
+          "13:30": ["zombie", "mail", "onay"],
+          "14:00": ["wa", "zombie", "mail"],
+          "14:30": ["zombie", "sinek"],
+          "15:00": ["wa", "mail", "fikir", "sinek"],
+          "15:30": ["zombie", "wa", "mail"],
+          "16:00": ["wa", "zombie"],
+          "16:30": ["zombie", "wa", "kidemli", "sinek"],
+          "17:00": ["wa", "mail", "zombie", "sinek"],
+          "17:30": ["zombie", "wa", "mail", "sinek"]
+        },
+        "ew": {
+          "zombie": 1.5,
+          "wa": 2,
+          "mail": 2,
+          "sinek": 1.5,
+          "cal": 0.5,
+          "bot": 0.5,
+          "dakika": 0.5,
+          "yalaka": 0.5,
+          "torpilli": 0.5,
+          "kidemli": 0.5
+        }
+      }
     }
   },
   "_pay": "Mülakat primi (survivor-mode.md §7.1; interview-result.ts ivPay): taban = (etkisiz/kills + seviye×lv + (t/900)×time + 18:00'e ulaştıysa win) × k + ek prim; sonra dayanma primi ve Teklif Paketi Hisse Opsiyonu çarpanı. Hedef orta profil K0: 18:00 ≈ ₺100, 13:00 ölüm ≈ ₺40 (bot DUMP ölçümü raporda). Kalibrasyon 2026-12-18 (IV=1 orta K0, 16 koşu, hr[].k): 18:00 medyanı 4.880 etkisiz, Sv 18, dayanma +%4 → ₺100; 13:00 medyanı 954 etkisiz, Sv 9,5 → ₺40. Prim çoğunlukla dayanılan süreden: etkisiz terimi küçük (persona/build farkı primi oynatmasın). Eski değer (Hikâye formülü) {kills 24, lv 2,4, time 45, win 45, k 0,5} orta 18:00'de ≈ ₺180 veriyordu. Yeniden kalibrasyon 2026-12-18 (Bedo, zorluk + temas tavanı sonrası): time 64 → 68; K0 orta 18:00'e ulaşan run medyanı ₺96–97 → ₺100–102 (iki tohum seti × 32, dayanma dahil, Hisse yok), güçlü ₺103–104. 7,5 dk (2026-12-18): öldürme ~%25 azaldı, time 68 → 70; K0 orta 18:00 medyanı ₺99–100 (tohum 1 ve 101 × 32), güçlü ₺96–99, orta +YH ₺99,5–102. Loot paketi (Bedo 2026-12-18): ek prim = kırılabilir ₺ + zarf ₺ (loot.json rules.iv.lira, modes.json evoRules.zarf.lira); toplam hedef aynı kalsın diye k 1 → 0,86.",

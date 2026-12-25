@@ -619,6 +619,15 @@ kazandırır. Boss etkilenmez, 18:00 finalinde leke yok. Karışım: 11:30'a kad
 14:00'ten fitne (tavan 2), 14:30'dan sinek sürüsü; onay, fikir, kidemli birer satırda. Zorluk ölçülmedi (hedef orta 18:00
 %35–55).
 
+**Metrobüs kuralı (veride, 2026-12-25; `survivor.json venues.metrobus`: `stop`, `mix`, `start`; mekân kapalı).** Durak:
+09:48'den başlayıp ~45 gerçek sn'de bir (günde 10; dolu ana düşen en yakın boş dakikaya kayar), kapısı oyuncuya 160–520
+birim uzaktaki en yakın 2 araç 2 sn uyarır (eşikte dolan ışık, kapıda rozet, kısa kapı sesi), sonra kapıları 5 sn sonuna
+kadar açılır. İnenler ek düşman değil: o 5 sn'de doğan herkes ekran kenarı yerine araçtan çıkar; sayı 16'ya varmazsa ekran
+dışındaki en uzak sıradan düşmanlar araca alınır. Toplam doğuş, anı ve tipi kuralsız koşuyla aynı, tavan 220 aynı. Oyuncunun
+içinde durduğu araç seçilmez; uygun araç yoksa doğuş her zamanki gibi. Boss sahadaysa atlanır, gelirse biter. Bant yalnız
+günün ilk durağında. Karışım: 11:30'a kadar Açık Ofis; sonra zombie ve wa, 12:30'dan mail, 14:30'dan sinek sürüsü; onay,
+fikir, kidemli birer satırda; atıcı yok. Zorluk ölçülmedi (hedef orta 18:00 %35–55).
+
 **Düzen eskizleri** (3×3 blok, blok 320 birim; `L` lobi/giriş bloğu, `·` açık alan, `#` duvar/raf/sütun, `=` cam):
 
 ```
