@@ -382,19 +382,17 @@ function arm(pad: InkPad, r0: number, r1: number, rim: boolean, ...p: Pt[]) {
   ]);
   return m;
 }
-/** cepteki el: bilek manşetten çıkar, dört parmak cebin içinde, başparmak ağzın dışında kalır */
-function pocketArm(pad: InkPad) {
-  const S: Pt = [49, 155],
-    W: Pt = [58, 280];
+/** dikişli cep; `full`: içinde el var (bilek arkada, kabarık) */
+function pocket(pad: InkPad, full = true) {
   // bilek ve el sırtı
   const wrist = T(6.4, 8.6, [57, 276], [51, 304]);
-  pad.shape(wrist, P.skin, [[P.skinSh, edge(wrist, 4, 0)]]);
-  // dikişli cep: elin üstünü örter
+  if (full) pad.shape(wrist, P.skin, [[P.skinSh, edge(wrist, 4, 0)]]);
+  // elin üstünü örter
   const bag = C([33, 294], [57, 291], [59, 300], [58, 334], [54, 339], [38, 340], [34, 335]);
   pad.shape(bag, P.knit, [
     [P.knitLo, stitch],
     // elin cepteki kabarıklığı
-    [P.knitHi, C([39, 306], [47, 304], [50, 312], [46, 324], [40, 320])],
+    ...(full ? ([[P.knitHi, C([39, 306], [47, 304], [50, 312], [46, 324], [40, 320])]] as Spots) : []),
     [P.knitSh, edge(bag, 6, 5)],
     [P.rim, edge(bag, 1.6)],
   ]);
@@ -408,6 +406,12 @@ function pocketArm(pad: InkPad) {
     ],
     1,
   );
+}
+/** cepteki el: bilek manşetten çıkar, dört parmak cebin içinde, başparmak ağzın dışında kalır */
+function pocketArm(pad: InkPad, up: number) {
+  const S: Pt = [49, 155 - up],
+    W: Pt = [58, 280];
+  pocket(pad);
   const thumb = T(3, 2.2, [49, 288], [43, 293], [40, 303]);
   pad.shape(thumb, P.skin, [[P.skinSh, edge(thumb, 1.8, 0.6)]]);
   pad.spot(L(1.2, [40.2, 302], [39.8, 304]), P.nail, [P.skin, P.skinSh]);
@@ -419,6 +423,65 @@ function pocketArm(pad: InkPad) {
   pad.shape(cuff, P.knitHi, [
     [P.knit, (x, y) => (((U(x) + R(y) * 0.36 + 200) % 4) + 4) % 4 < 1.7],
     [P.knitSh, edge(cuff, 5, 1)],
+    [P.rim, edge(cuff, 1.8)],
+  ]);
+}
+
+/** kulaklığa kalkan kol: `o` parmak kökleri, `a` elin eğimi (rad, 0 = parmaklar yukarı) */
+export interface HaleTouch {
+  o: Pt;
+  a: number;
+  elbow: Pt;
+}
+const turn =
+  ({ o, a }: HaleTouch) =>
+  ([x, y]: Pt): Pt => [o[0] + x * Math.cos(a) - y * Math.sin(a), o[1] + x * Math.sin(a) + y * Math.cos(a)];
+/** üst kol: saç tutamının arkasında kalır */
+const raisedArm = (pad: InkPad, q: HaleTouch, up: number) =>
+  void arm(pad, 12.6, 12, true, [49, 155 - up], q.elbow);
+/** ön kol ve el: işaret ve orta parmak uzanır, yüzük ve serçe kıvrık, başparmak onların önünde (avuç bize yarım dönük) */
+function touchHand(pad: InkPad, q: HaleTouch) {
+  const at = turn(q),
+    W = at([0.4, 25]),
+    F = (r0: number, r1: number, ...p: Pt[]) => T(r0, r1, ...p.map(at));
+  const base = F(7.2, 5.4, [0.6, 3], [0.4, 27]);
+  pad.shape(base, P.skin, [[P.skinSh, edge(base, 3, 1)]]);
+  const two = [
+    F(2.5, 1.6, [-4.6, 1], [-5.6, -12], [-4.4, -23]),
+    F(2.5, 1.6, [-0.2, 0], [-0.8, -13], [0.4, -25.4]),
+  ];
+  pad.shape((x, y) => two.some((m) => m(x, y)), P.skin);
+  for (const m of two) pad.shape(m, P.skin, [[P.skinSh, edge(m, 1.5, 0.4)]], 1);
+  const curl = [0, 1].map((i) => F(2.4, 1.9, [4.2 + i * 3.4, -3.4 + i * 1.8], [3.8 + i * 3.3, 5 + i * 0.6]));
+  pad.shape((x, y) => curl.some((m) => m(x, y)), P.skin);
+  for (const m of curl) pad.shape(m, P.skin, [[P.skinSh, edge(m, 1.4, 1.2)]], 1);
+  const thumb = F(2.5, 1.8, [-6.4, 10], [-1.4, 7.6], [4, 7]);
+  pad.shape(thumb, P.skin, [[P.skinSh, edge(thumb, 0.4, 1.6)]], 1);
+  // avuç, parmak köklerine çizgisiz bağlanır
+  pad.spot(F(3, 3, [-3.4, 1.4], [1, 2]), P.skin, [INK]);
+  for (const p of [
+    [-4.4, -22.8],
+    [0.4, -25.2],
+  ] as Pt[])
+    pad.spot(F(1.5, 1.2, p, [p[0], p[1] + 1.8]), P.nail, [P.skin, P.skinSh]);
+  // ön kol: dirsekten bileğe; manşet elin kökünü örter
+  const e = q.elbow,
+    d = Math.hypot(W[0] - e[0], W[1] - e[1]),
+    n: Pt = [(W[0] - e[0]) / d, (W[1] - e[1]) / d],
+    w = (s: number, v: number): Pt => [W[0] + n[0] * s - n[1] * v, W[1] + n[1] * s + n[0] * v];
+  arm(pad, 12.4, 9.6, true, e, w(-4, 0));
+  // dirseğin alt yarısı tek parça, iç kıvrım kalır
+  pad.spot(L(7, [e[0] - 11, e[1] - 6], [e[0] - 9, e[1] + 4]), P.knit, [INK]);
+  const cuff = G(w(-8, 10.4), w(2.4, 9), w(2.4, -9), w(-8, -10.4));
+  pad.shape(cuff, P.knitHi, [
+    [
+      P.knit,
+      (x, y) => {
+        const v = (R(y) - W[1]) * n[0] - (U(x) - W[0]) * n[1];
+        return (((v + 200) % 4) + 4) % 4 < 1.7;
+      },
+    ],
+    [P.knitSh, edge(cuff, 4, 1)],
     [P.rim, edge(cuff, 1.8)],
   ]);
 }
@@ -435,30 +498,37 @@ function paste(pad: InkPad, d: Px, dx = 0, dy = 0, keep: (u: number, r: number) 
     if (c && keep(x - 104, y)) pad.px(c, x + AT[0] + dx, y + AT[1] + dy);
   });
 }
-interface Mood {
+type Ink = Parameters<typeof haleInkPose>[0];
+interface Mood extends Pick<Ink, 'eyes' | 'mouth' | 'brow' | 'look'> {
   blink?: boolean;
   /** kulaklığın ışığı açık */
   lit?: boolean;
   /** saç uçlarının kayması (px) */
   sway?: number;
   roll?: boolean;
+  /** iki tutam da dışa açılır (px, uçta) */
+  blow?: number;
 }
 /** yalnız baş: gövde kadrajın dışına itilir, ensedeki koyu kütle silinir (boynu örtmesin) */
-function head({ blink, lit, sway = 0, roll }: Mood): Px {
+function head({ blink, lit, sway = 0, roll, blow = 0, ...f }: Mood): Px {
   let d: Px = [];
   haleInkPose({
     body: [1000, 0],
     head: [-1000, 0],
-    look: roll ? 3 : 2,
+    look: f.look ?? (roll ? 3 : 2),
     lit,
-    eyes: blink ? 'shut' : roll ? 'roll' : 'half',
-    mouth: roll ? 'twist' : 'flat',
+    eyes: f.eyes ?? (blink ? 'shut' : roll ? 'roll' : 'half'),
+    mouth: f.mouth ?? (roll ? 'twist' : 'flat'),
+    brow: f.brow,
     under(pad) {
       // tutam uçları: göğsün üstünden dışa kavislenir, aşağı doğru incelir
       pad.warp = (x, y) => {
         const v = Math.max(0, (y - 44) * K + 1 - 118),
           s = Math.sign(U(x)) || 1,
-          a = Math.abs(U(x)) - sway * s * (v / 60) ** 1.5 - 2.4 * Math.sin(Math.min(1, v / 60) * Math.PI),
+          a =
+            Math.abs(U(x)) -
+            (sway * s + blow) * (v / 60) ** 1.5 -
+            2.4 * Math.sin(Math.min(1, v / 60) * Math.PI),
           n = 1 + 1.15 * Math.max(0, (v - 22) / 44) ** 2;
         return v ? [(Math.max(0, 33.4 + (a - 33.4) * n) * s) / K + MID, y - (v * 0.1) / K] : [x, y];
       };
@@ -493,14 +563,45 @@ function mugArm(): Px {
   return pad.d;
 }
 
-/** Bekleyiş: `t` 1 nefes (üst gövde 1 px iner) */
-export function stageHale(t: 0 | 1 = 0, o: Mood = {}): InkFrame {
-  const pad = stagePad();
-  pad.shift = [0, t];
+/** Bir pozun değişen yanları; boş poz bekleyişin 0. karesidir. Yüz, oran, kıyafet ve ayaklar hep aynı kalır. */
+export interface HalePose extends Mood {
+  /** gövde ve başın inişi (px); `mug` kupanınki: harekette 0, kupa yerinden oynamaz */
+  dip?: number;
+  mug?: number;
+  /** başın gövdeye göre kayması (px) */
+  nod?: Pt;
+  /** omuz silkme (px, yukarı) */
+  shrug?: number;
+  /** hırkanın eteği iki yana açılır (px) */
+  flare?: number;
+  /** cepteki el kulaklığa kalkar */
+  touch?: HaleTouch;
+  /** baştan sonra, kupa ve elden önce: göğsün önünden geçen iz */
+  under?(pad: InkPad): void;
+}
+/** Tek kare. */
+export function halePose(o: HalePose = {}): InkFrame {
+  const pad = stagePad(),
+    dip = o.dip ?? 0,
+    up = o.shrug ?? 0,
+    [nx, ny] = o.nod ?? [0, 0],
+    /** omuz kalkar, belde söner; etek açılır */
+    live = (w: (x: number, y: number) => Pt) =>
+      up || o.flare
+        ? (x: number, y: number): Pt => {
+            const u = x - MID,
+              side = Math.min(1, Math.abs(u * K) / 30);
+            return w(
+              x - (Math.sign(u) * side * (o.flare ?? 0) * ease(y, 250, 380)) / K,
+              y + (up * side * (1 - ease(y, 160, 240))) / K,
+            );
+          }
+        : w;
+  pad.shift = [0, dip];
   // ensedeki saç, sonra hırkanın arkası
   const back = C([-38, 60], [38, 60], [38, 110], [37, 150], [32, 158], [-32, 158], [-37, 150], [-38, 110]);
   pad.shape(back, P.hairLo);
-  pad.warp = KNIT;
+  pad.warp = live(KNIT);
   pad.shape(
     C(
       [-36, 140],
@@ -521,23 +622,32 @@ export function stageHale(t: 0 | 1 = 0, o: Mood = {}): InkFrame {
   pad.shift = [0, 0];
   shoes(pad);
   trousers(pad);
-  pad.shift = [0, t];
-  pad.warp = BODY;
+  pad.shift = [0, dip];
+  pad.warp = live(BODY);
   jumper(pad);
   belt(pad);
-  pad.warp = KNIT;
+  pad.warp = live(KNIT);
   front(pad, -1);
   front(pad, 1);
   pad.warp = null;
   collar(pad);
-  pocketArm(pad);
+  if (o.touch) {
+    pocket(pad, false);
+    raisedArm(pad, o.touch, up);
+  } else pocketArm(pad, up);
   // omuz: kolun kökü hırkaya çizgisiz bağlanır
   const el: Pt = [-66, 233];
-  arm(pad, 12.6, 13, false, [-49, 152], [-60, 196], el);
-  paste(pad, head(o), 0, t);
-  paste(pad, mugArm(), 0, 14 + t, (u) => u < 0);
+  arm(pad, 12.6, 13, false, [-49, 152 - up], [-60, 196], el);
+  paste(pad, head(o), nx, dip + ny);
+  pad.shift = [0, 0];
+  o.under?.(pad);
+  paste(pad, mugArm(), 0, 14 + (o.mug ?? 0), (u) => u < 0);
+  pad.shift = [0, dip];
+  if (o.touch) touchHand(pad, o.touch);
   return stageFrame(pad);
 }
+/** Bekleyiş: `t` 1 nefes (üst gövde 1 px iner) */
+export const stageHale = (t: 0 | 1 = 0, o: Mood = {}): InkFrame => halePose({ ...o, dip: t, mug: t });
 /** kayıt: eksen sütunu (figür 5 px sağa oturur, kupa panele değmez) ve taban satırı */
 export const HALE_FOOT: Pt = [CANVAS.at[0] - 5, 543];
 /** tabanların [x, y, yarı en]i: eksene ve taban satırına göre piksel */
