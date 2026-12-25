@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ACH, type AchData } from '../data';
+import { ACH, SURVIVOR, type AchData } from '../data';
 import {
   ACH_TEXT_KEYS,
   achBand,
@@ -21,7 +21,8 @@ import {
 } from './achievements';
 import type { SaveData } from './save';
 
-/** henüz çizilmemiş (kapalı) bir mekânı açan başarım */
+/** kapalı bir mekânı açan başarım: sekiz mekân da açık, bu dosyada Çatı kapatılır (kapalı mekân yolu denensin) */
+SURVIVOR.venues.cati.open = false;
 const SHUT = ACH.goals.find((g) => g.unlock.length === 1 && g.unlock[0].stage && !isLive(g.unlock[0]))!;
 const sv = (o: object = {}) => ({ gold: 0, up: {}, ...o }) as unknown as SaveData;
 const run = (o: Partial<AchRun> = {}): AchRun => ({

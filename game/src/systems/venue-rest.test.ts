@@ -87,14 +87,14 @@ beforeEach(() => vi.restoreAllMocks());
 
 describe('Çatı: veri ve karışım (venues.cati)', () => {
   const ev = ivEvents(1, EVENTS, S, V);
-  it('sayılar kilitli; bant süreyi ve hakkı doğru söyler; açılış bandı mekândan, her personaya; mekân kapalı', () => {
+  it('sayılar kilitli; bant süreyi ve hakkı doğru söyler; açılış bandı mekândan, her personaya; mekân açık', () => {
     expect([R.max, R.sec, R.gap, R.near]).toEqual([3, 5, 60, 90]);
     expect(R.title).toBeTruthy();
     expect(R.sub).toContain(`${R.sec} sn`);
     expect(R.sub).toContain(`${R.max} hak`);
     expect(ev.find((e) => e.q === 'start')).toMatchObject({ sub: V.start!.sub, subBy: V.start!.subBy });
     expect(Object.keys(V.start!.subBy!).sort()).toEqual(Object.keys(PERSONA).sort());
-    expect(V.open).toBeUndefined();
+    expect(V.open).toBe(true);
   });
   it('kural yalnız burada; öteki mekânların verisi ve çizelgesi aynı', () => {
     for (const [id, v] of Object.entries(SURVIVOR.venues))

@@ -508,6 +508,7 @@
       "top": "Mola Kotası Planlama Uzmanı · ÇATI · CEO",
       "q": "Resmî değil, terasta konuşuyoruz. Not alınıyor.",
       "map": "cati",
+      "open": true,
       "_start": "açılış bandı (events.json q start yerine; onaylı 2026-12-25, approvals/2026-12-25-cati-metrobus-lines.json; rest bandı da oradan)",
       "start": {
         "sub": "Çatı, teknik teras. Mola günde üç, zombi sınırsız. 18:00'e kadar dayan.",
@@ -583,6 +584,7 @@
       "top": "Saha Adayı (Hareketli) · HAT · Anons Sistemi",
       "q": "Ayakta mülakat. Oturacak yer pozisyonla gelir.",
       "map": "metrobus",
+      "open": true,
       "_start": "açılış bandı (events.json q start yerine; onaylı 2026-12-25, approvals/2026-12-25-cati-metrobus-lines.json; stop bandı da oradan)",
       "start": {
         "sub": "Metrobüs, aktarma durağı. Ofise hep bir durak kalıyor. 18:00'e kadar dayan.",

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { ED, EVENTS, PERSONA, SURVIVOR } from '../data';
 import { venueCols } from '../ui/venue-place';
 import { allVariants, mapOf } from './floor-plan';
@@ -18,6 +18,13 @@ import {
   VENUES,
 } from './venue';
 import { wallRuleOf } from './walls';
+
+// sekiz mekân da açık; kapalı mekân yolu (kayıttan ve düz adresten açılmaz) Çatı burada kapatılarak denenir
+vi.mock('../data', async (orig) => {
+  const d = await orig<typeof import('../data')>();
+  d.SURVIVOR.venues.cati.open = false;
+  return d;
+});
 
 describe('Survivor mekânı', () => {
   it('seçilebilir mekânlar: varsayılan ilk sırada, haritası olan her mekânın kat planı var', () => {

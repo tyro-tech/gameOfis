@@ -181,14 +181,14 @@ describe('Metrobüs: çizelge ve veri (venues.metrobus)', () => {
     expect(stopAt(D.warn, D)).toEqual({ warn: 1, open: true, done: false });
     expect(stopAt(D.warn + D.open, D).done).toBe(true);
   });
-  it('durak yalnız burada; öteki mekânların olayları aynı; mekân kapalı', () => {
+  it('durak yalnız burada; öteki mekânların olayları aynı; mekân açık', () => {
     for (const [id, v] of Object.entries(SURVIVOR.venues))
       if (id !== 'metrobus') {
         expect(v.stop, id).toBeUndefined();
         expect(venueData(id).events.some((e) => e.form === 'stop')).toBe(false);
       }
     expect(venueData('acik')).toBe(SURVIVOR);
-    expect(V.open).toBeUndefined();
+    expect(V.open).toBe(true);
     const cut = (l: typeof ev) =>
       l
         .filter((e) => e.do !== 'banner' && !/^b\d/.test(e.id ?? ''))
