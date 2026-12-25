@@ -838,6 +838,14 @@ describe('Çatı terası (maps.cati)', () => {
     expect(rooms.map(({ zone }) => zone)).toEqual(['teknik']);
     const keys = expandVariant(rooms[0].v, false, 'cati').walls.filter((w) => w.door);
     expect([...new Set(keys.map((w) => w.key))].sort()).toEqual(['pk_door_h_0', 'pk_door_v_0']);
+    // kapıların önü boş: süs de durmaz (engel sanılıyor)
+    for (const mirror of [false, true]) {
+      const loc = expandVariant(rooms[0].v, mirror, 'cati');
+      expect(loc.doors).toHaveLength(2);
+      for (const d of loc.doors)
+        for (const it of loc.items)
+          expect(hit(itemRect(it), { x: d.x - 28, y: d.y - 28, w: 56, h: 56 }), it.key).toBe(false);
+    }
     let ac = 0,
       mast = 0,
       n = 0;

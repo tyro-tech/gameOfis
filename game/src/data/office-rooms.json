@@ -4004,7 +4004,7 @@
       },
       "obstacle": { "areaMax": 0.03, "gapMin": 200 },
       "lobby": {
-        "floor": { "pattern": "tile", "a": "#bebaae", "b": "#c6c2b5" },
+        "floor": { "pattern": "tile", "a": "#d1bda1", "b": "#d5c1a5" },
         "variant": {
           "id": "lobby",
           "pads": [
@@ -4030,11 +4030,11 @@
           ]
         }
       },
-      "corridor": { "pattern": "tile", "a": "#bebaae", "b": "#c6c2b5" },
+      "corridor": { "pattern": "tile", "a": "#d1bda1", "b": "#d5c1a5" },
       "zones": {
         "terrace": {
           "weight": 0,
-          "floor": { "pattern": "tile", "a": "#bebaae", "b": "#c6c2b5" },
+          "floor": { "pattern": "tile", "a": "#d1bda1", "b": "#d5c1a5" },
           "variants": [
             {
               "id": "terrace-a",
@@ -4092,7 +4092,7 @@
         },
         "klima": {
           "weight": 40,
-          "floor": { "pattern": "tile", "a": "#bebaae", "b": "#c6c2b5" },
+          "floor": { "pattern": "tile", "a": "#d1bda1", "b": "#d5c1a5" },
           "variants": [
             {
               "id": "klima-a",
@@ -4128,7 +4128,7 @@
         },
         "panel": {
           "weight": 15,
-          "floor": { "pattern": "tile", "a": "#bebaae", "b": "#c6c2b5" },
+          "floor": { "pattern": "tile", "a": "#d1bda1", "b": "#d5c1a5" },
           "variants": [
             {
               "id": "panel-a",
@@ -4149,7 +4149,7 @@
         },
         "gen": {
           "weight": 12,
-          "floor": { "pattern": "tile", "a": "#bebaae", "b": "#c6c2b5" },
+          "floor": { "pattern": "tile", "a": "#d1bda1", "b": "#d5c1a5" },
           "variants": [
             {
               "id": "gen-a",
@@ -4175,7 +4175,7 @@
         },
         "mast": {
           "weight": 8,
-          "floor": { "pattern": "tile", "a": "#bebaae", "b": "#c6c2b5" },
+          "floor": { "pattern": "tile", "a": "#d1bda1", "b": "#d5c1a5" },
           "variants": [
             {
               "id": "mast-a",
@@ -4192,7 +4192,7 @@
         },
         "mola": {
           "weight": 8,
-          "floor": { "pattern": "tile", "a": "#bebaae", "b": "#c6c2b5" },
+          "floor": { "pattern": "tile", "a": "#d1bda1", "b": "#d5c1a5" },
           "variants": [
             {
               "id": "mola-a",
@@ -4230,7 +4230,7 @@
         },
         "teknik": {
           "weight": 9,
-          "floor": { "pattern": "tile", "a": "#bebaae", "b": "#c6c2b5" },
+          "floor": { "pattern": "tile", "a": "#d1bda1", "b": "#d5c1a5" },
           "variants": [
             {
               "id": "teknik-a",
@@ -4238,12 +4238,12 @@
                 { "x": 70, "y": 52, "w": 148, "h": 113, "style": "slab" },
                 { "x": 120, "y": 162, "w": 32, "h": 32, "style": "path" },
                 { "x": 176, "y": 92, "w": 20, "h": 9, "style": "shade" },
-                { "x": 81, "y": 197, "w": 62, "h": 3, "style": "shade" }
+                { "x": 173, "y": 181, "w": 62, "h": 3, "style": "shade" }
               ],
               "items": [
                 ["ct_board", 104, 80],
                 ["ct_reel", 186, 84],
-                ["ct_tray", 112, 196]
+                ["ct_tray", 204, 180]
               ],
               "rooms": [
                 {
