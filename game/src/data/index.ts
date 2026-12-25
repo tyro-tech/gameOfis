@@ -1588,6 +1588,42 @@ export interface VenueFetch {
   title?: string;
   sub?: string;
 }
+/**
+ * Mola alanı (systems/venue-rest.ts): oyuncu `pad` zeminindeyken ve `near` birim içinde düşman varken kendiliğinden
+ * başlar; `sec` sn düşman giremez, temas işlemez
+ */
+export interface VenueRest {
+  /** mola zemini (`office-rooms.json` pads `style`) */
+  pad: string;
+  /** run başına en çok (bant metni aynı sayıyı söyler) */
+  max: number;
+  /** süre (sn; bant metni aynı sayıyı söyler) */
+  sec: number;
+  /** iki mola arası en az gerçek sn */
+  gap: number;
+  near: number;
+  /** içeride kalan düşmanın itilme hızı (birim/sn) */
+  push: number;
+  /** kenar ışığı ve kalan hak yazısının rengi */
+  light: string;
+  title?: string;
+  sub?: string;
+}
+/** Klima bölgeleri (systems/venue-clima.ts): `by` kümelerinin önünde leke; tür `swap` gerçek sn'de bir yer değiştirir */
+export interface VenueClima {
+  by: string[];
+  swap: number;
+  /** değişimin yumuşaması (sn; yarısı sönme, yarısı dolma) */
+  fade: number;
+  /** sıcakta düşman hızı katı */
+  hot: number;
+  /** soğukta oyuncu ve düşman hızı katı */
+  cold: { hero: number; foe: number };
+  /** lekenin yarım eni (birim) */
+  r: number;
+  /** leke kareleri (`office` dokusu, üçer kare) */
+  art: { hot: string; cold: string };
+}
 /** Survivor mekânı: kart metni + kendi kuralı (alan yoksa Açık Ofis davranışı) */
 export interface IvVenue {
   top: string;
@@ -1603,6 +1639,8 @@ export interface IvVenue {
   doors?: VenueDoors;
   treat?: VenueTreat;
   fetch?: VenueFetch;
+  rest?: VenueRest;
+  clima?: VenueClima;
   /** açılış bandı (events.json `q: start` yerine) */
   start?: { sub: string; subBy?: Record<string, string> };
 }

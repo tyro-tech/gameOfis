@@ -603,9 +603,21 @@ kapandığında salonda olana masanın uzak ucuna sırayla çay, simit; run baş
 | Yemekhane | ₺113 | 0 | 4234 | ₺96 |
 
 **Çatı kuralları (Cenk 2026-12-17: "Kalsın, dikkatli"):** kenara itme ya da düşürme mekaniği yok; çatıda ölüm ve kaybetme
-animasyonu standart olanla aynı; kenar yüksek korkuluk ya da cam panelle kapalı çizilir (yürünemez, görünmez kenar yok);
+animasyonu standart olanla aynı; çatının kenarı hiç görünmez, zemin sonsuz terastır (korkuluk, boşluk, şehir çizilmez);
 mizah sistemden gelir. Mekanik: **mola alanı** run başına 3 kez 5 sn güvenli bölge (mola kotası); **klima üniteleri** iki
 bölge kurar: sıcak bölgede düşman hızı +%15, soğuk bölgede oyuncu hızı −%10, 40 sn'de bir yer değiştirir. Rüzgâr ya da itme yok.
+
+**Çatı kuralı (veride, 2026-12-25; `survivor.json venues.cati`: `rest`, `clima`, `mix`, `start`; mekân
+kapalı).** Mola: oyuncu ahşap deck'in üstündeyken (lobinin hemen altındaki blokta her tohumda var) 90 birim içinde
+sıradan düşman varsa kendiliğinden başlar, 5 gerçek sn. İçeridekiler en yakın boş kenara yumuşakça itilir (70 birim/sn),
+yenisi giremez, deck'teki oyuncuya temas (hasar, dondurma, yapışma) işlemez; silahlar çalışır. Oyuncu deck'ten çıkarsa
+koruma durur, süre akar. Run başına 3 hak, bir molanın bitişinden sonrakine en az 60 gerçek sn. Boss sahadayken başlamaz,
+sürerken boss gelirse biter. Kenarda süreyle kısalan ince ışık; başlarken kalan hak uçar (`2/3`), bant yalnız günün ilk molasında. Klima: her klima
+kümesinin önünde bir leke (yarım en 64 birim); tür tohumdan, 40 gerçek sn'de bir hepsi yer değiştirir (1,6 sn'de sönüp
+dolar, etki de aynı eğriyle). Sıcakta sıradan düşman ×1,15; soğukta oyuncu ×0,9, sıradan düşman ×0,8: soğuğa düşman çekmek
+kazandırır. Boss etkilenmez, 18:00 finalinde leke yok. Karışım: 11:30'a kadar Açık Ofis; sonra yalaka, 12:00'den dakika,
+14:00'ten fitne (tavan 2), 14:30'dan sinek sürüsü; onay, fikir, kidemli birer satırda. Zorluk ölçülmedi (hedef orta 18:00
+%35–55).
 
 **Düzen eskizleri** (3×3 blok, blok 320 birim; `L` lobi/giriş bloğu, `·` açık alan, `#` duvar/raf/sütun, `=` cam):
 
@@ -621,10 +633,10 @@ Arşiv            Çatı              Metrobüs          Yemekhane
 [#·#·#][#·#][#·#] [·  klima  ·  ]   [=================] [tepsi|tepsi|tepsi]
 [#·#·#][ L ][#·#] [panel  L  mola]  [kapı  L   kapı   ]  [masa ][ L ][masa]
 [#·#·#][#·#][#·#] [·  anten  jen ]  [=================] [mutfak][kasa][masa]
- raf labirenti     korkuluk kapalı   y ekseni 3 blok    kuyruk koridorları
+ raf labirenti     sonsuz teras      y ekseni 3 blok    kuyruk koridorları
 ```
 
-- **Kabul (her mekân):** `walls.test` her odadan iki çıkış; Metrobüs ve Sunucu'da oyuncunun yürünebilir genişliği ≥ 3 karakter (120 birim); Çatı'da harita kenarı korkuluk hücresi, yürünür kenar 0; aynı tohum aynı kat planı.
+- **Kabul (her mekân):** `walls.test` her odadan iki çıkış; Metrobüs ve Sunucu'da oyuncunun yürünebilir genişliği ≥ 3 karakter (120 birim); Çatı'da kenar hiç görünmez (sonsuz teras); aynı tohum aynı kat planı.
 - **Üretim:** önce Açık Ofis + Yemekhane + Toplantı + Sunucu (bölgeler var, S–M). Otopark, Arşiv, Çatı Artist işi (L). Metrobüs commute varlıklarıyla M.
 
 ---

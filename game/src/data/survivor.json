@@ -507,7 +507,77 @@
     "cati": {
       "top": "Mola Kotası Planlama Uzmanı · ÇATI · CEO",
       "q": "Resmî değil, terasta konuşuyoruz. Not alınıyor.",
-      "map": "cati"
+      "map": "cati",
+      "_start": "açılış bandı (events.json q start yerine; onaylı 2026-12-25, approvals/2026-12-25-cati-metrobus-lines.json; rest bandı da oradan)",
+      "start": {
+        "sub": "Çatı, teknik teras. Mola günde üç, zombi sınırsız. 18:00'e kadar dayan.",
+        "subBy": {
+          "pinar": "Konuma 'sahil' yazdın. Zombiler şezlong soruyor. 18:00'e kadar dayan.",
+          "mahmut": "Güneş paneli bütün gün yatıyor, adı verim. Deftere yazdın. 18:00'e kadar dayan.",
+          "ibo": "Anten ne işe yarıyor, bilen yok. O yüzden dokunmadın. 18:00'e kadar dayan.",
+          "serkan": "Güneşe kartvizit bıraktın abi. Panel dönüş yapacak. 18:00'e kadar dayan.",
+          "hale": "Molaya çıktın. 'Bir dakikan var mı?' da çıktı. Neyse. 18:00'e kadar dayan.",
+          "huseyin": "Mola talebin onay zincirinde. Son halka molada. 18:00'e kadar dayan.",
+          "erhan": "Barometren güneş diyor. Klima aynı fikirde değil. 18:00'e kadar dayan.",
+          "mehmet": "Şemsiyede kayıt cihazı aradın. Kendininkini buldun. 18:00'e kadar dayan.",
+          "timur": "Güneş bütün işi yapar. Raporu panel yazar. 18:00'e kadar dayan.",
+          "nuri": "Güneş bugün senin için çıktı. Paneller gücendi. 18:00'e kadar dayan.",
+          "murat": "Terasta herkes açık konuşur abim. Çayı ağır dökerim. 18:00'e kadar dayan."
+        }
+      },
+      "_rest": "Mola alanı (survivor-mode.md §5; venue-rest.ts, venue-rest-fx.ts): oyuncu pad işaretinin (deck) üstündeyken ve near birim içinde sıradan düşman varken mola kendiliğinden başlar. sec sn boyunca deck'tekiler push birim/sn ile en yakın boş kenara itilir, yenisi giremez, deck'teki oyuncuya temas işlemez; silahlar çalışır. Run başına en çok max, bir molanın bitişiyle sonrakinin başı arası en az gap gerçek sn. Boss sahadayken başlamaz, sürerken boss gelirse biter. light: kenar ışığı (süreyle kısalır) ve kalan hak yazısı. Bant (title, sub) yalnız günün ilk molasında; metin yoksa bant yok. max ve sec bant metninde yazıyor: değiştirme.",
+      "rest": {
+        "pad": "deck",
+        "max": 3,
+        "sec": 5,
+        "gap": 60,
+        "near": 90,
+        "push": 70,
+        "light": "#ffd27a",
+        "title": "MOLANIZ ONAYLANDI",
+        "sub": "Mola alanına 5 sn düşman giremez. Günde 3 hak, yarına devretmez."
+      },
+      "_clima": "Klima bölgeleri (venue-clima.ts, venue-clima-fx.ts): by kümelerinin önünde birer leke (yarım en r birim, art kareleri). Tür tohumdan; swap gerçek sn'de bir hepsi yer değiştirir, etki ve görsel fade sn'de yumuşak döner. hot: sıcakta sıradan düşman hızı katı; cold: soğukta oyuncu (hero) ve sıradan düşman (foe) hızı katı. Boss etkilenmez; 18:00 finalinde leke yok.",
+      "clima": {
+        "by": ["ct_ac_b", "ct_ac_c"],
+        "swap": 40,
+        "fade": 1.6,
+        "hot": 1.15,
+        "cold": { "hero": 0.9, "foe": 0.8 },
+        "r": 64,
+        "art": { "hot": "ct_sicak", "cold": "ct_soguk" }
+      },
+      "_mix": "Düşman karışımı (alanlar Otopark `_mix` ile aynı): 11:30'a kadar Açık Ofis satırları; sonra yalaka, 12:00'den dakika, 14:00'ten fitne (tavanı 2), 14:30'dan sinek sürüsü (45 gerçek sn'de bir). onay, fikir, kidemli birer satırda (imza olaylarını tanıtır); zombie iki satırda (geçiş). Satırın ilk tipi elit olabilir: böcek (fitne, sinek) başa yazılmaz.",
+      "mix": {
+        "rows": {
+          "11:30": ["yalaka", "zombie", "yalaka"],
+          "12:00": ["dakika", "yalaka"],
+          "12:30": ["dakika", "yalaka", "zombie"],
+          "13:00": ["dakika", "yalaka"],
+          "13:30": ["yalaka", "dakika", "onay"],
+          "14:00": ["dakika", "yalaka", "fitne"],
+          "14:30": ["yalaka", "sinek"],
+          "15:00": ["dakika", "yalaka", "fikir", "sinek"],
+          "15:30": ["yalaka", "dakika", "fitne"],
+          "16:00": ["dakika", "yalaka"],
+          "16:30": ["dakika", "yalaka", "kidemli", "sinek"],
+          "17:00": ["dakika", "yalaka", "fitne", "sinek"],
+          "17:30": ["yalaka", "dakika", "fitne", "sinek"]
+        },
+        "ew": {
+          "dakika": 2,
+          "yalaka": 2,
+          "fitne": 1.5,
+          "sinek": 1.5,
+          "zombie": 0.5,
+          "wa": 0.5,
+          "mail": 0.5,
+          "cal": 0.5,
+          "bot": 0.5,
+          "torpilli": 0.5,
+          "kidemli": 0.5
+        }
+      }
     },
     "metrobus": {
       "top": "Saha Adayı (Hareketli) · HAT · Anons Sistemi",

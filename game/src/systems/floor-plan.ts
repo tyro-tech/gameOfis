@@ -485,8 +485,8 @@ export const shutKey = (key: string) => key.replace(/_0$/, '_2');
 export const doorIcon = (kind: string): string | undefined => FLOOR.doorIcon[kind];
 
 const planCache = new Map<string, BlockPlan>();
-/** Bellekli `planBlock` (kapı araması her karede çağrılabilir; en çok 64 blok tutar). */
-function planCached(bi: number, bj: number, seed: number, map?: string | null) {
+/** Bellekli `planBlock` (kapı araması her karede çağrılabilir; en çok 64 blok tutar). Dönen plan ortaktır, değiştirilmez. */
+export function planCached(bi: number, bj: number, seed: number, map?: string | null) {
   const id = `${seed}:${map ?? ''}:${bi},${bj}`;
   let p = planCache.get(id);
   if (!p) {

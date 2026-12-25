@@ -37,6 +37,8 @@ import {
 } from '../systems/fired';
 import { blockOf, nearestDoor, zoneAt } from '../systems/floor-plan';
 import { runVenue, venueData, venueEw, venueMap } from '../systems/venue';
+import { climaOn, climaRun } from '../systems/venue-clima-fx';
+import { restHold, restSafe } from '../systems/venue-rest-fx';
 import type { FiredSceneData } from './FiredScene';
 import { ALIASED } from '../ui/frame-alias';
 import { Audio } from '../systems/audio';
@@ -1649,6 +1651,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     this.office = this.tutorial ? undefined : new Office(this, this.rng.seed, map); // F6M: kat planı run tohumundan
     this.walls = this.office && makeWalls(this.rng.seed, this.cfg.mode, undefined, map); // T5: Hikâye'de kapalı
     this.room = makeRoom(this.walls, wr);
+    if (this.iv) this.iv.clima = climaRun(this.venue, this.walls); // Çatı: klima bölgeleri
     this.hitFrom = null;
     this.loot = this.office ? makeLoot(this, this.cfg, this.venue, map) : null; // C: yalnız loot profili açık mod
     // F6S: grup (ve E2 rozeti) gerçek kat kapısından; seçim simülasyonda, kat planı run tohumundan
@@ -3160,7 +3163,8 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
         (this.kAura ? 0.7 : 1) *
         (this.atkSlowT > 0 ? this.atkSlowK : 1) *
         (this.persona === 'huseyin' ? 1 : this.bugSlow) *
-        (this.storyT > 0 ? 1.1 + 0.1 * (this.perks.story ?? 0) : 1);
+        (this.storyT > 0 ? 1.1 + 0.1 * (this.perks.story ?? 0) : 1) *
+        (climaOn(iv)?.hero(p.x, p.y) ?? 1); // Çatı: soğuk leke (kural yoksa ×1)
       const tw = this.rt < this.tailUntil ? 1 + this.tailMul : 1; // Lodos m2
       // E6: duvara yaslanır, kayar, kapı ağzına süzülür; kapalıyken eski toplama (çarpım sırası aynı: aynı tohum
       // aynı run, balance:gate bit bit aynı kalır)
@@ -3330,10 +3334,13 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     const weak = dossierOf(this.persona).weak;
     bugsPre(this, dt);
     const rm = this.room,
-      rb = this.iv ? rebootNow(this.iv).mul : 1; // Sunucu Odası: yeniden başlatma sonrası hız (yoksa ×1)
+      rb0 = this.iv ? rebootNow(this.iv).mul : 1, // Sunucu Odası: yeniden başlatma sonrası hız (yoksa ×1)
+      cl = climaOn(this.iv), // Çatı: klima bölgeleri (yoksa null)
+      safe = restSafe(this); // Çatı: molada temas işlemez
     for (const e of this.en) {
       if (e.dead) continue;
       const dt = e.boss && !e.seg ? bdt : wdt,
+        rb = cl && !e.boss ? rb0 * cl.foe(e.x, e.y) : rb0,
         ox = e.x,
         oy = e.y; // oda fiziği: adımın başı (hareket sonra duvara kayarak yeniden yürünür)
       e.anim += dt;
@@ -3527,7 +3534,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
           this.enemySay(e, 'Biz bu işi böyle yapıyoruz.');
         }
       }
-      if (e.ally || e.lead === 'x') continue; // Nuri'nin tarafında / BL1 kaçan: dokunmaz, yapışmaz, dondurmaz
+      if (e.ally || e.lead === 'x' || safe) continue; // Nuri'nin tarafında / BL1 kaçan / mola: dokunmaz, yapışmaz, dondurmaz
       if (cd < e.r + 6 && D.bug) bugTouch(this, e);
       // Neyse Hale: bildirim düşmanları (grup, reply-all, toplantı, "bir dakika") ona dokunamaz
       const muted =
@@ -3628,6 +3635,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
           }
         }
       }
+    if (this.iv?.rest) restHold(this, this.iv.rest, dt); // Çatı: mola zemininden dışarı
     this.en = this.en.filter((e) => !e.dead);
     this.bosses = this.bosses.filter((e) => !e.dead);
   }

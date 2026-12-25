@@ -19,7 +19,9 @@ import { freezable, sweepable } from './loot';
 import type { PickKind } from './pickups';
 import { spawnDist } from './spawn-ring';
 import { doorsDraw, doorsTick, doorsWarn, type DoorsRun } from './venue-doors-fx';
+import { climaDraw, type ClimaRun } from './venue-clima-fx';
 import { fetchDraw, fetchStart, fetchTick, type FetchRun } from './venue-fetch-fx';
+import { restDraw, restTick, type RestRun } from './venue-rest-fx';
 import { warnIcon } from './waves';
 import type { WarnSrc } from './waves-fx';
 import { budgetNeed, type ModeBudget } from './xp-budget';
@@ -110,6 +112,10 @@ export interface IvRun {
   doors: DoorsRun | null;
   /** ıslak imza istemi: yerdeki dosya */
   fetch: FetchRun | null;
+  /** mola alanı: süren mola */
+  rest: RestRun | null;
+  /** klima bölgeleri (GameScene create kurar; kuralı olmayan mekânda null) */
+  clima: ClimaRun | null;
   rng: Rng;
 }
 
@@ -136,6 +142,8 @@ export function newIvRun(seed: number): IvRun {
     boot: null,
     doors: null,
     fetch: null,
+    rest: null,
+    clima: null,
     rng: streamRng(seed, 'iv:fx'),
   };
 }
@@ -504,6 +512,8 @@ export function ivTick(g: GameScene, iv: IvRun, raw: number, wdt: number) {
   if (iv.boot) rebootStep(g, iv, wdt);
   if (iv.doors) doorsTick(g, iv, raw);
   if (iv.fetch) fetchTick(g, iv, raw);
+  restTick(g, iv, raw);
+  iv.clima?.f.tick(now);
   if (!still) for (const m of iv.marks) m.t += wdt; // donuk duvarın işareti de bekler
   iv.marks = iv.marks.filter((m) => m.t < m.T);
   iv.warns = iv.warns.filter((w) => now < w.until && (w.ang !== undefined || w.members.some((e) => !e.dead)));
@@ -601,6 +611,8 @@ export function ivDraw(g: GameScene, iv: IvRun, gr: Phaser.GameObjects.Graphics)
   gr.clear();
   if (iv.doors) doorsDraw(g, iv, gr);
   if (iv.fetch) fetchDraw(iv, gr);
+  if (iv.clima) climaDraw(g, iv);
+  if (iv.rest) restDraw(iv, gr);
   for (const m of iv.marks) {
     const a = Math.min(1, m.t / 0.2) * Math.max(0, Math.min(1, (m.T - m.t) / 0.4));
     gr.lineStyle(2, m.wall ? WALL_COL : 0xff5d73, (m.wall ? 0.55 : 0.7) * a);
