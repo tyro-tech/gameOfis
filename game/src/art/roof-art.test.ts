@@ -100,34 +100,60 @@ describe('roof-art (Çatı terası)', () => {
     for (const n of [...ROOF_FRAMES, ...ROOF_ZONES, ...PARKING_DOORS])
       expect(VENUE_PAINT.roof.frames).toContain(n);
   });
-  it('zemin: güneşte solmuş açık gri-bej; Yemekhane kreminden gri, gölgesi serin, beyaz mermiden koyu', () => {
-    for (const h of TONES) {
-      expect(sat(h), `${h} doygunluk`).toBeLessThanOrEqual(76);
-      expect(lum(h), `${h} beyazdan koyu`).toBeLessThan(lum('f4f0e6') - 16);
-    }
-    for (const r of [RAMPS.skin, RAMPS.gravel, RAMPS.paver, RAMPS.slab]) {
-      expect(sat(r[3]), 'doygunluk').toBeLessThanOrEqual(20);
-      expect(ch(r[0])[2], 'gölge ucu serin').toBeGreaterThan(ch(r[0])[0]);
-    }
-    const s = RAMPS.skin;
-    expect(lum(s[3])).toBeGreaterThanOrEqual(175); // gündüz: iç mekân zeminlerinin açık ucunda
-    expect(lum(s[4])).toBeLessThan(lum('f4f0e6') - 45);
-    expect(sat(s[3])).toBeLessThan(sat(PALETTE.canteen.cream[3]) / 2);
-    expect(ch(s[4])[0]).toBeGreaterThan(ch(s[4])[2]); // ışık ucu sıcak
-    // deck kaplamadan bir bakışta ayrılır
-    expect(sat(RAMPS.deck[4]) - sat(s[3])).toBeGreaterThanOrEqual(40);
+  it('zemin 09:00 katmanının altında da güneşli kum: R−B 22…32, Yemekhane kreminden başka tonda; gölge mavi', () => {
+    // UIScene.updateMood: 09:00'da 4d65b4, 0.12 (10:30'a kadar söner). Katman değişirse rampa yeniden ölçülmeli.
+    const game = (h: string) => ch(h).map((v, i) => v * 0.88 + ch('4d65b4')[i] * 0.12),
+      hue = ([r, g, b]: number[]) => (60 * (g - b)) / (r - b),
+      s = RAMPS.skin,
+      sand = game(s[3]),
+      cream = game(PALETTE.canteen.cream[3]);
+    expect(sand[0] - sand[2]).toBeGreaterThanOrEqual(22);
+    expect(sand[0] - sand[2]).toBeLessThanOrEqual(32);
+    expect(hue(cream) - hue(sand), 'kremden kızıl').toBeGreaterThanOrEqual(6);
+    expect(hue(sand), 'pembeye kaçmaz').toBeGreaterThanOrEqual(28);
+    expect(lum(s[3])).toBeGreaterThan(lum(PALETTE.canteen.cream[3])); // gündüz: en açık zemin
+    for (const r of [RAMPS.skin, RAMPS.gravel, RAMPS.paver])
+      for (const h of r.slice(0, 2))
+        expect(ch(h)[2] - ch(h)[0], `${h} serin gölge`).toBeGreaterThanOrEqual(15);
+    // beyaz mail ve mermi: hiçbir ton beyaza yaklaşmaz, güneş lekesi Yemekhane'nin ışık havuzundan açık değil
+    for (const h of TONES) expect(lum(h), h).toBeLessThan(lum('f4f0e6') - 16);
+    expect(lum(s[5])).toBeLessThanOrEqual(lum(PALETTE.canteen.cream[5]));
+    // deck bir bakışta ayrılır: koyu ve doygun
+    expect(lum(s[3]) - lum(RAMPS.deck[4])).toBeGreaterThanOrEqual(25);
+    expect(sat(RAMPS.deck[4]) - sat(s[3])).toBeGreaterThanOrEqual(30);
   });
   it('lacivert takım yürünen zeminlerden ≥ 60 parlaklık farkıyla ayrışır (kaplamada güneş gölgesi dahil)', () => {
     const navy = lum('435a99');
     for (const h of [
       RAMPS.skin[3],
       RAMPS.skin[1],
-      RAMPS.gravel[3],
-      RAMPS.deck[4],
+      RAMPS.gravel[2],
+      RAMPS.deck[3],
       RAMPS.paver[3],
       RAMPS.slab[3],
     ])
       expect(lum(h) - navy, h).toBeGreaterThanOrEqual(60);
+  });
+  it('güneş lekesi: varyanta göre değişir, kaplamanın bir kısmı; üstüne düşen gölge yine mavi', () => {
+    const lit = new Set(RAMPS.skin.slice(4, 6).map((h) => parseInt(h, 16))),
+      seen = new Set<string>();
+    for (const { v } of allVariants(MAP)) {
+      const [marks, bodies] = input(v, false),
+        px = roofFloor(marks, bodies),
+        sun = sunMask(marks, bodies),
+        on: number[] = [];
+      let warm = 0;
+      for (let i = 0; i < PK * PK; i++) {
+        const c = (px[i * 4] << 16) | (px[i * 4 + 1] << 8) | px[i * 4 + 2];
+        if (lit.has(c)) on.push(i);
+        if (sun[i] && RAMPS.skin.slice(2).includes(c.toString(16).padStart(6, '0'))) warm++;
+      }
+      expect(on.length / (PK * PK), v.id).toBeGreaterThan(0.1);
+      expect(on.length / (PK * PK), v.id).toBeLessThan(0.7);
+      expect(warm, `${v.id} gölgede sıcak piksel`).toBe(0);
+      seen.add(on.join());
+    }
+    expect(seen.size).toBe(allVariants(MAP).length);
   });
   it('blok resimleri: rampa renginde, belirlenimci; kenar bütün varyantlarda aynı (dikiş yok)', () => {
     const ok = new Set(TONES.map((h) => parseInt(h, 16))),

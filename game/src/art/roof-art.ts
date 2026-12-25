@@ -9,8 +9,9 @@
  *   `office-art.ts` ile aynı: 1 px `#15171c`, ışık sol üst, alt orta çapa. Yazı yok, tabelada yalnız yukarı ok.
  * - `ct_sicak`, `ct_soguk`: klima kuralının yarı saydam zemin lekeleri (128×104, 3 kare); haritada durmaz, kural koyar.
  * - Zemin: `block-floor.ts` motoru. 64'lük şeritli, güneşte solmuş kaplama; üstüne `pads` işaretleri (çakıl, ahşap deck,
- *   beton servis yolu…). Gündüz hissini gölge verir: katı eşya ve süs sağ alta tek, net kenarlı, serin
- *   gölge atar (`sunMask`). Renk `palette.json roof` rampaları.
+ *   beton servis yolu…). Gündüz hissi sıcak ışık + serin gölge karşıtlığından gelir: kum rengi kaplamada karo karo güneş
+ *   lekesi (`sunPatches`); katı eşya ve süs sağ alta tek, net kenarlı, mavi gölge atar (`sunMask`). Renk `palette.json
+ *   roof` rampaları; oyunun sabah katmanı hesaba katılmıştır (oradaki not).
  *
  * Oyuna `venue-paint.ts` kaydıyla girer (yalnız çatı haritasında).
  */
@@ -620,7 +621,8 @@ const reach = (x: number, y: number, s: number) =>
 /** Dağınık kenarlı leke: 0 dışarı … 4 merkez. Kademe 2×2 hücrede gürültüyle karışır: halka ya da sınır çizgisi yok. */
 const haze = (x: number, y: number, s: number) =>
   Math.max(0, Math.min(4, Math.floor((1 - reach(x, y, s)) * 6 + h2(x >> 1, y >> 1, s) * 1.6 - 0.3)));
-const VEIL = ['', '18', '26', '34', '40'];
+// kum rengi zemin de sıcak: örtü onun üstünde okunacak kadar dolu
+const VEIL = ['', '22', '38', '4c', '5c'];
 /** Sıcak bölge: soluk kızıl-turuncu leke, içinde yatay dalgalanan hava çizgileri (`f` karesinde yavaş yükselir). */
 function hot(f: number): Grid {
   const g = grid(ZW, ZH);
@@ -637,8 +639,8 @@ function hot(f: number): Grid {
       const y = Math.round(y0 + Math.sin((i + k * 3) / 2.8) * 1.5),
         thin = i < 3 || i > L - 4;
       if (reach(x0 + i, y, 95) > 0.8) continue;
-      put(g, x0 + i, y, C.red + (thin ? '3c' : '5a'));
-      if (!thin) put(g, x0 + i, y + 1, C.red + '3c');
+      put(g, x0 + i, y, C.red + (thin ? '5a' : '8c'));
+      if (!thin) put(g, x0 + i, y + 1, C.red + '5a');
     }
   }
   return g;
@@ -724,10 +726,32 @@ function base(): Floor {
       n = h2(x, y, 98);
     // ton şerit başına tek: kademe sınırı şeridin içinden geçmez
     let l = 3 + [0.2, -0.3, 0.35, -0.1, 0.1][s] + (n > 0.985 ? 1 : n < 0.014 ? -1 : 0);
-    if (sx === 0 || y === cut) l -= 1.3;
+    if (sx === 0 || y === cut) l = 2;
     else if (sx === 1 || y === cut + 1) l += 1;
     return [M.skin, l];
   }));
+}
+
+/** güneş gölgesindeki en açık ton (malzeme sırasıyla): gölge güneş lekesinin üstünde de serin kalır */
+const COOL = [1, 2, 2, 2, 2];
+/** güneş lekesi hücresi */
+const TILE = 8;
+/**
+ * Karo karo güneş lekesi: kaplama yer yer bir, ortasında iki yarım ton açık; kenarı hücre hücre seyrelir, halka yok.
+ * Desen varyanta göre değişir (`seed`), blok kenarına doğru ortak desene döner: dikiş ve her blokta aynı leke olmaz.
+ */
+function sunPatches(f: Floor, seed: number) {
+  const v = (x: number, y: number, s: number) => noise(x, y, 80, s) * 0.7 + noise(x, y, 40, s + 1) * 0.3;
+  for (let cy = 0; cy < PK; cy += TILE)
+    for (let cx = 0; cx < PK; cx += TILE) {
+      const d = Math.min(cx, cy, PK - TILE - cx, PK - TILE - cy),
+        w = Math.max(0, Math.min(1, (d - TILE) / 48)),
+        q = v(cx, cy, 120) * (1 - w) + v(cx, cy, seed) * w + (h2(cx, cy, 122) - 0.5) * 0.16;
+      if (q < 0.54) continue;
+      for (let y = cy; y < cy + TILE; y++)
+        for (let x = cx; x < cx + TILE; x++)
+          if (f.mat[idx(x, y)] === M.skin) f.lvl[idx(x, y)] += q > 0.64 ? 2 : 1;
+    }
 }
 
 const each = (p: FloorMark, fn: (x: number, y: number, i: number) => void) => {
@@ -869,14 +893,19 @@ export function sunMask(marks: FloorMark[], bodies: FloorBody[]): Uint8Array {
 /** Bir varyantın 320×320 blok zemini: bütün pikseller `palette.json roof` tonlarındadır. Yönlü işaret yok (ayna aynı). */
 export function roofFloor(marks: FloorMark[], bodies: FloorBody[]): Uint8ClampedArray {
   const sun = sunMask(marks, bodies),
-    all = [...marks, { x: 0, y: 0, w: PK, h: PK, style: '_sun' }];
+    full = { x: 0, y: 0, w: PK, h: PK },
+    all = [{ ...full, style: '_gunes' }, ...marks, { ...full, style: '_golge' }],
+    seed = [...marks, ...bodies].reduce((s, o) => (s * 31 + o.x * 7 + o.y * 13 + o.w) % 9973, 7) + 200;
   // gövde kutusu motora verilmez: iç mekânın yumuşak dip gölgesi yerine güneş gölgesi (dipte 2 piksel bir ton koyu)
   return blockFloor(base(), RGB, all, [], (s) =>
-    s === '_sun'
-      ? (f) => {
-          for (let i = 0; i < sun.length; i++)
-            if (sun[i]) f.lvl[i] = Math.max(0, Math.round(f.lvl[i]) - sun[i]);
-        }
-      : PAINTERS[s],
+    s === '_gunes'
+      ? (f) => sunPatches(f, seed)
+      : s === '_golge'
+        ? (f) => {
+            for (let i = 0; i < sun.length; i++)
+              if (sun[i])
+                f.lvl[i] = Math.max(0, Math.min(COOL[f.mat[i]] + 2 - sun[i], Math.round(f.lvl[i]) - sun[i]));
+          }
+        : PAINTERS[s],
   );
 }
