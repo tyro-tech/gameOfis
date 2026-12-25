@@ -334,7 +334,7 @@
         "kopya": [
           "İki kopyan ardından aynı yolu yürür (4 sn), değdiğine vurur. Aslı gibidir.",
           "Daha sert vurur. +1 kopya.",
-          "+1 kopya, daha sık, daha sert."
+          "+1 kopya, daha sert."
         ],
         "ajans": ["Peşinde kopya sırası: değdiğine vurur, hiç kaybolmaz. Hangisi asıl?"]
       }
