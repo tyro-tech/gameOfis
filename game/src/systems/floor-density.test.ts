@@ -8,10 +8,10 @@ const SEEDS = [1, 7, 101, 301];
 const measure = (seed: number, map: string | null) =>
   density(new WallGrid(seed, FLOOR.collide, undefined, map), -120, -120, 240, 240);
 
-const VENUES = ['otopark', 'yemekhane', 'sunucu'],
+const VENUES = ['otopark', 'yemekhane', 'sunucu', 'arsiv'],
   MAPS = ['modern', ...VENUES];
 /** kendi tavanı olan mekân (raf sıraları engelin kendisi: az ama uzun küme): duvar + katı payı */
-const CAPS: Record<string, { area: number }> = { sunucu: { area: 0.04 } };
+const CAPS: Record<string, { area: number }> = { sunucu: { area: 0.04 }, arsiv: { area: 0.04 } };
 const CASES = MAPS.flatMap((m) => SEEDS.map((s) => [m, s] as const));
 
 describe('engel yoğunluğu (modern kat kabul ölçütü, Survivor mekânları aynı kapıdan)', () => {

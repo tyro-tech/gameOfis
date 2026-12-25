@@ -1,9 +1,9 @@
 // Yemekhane (kat −1; office-rooms.json maps.yemekhane, art/canteen-art.ts) kareleri: lobi, salon, servis hattı, mutfak,
 // kasa, iade, kalabalık an (~180 düşman, XP, düşman mermisi), 3×3 blok kuşbakışı ve "Açık Ofis | Otopark | Yemekhane"
 // yan yana (aynı tohum, aynı kalabalık). Telefon 402×874 (DPR 3), PC 1440×900. Sonraki mekân için SPOTS, ROOM_SPOT ve
-// YAN'a satır ekle (Sunucu Odası: VENUE=sunucu).
+// YAN'a satır ekle (Sunucu Odası: VENUE=sunucu, Arşiv Bodrumu: VENUE=arsiv).
 // Önce derle (`npm run game:build`). Sessiz (?test, --mute-audio, of_mute=1).
-//   npx vite-node game/tools/playtests/2026-12-25-canteen-floor.mjs [klasör]   (VENUE=yemekhane|sunucu, DIST=<dist>,
+//   npx vite-node game/tools/playtests/2026-12-25-canteen-floor.mjs [klasör]   (VENUE=yemekhane|sunucu|arsiv, DIST=<dist>,
 //   SEED=7, ONLY=yer,kalabalik,ozet,kus,kapi,yan,kart)
 import { spawn } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -30,11 +30,23 @@ const SPOTS = {
     klima: ['cool-b', 150, 160],
     kablo: ['cable-b', 144, 150],
   },
+  arsiv: {
+    sokak: ['stacks-b', 144, 150],
+    kose: ['corner-b', 190, 140],
+    imza: ['seal-a', 110, 170],
+    okuma: ['read-a', 144, 190],
+    kompakt: ['compact-a', 144, 150],
+    kabul: ['intake-a', 144, 150],
+  },
 }[VENUE];
 const CROWD = Object.values(SPOTS)[0];
 /** duvarlı odanın karesi (kapı kareleri buradan) ve yan yana karşılaştırılan mekânlar */
-const ROOM_SPOT = { yemekhane: 'mutfak', sunucu: 'izleme' }[VENUE];
-const YAN = VENUE === 'yemekhane' ? ['acik', 'otopark', VENUE] : ['otopark', 'yemekhane', VENUE];
+const ROOM_SPOT = { yemekhane: 'mutfak', sunucu: 'izleme', arsiv: 'imza' }[VENUE];
+const YAN = {
+  yemekhane: ['acik', 'otopark', VENUE],
+  sunucu: ['otopark', 'yemekhane', VENUE],
+  arsiv: ['yemekhane', 'sunucu', VENUE],
+}[VENUE];
 const here = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const OUT = path.resolve(process.argv[2] || path.join(here, `../docs/generated/mekan-${VENUE}`));
 mkdirSync(OUT, { recursive: true });

@@ -105,5 +105,17 @@
     "amber": ["6f5b48", "7a654e", "866f55", "917a5d", "9c8566", "a79070", "b19b7b", "bba787"],
     "green": ["3f6a5e", "467467", "4e7e70", "57887a", "619284", "6c9c8f", "78a69a", "85b0a5"],
     "rubber": ["3d4552", "454e5b", "4e5764", "57606d", "606977", "6a7381", "757e8b", "808995"]
+  },
+  "archive": {
+    "_note": "Arşiv Bodrumu (kat −2) zemin rampaları, koyudan açığa; archive-art.ts okur. Gri adaçayı-zeytin eski linolyum, aşınmış açık yol; Yemekhane'nin kreminden gri, yeşilinden soluk. Orta-açık ve düşük doygun: lacivert takım, koyu saç ve beyaz mermi ayrışsın. OFIS'e girmez.",
+    "lino": ["8d907f", "959887", "9da08f", "a5a897", "adb09f", "b5b8a7", "bdc0af", "c5c8b7"],
+    "path": ["989a8b", "a0a293", "a8aa9b", "b0b2a3", "b8baab", "c0c2b3", "c8cabb", "d0d2c3"],
+    "warm": ["9e9b85", "a6a38d", "aeab95", "b6b39d", "bebba5", "c6c3ad", "cecbb5", "d6d3bd"],
+    "stain": ["868371", "8e8b79", "969381", "9e9b89", "a6a391", "aeab99", "b6b3a1", "bebba9"],
+    "rug": ["8e7d75", "96857d", "9e8d85", "a6958d", "ae9d95", "b6a59d", "beada5", "c6b5ad"],
+    "sheet": ["a19f91", "a9a799", "b1afa1", "b9b7a9", "c1bfb1", "c9c7b9", "d1cfc1", "d9d7c9"],
+    "ink": ["a06e68", "a87670", "b07e78", "b88680", "c08e88", "c89690", "d09e98", "d8a6a0"],
+    "metal": ["515857", "5c6362", "676e6d", "727978", "7d8483", "888f8e", "939a99", "9ea5a4"],
+    "rubber": ["4b5245", "545b4e", "5d6457", "666d60", "6f7669", "787f72", "81887b", "8a9184"]
   }
 }
