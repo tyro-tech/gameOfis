@@ -1,7 +1,7 @@
 import type { Pt } from './cel';
-import { limb, openHand, poly, type SkinTone } from './ibo-ink-figure';
+import { fingers, limb, loc, openHand, poly, type Loc, type SkinTone } from './ibo-ink-figure';
 import { glass, MKEY, MURAT_PAL as P, muratHead, saucer, steam, tray } from './murat-ink-figure';
-import { any, flip, INK, type InkFrame, type InkPad, type Mask } from './pinar-ink';
+import { any, flip, INK, inPoly, type InkFrame, type InkPad, type Mask } from './pinar-ink';
 import { gaze } from './pinar-ink-figure';
 import { C, edge, G, L, px, R, T, U } from './stage-hale';
 import { CANVAS, leg, stageFrame, stagePad, type ClothTone } from './stage-kit';
@@ -48,6 +48,18 @@ const EYES = {
       '...................',
       '....cccccccc.......',
     ],
+    /** gözünün içi güler */
+    joy: [
+      '...................',
+      '...................',
+      '.....vvvvvvvvv.....',
+      '......lllllll......',
+      '....lllllllllll....',
+      '..lllll.....lllll..',
+      '.lll...........lll.',
+      '.l...............l.',
+      '....ccccccccccc....',
+    ],
   },
   BROW = [
     '.......bbbbbbbb......',
@@ -57,7 +69,8 @@ const EYES = {
     'bbbbbbbb..bbbbbbbbbbb',
     'bbb...........bbbbbb.',
   ],
-  SMILE = ['l.............l', '.lllllllllllll.', '...rrrrrrrrr...', '...............', '.....sssss.....'];
+  SMILE = ['l.............l', '.lllllllllllll.', '...rrrrrrrrr...', '...............', '.....sssss.....'],
+  GRIN = ['.lttttttttttl.', '.lttttttttttl.', '..llllllllll..', '...rrrrrrrr...', '.....ssss.....'];
 interface Mood {
   blink?: boolean;
   /** yandan bakış (px) */
@@ -66,10 +79,11 @@ interface Mood {
   /** buharın kıvrımı */
   curl?: 1 | -1;
 }
-function face(pad: InkPad, X: number, row: (y: number) => number, o: Mood) {
+function face(pad: InkPad, X: number, row: (y: number) => number, o: MuratPose) {
   const e = row(645) - 5,
-    m = (q: string[]) => (o.blink ? q : gaze(q, o.look ?? 1)),
-    q = EYES[o.blink ? 'shut' : 'warm'],
+    kind = o.blink ? 'shut' : o.joy ? 'joy' : 'warm',
+    m = (q: string[]) => (kind === 'warm' ? gaze(q, o.look ?? 1) : q),
+    q = EYES[kind],
     [bl, br] = o.brow ?? [0, -1];
   pad.stamp(X - 26, e, m(q), MKEY).stamp(X + 7, e, m(flip(q)), MKEY);
   pad.stamp(X - 27, row(556) - 2 + bl, BROW, MKEY).stamp(X + 6, row(556) - 2 + br, flip(BROW), MKEY);
@@ -84,7 +98,7 @@ function face(pad: InkPad, X: number, row: (y: number) => number, o: Mood) {
   pad.spot(poly([-20, 640], [-6, 640], [-4, 748], [-24, 748]), P.skinHi);
   pad.spot(poly([14, 610], [22, 660], [48, 736], [54, 770], [20, 782], [12, 740]), P.skinSh);
   pad.stamp(X - 7, row(766), ['l.............l', 'll...sssss...ll', '.lllll...lllll.'], MKEY);
-  pad.stamp(X - 7, row(872), SMILE, MKEY);
+  pad.stamp(X - 7, row(872), o.joy ? GRIN : SMILE, MKEY);
 }
 
 // ---------- ayakkabı, pantolon
@@ -376,54 +390,152 @@ function hipArm(pad: InkPad) {
   pad.spot(L(1, [-72, 212], [-78, 221], [-86, 226]), P.navySh, [P.navy, P.navyHi]);
   pad.spot(L(0.9, [-70, 220], [-74, 228]), P.navySh, [P.navy, P.navyHi]);
 }
-/** tepsi: açık avuç alttan taşır, parmak uçları tepsinin altında */
-const TRAY: Pt = [68, 180];
-function trayArm(pad: InkPad, curl: 1 | -1) {
-  const [u, r] = TRAY,
-    q = (a: number, b: number) => px([[a, b]])[0];
+/** tepsiyi taşıyan kol; boş kayıt bekleyişteki yeri */
+export interface MuratTray {
+  /** tepsinin ortası ve dirsek [eksene uzaklık, satır] */
+  o: Pt;
+  elbow: Pt;
+  /** tepsi tek parmağın ucunda (yoksa açık avuçta); avucun eğimi */
+  finger?: boolean;
+  a?: number;
+  /** tepsinin eğimi ve parıltısının açısı (dönüş) */
+  tilt?: number;
+  spin?: number;
+}
+const TRAY: MuratTray = { o: [68, 180], elbow: [78, 250] };
+/** tek parmak yukarı, ötekiler kıvrık, başparmak onların önünde: tepsi bunun ucunda döner */
+function pivot(pad: InkPad, f: Loc) {
+  fingers(
+    pad,
+    f,
+    [
+      [
+        [-70, 20],
+        [-72, -90],
+        [-66, -196],
+      ],
+    ],
+    true,
+    HAND,
+  );
+  const back = loc(
+    f,
+    inPoly([
+      [-104, 0],
+      [-70, -24],
+      [92, -10],
+      [108, 70],
+      [84, 190],
+      [-60, 190],
+      [-104, 90],
+    ]),
+  );
+  pad.shape(back, P.skin, [[P.skinSh, edge(back, 4.4, 1.8)]]);
+  const curl = [-16, 38, 88].map((x, i): Pt[] => [
+    [x, 74 + i * 8],
+    [x - 2, 10 + i * 12],
+    [x + 1, -34 + i * 16],
+  ]);
+  fingers(pad, f, curl, false, HAND);
+  fingers(
+    pad,
+    f,
+    [
+      [
+        [-86, 110],
+        [-30, 96],
+        [34, 74],
+      ],
+    ],
+    false,
+    HAND,
+  );
+}
+function trayArm(
+  pad: InkPad,
+  curl: 1 | -1,
+  { o: [u, r], elbow, finger, a = 0, tilt = 0, spin = 0.4 }: MuratTray,
+) {
+  const q = (x: number, y: number) => px([[x, y]])[0],
+    [eu, er] = elbow;
   sleeve(
     pad,
     1,
     15,
     14,
-    [
-      [54, 154],
-      [66, 196],
-      [78, 248],
-    ],
+    finger
+      ? [[54, 154], elbow]
+      : [
+          [54, 154],
+          [66, 196],
+          [eu, er - 2],
+        ],
     false,
   );
-  sleeve(pad, 1, 14, 10.6, [
-    [78, 250],
-    [u + 1, r + 41],
-  ]);
-  openHand(pad, { o: q(u, r + 29), a: 0 }, HAND);
-  tray(pad, q(u, r), 268, 44, 0, 0.4);
+  if (finger) {
+    sleeve(pad, 1, 14, 10.6, [elbow, [u + 9, r + 52]]);
+    pivot(pad, { o: q(u + 8.5, r + 26), a: 0 });
+  } else {
+    sleeve(pad, 1, 14, 10.6, [elbow, [u + 1, r + 41]]);
+    openHand(pad, { o: q(u, r + 29), a }, HAND);
+  }
+  tray(pad, q(u, r), 268, finger ? 56 : 44, tilt, spin);
   for (const [d, s] of [
     [-15, 1],
     [16, -1],
   ] as [number, 1 | -1][]) {
-    const [x, y] = q(u + d, r - 1);
+    const [x, y] = q(u + d, r - 1 + d * Math.sin(tilt));
     steam(pad, [x, y - 322], 170, (s * curl) as 1 | -1);
     saucer(pad, [x, y], 98);
     glass(pad, [x, y - 8], 292);
   }
 }
 
-/** Bekleyiş: `t` 1 nefes (üst gövde 1 px iner) */
-export function stageMurat(t: 0 | 1 = 0, o: Mood = {}): InkFrame {
-  const pad = stagePad();
+/** Bir pozun değişen yanları; boş poz bekleyişin 0. karesidir. Yüz, oran, kıyafet, beldeki el ve ayaklar hep aynı kalır. */
+export interface MuratPose extends Mood {
+  /** gövde ve başın inişi (px) */
+  dip?: number;
+  nod?: Pt;
+  joy?: boolean;
+  /** saçın tepesi (px, + sağa), önlüğün eteği iki yana (px) */
+  hair?: number;
+  flare?: number;
+  tray?: MuratTray;
+  /** baştan sonra, tepsili koldan önce: göğsün önünden geçen iz */
+  under?(pad: InkPad): void;
+}
+/** Tek kare. */
+export function muratPose(o: MuratPose = {}): InkFrame {
+  const pad = stagePad(),
+    dip = o.dip ?? 0,
+    [nx, ny] = o.nod ?? [0, 0],
+    { flare = 0, hair = 0 } = o;
   shoes(pad);
   trousers(pad);
-  pad.shift = [0, t];
+  pad.shift = [0, dip];
   sweater(pad);
+  if (flare)
+    pad.warp = (x, y) => {
+      const t = Math.max(0, Math.min(1, (R(y) - 262) / 130));
+      return [x - (flare * t * t * Math.max(-1, Math.min(1, U(x) / 46))) / CANVAS.k, y];
+    };
   apron(pad);
+  pad.warp = null;
   collar(pad);
   hipArm(pad);
+  pad.shift = [nx, dip + ny];
+  // saçın tepesi kayar, alın çizgisi ve yüz yerinde
+  if (hair) pad.warp = (x, y) => [x - (hair * Math.max(0, Math.min(1, (480 - y) / 230))) / CANVAS.k, y];
   muratHead(pad, (X, row) => face(pad, X, row, o));
-  trayArm(pad, o.curl ?? 1);
+  pad.warp = null;
+  pad.shift = [0, 0];
+  o.under?.(pad);
+  pad.shift = [0, dip];
+  trayArm(pad, o.curl ?? 1, o.tray ?? TRAY);
   return stageFrame(pad);
 }
+/** Bekleyiş: `t` 1 nefes (üst gövde 1 px iner) */
+export const stageMurat = (t: 0 | 1 = 0, o: Mood = {}): InkFrame => muratPose({ ...o, dip: t });
 /** kayıt: eksen sütunu (figür 3 px sağa oturur, dirsek panele girmez) ve taban satırı */
 export const MURAT_FOOT: Pt = [CANVAS.at[0] - 3, 557];
 /** tabanların [x, y, yarı en]i: eksene ve taban satırına göre piksel */
