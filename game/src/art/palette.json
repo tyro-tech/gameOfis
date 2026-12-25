@@ -94,5 +94,19 @@
     "yellow": ["94783a", "9f8242", "a98c4a", "b39652", "bda05a", "c7aa62", "d1b56c", "dbc178"],
     "dark": ["484e4b", "505754", "58605c", "616965", "6a736e", "737c77", "7e8781", "8a928b"],
     "wet": ["889898", "92a2a1", "9cacaa", "a5b5b2", "aebeba", "b9c7c1", "c4d0c9", "d0dad1"]
+  },
+  "server": {
+    "_note": "Sunucu Odası (kat 23) zemin rampaları, koyudan açığa; server-art.ts okur. Soğuk lacivert-gri yükseltilmiş karo; Otopark betonundan daha mavi ve bir tık açık. ice/mint raf ışığının karoya vurmuş hâli, mist soğuk hava. OFIS'e girmez.",
+    "plate": ["465773", "4f607d", "576988", "5f7392", "687d9b", "7287a5", "7d92af", "899db9"],
+    "perf": ["475e78", "4f6782", "58708c", "617a97", "6b84a1", "758eab", "8099b5", "8ca5bf"],
+    "ice": ["4a6282", "526c8c", "5b7796", "6481a0", "6f8caa", "7a97b4", "86a2be", "92aec8"],
+    "mint": ["4b6775", "53717f", "5c7b88", "668691", "70909a", "7b9ba4", "87a6af", "93b2ba"],
+    "mist": ["657e96", "708aa1", "7b95ab", "869fb4", "90a9bd", "9bb3c6", "a6bdce", "b1c7d6"],
+    "duct": ["2e3a4e", "354257", "3d4a60", "455369", "4e5c73", "57667d", "617088", "6c7b93"],
+    "line": ["6f849b", "788da4", "8297ad", "8ca0b5", "96aabd", "a0b3c5", "abbdcd", "b6c7d5"],
+    "blue": ["34507c", "3b5988", "426394", "4b6da0", "5678aa", "6284b4", "6f90be", "7d9dc8"],
+    "amber": ["6f5b48", "7a654e", "866f55", "917a5d", "9c8566", "a79070", "b19b7b", "bba787"],
+    "green": ["3f6a5e", "467467", "4e7e70", "57887a", "619284", "6c9c8f", "78a69a", "85b0a5"],
+    "rubber": ["313c50", "384459", "404c63", "48556d", "515e77", "5b6881", "66738c", "727f98"]
   }
 }

@@ -232,7 +232,8 @@
     },
     "sunucu": {
       "top": "Geçici Pozisyon (İnsan) · KAT 23 · BEDO AI",
-      "q": "Güçlü yönleriniz? Benimkiler güncellendi."
+      "q": "Güçlü yönleriniz? Benimkiler güncellendi.",
+      "map": "sunucu"
     },
     "toplanti": {
       "top": "Toplantı Sonrası Toplantı Koordinatörü · KAT 22 · İK",
