@@ -18,6 +18,7 @@ import type { PersonaId } from '../data';
 import type { Pt } from './cel';
 import type { ArtFrame } from './hero-look';
 import { ERHAN_FEET, ERHAN_IDLE, ERHAN_SOLE, stageErhan } from './stage-erhan';
+import { ERHAN_MOVE } from './stage-erhan-move';
 import { ERHAN_SHADE, erhanStage } from './stage-erhan-scene';
 import { HALE_FEET, HALE_FOOT, HALE_IDLE, HALE_SHADE, stageHale } from './stage-hale';
 import { HALE_MOVE } from './stage-hale-move';
@@ -31,11 +32,13 @@ import { CANVAS } from './stage-kit';
 import { MAHMUT_FEET, MAHMUT_IDLE, MAHMUT_SOLE, stageMahmut } from './stage-mahmut';
 import { mahmutStage } from './stage-mahmut-scene';
 import { MEHMET_FEET, MEHMET_IDLE, MEHMET_SOLE, stageMehmet } from './stage-mehmet';
+import { MEHMET_MOVE } from './stage-mehmet-move';
 import { MEHMET_SHADE, mehmetStage } from './stage-mehmet-scene';
 import { MURAT_FEET, MURAT_FOOT, MURAT_IDLE, MURAT_SHADE, stageMurat } from './stage-murat';
 import { MURAT_MOVE } from './stage-murat-move';
 import { muratStage } from './stage-murat-scene';
 import { NURI_FEET, NURI_IDLE, NURI_SOLE, stageNuri } from './stage-nuri';
+import { NURI_MOVE } from './stage-nuri-move';
 import { NURI_SHADE, nuriStage } from './stage-nuri-scene';
 import { PINAR_FEET, PINAR_SOLE, stagePinar } from './stage-pinar';
 import { PINAR_MOVE } from './stage-pinar-move';
@@ -128,6 +131,7 @@ export const STAGE: Partial<Record<PersonaId, StageLook>> = {
   erhan: {
     figure: () => stageErhan(),
     idle: ERHAN_IDLE,
+    move: ERHAN_MOVE,
     foot: [CANVAS.at[0], ERHAN_SOLE],
     top: 17,
     cx: 286,
@@ -137,6 +141,7 @@ export const STAGE: Partial<Record<PersonaId, StageLook>> = {
   mehmet: {
     figure: () => stageMehmet(),
     idle: MEHMET_IDLE,
+    move: MEHMET_MOVE,
     foot: [CANVAS.at[0], MEHMET_SOLE],
     top: 7,
     scene: lit(mehmetStage, MEHMET_FEET, MEHMET_SHADE),
@@ -145,6 +150,7 @@ export const STAGE: Partial<Record<PersonaId, StageLook>> = {
   nuri: {
     figure: () => stageNuri(),
     idle: NURI_IDLE,
+    move: NURI_MOVE,
     foot: [CANVAS.at[0], NURI_SOLE],
     top: 30,
     cx: 287,
