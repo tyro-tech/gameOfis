@@ -24,7 +24,8 @@ export function setVenue(sv: Pick<SaveData, 'venue'>, id: string): string {
 
 /**
  * Run'ın mekânı. Mülakat değilse ya da Günün Vakası'ysa hep varsayılan (Vaka skoru aynı katta karşılaştırılır);
- * devam edilen run kendi mekânında sürer. `?test&venue=<id>` yalnız testte seçimi ezer.
+ * devam edilen run kendi mekânında sürer. `?test&venue=<id>` yalnız testte seçimi ezer, henüz kapalı (`open` yok)
+ * mekânı da açar.
  */
 export function runVenue(
   sv: Pick<SaveData, 'venue'>,
@@ -34,7 +35,7 @@ export function runVenue(
   if (known(o.snap)) return o.snap;
   const q = o.search ?? '',
     forced = /[?&]test\b/.test(q) ? /[?&]venue=([a-z]+)/.exec(q)?.[1] : undefined;
-  return known(forced) ? forced : pickVenue(sv);
+  return forced && Object.keys(SURVIVOR.venues).includes(forced) ? forced : pickVenue(sv);
 }
 
 /** mekânın adı (`goals.json survivor.stages`) */

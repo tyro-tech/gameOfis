@@ -126,8 +126,8 @@ interface RawMap {
   lobby?: { floor: FloorStyle; variant?: RawVariant };
   /** haritanın koridor zemini (yoksa üst düzey `corridor`) */
   corridor?: FloorStyle;
-  /** blok zemini varyant başına tek resim (`art/parking-art.ts`); yoksa desen/döşeme + `pads` stilleri */
-  paint?: 'parking';
+  /** blok zemini varyant başına tek resim: çizim kaydı adı (`art/venue-paint.ts`); yoksa desen/döşeme + `pads` */
+  paint?: string;
   /** duvar türü → kapı karesi öneki; yoksa ortak `walls` (Otopark: metal kapı) */
   walls?: Record<string, string>;
   /** lobi tabelası karesi (`office` dokusu); yoksa Kartal Yuvası levhası + yazısı */

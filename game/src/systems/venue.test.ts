@@ -22,7 +22,7 @@ describe('Survivor mekânı', () => {
   it('seçilebilir mekânlar: varsayılan ilk sırada, haritası olan her mekânın kat planı var', () => {
     expect(VENUES[0]).toBe(SURVIVOR.venue);
     expect(VENUES).toContain('otopark');
-    for (const id of VENUES) if (SURVIVOR.venues[id].map) expect(mapOf(SURVIVOR.venues[id].map)).toBeTruthy();
+    for (const v of Object.values(SURVIVOR.venues)) if (v.map) expect(mapOf(v.map)).toBeTruthy();
   });
   it('seçim kayda yazılır; varsayılan alan tutmaz, kapalı ya da bozuk id varsayılana düşer', () => {
     const sv: { venue?: string } = {};
@@ -44,6 +44,12 @@ describe('Survivor mekânı', () => {
     expect(runVenue({}, { iv: true, search: '?test&venue=otopark' })).toBe('otopark');
     expect(runVenue({}, { iv: true, search: '?venue=otopark' })).toBe('acik');
     expect(runVenue({}, { iv: true, search: '?test&venue=yok' })).toBe('acik');
+    // henüz kapalı mekân: yalnız ?test ile açılır, kayıttan ve düz adresten açılmaz
+    const shut = Object.keys(SURVIVOR.venues).find((id) => !SURVIVOR.venues[id].open)!;
+    expect(runVenue({}, { iv: true, search: `?test&venue=${shut}` })).toBe(shut);
+    expect(runVenue({}, { iv: true, search: `?venue=${shut}` })).toBe('acik');
+    expect(runVenue({ venue: shut }, { iv: true, search: '?test' })).toBe('acik');
+    expect(runVenue({}, { iv: true, daily: true, search: `?test&venue=${shut}` })).toBe('acik');
   });
   it('harita: mekânınki, yoksa modunki; haritasız run haritasız kalır', () => {
     expect(venueMap('otopark', 'modern')).toBe('otopark');

@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { drawOfficeArt, officeArtPixels } from '../art/office-art';
-import { PK, parkingFloor } from '../art/parking-art';
+import { PK } from '../art/block-floor';
+import { paintOf } from '../art/venue-paint';
 import { SURVIVOR } from '../data';
 import {
   BLOCK,
@@ -37,6 +38,7 @@ function paint(scene: Phaser.Scene, g: CanvasRenderingContext2D, venue: string, 
   // kendi haritası olmayan mekân Mülakat'ın katında geçer (GameScene ile aynı seçim)
   const map = SURVIVOR.venues[venue]?.map ?? wallRuleOf({ mode: 'survivor', iv: true })?.map,
     M = mapOf(map),
+    art = paintOf(M),
     pic = M?.pic,
     at = pic && allVariants(map).find(({ v }) => v.id === pic.at);
   if (!M || !pic || !at) return;
@@ -45,15 +47,11 @@ function paint(scene: Phaser.Scene, g: CanvasRenderingContext2D, venue: string, 
     // kesit odanın içinde kalır
     clamp = (c: number, n: number) => Math.round(Math.max(0, Math.min(ROOM - n, c - n / 2)));
   g.translate(-clamp(pic.x, w), -clamp(pic.y, h));
-  if (M.paint) {
+  if (art) {
     const move = <R extends { x: number; y: number }>(r: R): R => ({ ...r, x: r.x + rim, y: r.y + rim }),
       floor = document.createElement('canvas');
     floor.width = floor.height = PK;
-    const px = parkingFloor(
-      loc.pads.map(move),
-      solidItems(loc as unknown as BlockPlan, map).map(move),
-      false,
-    );
+    const px = art.floor(loc.pads.map(move), solidItems(loc as unknown as BlockPlan, map).map(move), false);
     floor.getContext('2d')!.putImageData(new ImageData(px as Uint8ClampedArray<ArrayBuffer>, PK, PK), 0, 0);
     g.drawImage(floor, -rim, -rim);
   } else {
@@ -70,20 +68,20 @@ function paint(scene: Phaser.Scene, g: CanvasRenderingContext2D, venue: string, 
     ...loc.walls.map((q) => ({ z: q.y + q.h, put: () => drawOfficeArt(g, q.key, q.x, q.y) })),
     ...loc.items.map((it) => {
       const name = `${it.key}_0`,
-        art = officeArtPixels(name),
-        fr = art || !sp.has(name) ? null : sp.get(name),
-        iw = art?.w ?? fr?.width ?? 0,
-        ih = art?.h ?? fr?.height ?? 0,
+        px = officeArtPixels(name),
+        fr = px || !sp.has(name) ? null : sp.get(name),
+        iw = px?.w ?? fr?.width ?? 0,
+        ih = px?.h ?? fr?.height ?? 0,
         x = Math.round(it.x - iw / 2),
         y = Math.round(it.y - ih / 2);
       return {
         z: it.y + ih / 2,
         put: () => {
-          if (!M.paint && !decorOf(it.key, map)) {
+          if (!art && !decorOf(it.key, map)) {
             g.fillStyle = 'rgba(0,0,0,0.25)';
             g.fillRect(x + 2, y + ih - 2, iw - 4, 4);
           }
-          if (art) drawOfficeArt(g, name, x, y);
+          if (px) drawOfficeArt(g, name, x, y);
           else if (fr)
             g.drawImage(
               fr.source.image as CanvasImageSource,

@@ -57,12 +57,28 @@
     "pk_lit_d": [32, 50],
     "pk_sedan_a": [32, 54],
     "pk_sedan_b": [32, 54],
-    "pk_sedan_d": [32, 54]
+    "pk_sedan_d": [32, 54],
+    "cn_table_a": [80, 32],
+    "cn_table_b": [80, 32],
+    "cn_table_c": [80, 32],
+    "cn_table_v": [32, 80],
+    "cn_counter": [96, 32],
+    "cn_till": [48, 32],
+    "cn_rack": [32, 48],
+    "cn_trays": [22, 26],
+    "cn_wet": [16, 21],
+    "cn_cutlery": [26, 28],
+    "cn_plant": [22, 30],
+    "cn_rope": [54, 20],
+    "cn_stove": [50, 34],
+    "cn_fridge": [28, 44],
+    "cn_prep": [44, 28]
   },
   "anim": {
     "prack": 2,
     "server_rack": 3,
-    "tea_stove": 3
+    "tea_stove": 3,
+    "cn_counter": 3
   },
   "glow": {
     "pdesk": -17,
@@ -1990,6 +2006,297 @@
                   "doors": [
                     { "side": "s", "at": 0.3, "kind": "storage" },
                     { "side": "e", "at": 0.8, "kind": "storage", "spawn": false }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "yemekhane": {
+      "_doc": "Yemekhane, kat −1 (docs/design/survivor-mode.md §5). Alanlar otopark ile aynı; paint = art/canteen-art.ts canteenFloor (kayıt art/venue-paint.ts), pads = CANTEEN_MARKS (lamp lamba havuzu, queue-*/steps-* sıra ve ayak izi, strip sarı kaygan zemin şeridi, steel mutfak karosu, mat paspas, wet su izi, cutlery çatal-kaşık kakması…; oda koordinatı, tepsi yoluna −15'e kadar taşabilir). Aynalı blokta doğu/batı işaretler döner. Metin yok, yalnız kat numarası. Seçim: survivor.json venues.yemekhane.",
+      "_density": "Engel az ve büyük: uzun masa, servis bankosu, kasa, iade arabası; hepsi 16'lık ızgaraya oturur. Eşya payı ≤ %2, duvar + eşya modern kattan az (floor-density.test). Katılar arası ≤ 8 ya da ≥ 44 birim (floor-plan.test). Süste çöp kovası ve sebil yok: kırılabilir (loot.json) sanılmasın.",
+      "pic": { "at": "serve-a", "x": 144, "y": 92 },
+      "paint": "canteen",
+      "walls": { "wall": "cn_door" },
+      "sign": "cn_sign",
+      "spine": { "every": 4, "zone": "aisle" },
+      "solid": ["cn_table_a", "cn_table_b", "cn_table_c", "cn_table_v", "cn_counter", "cn_till", "cn_rack"],
+      "decor": {
+        "alpha": 0.82,
+        "tint": "#c4c2b8",
+        "keys": [
+          "cn_trays",
+          "cn_wet",
+          "cn_cutlery",
+          "cn_plant",
+          "cn_rope",
+          "cn_stove",
+          "cn_fridge",
+          "cn_prep"
+        ]
+      },
+      "obstacle": { "areaMax": 0.02, "gapMin": 170 },
+      "lobby": {
+        "floor": { "pattern": "tile", "a": "#b0a489", "b": "#b9ad90" },
+        "variant": {
+          "id": "lobby",
+          "lines": [{ "x": 64, "y": 0, "w": 160, "h": 16, "wall": "wall" }],
+          "pads": [
+            { "x": 34, "y": 60, "w": 220, "h": 180, "style": "lamp" },
+            { "x": 80, "y": 50, "w": 128, "h": 14, "style": "mat" },
+            { "x": 127, "y": 168, "w": 34, "h": 52, "style": "cutlery" },
+            { "x": 60, "y": 279, "w": 88, "h": 14, "style": "steps-e" }
+          ],
+          "items": [
+            ["elevator", 96, 28],
+            ["elevator", 144, 28],
+            ["elevator", 192, 28],
+            ["cn_plant", 42, 34],
+            ["cn_plant", 246, 34],
+            ["cn_trays", 44, 226],
+            ["cn_cutlery", 74, 226],
+            ["cn_rope", 236, 240]
+          ],
+          "doors": [
+            [96, 48, "s", "elevator"],
+            [144, 48, "s", "elevator"],
+            [192, 48, "s", "elevator"]
+          ]
+        }
+      },
+      "corridor": { "pattern": "tile", "a": "#929f87", "b": "#9ba88f" },
+      "zones": {
+        "aisle": {
+          "weight": 0,
+          "floor": { "pattern": "tile", "a": "#b0a489", "b": "#b9ad90" },
+          "variants": [
+            {
+              "id": "aisle-a",
+              "pads": [
+                { "x": 10, "y": 16, "w": 170, "h": 130, "style": "lamp" },
+                { "x": 130, "y": 160, "w": 150, "h": 120, "style": "lamp" },
+                { "x": 150, "y": -8, "w": 88, "h": 14, "style": "steps-e" },
+                { "x": 38, "y": 282, "w": 60, "h": 8, "style": "strip" }
+              ],
+              "items": [
+                ["cn_table_a", 88, 80],
+                ["cn_plant", 262, 40]
+              ]
+            },
+            {
+              "id": "aisle-b",
+              "pads": [
+                { "x": 0, "y": 10, "w": 190, "h": 160, "style": "lamp" },
+                { "x": 116, "y": 156, "w": 168, "h": 126, "style": "lamp" },
+                { "x": 78, "y": 64, "w": 34, "h": 52, "style": "cutlery" },
+                { "x": 40, "y": 279, "w": 88, "h": 14, "style": "steps-w" }
+              ],
+              "items": [
+                ["cn_table_b", 200, 224],
+                ["cn_plant", 30, 52]
+              ]
+            },
+            {
+              "id": "aisle-c",
+              "pads": [
+                { "x": 130, "y": 40, "w": 156, "h": 180, "style": "lamp" },
+                { "x": 0, "y": 190, "w": 120, "h": 90, "style": "lamp" },
+                { "x": 20, "y": -8, "w": 88, "h": 14, "style": "steps-e" },
+                { "x": 196, "y": 282, "w": 60, "h": 8, "style": "strip" }
+              ],
+              "items": [
+                ["cn_table_v", 208, 136],
+                ["cn_wet", 40, 238]
+              ]
+            }
+          ]
+        },
+        "hall": {
+          "weight": 46,
+          "floor": { "pattern": "tile", "a": "#b0a489", "b": "#b9ad90" },
+          "variants": [
+            {
+              "id": "hall-a",
+              "pads": [
+                { "x": 14, "y": 22, "w": 180, "h": 150, "style": "lamp" },
+                { "x": 120, "y": 150, "w": 160, "h": 130, "style": "lamp" },
+                { "x": 176, "y": 279, "w": 88, "h": 14, "style": "steps-w" }
+              ],
+              "items": [
+                ["cn_table_c", 104, 96],
+                ["cn_plant", 264, 32],
+                ["cn_trays", 262, 238]
+              ]
+            },
+            {
+              "id": "hall-b",
+              "pads": [
+                { "x": 6, "y": 60, "w": 150, "h": 170, "style": "lamp" },
+                { "x": 176, "y": 20, "w": 110, "h": 110, "style": "lamp" },
+                { "x": 190, "y": 206, "w": 54, "h": 32, "style": "wet" },
+                { "x": 60, "y": -8, "w": 88, "h": 14, "style": "steps-e" }
+              ],
+              "items": [
+                ["cn_table_v", 80, 136],
+                ["cn_wet", 218, 200]
+              ]
+            },
+            {
+              "id": "hall-c",
+              "pads": [
+                { "x": 54, "y": 120, "w": 180, "h": 150, "style": "lamp" },
+                { "x": 20, "y": 10, "w": 110, "h": 90, "style": "lamp" },
+                { "x": 200, "y": -5, "w": 60, "h": 8, "style": "strip" }
+              ],
+              "items": [
+                ["cn_table_b", 136, 192],
+                ["cn_plant", 28, 240]
+              ]
+            }
+          ]
+        },
+        "open": {
+          "weight": 16,
+          "floor": { "pattern": "tile", "a": "#b0a489", "b": "#b9ad90" },
+          "variants": [
+            {
+              "id": "open-a",
+              "pads": [
+                { "x": 30, "y": 30, "w": 228, "h": 220, "style": "lamp" },
+                { "x": 127, "y": 118, "w": 34, "h": 52, "style": "cutlery" },
+                { "x": 30, "y": 279, "w": 88, "h": 14, "style": "steps-e" }
+              ],
+              "items": [["cn_plant", 30, 40]]
+            },
+            {
+              "id": "open-b",
+              "pads": [
+                { "x": 0, "y": 20, "w": 150, "h": 140, "style": "lamp" },
+                { "x": 140, "y": 130, "w": 146, "h": 140, "style": "lamp" },
+                { "x": 74, "y": 180, "w": 64, "h": 38, "style": "wet" },
+                { "x": 214, "y": 60, "w": 22, "h": 18, "style": "spill" },
+                { "x": 160, "y": -8, "w": 88, "h": 14, "style": "steps-w" }
+              ],
+              "items": [
+                ["cn_wet", 108, 174],
+                ["cn_cutlery", 252, 236]
+              ]
+            }
+          ]
+        },
+        "serve": {
+          "weight": 13,
+          "floor": { "pattern": "tile", "a": "#b0a489", "b": "#b9ad90" },
+          "variants": [
+            {
+              "id": "serve-a",
+              "pads": [
+                { "x": 54, "y": 24, "w": 180, "h": 70, "style": "steel" },
+                { "x": 96, "y": 46, "w": 96, "h": 14, "style": "mat" },
+                { "x": 40, "y": 60, "w": 208, "h": 150, "style": "lamp" },
+                { "x": 60, "y": 98, "w": 166, "h": 6, "style": "strip" },
+                { "x": 60, "y": 112, "w": 166, "h": 19, "style": "queue-e" },
+                { "x": 100, "y": 279, "w": 88, "h": 14, "style": "steps-w" }
+              ],
+              "items": [
+                ["cn_counter", 144, 80],
+                ["cn_trays", 40, 100],
+                ["cn_cutlery", 38, 136]
+              ]
+            },
+            {
+              "id": "serve-b",
+              "pads": [
+                { "x": 0, "y": 166, "w": 176, "h": 40, "style": "steel" },
+                { "x": 32, "y": 174, "w": 96, "h": 12, "style": "mat" },
+                { "x": 10, "y": 150, "w": 200, "h": 134, "style": "lamp" },
+                { "x": 150, "y": 10, "w": 130, "h": 110, "style": "lamp" },
+                { "x": 16, "y": 232, "w": 166, "h": 6, "style": "strip" },
+                { "x": 16, "y": 246, "w": 166, "h": 19, "style": "queue-w" },
+                { "x": 180, "y": -8, "w": 88, "h": 14, "style": "steps-e" }
+              ],
+              "items": [
+                ["cn_counter", 80, 208],
+                ["cn_rope", 228, 262]
+              ]
+            }
+          ]
+        },
+        "till": {
+          "weight": 9,
+          "floor": { "pattern": "tile", "a": "#b0a489", "b": "#b9ad90" },
+          "variants": [
+            {
+              "id": "till-a",
+              "pads": [
+                { "x": 50, "y": 40, "w": 190, "h": 160, "style": "lamp" },
+                { "x": 90, "y": 80, "w": 60, "h": 18, "style": "mat" },
+                { "x": 110, "y": 134, "w": 19, "h": 130, "style": "queue-n" },
+                { "x": 200, "y": 282, "w": 60, "h": 8, "style": "strip" }
+              ],
+              "items": [
+                ["cn_till", 120, 112],
+                ["cn_rope", 164, 172],
+                ["cn_rope", 164, 226],
+                ["cn_plant", 256, 46]
+              ]
+            }
+          ]
+        },
+        "dish": {
+          "weight": 7,
+          "floor": { "pattern": "tile", "a": "#b0a489", "b": "#b9ad90" },
+          "variants": [
+            {
+              "id": "dish-a",
+              "pads": [
+                { "x": 164, "y": 14, "w": 108, "h": 96, "style": "steel" },
+                { "x": 6, "y": 90, "w": 190, "h": 180, "style": "lamp" },
+                { "x": 164, "y": 114, "w": 108, "h": 6, "style": "strip" },
+                { "x": 236, "y": 82, "w": 27, "h": 13, "style": "drain" },
+                { "x": 70, "y": 40, "w": 90, "h": 14, "style": "steps-e" },
+                { "x": 176, "y": 140, "w": 60, "h": 36, "style": "wet" }
+              ],
+              "items": [
+                ["cn_rack", 192, 56],
+                ["cn_trays", 232, 62],
+                ["cn_trays", 256, 62],
+                ["cn_wet", 244, 146]
+              ]
+            }
+          ]
+        },
+        "kitchen": {
+          "weight": 6,
+          "floor": { "pattern": "tile", "a": "#7d858b", "b": "#868e93" },
+          "variants": [
+            {
+              "id": "kitchen-a",
+              "pads": [
+                { "x": 22, "y": 20, "w": 148, "h": 113, "style": "steel" },
+                { "x": 82, "y": 92, "w": 27, "h": 13, "style": "drain" },
+                { "x": 60, "y": 134, "w": 200, "h": 146, "style": "lamp" },
+                { "x": 58, "y": 142, "w": 60, "h": 8, "style": "strip" },
+                { "x": 186, "y": 279, "w": 88, "h": 14, "style": "steps-e" }
+              ],
+              "items": [
+                ["cn_fridge", 48, 58],
+                ["cn_stove", 90, 52],
+                ["cn_prep", 140, 50],
+                ["cn_cutlery", 256, 40]
+              ],
+              "rooms": [
+                {
+                  "x": 16,
+                  "y": 16,
+                  "w": 160,
+                  "h": 112,
+                  "wall": "wall",
+                  "doors": [
+                    { "side": "s", "at": 0.4, "kind": "kitchen" },
+                    { "side": "e", "at": 0.75, "kind": "kitchen", "spawn": false }
                   ]
                 }
               ]

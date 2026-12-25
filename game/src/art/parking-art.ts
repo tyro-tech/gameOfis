@@ -23,6 +23,28 @@ import {
   wallPiece,
   type Grid,
 } from './office-art';
+import {
+  PK,
+  add,
+  arrow,
+  bar,
+  blob,
+  blockFloor,
+  codeBox,
+  glyphs,
+  h2,
+  idx,
+  inB,
+  layFloor,
+  noise,
+  pool,
+  rampRgb,
+  stain,
+  type Floor,
+  type FloorBody,
+  type FloorMark,
+  type Painter,
+} from './block-floor';
 import PALETTE from './palette.json';
 
 const T = PALETTE.parking;
@@ -364,35 +386,6 @@ function valet(): Grid {
   return outline(g);
 }
 
-// ── Harf / rakam (5×7) ───────────────────────────────────────────────────────
-
-const GLYPH: Record<string, string[]> = {
-  A: ['.###.', '#...#', '#...#', '#####', '#...#', '#...#', '#...#'],
-  B: ['####.', '#...#', '#...#', '####.', '#...#', '#...#', '####.'],
-  C: ['.####', '#....', '#....', '#....', '#....', '#....', '.####'],
-  D: ['####.', '#...#', '#...#', '#...#', '#...#', '#...#', '####.'],
-  E: ['#####', '#....', '#....', '####.', '#....', '#....', '#####'],
-  F: ['#####', '#....', '#....', '####.', '#....', '#....', '#....'],
-  '1': ['..#..', '.##..', '..#..', '..#..', '..#..', '..#..', '.###.'],
-  '2': ['####.', '....#', '....#', '.###.', '#....', '#....', '#####'],
-  '3': ['####.', '....#', '....#', '.###.', '....#', '....#', '####.'],
-  '4': ['#...#', '#...#', '#...#', '#####', '....#', '....#', '....#'],
-  '5': ['#####', '#....', '#....', '####.', '....#', '....#', '####.'],
-  '6': ['.####', '#....', '#....', '####.', '#...#', '#...#', '####.'],
-  '-': ['.....', '.....', '.....', '#####', '.....', '.....', '.....'],
-};
-/** Kod metni (`B3`, `-3`): dolu piksellerin sol üstü, `s` tam sayı ölçek; genişlik (6n − 1)·s. */
-function glyphs(t: string, s: number, dot: (x: number, y: number) => void) {
-  [...t].forEach((ch, i) =>
-    (GLYPH[ch] ?? []).forEach((row, y) =>
-      [...row].forEach((c, x) => {
-        if (c !== '#') return;
-        for (let b = 0; b < s; b++) for (let a = 0; a < s; a++) dot((i * 6 + x) * s + a, y * s + b);
-      }),
-    ),
-  );
-}
-
 /** Kat tabelası 40×30: iki ayaklı levha, yalnız kat numarası. */
 function floorSign(): Grid {
   const g = grid(40, 30);
@@ -479,8 +472,6 @@ export const PARKING_FRAMES: string[] = Object.keys(FRAMES);
 
 // ── Zemin ────────────────────────────────────────────────────────────────────
 
-/** blok resmi kenarı (`office-rooms.json block`) */
-export const PK = 320;
 /** araç yolu yarısı: yatay asfalt yol 56 birim (blok kenarının iki yanında); dikey ara geçiş beton, yalnız teker izi ve ok */
 const LANE_H = 28;
 
@@ -491,97 +482,40 @@ const enum M {
   yellow,
   warm,
 }
-const RAMP: string[][] = [T.concrete, T.asphalt, T.white, T.yellow, T.warm];
-const RGB = RAMP.map((r) => r.map((h) => parseInt(h, 16)));
-
-const h2 = (x: number, y: number, s: number) => {
-  let h = Math.imul(x + 71, 374761393) + Math.imul(y - 13, 668265263) + Math.imul(s, 982451653);
-  h = Math.imul(h ^ (h >>> 13), 1274126177);
-  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
-};
-/** Periyodik değer gürültüsü (0..1): kafes `c` birim, PK'da tekrar eder (blok kenarı dikişsiz). */
-function noise(x: number, y: number, c: number, s: number) {
-  const n = PK / c,
-    gx = Math.floor(x / c),
-    gy = Math.floor(y / c),
-    fx = x / c - gx,
-    fy = y / c - gy,
-    u = fx * fx * (3 - 2 * fx),
-    v = fy * fy * (3 - 2 * fy),
-    at = (i: number, j: number) => h2(((i % n) + n) % n, ((j % n) + n) % n, s);
-  return (
-    (at(gx, gy) * (1 - u) + at(gx + 1, gy) * u) * (1 - v) +
-    (at(gx, gy + 1) * (1 - u) + at(gx + 1, gy + 1) * u) * v
-  );
-}
-
-interface Floor {
-  /** malzeme (rampa) */
-  mat: Uint8Array;
-  /** rampadaki yer (kesirli; sonda yuvarlanır) */
-  lvl: Float32Array;
-  /** ince aşınma gürültüsü (boya çapağı) */
-  wear: Float32Array;
-  /** iri pürüz (leke ve ışık kenarı) */
-  rough: Float32Array;
-}
-const idx = (x: number, y: number) => y * PK + x;
-const inB = (x: number, y: number) => x >= 0 && y >= 0 && x < PK && y < PK;
-/** Boya: aşınan yerde zemin görünür; `keep` 0..1 (büyük = daha dolu). */
-function stain(f: Floor, x: number, y: number, m: M, keep = 0.78) {
-  if (!inB(x, y)) return;
-  const i = idx(x, y);
-  if (f.wear[i] > keep) return;
-  if (f.mat[i] === M.concrete || f.mat[i] === M.asphalt) f.mat[i] = m;
-}
-const bar = (f: Floor, x: number, y: number, w: number, h: number, m: M, keep?: number) => {
-  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) stain(f, x + i, y + j, m, keep);
-};
-const add = (f: Floor, x: number, y: number, d: number) => {
-  if (inB(x, y)) f.lvl[idx(x, y)] += d;
-};
+const RGB = rampRgb([T.concrete, T.asphalt, T.white, T.yellow, T.warm]);
 
 let BASE: Floor | null = null;
 /** Bütün blokların ortak, PK periyotlu tabanı: beton, derz, asfalt yol, orta şerit, kavşak ışığı. */
 function base(): Floor {
   if (BASE) return BASE;
-  const f: Floor = {
-    mat: new Uint8Array(PK * PK),
-    lvl: new Float32Array(PK * PK),
-    wear: new Float32Array(PK * PK),
-    rough: new Float32Array(PK * PK),
-  };
-  for (let y = 0; y < PK; y++)
-    for (let x = 0; x < PK; x++) {
-      const i = idx(x, y),
-        ey = Math.min(y, PK - 1 - y),
-        ex = Math.min(x, PK - 1 - x),
-        road = ey < LANE_H,
-        big = noise(x, y, 64, 1) - 0.5,
-        mid = noise(x, y, 20, 2) - 0.5,
-        fine = noise(x, y, 5, 3) - 0.5,
-        r = h2(x, y, 4);
-      f.wear[i] = noise(x, y, 2, 5) * 0.7 + noise(x, y, 10, 6) * 0.3;
-      f.rough[i] = noise(x, y, 4, 7) * 0.55 + noise(x, y, 16, 8) * 0.45;
-      f.mat[i] = road ? M.asphalt : M.concrete;
-      f.lvl[i] = 2.75 + big * 1.5 + mid * 1.1 + fine * 0.5;
-      if (road) {
-        if (r < 0.03) f.lvl[i] -= 0.9;
-        else if (r > 0.965) f.lvl[i] += 0.9;
-        // tekerlek izi: yol boyunca iki koyu bant
-        if ((ey >= 7 && ey < 11) || (ey >= 18 && ey < 22)) f.lvl[i] -= 0.45;
-      } else {
-        if ((ex >= 3 && ex < 7) || (ex >= 13 && ex < 17)) f.lvl[i] -= 0.5;
-        if (r < 0.007) f.lvl[i] -= 1.3;
-        // döküm derzi 80'de bir: koyu çizgi + ışık alan alt kenar
-        const jx = x % 80,
-          jy = (y + 40) % 80;
-        if (jx === 0 || jy === 0) f.lvl[i] -= 1.25;
-        else if (jx === 1 || jy === 1) f.lvl[i] += 0.55;
-        // döküm plakası tonu hafif farklı
-        f.lvl[i] += (h2(Math.floor(x / 80), Math.floor((y + 40) / 80) % 4, 9) - 0.5) * 0.5;
-      }
+  const f = layFloor(M.white, (x, y, r) => {
+    const ey = Math.min(y, PK - 1 - y),
+      ex = Math.min(x, PK - 1 - x),
+      road = ey < LANE_H,
+      big = noise(x, y, 64, 1) - 0.5,
+      mid = noise(x, y, 20, 2) - 0.5,
+      fine = noise(x, y, 5, 3) - 0.5;
+    // Float32 kademe: her adım ayrı yuvarlanır (resim ilk sürümle bayt bayt aynı kalsın)
+    let l = Math.fround(2.75 + big * 1.5 + mid * 1.1 + fine * 0.5);
+    const up = (d: number) => void (l = Math.fround(l + d));
+    if (road) {
+      if (r < 0.03) up(-0.9);
+      else if (r > 0.965) up(0.9);
+      // tekerlek izi: yol boyunca iki koyu bant
+      if ((ey >= 7 && ey < 11) || (ey >= 18 && ey < 22)) up(-0.45);
+    } else {
+      if ((ex >= 3 && ex < 7) || (ex >= 13 && ex < 17)) up(-0.5);
+      if (r < 0.007) up(-1.3);
+      // döküm derzi 80'de bir: koyu çizgi + ışık alan alt kenar
+      const jx = x % 80,
+        jy = (y + 40) % 80;
+      if (jx === 0 || jy === 0) up(-1.25);
+      else if (jx === 1 || jy === 1) up(0.55);
+      // döküm plakası tonu hafif farklı
+      up((h2(Math.floor(x / 80), Math.floor((y + 40) / 80) % 4, 9) - 0.5) * 0.5);
     }
+    return [road ? M.asphalt : M.concrete, l];
+  });
   for (let x = 0; x < PK; x++) {
     // yol kenarı: 1 px koyu dikiş, betonda ışık alan kenar
     for (const [y, d] of [
@@ -600,18 +534,7 @@ function base(): Floor {
   return (BASE = f);
 }
 
-/** Zemin işareti (`office-rooms.json maps.otopark` pads), blok koordinatı. */
-export interface FloorMark {
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-  style: string;
-  /** kısa kod (`code`: veriden, `spot`: blok koordinatından) */
-  t?: string;
-}
 const STALL = 36;
-type Painter = (f: Floor, p: FloorMark) => void;
 
 /** Park çizgileri: `w` × `h` alanda 36'lık bölmeler, `head` tarafı kapalı (takoz orada). */
 const stalls =
@@ -650,50 +573,16 @@ const stalls =
       }
     }
   };
-/** Pürüzlü kenarlı leke (yağ, nem) ya da aydınlık. */
-function blob(f: Floor, cx: number, cy: number, r: number, d: number) {
-  for (let y = Math.floor(cy - r); y <= cy + r; y++)
-    for (let x = Math.floor(cx - r); x <= cx + r; x++) {
-      if (!inB(x, y)) continue;
-      const q = Math.hypot(x - cx, (y - cy) * 1.25) / r + (f.rough[idx(x, y)] - 0.5) * 0.9;
-      if (q < 0.55) f.lvl[idx(x, y)] += d;
-      else if (q < 0.9) f.lvl[idx(x, y)] += d * 0.5;
-    }
-}
-/** Kutuya sığan en büyük tam sayı ölçekle ortalanmış kod: sol üst + ölçek. */
-function codeBox(p: FloorMark, n: number) {
-  const s = Math.max(1, Math.floor(Math.min(p.w / (n * 6 - 1), p.h / 7)));
-  return { s, x: Math.round(p.x + (p.w - (n * 6 - 1) * s) / 2), y: Math.round(p.y + (p.h - 7 * s) / 2) };
-}
-/** Yön oku (gövde + uç), `p` kutusuna oturur. */
-const arrow =
-  (dir: 'n' | 's' | 'e' | 'w'): Painter =>
-  (f, p) => {
-    const vert = dir === 'n' || dir === 's',
-      L = vert ? p.h : p.w,
-      W = vert ? p.w : p.h,
-      head = Math.min(Math.ceil(W / 2) + 1, L);
-    for (let a = 0; a < L; a++) {
-      const half = a < head ? (a * (W / 2)) / head : W / 8 + 0.5;
-      for (let b = -Math.floor(half); b <= Math.floor(half); b++) {
-        const c = Math.floor((vert ? p.x : p.y) + W / 2) + b;
-        if (dir === 'n') stain(f, c, p.y + a, M.white, 0.78);
-        else if (dir === 's') stain(f, c, p.y + p.h - 1 - a, M.white, 0.78);
-        else if (dir === 'w') stain(f, p.x + a, c, M.white, 0.78);
-        else stain(f, p.x + p.w - 1 - a, c, M.white, 0.78);
-      }
-    }
-  };
 const PAINTERS: Record<string, Painter> = {
   'stalls-n': stalls('n'),
   'stalls-s': stalls('s'),
   'stalls-e': stalls('e'),
   'stalls-w': stalls('w'),
-  'arrow-n': arrow('n'),
-  'arrow-s': arrow('s'),
-  'arrow-e': arrow('e'),
-  'arrow-w': arrow('w'),
-  up: arrow('n'),
+  'arrow-n': arrow('n', M.white),
+  'arrow-s': arrow('s', M.white),
+  'arrow-e': arrow('e', M.white),
+  'arrow-w': arrow('w', M.white),
+  up: arrow('n', M.white),
   // sabit yazı (yalnız lobi, kat numarası)
   code: (f, p) => {
     const t = p.t ?? '',
@@ -714,17 +603,8 @@ const PAINTERS: Record<string, Painter> = {
   zebra: (f, p) => {
     for (let x = 0; x < p.w; x += 14) bar(f, p.x + x, p.y, 7, p.h, M.white, 0.76);
   },
-  // floresan havuzu: kademeli aydınlık elips
-  light: (f, p) => {
-    const cx = p.x + p.w / 2,
-      cy = p.y + p.h / 2;
-    for (let y = Math.max(0, p.y); y < Math.min(PK, p.y + p.h); y++)
-      for (let x = Math.max(0, p.x); x < Math.min(PK, p.x + p.w); x++) {
-        const q = Math.hypot((x - cx) / (p.w / 2), (y - cy) / (p.h / 2));
-        if (q >= 1) continue;
-        f.lvl[idx(x, y)] += 2.9 * (1 - q * q) * (1 - q * 0.3);
-      }
-  },
+  // floresan havuzu
+  light: pool(2.9),
   // far ışığı: güneye açılan sıcak koni (iki far birleşik)
   beam: (f, p) => {
     for (let y = 0; y < p.h; y++) {
@@ -849,37 +729,6 @@ const FLIP: Record<string, string> = {
 /** İşaretin çizilen hâli (aynalı blokta yön döner). */
 export const markStyle = (style: string, mirror: boolean) => (mirror && FLIP[style]) || style;
 
-/** Eşya kutusu (blok koordinatı): katı olanların altına zemin gölgesi boyanır. */
-export interface FloorBody {
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-}
-
-/**
- * Bir varyantın 320×320 blok zemini (RGBA; saf, tohumsuz: aynı varyant + ayna = aynı resim). Işık ve gölge rampada
- * kademe kaydırır, yeni renk üretmez: bütün pikseller `palette.json parking` tonlarındadır.
- */
-export function parkingFloor(marks: FloorMark[], bodies: FloorBody[], mirror: boolean): Uint8ClampedArray {
-  const b = base(),
-    f: Floor = { mat: b.mat.slice(), lvl: b.lvl.slice(), wear: b.wear, rough: b.rough };
-  for (const m of marks) PAINTERS[markStyle(m.style, mirror)]?.(f, m);
-  // katı eşya gölgesi: ışık sol üst → sağ alta düşer
-  for (const o of bodies)
-    for (let y = o.y + o.h - 14; y < o.y + o.h + 5; y++)
-      for (let x = o.x + 1; x < o.x + o.w + 6; x++) {
-        const out = x >= o.x + o.w + 3 || y >= o.y + o.h + 2 || x < o.x + 3;
-        add(f, Math.round(x), Math.round(y), out ? -0.9 : -1.9);
-      }
-  const px = new Uint8ClampedArray(PK * PK * 4);
-  for (let i = 0; i < PK * PK; i++) {
-    const r = RGB[f.mat[i]],
-      c = r[Math.max(0, Math.min(r.length - 1, Math.round(f.lvl[i])))];
-    px[i * 4] = c >> 16;
-    px[i * 4 + 1] = (c >> 8) & 255;
-    px[i * 4 + 2] = c & 255;
-    px[i * 4 + 3] = 255;
-  }
-  return px;
-}
+/** Bir varyantın 320×320 blok zemini (`block-floor.ts blockFloor`): bütün pikseller `palette.json parking` tonlarındadır. */
+export const parkingFloor = (marks: FloorMark[], bodies: FloorBody[], mirror: boolean): Uint8ClampedArray =>
+  blockFloor(base(), RGB, marks, bodies, (s) => PAINTERS[markStyle(s, mirror)]);

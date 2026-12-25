@@ -84,5 +84,15 @@
     "white": ["62656d", "6c6f77", "767981", "7f828a", "888b93", "91949c", "9a9da4", "a4a7ad"],
     "yellow": ["5f5a48", "6a644c", "756d50", "807653", "8b7f56", "968859", "a1925d", "ac9c63"],
     "warm": ["4a4a4e", "555557", "605f61", "6a6968", "757370", "807d77", "8b877e", "979286"]
+  },
+  "canteen": {
+    "_note": "Yemekhane (kat −1) zemin rampaları, koyudan açığa; canteen-art.ts okur. Sıcak krem karo + soluk yeşil tepsi yolu; açık ama beyazdan koyu: beyaz mermi, XP ve dış çizgi ayrışsın. OFIS'e girmez.",
+    "cream": ["a5977a", "b0a285", "bbad8f", "c5b799", "cec1a2", "d6caaa", "dfd3b1", "e8dcb6"],
+    "sage": ["808f79", "8a9983", "94a38c", "9dab94", "a6b49c", "b0bda5", "bac6ac", "c5cfb3"],
+    "steel": ["5c646a", "687076", "737b81", "7d858b", "868e93", "90979b", "9aa0a3", "a5a9aa"],
+    "line": ["54705e", "5c7866", "64806e", "6c8876", "75907e", "7f9987", "8aa290", "96ac9a"],
+    "yellow": ["94783a", "9f8242", "a98c4a", "b39652", "bda05a", "c7aa62", "d1b56c", "dbc178"],
+    "dark": ["484e4b", "505754", "58605c", "616965", "6a736e", "737c77", "7e8781", "8a928b"],
+    "wet": ["889898", "92a2a1", "9cacaa", "a5b5b2", "aebeba", "b9c7c1", "c4d0c9", "d0dad1"]
   }
 }

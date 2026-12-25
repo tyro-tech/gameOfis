@@ -220,7 +220,8 @@ function flood(g: WallGrid, sx: number, sy: number, S = 4) {
   return { seen, n, x0, S, free };
 }
 
-const VARS = [...allVariants(), ...allVariants('otopark')];
+const VENUES = ['otopark', 'yemekhane'];
+const VARS = [...allVariants(), ...VENUES.flatMap((m) => allVariants(m))];
 
 describe('kat planı geçilebilirliği (tüm varyantlar × ayna)', () => {
   it('E6b: her odadan iki yoldan çıkılır (herhangi bir kapı kapansa da koridora ulaşılır), ağız ≥ 1 hücre', () => {
@@ -322,37 +323,40 @@ describe('kat planı geçilebilirliği (tüm varyantlar × ayna)', () => {
       }
   });
 
-  it('Otopark: katı eşya dahil oyuncu kutusu hiçbir yerde sıkışmaz (3×3 blok, her boş nokta lobiden erişilir)', () => {
-    const S = 4,
-      n = 960 / S;
-    for (const seed of [1, 7, 101]) {
-      const g = new WallGrid(seed, CFG, undefined, 'otopark'),
-        free = new Uint8Array(n * n),
-        seen = new Uint8Array(n * n);
-      for (let j = 0; j < n; j++)
-        for (let i = 0; i < n; i++)
-          free[j * n + i] = g.hit(-480 + i * S, -480 + j * S, CFG.hw, CFG.hh) ? 0 : 1;
-      const s0 = (n * n) / 2 + n / 2,
-        q = [s0];
-      expect(free[s0], 'doğuş noktası').toBe(1);
-      seen[s0] = 1;
-      while (q.length) {
-        const c = q.pop()!,
-          i = c % n;
-        for (const [k, ok] of [
-          [c + 1, i < n - 1],
-          [c - 1, i > 0],
-          [c + n, c < n * (n - 1)],
-          [c - n, c >= n],
-        ] as const)
-          if (ok && free[k] && !seen[k]) {
-            seen[k] = 1;
-            q.push(k);
-          }
+  it.each(VENUES)(
+    '%s: katı eşya dahil oyuncu kutusu hiçbir yerde sıkışmaz (3×3 blok, lobiden erişilir)',
+    (map) => {
+      const S = 4,
+        n = 960 / S;
+      for (const seed of [1, 7, 101]) {
+        const g = new WallGrid(seed, CFG, undefined, map),
+          free = new Uint8Array(n * n),
+          seen = new Uint8Array(n * n);
+        for (let j = 0; j < n; j++)
+          for (let i = 0; i < n; i++)
+            free[j * n + i] = g.hit(-480 + i * S, -480 + j * S, CFG.hw, CFG.hh) ? 0 : 1;
+        const s0 = (n * n) / 2 + n / 2,
+          q = [s0];
+        expect(free[s0], 'doğuş noktası').toBe(1);
+        seen[s0] = 1;
+        while (q.length) {
+          const c = q.pop()!,
+            i = c % n;
+          for (const [k, ok] of [
+            [c + 1, i < n - 1],
+            [c - 1, i > 0],
+            [c + n, c < n * (n - 1)],
+            [c - n, c >= n],
+          ] as const)
+            if (ok && free[k] && !seen[k]) {
+              seen[k] = 1;
+              q.push(k);
+            }
+        }
+        let lost = 0;
+        for (let k = 0; k < n * n; k++) if (free[k] && !seen[k]) lost++;
+        expect(lost, `tohum ${seed}`).toBe(0);
       }
-      let lost = 0;
-      for (let k = 0; k < n * n; k++) if (free[k] && !seen[k]) lost++;
-      expect(lost, `tohum ${seed}`).toBe(0);
-    }
-  });
+    },
+  );
 });

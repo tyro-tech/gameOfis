@@ -1,13 +1,7 @@
 import Phaser from 'phaser';
 import { addOfficeArtTexture, drawOfficeArt, officeArtPixels, officeArtSheet } from '../art/office-art';
-import {
-  PARKING_CODES,
-  PARKING_DOORS,
-  PARKING_FRAMES,
-  PK,
-  codeSpots,
-  parkingFloor,
-} from '../art/parking-art';
+import { PK } from '../art/block-floor';
+import { paintOf } from '../art/venue-paint';
 import { glowTexture } from '../ui/frames';
 import { LABEL_FONT, labelFontReady, pixelLabelCanvas } from '../ui/pixel-label';
 import {
@@ -103,10 +97,11 @@ export class Office {
       ...Object.values(mapOf(map)?.zones ?? {}).map((z) => z.floor),
     ])
       if (f.tile) this.floorTexture(f.tile);
-    const m = mapOf(map);
-    if (m?.paint) this.addMapArt([...PARKING_FRAMES, ...PARKING_DOORS, ...PARKING_CODES]);
+    const m = mapOf(map),
+      art = paintOf(m);
+    if (art) this.addMapArt(art.frames);
     if (m?.sign) {
-      // haritanın kendi tabelası (Otopark: yalnız kat numarası, yazısız)
+      // haritanın kendi tabelası (yalnız kat numarası, yazısız)
       scene.add.image(SIGN.x, SIGN.y, 'office', `${m.sign}_0`).setDepth(-9e5);
       return;
     }
@@ -254,7 +249,8 @@ export class Office {
     const B = plan.block,
       Rm = plan.room,
       c = Rm.x - B.x,
-      paint = mapOf(this.map)?.paint ? this.paintTexture(plan) : null;
+      art = paintOf(mapOf(this.map)),
+      paint = art ? this.paintTexture(plan) : null;
     for (const r of [
       { x: B.x, y: B.y, w: B.w, h: c },
       { x: B.x, y: Rm.y + Rm.h, w: B.w, h: c },
@@ -294,10 +290,10 @@ export class Office {
         : [],
       doors = new Map<string, Phaser.GameObjects.Image>();
     // blok kodu: resim varyant başına ortak, kod blok koordinatından; harf kareleri zeminin hemen üstünde
-    if (paint)
+    if (art?.spots)
       for (const p of plan.pads)
         if (p.style === 'spot')
-          for (const c of codeSpots(p))
+          for (const c of art.spots(p))
             imgs.push(
               scene.add
                 .image(c.x, c.y, 'office', c.key)
@@ -360,15 +356,19 @@ export class Office {
     for (const f of s.frames) t.add(f.name, i, f.x, f.y, f.w, f.h);
   }
 
-  /** Blok resmi (Otopark): varyant × ayna başına bir doku, ilk görüldüğünde boyanır, sahneler arası kalır. */
+  /** Blok resmi (`paint` haritası): varyant × ayna başına bir doku, ilk görüldüğünde boyanır, sahneler arası kalır. */
   private paintTexture(plan: BlockPlan): string {
-    const key = `pfl_${plan.variant}_${plan.mirror ? 1 : 0}`,
+    const key = `pfl_${this.map}_${plan.variant}_${plan.mirror ? 1 : 0}`, // varyant adı mekânlar arasında ortak (lobby)
       tx = this.scene.textures;
     if (tx.exists(key)) return key;
     const rel = <R extends PlanRect>(r: R): R => ({ ...r, x: r.x - plan.block.x, y: r.y - plan.block.y }),
       cv = document.createElement('canvas');
     cv.width = cv.height = PK;
-    const px = parkingFloor(plan.pads.map(rel), solidItems(plan, this.map).map(rel), plan.mirror);
+    const px = paintOf(mapOf(this.map))!.floor(
+      plan.pads.map(rel),
+      solidItems(plan, this.map).map(rel),
+      plan.mirror,
+    );
     cv.getContext('2d')!.putImageData(new ImageData(px as Uint8ClampedArray<ArrayBuffer>, PK, PK), 0, 0);
     tx.addCanvas(key, cv)?.setFilter(Phaser.Textures.FilterMode.NEAREST);
     return key;

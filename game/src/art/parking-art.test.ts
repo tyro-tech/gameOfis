@@ -7,10 +7,10 @@ import {
   PARKING_CODES,
   PARKING_DOORS,
   PARKING_FRAMES,
-  PK,
   codeSpots,
   parkingFloor,
 } from './parking-art';
+import { PK } from './block-floor';
 import { FLOOR, ROOM, allVariants, blockCode, expandVariant, mapOf } from '../systems/floor-plan';
 
 const { _note, ...RAMPS } = PALETTE.parking;

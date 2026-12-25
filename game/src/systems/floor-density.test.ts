@@ -8,10 +8,11 @@ const SEEDS = [1, 7, 101, 301];
 const measure = (seed: number, map: string | null) =>
   density(new WallGrid(seed, FLOOR.collide, undefined, map), -120, -120, 240, 240);
 
-const MAPS = ['modern', 'otopark'];
+const VENUES = ['otopark', 'yemekhane'],
+  MAPS = ['modern', ...VENUES];
 const CASES = MAPS.flatMap((m) => SEEDS.map((s) => [m, s] as const));
 
-describe('engel yoğunluğu (modern kat kabul ölçütü, Otopark aynı kapıdan)', () => {
+describe('engel yoğunluğu (modern kat kabul ölçütü, Survivor mekânları aynı kapıdan)', () => {
   it.each(CASES)('%s tohum %i: katı eşya payı ≤ areaMax, kümeler arası aralık ≥ gapMin', (map, seed) => {
     const lim = mapOf(map)!.obstacle,
       d = measure(seed, map),
@@ -20,19 +21,22 @@ describe('engel yoğunluğu (modern kat kabul ölçütü, Otopark aynı kapıdan
     expect(d.furn).toBeLessThanOrEqual(lim.areaMax);
     expect(gap).toBeGreaterThanOrEqual(lim.gapMin);
   });
-  it('Otopark modern kattan yoğun değil: duvar + katı eşya payı ve ekran başına küme (4 tohum ortalaması)', () => {
-    const avg = (map: string) => {
-      const d = SEEDS.map((s) => measure(s, map));
-      return {
-        area: d.reduce((a, x) => a + x.furn + x.wall, 0) / d.length,
-        per: d.reduce((a, x) => a + x.perScreen, 0) / d.length,
+  it.each(VENUES)(
+    '%s modern kattan yoğun değil: duvar + katı payı ve ekran başına küme (4 tohum)',
+    (venue) => {
+      const avg = (map: string) => {
+        const d = SEEDS.map((s) => measure(s, map));
+        return {
+          area: d.reduce((a, x) => a + x.furn + x.wall, 0) / d.length,
+          per: d.reduce((a, x) => a + x.perScreen, 0) / d.length,
+        };
       };
-    };
-    const m = avg('modern'),
-      o = avg('otopark');
-    expect(o.area).toBeLessThanOrEqual(m.area);
-    expect(o.per).toBeLessThanOrEqual(m.per);
-  });
+      const m = avg('modern'),
+        o = avg(venue);
+      expect(o.area).toBeLessThanOrEqual(m.area);
+      expect(o.per).toBeLessThanOrEqual(m.per);
+    },
+  );
   it('bugünkü kat: katı eşya yok (Hikâye/FM bugünkü)', () => {
     expect(measure(1, null).furn).toBe(0);
   });

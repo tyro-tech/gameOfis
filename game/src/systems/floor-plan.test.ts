@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { officeArtPixels, ZONE_ICON_FRAMES } from '../art/office-art';
+import { CANTEEN_DOORS, CANTEEN_MARKS } from '../art/canteen-art';
 import { PARKING_DOORS, PARKING_MARKS, markStyle } from '../art/parking-art';
+import { VENUE_PAINT } from '../art/venue-paint';
 import {
   BLOCK,
   FLOOR,
@@ -17,6 +19,7 @@ import {
   expandVariant,
   fillRatio,
   hasPocket,
+  itemRect,
   lobbyFloorOf,
   mapOf,
   nearestDoor,
@@ -29,6 +32,8 @@ import {
 } from './floor-plan';
 
 const SEEDS = Array.from({ length: 500 }, (_, k) => (k * 2654435761 + 12345) >>> 0);
+/** kendi haritası ve zemin resmi olan Survivor mekânları (veri sırasıyla) */
+const VENUES = ['otopark', 'yemekhane'];
 const R = 6; // her tohumda (−6..6)² = 169 blok
 
 describe('kat planı (F6M)', () => {
@@ -188,8 +193,8 @@ describe('kat planı (F6M)', () => {
     };
     const keys = new Set<string>(),
       tiles = new Set<string>();
-    for (const { v } of [...allVariants(), ...allVariants('modern'), ...allVariants('otopark')])
-      // modern kat (Mülakat) ve Otopark kareleri de
+    // modern kat (Mülakat) ve Survivor mekânlarının kareleri de
+    for (const { v } of [null, 'modern', ...VENUES].flatMap((m) => allVariants(m)))
       for (const m of [false, true]) {
         const e = expandVariant(v, m);
         for (const it of e.items) keys.add(it.key);
@@ -308,12 +313,12 @@ describe('modern kat zemini (Cenk 2026-12-18 seçenek 6)', () => {
   });
 });
 
-describe('Otopark (kat −3, maps.otopark)', () => {
-  const M = mapOf('otopark')!,
-    KEYS = new Set(allVariants('otopark').flatMap(({ v }) => (v.items ?? []).map((it) => it[0])));
+describe.each(VENUES)('Survivor mekânı: %s (ortak kurallar)', (map) => {
+  const M = mapOf(map)!,
+    KEYS = new Set(allVariants(map).flatMap(({ v }) => (v.items ?? []).map((it) => it[0])));
 
   it('lobi bugünkü lobiye sadık: üç asansör ve kapıları aynı yerde, duvar aynı', () => {
-    const o = planBlock(0, 0, 7, 'otopark'),
+    const o = planBlock(0, 0, 7, map),
       m = planBlock(0, 0, 7, 'modern');
     expect(o.zone).toBe(LOBBY);
     expect(o.doors).toEqual(m.doors);
@@ -326,19 +331,45 @@ describe('Otopark (kat −3, maps.otopark)', () => {
     for (const s of SEEDS.slice(0, 60))
       for (let i = -R; i <= R; i++)
         for (let j = -R; j <= R; j++) {
-          const z = zoneAt(i, j, s, 'otopark');
+          const z = zoneAt(i, j, s, map);
           n[z] = (n[z] ?? 0) + 1;
           if (z !== M.spine!.zone)
             for (const [a, b] of [
               [i + 1, j],
               [i, j + 1],
             ])
-              if (zoneAt(a, b, s, 'otopark') === z) bad++;
+              if (zoneAt(a, b, s, map) === z) bad++;
         }
     expect(bad).toBe(0);
     for (const id of [...Object.keys(M.zones), LOBBY]) expect(n[id] ?? 0, id).toBeGreaterThan(0);
     expect(Object.values(M.zones).filter((z) => z.variants.some((v) => v.rooms?.length))).toHaveLength(1);
   });
+  it('her eşya ya katı ya süs (ikisi birden değil); asansör ikisi de değil', () => {
+    for (const k of KEYS) {
+      if (k === 'elevator') continue;
+      expect(M.solid.includes(k) !== !!decorOf(k, map), k).toBe(true);
+    }
+  });
+  it('katılar arası: ya bitişik (≤ 8, aradan kimse geçemez) ya ≥ 44 birim (≥ 3 karakter), komşu blok dahil', () => {
+    for (const seed of SEEDS.slice(0, 8)) {
+      const all = [];
+      for (let i = -2; i <= 2; i++)
+        for (let j = -2; j <= 2; j++) all.push(...solidItems(planBlock(i, j, seed, map), map));
+      for (let a = 0; a < all.length; a++)
+        for (let b = a + 1; b < all.length; b++) {
+          const A = all[a],
+            B = all[b],
+            dx = Math.max(A.x - B.x - B.w, B.x - A.x - A.w),
+            dy = Math.max(A.y - B.y - B.h, B.y - A.y - A.h),
+            gap = Math.max(dx, dy);
+          expect(gap, 'üst üste').toBeGreaterThanOrEqual(0);
+          expect(gap <= 8 || gap >= 44, `${JSON.stringify([A, B])} ara ${gap}`).toBe(true);
+        }
+    }
+  });
+});
+
+describe('Otopark (kat −3, maps.otopark)', () => {
   it('zemin işaretleri çizilebilir, tabela yazıları yalnız kısa kod; doluluk ≤ %35, 64×64 boş cep', () => {
     for (const { v } of allVariants('otopark'))
       for (const mirror of [false, true]) {
@@ -428,27 +459,74 @@ describe('Otopark (kat −3, maps.otopark)', () => {
         for (const t of things) if (t.id !== a.id) expect(hit(a, t), `${a.id} × ${t.id}`).toBe(false);
     }
   });
-  it('her eşya ya katı ya süs (ikisi birden değil); asansör ikisi de değil', () => {
-    for (const k of KEYS) {
-      if (k === 'elevator') continue;
-      expect(M.solid.includes(k) !== !!decorOf(k, 'otopark'), k).toBe(true);
-    }
-  });
-  it('katılar arası: ya bitişik (≤ 8, aradan kimse geçemez) ya ≥ 44 birim (≥ 3 karakter), komşu blok dahil', () => {
-    for (const seed of SEEDS.slice(0, 8)) {
-      const all = [];
-      for (let i = -2; i <= 2; i++)
-        for (let j = -2; j <= 2; j++) all.push(...solidItems(planBlock(i, j, seed, 'otopark'), 'otopark'));
-      for (let a = 0; a < all.length; a++)
-        for (let b = a + 1; b < all.length; b++) {
-          const A = all[a],
-            B = all[b],
-            dx = Math.max(A.x - B.x - B.w, B.x - A.x - A.w),
-            dy = Math.max(A.y - B.y - B.h, B.y - A.y - A.h),
-            gap = Math.max(dx, dy);
-          expect(gap, 'üst üste').toBeGreaterThanOrEqual(0);
-          expect(gap <= 8 || gap >= 44, `${JSON.stringify([A, B])} ara ${gap}`).toBe(true);
+});
+
+describe('Yemekhane (kat −1, maps.yemekhane)', () => {
+  const V = allVariants('yemekhane'),
+    M = mapOf('yemekhane')!;
+
+  it('zemin işaretleri çizilebilir ve yazısız; doluluk ≤ %35, 64×64 boş cep', () => {
+    for (const { v } of V)
+      for (const mirror of [false, true]) {
+        const loc = expandVariant(v, mirror),
+          p = { ...planBlock(0, 0, 1), ...loc, room: { x: 0, y: 0, w: ROOM, h: ROOM } };
+        expect(fillRatio(p), v.id).toBeLessThanOrEqual(FLOOR.fillMax);
+        expect(hasPocket(p), v.id).toBe(true);
+        for (const pd of loc.pads) {
+          expect(CANTEEN_MARKS, `${v.id} ${pd.style}`).toContain(pd.style);
+          expect(pd.t, v.id).toBeUndefined();
         }
+      }
+  });
+  it('mutfak kapısı çarpma kapı (kapalı + açık kare)', () => {
+    const keys = new Set(
+      V.flatMap(({ v }) => expandVariant(v, false, 'yemekhane').walls.filter((w) => w.door)).map(
+        (w) => w.key,
+      ),
+    );
+    expect([...keys].sort()).toEqual(['cn_door_h_0', 'cn_door_v_0']);
+    for (const k of keys) expect(CANTEEN_DOORS).toContain(openKey(k));
+  });
+  it('eşya payı ≤ %2 hedefi veride; süste kırılabilir türü yok', () => {
+    expect(M.obstacle.areaMax).toBeLessThanOrEqual(0.02);
+    for (const k of M.decor!.keys) expect(k).not.toMatch(/bin|cop|sebil|cooler|print|yazici|box|koli/);
+  });
+  it('ayak izi, sıra ve şerit eşyanın, duvarın ya da başka işaretin üstüne binmez (komşu blok dahil)', () => {
+    const hit = (a: PlanRect, b: PlanRect) =>
+      a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+    for (const seed of SEEDS.slice(0, 6)) {
+      const marks: (PlanRect & { id: string })[] = [],
+        things: (PlanRect & { id: string })[] = [];
+      for (let i = -3; i <= 3; i++)
+        for (let j = -3; j <= 3; j++) {
+          const p = planBlock(i, j, seed, 'yemekhane');
+          p.pads.forEach((pd, k) => {
+            const id = `${p.variant} ${i},${j} ${k} ${pd.style}`;
+            if (pd.style !== 'lamp') things.push({ ...pd, id });
+            if (/^(steps|queue|arrow)-|^(strip|cutlery)$/.test(pd.style)) marks.push({ ...pd, id });
+          });
+          for (const w of p.walls) things.push({ x: w.x, y: w.y, w: 16, h: 22, id: 'duvar' });
+          for (const it of p.items) things.push({ ...itemRect(it), id: it.key });
+        }
+      expect(marks.length).toBeGreaterThan(20);
+      const bad = marks.flatMap((a) =>
+        things.filter((t) => t.id !== a.id && hit(a, t)).map((t) => `${a.id} × ${t.id}`),
+      );
+      expect(bad).toEqual([]);
     }
   });
+});
+
+it('mekân zemini kaydı: `paint` alanı olan her haritanın çizimi var, eşya ve kapı kareleri kayıtta', () => {
+  const maps = Object.entries(FLOOR.maps).filter(([, m]) => m.paint);
+  expect(maps.map(([id]) => id)).toEqual(VENUES);
+  for (const [id, m] of maps) {
+    const art = VENUE_PAINT[m.paint!];
+    expect(art, id).toBeTruthy();
+    expect(art.frames, id).toContain(`${m.sign}_0`);
+    for (const { v } of allVariants(id))
+      for (const it of expandVariant(v, false, id).items)
+        for (let n = 0; n < (FLOOR.anim[it.key] ?? 1); n++)
+          if (it.key !== 'elevator') expect(art.frames, id).toContain(`${it.key}_${n}`);
+  }
 });

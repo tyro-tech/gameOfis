@@ -1038,7 +1038,7 @@ Object.assign(BUILD, {
 });
 for (const [k, rows] of Object.entries(ICONS)) BUILD[k] = () => fromMap(rows, IP);
 
-/** Mekân ek kareleri (`parking-art.ts`): ada göre çizilir, ama her run'ın `office` tuvaline girmez. */
+/** Mekân ek kareleri (`parking-art.ts`, `canteen-art.ts`): ada göre çizilir, ama her run'ın `office` tuvaline girmez. */
 const EXTRA: Record<string, () => Grid> = {};
 export const registerOfficeArt = (b: Record<string, () => Grid>) => void Object.assign(EXTRA, b);
 
