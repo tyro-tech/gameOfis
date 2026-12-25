@@ -4,9 +4,13 @@
  * Düşman duvarın ardındaysa uzaklığı azalan komşu hücreye yürür → kapıya yönelir, duvara yapışıp kalmaz.
  * Saf modül (Phaser yok), Vitest `flow-field.test.ts`. Telefon bütçesi: yalnız oyuncu hücre değiştirince ve en sık
  * `minDt` sn'de bir yeniden hesap (93² ≈ 8,6 bin hücre); düşman başına sorgu O(1).
- * Doğrudan yol (uzaklık ≈ kuş uçuşu oktil uzaklık) varsa `toward` null döner: düşman eskisi gibi doğrudan kovalar.
+ * Doğrudan yol (uzaklık ≈ kuş uçuşu oktil uzaklık VE gövde genişliğinde düz hat açık) varsa `toward` false döner: düşman
+ * eskisi gibi doğrudan kovalar. Düz hat şartı 2026-12-25: oktil uzaklık kapı söğesinin ardında da tutuyordu, düşman
+ * söğeye dayanıp kalıyordu (`flow-stuck.test.ts`).
  */
 const SQ2 = Math.SQRT2;
+/** düz hat denetiminde gövdenin yarı genişliği (px; `walls.ts ENEMY_BOX.hw`) */
+const BODY = 4;
 const NB: [number, number, number][] = [
   [1, 0, 1],
   [-1, 0, 1],
@@ -27,6 +31,9 @@ export class FlowField {
   /** alan merkezi (oyuncu hücresi) */
   cx = NaN;
   cy = NaN;
+  /** oyuncunun son ayak noktası (düz hat denetimi) */
+  private px = 0;
+  private py = 0;
   private dist: Float32Array;
   private wall: Uint8Array;
   private heapI: Int32Array;
@@ -52,6 +59,8 @@ export class FlowField {
   /** Oyuncu (x, y) ayak noktası, `t` simülasyon saati (sn). Hücre değiştiyse ve `minDt` geçtiyse yeniden hesaplar. */
   update(x: number, y: number, t: number): boolean {
     if (!Number.isFinite(x) || !Number.isFinite(y)) return false;
+    this.px = x;
+    this.py = y;
     const gx = Math.floor(x / this.cell),
       gy = Math.floor(y / this.cell);
     if (gx === this.cx && gy === this.cy) return false;
@@ -150,9 +159,50 @@ export class FlowField {
     return this.dist[j * this.size + i];
   }
 
+  /** (ax, ay) → (bx, by) doğrusunun geçtiği hücrelerde engel yok mu (hedef hücre hariç; alan dışı engel sayılmaz). */
+  private line(ax: number, ay: number, bx: number, by: number): boolean {
+    const C = this.cell,
+      S = this.size,
+      ox = this.cx - this.rad,
+      oy = this.cy - this.rad;
+    let i = Math.floor(ax / C) - ox,
+      j = Math.floor(ay / C) - oy;
+    const ei = Math.floor(bx / C) - ox,
+      ej = Math.floor(by / C) - oy,
+      dx = bx - ax,
+      dy = by - ay,
+      si = dx > 0 ? 1 : -1,
+      sj = dy > 0 ? 1 : -1,
+      ti = dx ? C / Math.abs(dx) : Infinity,
+      tj = dy ? C / Math.abs(dy) : Infinity;
+    let ni = dx ? ((i + ox + (dx > 0 ? 1 : 0)) * C - ax) / dx : Infinity,
+      nj = dy ? ((j + oy + (dy > 0 ? 1 : 0)) * C - ay) / dy : Infinity;
+    for (let n = Math.abs(ei - i) + Math.abs(ej - j); n > 0; n--) {
+      if (ni < nj) {
+        i += si;
+        ni += ti;
+      } else {
+        j += sj;
+        nj += tj;
+      }
+      if (i === ei && j === ej) return true;
+      if (i >= 0 && j >= 0 && i < S && j < S && this.wall[j * S + i]) return false;
+    }
+    return true;
+  }
+
+  /** Gövde genişliğinde düz hat açık mı (iki kenar çizgisi). */
+  private straight(x: number, y: number, tx: number, ty: number): boolean {
+    const l = Math.hypot(tx - x, ty - y);
+    if (l < 1) return true;
+    const nx = (-(ty - y) / l) * BODY,
+      ny = ((tx - x) / l) * BODY;
+    return this.line(x + nx, y + ny, tx + nx, ty + ny) && this.line(x - nx, y - ny, tx - nx, ty - ny);
+  }
+
   /**
    * (x, y)'deki düşmanın ara hedefi: doğrudan yol varsa ya da alan dışında/ulaşılamazsa null (doğrudan kovala);
-   * yoksa uzaklığı azalan yönde `look` adım ilerideki hücrenin merkezi (`out`'a yazar).
+   * yoksa uzaklığı azalan yönde `look` adım ilerideki hücrenin merkezi (`out`'a yazar); köşe araya giriyorsa bir önceki.
    */
   toward(x: number, y: number, out: { x: number; y: number }, look = 2): boolean {
     if (!Number.isFinite(this.cx) || !Number.isFinite(x) || !Number.isFinite(y)) return false;
@@ -166,7 +216,7 @@ export class FlowField {
     const ai = Math.abs(i - R),
       aj = Math.abs(j - R),
       oct = Math.max(ai, aj) + (SQ2 - 1) * Math.min(ai, aj);
-    if (d <= oct + 0.75) return false; // kuş uçuşu yol açık
+    if (d <= oct + 0.75 && this.straight(x, y, this.px, this.py)) return false; // kuş uçuşu yol açık
     let moved = false;
     for (let s = 0; s < look; s++) {
       const k0 = j * S + i;
@@ -186,6 +236,11 @@ export class FlowField {
         }
       }
       if (bi < 0) break;
+      if (moved) {
+        const nx = (bi - R + this.cx + 0.5) * this.cell,
+          ny = (bj - R + this.cy + 0.5) * this.cell;
+        if (!this.straight(x, y, nx, ny)) break;
+      }
       i = bi;
       j = bj;
       moved = true;
