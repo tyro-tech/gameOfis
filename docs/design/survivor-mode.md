@@ -573,7 +573,7 @@ yönden). Yeniden başlatma: 10:20, 12:40, 14:20 ve 16:45'te boss hariç herkes 
 süre hızlanır; saatler imza olay, elit, boss ve bantlardan en az 5 dk uzak. Karışım: 11:30'a kadar Açık Ofis; sonra önce mail,
 sonra bot, fikir, 14:00'ten itibaren kene. "Mermi atan payı" düştü (Survivor'da yalnız temas). Ölçüm, tur 0 (hız ×1,2, 8 sn;
 Otopark'la aynı profil, mekânın kendi haritası, 64 koşu): 18:00'e ulaşma **%61** (tohum 1: 50, 101: 72), hedefin üstünde; persona
-(16'da) Pınar 15, Mahmut 4, İbrahim 7, Serkan 13. Ayar turu gerekiyor.
+(16'da) Pınar 15, Mahmut 4, İbrahim 7, Serkan 13. Ayar turu 1: hız ×1,3, 10 sn; **ölçümü bekliyor**.
 
 18:00'e ulaşan orta oyuncunun primi (`ivPay`, koşu kaydından; 64'er koşu, medyan):
 
