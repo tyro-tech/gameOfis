@@ -86,7 +86,25 @@
     "sv_gas": [26, 36],
     "sv_cart": [30, 32],
     "sv_screens": [96, 36],
-    "sv_desk": [72, 36]
+    "sv_desk": [72, 36],
+    "mt_table_a": [96, 32],
+    "mt_table_b": [64, 32],
+    "mt_table_v": [32, 96],
+    "mt_seats_an": [82, 16],
+    "mt_seats_as": [82, 20],
+    "mt_seats_bn": [38, 16],
+    "mt_seats_bs": [38, 20],
+    "mt_seats_v": [60, 84],
+    "mt_screen": [76, 30],
+    "mt_sofa": [96, 32],
+    "mt_low": [34, 20],
+    "mt_bar": [32, 32],
+    "mt_booth": [48, 64],
+    "mt_board": [64, 48],
+    "mt_pouf": [20, 17],
+    "mt_plant": [26, 38],
+    "mt_flip": [28, 40],
+    "mt_proj": [30, 30]
   },
   "anim": {
     "prack": 2,
@@ -96,7 +114,8 @@
     "sv_row_a": 3,
     "sv_row_b": 3,
     "sv_bank": 3,
-    "sv_screens": 3
+    "sv_screens": 3,
+    "mt_screen": 3
   },
   "glow": {
     "pdesk": -17,
@@ -2719,6 +2738,565 @@
                     }
                   ]
                 }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "toplanti": {
+      "_doc": "Toplantı Katı, kat 22 (docs/design/survivor-mode.md §5). Alanlar otopark ile aynı; paint = art/meeting-art.ts meetingFloor (kayıt art/venue-paint.ts), pads = MEETING_MARKS (runner koşu yolu: yalnız omurga blokları, blok ortasında boydan boya; lamp ışık havuzu, hall salon halısı, step kapı eşiği, rug köşe halısı; oda koordinatı). spine: her ikinci sütun fuaye + koşu yolu; salonlar yalnız aradaki sütunlarda. Salon: karşılıklı iki cam kapı (kuzey + güney, aynı hizada; yandaki dikey duvarda kapı yok, ışığı okunmaz), masa tek katı, koltuklar süs. Kapı kareleri mt_door_h: _0 günlük (geçilir, yeşil), _1 grup çıkarken, _2 kapalı (buzlu cam, kırmızı ışık; kapı kuralı kullanır). Metin yok, yalnız kat numarası. Seçim: survivor.json venues.toplanti.",
+      "_density": "Engel az ve büyük: salon camı + tek masa, kanepe adası, iki yüksek masa, ikili telefon kabini, beyaz tahta; hepsi 16'lık ızgaraya oturur. Eşya payı ≤ %3, duvar + eşya ≤ %4 (floor-density.test); katılar arası ≤ 8 ya da ≥ 44 birim (floor-plan.test); salonda masanın dört yanı ≥ 48. Süste su sebili ve çöp kovası yok: kırılabilir (loot.json) sanılmasın.",
+      "pic": {
+        "at": "salon-a",
+        "x": 128,
+        "y": 84
+      },
+      "paint": "meeting",
+      "walls": {
+        "glass": "mt_door"
+      },
+      "sign": "mt_sign",
+      "spine": {
+        "every": 2,
+        "zone": "foyer"
+      },
+      "solid": ["mt_table_a", "mt_table_b", "mt_table_v", "mt_sofa", "mt_bar", "mt_booth", "mt_board"],
+      "decor": {
+        "alpha": 0.9,
+        "tint": "#cdc6d2",
+        "keys": [
+          "mt_seats_an",
+          "mt_seats_as",
+          "mt_seats_bn",
+          "mt_seats_bs",
+          "mt_seats_v",
+          "mt_screen",
+          "mt_low",
+          "mt_pouf",
+          "mt_plant",
+          "mt_flip",
+          "mt_proj"
+        ]
+      },
+      "obstacle": {
+        "areaMax": 0.03,
+        "gapMin": 170
+      },
+      "lobby": {
+        "floor": {
+          "pattern": "carpet",
+          "a": "#a095a5",
+          "b": "#a99eae"
+        },
+        "variant": {
+          "id": "lobby",
+          "pads": [
+            {
+              "x": 122,
+              "y": -16,
+              "w": 44,
+              "h": 320,
+              "style": "runner"
+            },
+            {
+              "x": 34,
+              "y": 54,
+              "w": 220,
+              "h": 190,
+              "style": "lamp"
+            },
+            {
+              "x": 80,
+              "y": 50,
+              "w": 128,
+              "h": 14,
+              "style": "step"
+            }
+          ],
+          "items": [
+            ["elevator", 96, 28],
+            ["elevator", 144, 28],
+            ["elevator", 192, 28],
+            ["mt_plant", 40, 36],
+            ["mt_plant", 248, 36],
+            ["mt_pouf", 44, 226],
+            ["mt_low", 74, 238],
+            ["mt_plant", 252, 232]
+          ],
+          "lines": [
+            {
+              "x": 64,
+              "y": 0,
+              "w": 160,
+              "h": 16,
+              "wall": "wall"
+            }
+          ],
+          "doors": [
+            [96, 48, "s", "elevator"],
+            [144, 48, "s", "elevator"],
+            [192, 48, "s", "elevator"]
+          ]
+        }
+      },
+      "corridor": {
+        "pattern": "carpet",
+        "a": "#a095a5",
+        "b": "#a99eae"
+      },
+      "zones": {
+        "foyer": {
+          "weight": 0,
+          "floor": {
+            "pattern": "carpet",
+            "a": "#a095a5",
+            "b": "#a99eae"
+          },
+          "variants": [
+            {
+              "id": "foyer-a",
+              "pads": [
+                {
+                  "x": 122,
+                  "y": -16,
+                  "w": 44,
+                  "h": 320,
+                  "style": "runner"
+                },
+                {
+                  "x": 150,
+                  "y": 60,
+                  "w": 150,
+                  "h": 170,
+                  "style": "lamp"
+                },
+                {
+                  "x": 174,
+                  "y": 108,
+                  "w": 100,
+                  "h": 88,
+                  "style": "rug"
+                }
+              ],
+              "items": [
+                ["mt_sofa", 224, 144],
+                ["mt_low", 224, 178],
+                ["mt_plant", 264, 96]
+              ]
+            },
+            {
+              "id": "foyer-b",
+              "pads": [
+                {
+                  "x": 122,
+                  "y": -16,
+                  "w": 44,
+                  "h": 320,
+                  "style": "runner"
+                },
+                {
+                  "x": 60,
+                  "y": 30,
+                  "w": 170,
+                  "h": 180,
+                  "style": "lamp"
+                }
+              ],
+              "items": [
+                ["mt_plant", 100, 72],
+                ["mt_plant", 188, 72]
+              ]
+            },
+            {
+              "id": "foyer-c",
+              "pads": [
+                {
+                  "x": 122,
+                  "y": -16,
+                  "w": 44,
+                  "h": 320,
+                  "style": "runner"
+                },
+                {
+                  "x": 0,
+                  "y": 120,
+                  "w": 150,
+                  "h": 150,
+                  "style": "lamp"
+                }
+              ],
+              "items": [
+                ["mt_low", 64, 196],
+                ["mt_pouf", 36, 190],
+                ["mt_pouf", 92, 200]
+              ]
+            }
+          ]
+        },
+        "salon": {
+          "weight": 70,
+          "floor": {
+            "pattern": "carpet",
+            "a": "#a095a5",
+            "b": "#a99eae"
+          },
+          "variants": [
+            {
+              "id": "salon-a",
+              "pads": [
+                {
+                  "x": 38,
+                  "y": 36,
+                  "w": 212,
+                  "h": 161,
+                  "style": "hall"
+                },
+                {
+                  "x": 56,
+                  "y": 200,
+                  "w": 32,
+                  "h": 12,
+                  "style": "step"
+                },
+                {
+                  "x": 56,
+                  "y": 16,
+                  "w": 32,
+                  "h": 12,
+                  "style": "step"
+                },
+                {
+                  "x": 60,
+                  "y": 40,
+                  "w": 190,
+                  "h": 150,
+                  "style": "lamp"
+                }
+              ],
+              "items": [
+                ["mt_screen", 144, 51],
+                ["mt_seats_an", 144, 92],
+                ["mt_table_a", 144, 112],
+                ["mt_seats_as", 144, 132],
+                ["mt_plant", 224, 64]
+              ],
+              "rooms": [
+                {
+                  "x": 32,
+                  "y": 32,
+                  "w": 224,
+                  "h": 160,
+                  "wall": "glass",
+                  "doors": [
+                    {
+                      "side": "s",
+                      "at": 0.18,
+                      "kind": "meeting"
+                    },
+                    {
+                      "side": "n",
+                      "at": 0.18,
+                      "kind": "meeting",
+                      "spawn": false
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "salon-b",
+              "pads": [
+                {
+                  "x": 54,
+                  "y": 84,
+                  "w": 180,
+                  "h": 161,
+                  "style": "hall"
+                },
+                {
+                  "x": 184,
+                  "y": 248,
+                  "w": 32,
+                  "h": 12,
+                  "style": "step"
+                },
+                {
+                  "x": 184,
+                  "y": 64,
+                  "w": 32,
+                  "h": 12,
+                  "style": "step"
+                },
+                {
+                  "x": 60,
+                  "y": 90,
+                  "w": 150,
+                  "h": 140,
+                  "style": "lamp"
+                }
+              ],
+              "items": [
+                ["mt_screen", 136, 99],
+                ["mt_seats_bn", 144, 140],
+                ["mt_table_b", 144, 160],
+                ["mt_seats_bs", 144, 180],
+                ["mt_proj", 88, 196]
+              ],
+              "rooms": [
+                {
+                  "x": 48,
+                  "y": 80,
+                  "w": 192,
+                  "h": 160,
+                  "wall": "glass",
+                  "doors": [
+                    {
+                      "side": "s",
+                      "at": 0.79,
+                      "kind": "meeting"
+                    },
+                    {
+                      "side": "n",
+                      "at": 0.79,
+                      "kind": "meeting",
+                      "spawn": false
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "salon-c",
+              "pads": [
+                {
+                  "x": 70,
+                  "y": 36,
+                  "w": 148,
+                  "h": 225,
+                  "style": "hall"
+                },
+                {
+                  "x": 88,
+                  "y": 264,
+                  "w": 32,
+                  "h": 12,
+                  "style": "step"
+                },
+                {
+                  "x": 88,
+                  "y": 16,
+                  "w": 32,
+                  "h": 12,
+                  "style": "step"
+                },
+                {
+                  "x": 70,
+                  "y": 50,
+                  "w": 150,
+                  "h": 190,
+                  "style": "lamp"
+                }
+              ],
+              "items": [
+                ["mt_screen", 164, 51],
+                ["mt_seats_v", 144, 144],
+                ["mt_table_v", 144, 144],
+                ["mt_flip", 188, 216]
+              ],
+              "rooms": [
+                {
+                  "x": 64,
+                  "y": 32,
+                  "w": 160,
+                  "h": 224,
+                  "wall": "glass",
+                  "doors": [
+                    {
+                      "side": "s",
+                      "at": 0.25,
+                      "kind": "meeting"
+                    },
+                    {
+                      "side": "n",
+                      "at": 0.25,
+                      "kind": "meeting",
+                      "spawn": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "talk": {
+          "weight": 10,
+          "floor": {
+            "pattern": "carpet",
+            "a": "#a095a5",
+            "b": "#a99eae"
+          },
+          "variants": [
+            {
+              "id": "talk-a",
+              "pads": [
+                {
+                  "x": 50,
+                  "y": 50,
+                  "w": 190,
+                  "h": 160,
+                  "style": "lamp"
+                },
+                {
+                  "x": 80,
+                  "y": 92,
+                  "w": 144,
+                  "h": 76,
+                  "style": "rug"
+                }
+              ],
+              "items": [
+                ["mt_bar", 112, 128],
+                ["mt_bar", 192, 128],
+                ["mt_plant", 240, 84]
+              ]
+            },
+            {
+              "id": "talk-b",
+              "pads": [
+                {
+                  "x": 50,
+                  "y": 30,
+                  "w": 190,
+                  "h": 180,
+                  "style": "lamp"
+                }
+              ],
+              "items": [
+                ["mt_bar", 112, 96],
+                ["mt_bar", 192, 144],
+                ["mt_pouf", 100, 190]
+              ]
+            }
+          ]
+        },
+        "phone": {
+          "weight": 10,
+          "floor": {
+            "pattern": "carpet",
+            "a": "#a095a5",
+            "b": "#a99eae"
+          },
+          "variants": [
+            {
+              "id": "phone-a",
+              "pads": [
+                {
+                  "x": 60,
+                  "y": 90,
+                  "w": 170,
+                  "h": 150,
+                  "style": "lamp"
+                },
+                {
+                  "x": 112,
+                  "y": 100,
+                  "w": 48,
+                  "h": 12,
+                  "style": "step"
+                }
+              ],
+              "items": [
+                ["mt_booth", 136, 64],
+                ["mt_plant", 94, 76],
+                ["mt_pouf", 196, 118]
+              ]
+            },
+            {
+              "id": "phone-b",
+              "pads": [
+                {
+                  "x": 120,
+                  "y": 150,
+                  "w": 150,
+                  "h": 130,
+                  "style": "lamp"
+                },
+                {
+                  "x": 176,
+                  "y": 196,
+                  "w": 48,
+                  "h": 12,
+                  "style": "step"
+                }
+              ],
+              "items": [
+                ["mt_booth", 200, 160],
+                ["mt_low", 96, 186]
+              ]
+            }
+          ]
+        },
+        "stage": {
+          "weight": 10,
+          "floor": {
+            "pattern": "carpet",
+            "a": "#a095a5",
+            "b": "#a99eae"
+          },
+          "variants": [
+            {
+              "id": "stage-a",
+              "pads": [
+                {
+                  "x": 60,
+                  "y": 50,
+                  "w": 170,
+                  "h": 160,
+                  "style": "lamp"
+                },
+                {
+                  "x": 84,
+                  "y": 108,
+                  "w": 120,
+                  "h": 84,
+                  "style": "rug"
+                }
+              ],
+              "items": [
+                ["mt_board", 144, 72],
+                ["mt_pouf", 112, 136],
+                ["mt_pouf", 144, 136],
+                ["mt_pouf", 176, 136],
+                ["mt_pouf", 128, 164],
+                ["mt_pouf", 160, 164],
+                ["mt_flip", 204, 82]
+              ]
+            },
+            {
+              "id": "stage-b",
+              "pads": [
+                {
+                  "x": 20,
+                  "y": 120,
+                  "w": 170,
+                  "h": 150,
+                  "style": "lamp"
+                },
+                {
+                  "x": 36,
+                  "y": 184,
+                  "w": 120,
+                  "h": 56,
+                  "style": "rug"
+                }
+              ],
+              "items": [
+                ["mt_board", 96, 152],
+                ["mt_pouf", 64, 212],
+                ["mt_pouf", 96, 212],
+                ["mt_pouf", 128, 212],
+                ["mt_proj", 176, 206]
               ]
             }
           ]

@@ -105,5 +105,12 @@
     "amber": ["6f5b48", "7a654e", "866f55", "917a5d", "9c8566", "a79070", "b19b7b", "bba787"],
     "green": ["3f6a5e", "467467", "4e7e70", "57887a", "619284", "6c9c8f", "78a69a", "85b0a5"],
     "rubber": ["3d4552", "454e5b", "4e5764", "57606d", "606977", "6a7381", "757e8b", "808995"]
+  },
+  "meeting": {
+    "_note": "Toplantı Katı (kat 22) zemin rampaları, koyudan açığa; meeting-art.ts okur. Soluk mürdüm-gri halı karosu, ortada açık bej koşu yolu, salonlarda serin gri halı: lacivert takım (435a99) hepsinden en az 60 parlaklık ayrışır, beyaz mermi açık kalır. OFIS'e girmez.",
+    "carpet": ["7e7484", "897f8f", "948a99", "a095a5", "a99eae", "b3a8b7", "bdb3c1", "c8bfcb"],
+    "runner": ["978d8a", "a29895", "ada3a0", "b8aeaa", "c1b7b2", "cac1bb", "d3cac4", "dcd4cd"],
+    "hall": ["767c88", "818793", "8c929d", "979da7", "a1a7b1", "abb1ba", "b5bbc3", "c0c5cc"],
+    "rug": ["85717f", "90798a", "9a8496", "a48fa1", "ae99ab", "b8a4b5", "c2afbf", "ccbac9"]
   }
 }
