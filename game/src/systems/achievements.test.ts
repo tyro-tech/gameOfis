@@ -21,6 +21,8 @@ import {
 } from './achievements';
 import type { SaveData } from './save';
 
+/** henüz çizilmemiş (kapalı) bir mekânı açan başarım */
+const SHUT = ACH.goals.find((g) => g.unlock.length === 1 && g.unlock[0].stage && !isLive(g.unlock[0]))!;
 const sv = (o: object = {}) => ({ gold: 0, up: {}, ...o }) as unknown as SaveData;
 const run = (o: Partial<AchRun> = {}): AchRun => ({
   persona: 'pinar',
@@ -136,7 +138,7 @@ describe('metin onay kapısı', () => {
   it('approved false → nötr sistem metni (düz işlev adı)', () => {
     expect(achTitle(ACH.goals[0], off)).toBe('Başarım 1');
     expect(achBand(ACH.goals[1], off)).toBe("12:00'yi gör."); // mekân baştan açık
-    expect(achBand(ACH.goals[6], off)).toBe('Sunucu Odası açıldı.');
+    expect(achBand(SHUT, off)).toBe(`${ACH.stages[SHUT.unlock[0].stage!]} açıldı.`);
     expect(achBand(ACH.goals[0], off)).toBe('Demirbaş İbrahim açıldı.');
     expect(achHint(ACH.goals[6], off)).toBe("Yemekhane: 18:00'e ulaş.");
     expect(at('band', undefined, off)).toBe('BAŞARIM');
@@ -162,9 +164,6 @@ describe('metin onay kapısı', () => {
     expect(live('a18')).toBe(false);
   });
 });
-
-/** henüz çizilmemiş (kapalı) bir mekânı açan başarım */
-const SHUT = ACH.goals.find((g) => g.unlock.length === 1 && g.unlock[0].stage && !isLive(g.unlock[0]))!;
 
 describe('achRows / stageRows (ekran modeli)', () => {
   it('kilitli "???" + ipucu + sayaç; biten başlık + band; yeni bayrağı', () => {
