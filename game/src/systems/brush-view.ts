@@ -17,6 +17,8 @@ import {
   MINI_T,
   PALM_T,
   POP_T,
+  SEAL_LOW,
+  SEAL_T,
   bitDirs,
   dashLen,
   dirOf,
@@ -27,6 +29,7 @@ import {
   radialJobs,
   radialOf,
   ringVariants,
+  sealGens,
   type BrushSpec,
   type Job,
   type Radial,
@@ -85,6 +88,7 @@ export interface BrushFx {
     | 'trail'
     | 'mini'
     | 'pop'
+    | 'seal'
     | 'cut'
     | 'fan'
     | 'bolt'
@@ -119,6 +123,8 @@ export interface BrushFx {
   w?: number;
   /** çizilmiş kareler (`parça × 8 + kare`) */
   runs?: Map<number, Runs>;
+  /** söz mührünün zincir kuşağı (0 elden) */
+  gen?: number;
 }
 
 /**
@@ -188,6 +194,25 @@ export function brushPop(s: GameScene, id: string, x: number, y: number, R: numb
   // faks halkası bembeyaz parlar: geniş patlama karesi saniyede en çok 3
   const lite = BRUSH[id]?.shape === 'fax' && !hotOk(s);
   put(s, x, y, LIFE.hit, { id, kind: 'pop', feet: y + 8, boss, lite }, R);
+}
+/** damga patlama merkezinden bu kadar yukarıda (px): balonun durduğu yere basılır */
+const STAMP_UP = 7;
+/**
+ * Yere konan sözün patlaması (Mülakat Günü, systems/sig-place.ts): kısa yıldız, zeminde dört yay (dış kenar `R` × kuşak
+ * payı), balonun yerinde onay mührü. Kalabalıkta geniş patlama karesi saniyede en çok 3; ötekiler doğrudan mühürle
+ * başlar. Evrimde parçacık ve zemin noktası yok (aynı anda on iki söz patlayabilir).
+ */
+export function brushSeal(
+  s: GameScene,
+  id: string,
+  x: number,
+  y: number,
+  R: number,
+  gen: number,
+  boss = false,
+) {
+  const T = BRUSH[id]?.rich ? SEAL_T[SEAL_T.length - 1] : LIFE.hit;
+  put(s, x, y, T, { id, kind: 'seal', gen, feet: y + 6, boss, lite: gen > 0 || !hotOk(s) }, R);
 }
 const TICKS = new WeakMap<object, number[]>();
 /** Sık tekrarlayan alan vuruşu (kod izi tiki, kopya darbesi): `TICK_GAP` sn'de en çok `TICK_MAX` çizim. */
@@ -530,7 +555,8 @@ export class BrushView {
   }
   private texOf(f: Fx): string {
     const b = BRUSH[f.br!.id]!;
-    return BrushView.radKey(b, f.br!.kind === 'ring' ? 'ring' : (radialOf(b) ?? 'blade'), f.R ?? 0);
+    const k = f.br!.kind;
+    return BrushView.radKey(b, k === 'ring' || k === 'seal' ? k : (radialOf(b) ?? 'blade'), f.R ?? 0);
   }
   private put(
     p: VfxImgPool,
@@ -567,6 +593,7 @@ export class BrushView {
       else if (f.br.kind === 'ring') this.drawRing(f, a);
       else if (f.br.kind === 'mini') this.drawMini(f, a);
       else if (f.br.kind === 'pop') this.drawPop(f, a);
+      else if (f.br.kind === 'seal') this.drawSeal(f, a);
       else if (f.br.kind === 'cut') this.drawCut(f, a);
       else if (f.br.kind === 'fan') this.drawFan(f, a);
       else if (f.br.kind === 'bolt') this.drawBolt(f, a);
@@ -726,6 +753,32 @@ export class BrushView {
         a,
         d,
       );
+  }
+  private drawSeal(f: Fx, a: number) {
+    const b = f.br!,
+      spec = BRUSH[b.id]!,
+      fix = BrushView.fixKey(spec),
+      rad = this.texOf(f),
+      R = f.R ?? 0,
+      g = Math.min(b.gen ?? 0, sealGens(spec) - 1);
+    if (!this.s.textures.exists(rad)) this.want(b.id, R, 'seal');
+    if (!this.ready(fix) || !this.ready(rad)) return;
+    if (!spec.rich) this.bitsAndGround(f, f.t, fix, f.x, f.y, b.feet, a, this.over(f, 12));
+    const k0 = frameAt(SEAL_T, b.calm ? f.t + SEAL_T[1] : f.t),
+      k = b.lite && k0 === 1 ? 2 : k0;
+    if (k < 0) return;
+    const low = k >= SEAL_LOW;
+    this.put(
+      low ? this.low : this.top,
+      rad,
+      `seal_${g}_${k}`,
+      f.x,
+      f.y,
+      false,
+      a,
+      low ? undefined : this.over(f, R),
+    );
+    if (k) this.put(this.top, fix, `stamp_${g}_${k}`, f.x, f.y - STAMP_UP, false, a, this.over(f, 12));
   }
   private drawCut(f: Fx, a: number) {
     const b = f.br!,
