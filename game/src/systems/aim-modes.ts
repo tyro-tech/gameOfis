@@ -129,18 +129,21 @@ export interface AimFork {
 }
 /**
  * İzini süren dublör (imza ikinci dalga, Mehmet Kopyalar / Ajans; `systems/sig-spread.ts shadowFire`): `n` dublör (kademe;
- * + Adet, en çok `max`) kahramanın yürüdüğü yolda `gap` px aralıkla geride; `every` sn'de bir çevresine vurur. `life`
+ * + Adet, en çok `max`) kahramanın yürüdüğü yolda geride: ilki `gap0` px, sonrakiler `gap` px arayla; `every` sn'de bir çevresine vurur. `life`
  * sn yaşar, her atışta yenilenir (0 = kalıcı). Vuruş `wd.json dmg` × `mul` (kademe): eski kopyalar üst üste birikirdi
- * (sv 3'te ~5, Ajans'ta ~11 birden), dublör sayısı sabit. Yakın Takip dalı: aralık × `closeGap`, vuruş arası × `closeEvery`.
+ * (sv 3'te ~5, Ajans'ta ~11 birden), dublör sayısı sabit. Yarıçap `wd.json r` × `rMul`; değen sıradan düşman `push` px savrulur (0 = yok). Yakın Takip dalı: aralık × `closeGap`, vuruş arası × `closeEvery`.
  */
 export interface AimShadow {
   by: 'shadow';
   n: number | number[];
   max: number;
+  gap0: number;
   gap: number;
   life: number;
   every: number;
   mul: number | number[];
+  rMul: number;
+  push: number;
   closeGap: number;
   closeEvery: number;
 }
@@ -203,7 +206,7 @@ export function validateAims(weapons: readonly string[], coneDeg?: (id: string) 
         bounce: ['hitR', 'hitCd', 'edge'],
         charm: ['sec', 'every', 'mul', 'seek'],
         fork: ['range', 'hop', 'gap', 'grow', 'growMax'],
-        shadow: ['max', 'gap', 'every', 'closeGap', 'closeEvery'],
+        shadow: ['max', 'gap0', 'gap', 'every', 'rMul', 'closeGap', 'closeEvery'],
       };
       const need = nums[d.by];
       if (!need) {
@@ -239,6 +242,8 @@ export function validateAims(weapons: readonly string[], coneDeg?: (id: string) 
         if (!posLv(d.n) || ![d.n].flat().every((n) => Number.isInteger(n) && n <= d.max))
           err.push(`${at}.n kademe dizisi geçersiz`);
         if (!posLv(d.mul)) err.push(`${at}.mul kademe dizisi geçersiz`);
+        if (!(typeof d.push === 'number' && d.push >= 0 && Number.isFinite(d.push)))
+          err.push(`${at}.push ≥ 0 değil`);
         if (!(typeof d.life === 'number' && d.life >= 0 && Number.isFinite(d.life)))
           err.push(`${at}.life ≥ 0 değil`);
         continue;

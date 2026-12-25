@@ -34,8 +34,9 @@ describe('veri (modes.json aims)', () => {
     expect(lvOf(FE.gen, 0)).toBe(0); // evrim: kuşak sınırı yok
     expect(S.life).toBeGreaterThan(0);
     expect(SE.life).toBe(0); // evrim: kalıcı
-    expect([0, 1, 2].map((i) => lvOf(S.n, i))).toEqual([1, 2, 3]);
-    expect(lvOf(SE.n, 0)).toBeGreaterThanOrEqual(3);
+    expect(lvOf(S.n, 0)).toBeLessThan(lvOf(S.n, 1));
+    expect(lvOf(S.n, 1)).toBeLessThan(lvOf(S.n, 2));
+    expect(lvOf(SE.n, 0)).toBeGreaterThan(lvOf(S.n, 2));
   });
   it('doğrulama: bozuk alan kırmızı', () => {
     expect(validateAims(Object.keys(WD), (id) => WD[id].coneDeg)).toEqual([]);
@@ -43,7 +44,7 @@ describe('veri (modes.json aims)', () => {
       keep = { ...sk };
     try {
       sk.grup = { ...F, gap: 0, gen: [3, -1], split: 1.5, cap: [] };
-      sk.kopya = { ...S, n: [1, 99], mul: [], life: -1, every: 0 };
+      sk.kopya = { ...S, n: [1, 99], mul: [], life: -1, every: 0, push: -1 };
       expect(validateAims(Object.keys(WD))).toEqual([
         'skill.grup.gap > 0 değil',
         'skill.grup.split kademe dizisi geçersiz',
@@ -52,6 +53,7 @@ describe('veri (modes.json aims)', () => {
         'skill.kopya.every > 0 değil',
         'skill.kopya.n kademe dizisi geçersiz',
         'skill.kopya.mul kademe dizisi geçersiz',
+        'skill.kopya.push ≥ 0 değil',
         'skill.kopya.life ≥ 0 değil',
       ]);
     } finally {
@@ -312,12 +314,12 @@ describe('Gruba Yaz çatallanan mesaj (Mülakat Günü)', () => {
 describe('Kopyalar iz süren dublör (Mülakat Günü)', () => {
   const live = (s: Sc) => s.imgs.filter((o) => o.alive);
   const walk = (s: Sc) => () => (s.p.x += 1.2);
-  it('kademe: 1, 2, 3 dublör, kahramanın yolunda gap × (k + 1) geride; durunca aralık korunur', () => {
+  it('kademe başına dublör, kahramanın yolunda gap0 + gap × k geride; durunca aralık korunur', () => {
     for (const i of [0, 1, 2]) {
       const s = scene(IV, []);
       run(s, 'kopya', i, 200, walk(s));
       const n = lvOf(S.n, i),
-        want = Array.from({ length: n }, (_, k) => s.p.x - S.gap * (k + 1));
+        want = Array.from({ length: n }, (_, k) => s.p.x - S.gap0 - S.gap * k);
       expect(live(s).length).toBe(n);
       live(s).forEach((o, k) => expect(Math.abs(o.x - want[k])).toBeLessThanOrEqual(1));
       run(s, 'kopya', i, 60); // durdu
@@ -334,7 +336,7 @@ describe('Kopyalar iz süren dublör (Mülakat Günü)', () => {
     });
   });
   it('değdiğine `every` sn’de bir vurur; hasar silahın; RNG yok', () => {
-    const e = foe(-S.gap, 0),
+    const e = foe(-S.gap0, 0),
       s = scene(IV, [e]);
     run(s, 'kopya', 0, Math.round(S.every * 60 * 4));
     expect(s.hits.length).toBeGreaterThanOrEqual(4);
@@ -342,10 +344,26 @@ describe('Kopyalar iz süren dublör (Mülakat Günü)', () => {
     expect(s.hits.every((h) => h.d === WD.kopya.dmg[0] * lvOf(S.mul, 0) && h.w === 'kopya')).toBe(true);
     expect(s.rng.next()).toBe(new Rng(7).next());
   });
+  it('savurma ve yarıçap katı veride: sıradan düşman itilir, boss itilmez', () => {
+    const sk = AIMS.skill as Record<string, unknown>;
+    sk.kopya = { ...S, n: 1, push: 6, rMul: 2 };
+    try {
+      const x = -S.gap0 - lvOf(WD.kopya.r!, 0) * 1.6, // düz yarıçapın dışında, katlısının içinde
+        e = foe(x, 0),
+        b = foe(x, 4, { boss: true }),
+        s = scene(IV, [e, b]);
+      run(s, 'kopya', 0, 1);
+      expect(s.hits.length).toBe(2);
+      expect(e.x).toBeCloseTo(x - 6);
+      expect(b.x).toBe(x);
+    } finally {
+      sk.kopya = S;
+    }
+  });
   it('atış durunca (etraf boş) ömrü bitince gider; Ajans kalıcı', () => {
     const s = scene(IV, []);
     run(s, 'kopya', 2, 1);
-    expect(live(s).length).toBe(3);
+    expect(live(s).length).toBe(lvOf(S.n, 2));
     run(s, 'kopya', 2, Math.ceil(S.life * 60) + 2, () => (s.wt.kopya = 1));
     expect(live(s).length).toBe(0);
     const a = scene(IV, []);
@@ -377,11 +395,13 @@ describe('Kopyalar iz süren dublör (Mülakat Günü)', () => {
     const s = scene(IV, []);
     s.f2.kmod.kopya = ['a'];
     run(s, 'kopya', 0, 5);
-    expect(live(s)[0].x).toBe(Math.round(-S.gap * S.closeGap));
-    const b = scene(IV, [foe(-S.gap, 0)]);
+    expect(live(s)[0].x).toBe(Math.round(-S.gap0 * S.closeGap));
+    const b = scene(IV, [foe(-S.gap0, 0)]);
     b.f2.kmod.kopya = ['b'];
     run(b, 'kopya', 0, Math.ceil(WD.kopya.cd![0] * 60) + 3);
-    expect(b.hits.filter((h) => h.d === WD.kopya.dmg[0] * lvOf(S.mul, 0) * 3).length).toBe(1);
+    const boom = b.hits.filter((h) => h.d === WD.kopya.dmg[0] * lvOf(S.mul, 0) * 3).length;
+    expect(boom).toBeGreaterThan(0);
+    expect(boom).toBeLessThanOrEqual(lvOf(S.n, 0)); // dublör başına bir patlama
   });
   it('diğer modlarda bugünkü kopya: kahramanın yanında belirir, yerinde durur, RNG kullanır', () => {
     for (const cfg of OTHERS) {

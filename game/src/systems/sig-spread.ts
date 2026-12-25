@@ -2,6 +2,7 @@ import type Phaser from 'phaser';
 import { WD, type ModFx } from '../data';
 import type { GameScene, Enemy } from '../scenes/GameScene';
 import { Sound } from './sound';
+import { flingable } from './sig-fire';
 import { aimDef, aimFor, lvOf, type AimFork } from './aim-modes';
 import { Trail, forkGen, forkMul, type ForkAt } from './spread-moves';
 import { reach } from './room-solid';
@@ -194,9 +195,21 @@ export function shadowLure(s: GameScene, e: Enemy): { x: number; y: number } | n
   return best;
 }
 
+/** Küçük savurma: `e`'yi `c`'den `d` px uzağa kaydırır (oda fiziğinde duvardan geçmez). */
+function shove(s: GameScene, e: Enemy, c: ForkAt, d: number) {
+  const dx = e.x - c.x,
+    dy = e.y - c.y,
+    D = Math.hypot(dx, dy) || 1;
+  if (s.room) s.room.push(e, (dx / D) * d, (dy / D) * d);
+  else {
+    e.x += (dx / D) * d;
+    e.y += (dy / D) * d;
+  }
+}
+
 /**
  * İzini süren dublörler. Profilde yoksa `false` (bugünkü kopyalar). `k`. dublör kahramanın yürüdüğü yolda
- * `gap × (k + 1)` px geride; `every` sn'de bir çevresindekine (`wd.json r`) vurur. Silah her atışta (`wd.json cd`)
+ * `gap0 + gap × k` px geride; `every` sn'de bir çevresindekine (`wd.json r`) vurur. Silah her atışta (`wd.json cd`)
  * eksik dublörü çıkarır (etraf boşken ilk kez çıkmaz: `weapon-hold.ts`), duranın ömrünü (`life`) yeniler; `life` 0
  * (Ajans) kalıcı. Değiştiriciler: Yakın Takip
  * (`closeGap` × aralık, `closeEvery` × vuruş arası), Okuyunca İmha Et (ömrü biten ya da yenilenen patlar), Paravan
@@ -215,7 +228,7 @@ export function shadowFire(
   const p = s.p,
     W = WD[id];
   let st = SHADES.get(p);
-  if (!st) SHADES.set(p, (st = { trail: new Trail(A.gap * (A.max + 1)), list: [] }));
+  if (!st) SHADES.set(p, (st = { trail: new Trail(A.gap0 + A.gap * A.max), list: [] }));
   const { trail, list } = st;
   if (!trail.push(p.x, p.y)) trail.seed(p.x, p.y, p.dx, p.dy, (x, y) => !!s.walls?.solidAt(x, y));
 
@@ -225,10 +238,10 @@ export function shadowFire(
       A.max,
       Math.max(1, Math.round((lvOf(A.n, i) + (p.nAdd ?? 0) + (s.perks.ekip ?? 0)) * (M?.nMul ?? 1))),
     ),
-    gap = A.gap * (M?.follow ? A.closeGap : 1),
+    back = (k: number) => (A.gap0 + A.gap * k) * (M?.follow ? A.closeGap : 1),
     every = A.every * (M?.follow ? A.closeEvery : 1),
     dmg = lv(W.dmg, i) * lvOf(A.mul, i),
-    R = lv(W.r, i) * p.areaMul,
+    R = lv(W.r, i) * A.rMul * p.areaMul,
     at = { x: 0, y: 0 };
   const burn = (c: Shade) => {
     if (!M?.burnMul) return;
@@ -237,7 +250,7 @@ export function shadowFire(
     brushPop(s, id, c.x, c.y - 8, BR);
   };
   const born = (k: number) => {
-    trail.at(gap * (k + 1), p.x, p.y, at);
+    trail.at(back(k), p.x, p.y, at);
     list[k] = {
       x: at.x,
       y: at.y,
@@ -278,7 +291,7 @@ export function shadowFire(
       list[k] = undefined;
       continue;
     }
-    trail.at(gap * (k + 1), p.x, p.y, at);
+    trail.at(back(k), p.x, p.y, at);
     const mx = at.x - c.x,
       my = at.y - c.y;
     c.x = at.x;
@@ -288,6 +301,7 @@ export function shadowFire(
       s.query(c.x, c.y - 8, R, (e) => {
         any = true;
         s.hit(e, dmg, e.x - c.x, e.y - c.y, id, true);
+        if (A.push > 0 && flingable(e)) shove(s, e, c, A.push);
       });
       c.hit = every;
       if (any) {
