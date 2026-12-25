@@ -134,5 +134,13 @@
     "slab": ["7f858c", "8e949a", "9da2a7", "abafb2", "b6b9ba", "c0c2c1", "c9cac7", "d2d2cd"],
     "petrol": ["16292e", "1c363c", "23444a", "2c535a", "38656c", "4b7c82", "6b999c", "9dc0bf"],
     "ochre": ["4f3d28", "6b5233", "8a6c42", "a68452", "bb9a63", "ccae78", "dcc393", "e9d7b3"]
+  },
+  "metrobus": {
+    "_note": "Metrobüs (hat) zemin rampaları, koyudan açığa; metrobus-art.ts okur. Aşınmış açık beton gri, soluk sarı kabartma şerit, araçta açık gri-yeşil muşamba: lacivert takım (435a99) hepsinden en az 60 parlaklık ayrışır, beyaz mermi açık kalır. OFIS'e girmez.",
+    "slab": ["8b8983", "95938c", "9f9d96", "a9a79f", "b3b0a7", "bdb9af", "c7c2b7", "d0cbc0"],
+    "paint": ["a3a19d", "adaba7", "b7b5b1", "c0beba", "c8c6c2", "cfcdc9", "d6d4d0", "dbd9d5"],
+    "strip": ["97895d", "a39569", "afa176", "bbad82", "c5b88f", "cec29c", "d6cba8", "ddd3b4"],
+    "deck": ["7d8984", "88948f", "939f9a", "9eaaa5", "a8b4af", "b2beb9", "bcc7c3", "c6d0cc"],
+    "step": ["7b8082", "868b8d", "919698", "9ca1a3", "a7acae", "b1b6b8", "bbc0c2", "c5cacc"]
   }
 }

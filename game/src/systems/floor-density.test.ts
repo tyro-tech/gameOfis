@@ -8,14 +8,15 @@ const SEEDS = [1, 7, 101, 301];
 const measure = (seed: number, map: string | null) =>
   density(new WallGrid(seed, FLOOR.collide, undefined, map), -120, -120, 240, 240);
 
-const VENUES = ['otopark', 'yemekhane', 'sunucu', 'toplanti', 'arsiv', 'cati'],
+const VENUES = ['otopark', 'yemekhane', 'sunucu', 'toplanti', 'arsiv', 'cati', 'metrobus'],
   MAPS = ['modern', ...VENUES];
-/** kendi tavanı olan mekân (raf sıraları ya da cam salonlar engelin kendisi: az ama iri küme): duvar + katı payı */
+/** kendi tavanı olan mekân (raf sıraları, cam salonlar ya da araç gövdeleri engelin kendisi: az ama iri küme): duvar + katı payı */
 const CAPS: Record<string, { area: number }> = {
   sunucu: { area: 0.04 },
   toplanti: { area: 0.04 },
   arsiv: { area: 0.04 },
   cati: { area: 0.04 },
+  metrobus: { area: 0.04 },
 };
 const CASES = MAPS.flatMap((m) => SEEDS.map((s) => [m, s] as const));
 
@@ -58,7 +59,8 @@ describe('engel yoğunluğu (modern kat kabul ölçütü, Survivor mekânları a
 
   it.each(CASES)('%s tohum %i: kapalı cep yok (her boş hücreye yol var, odalara kapıdan)', (map, seed) => {
     const g = new WallGrid(seed, FLOOR.collide, undefined, map),
-      f = new FlowField(g, 40);
+      // alan, örneklenen ±36 hücreden bir oda boyu (araç 17) geniş: kenardaki odanın kapısı pencere dışında kalmasın
+      f = new FlowField(g, 56);
     f.update(8, 8, 0);
     const lost: string[] = [];
     for (let gy = -36; gy <= 36; gy++)

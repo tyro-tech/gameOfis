@@ -132,6 +132,12 @@ interface RawMap {
   paint?: string;
   /** duvar türü → kapı karesi öneki; yoksa ortak `walls` (Otopark: metal kapı) */
   walls?: Record<string, string>;
+  /** çok hücreli kapı ağzında her hücre ayrı kanat: ilk hücre `<önek>_h_a_0`, sonraki `_b_0` (Metrobüs: çift kanat) */
+  leaves?: boolean;
+  /** duvar türü → duvar karesi öneki; kareleri çizili değilse duvarı `shell` eşyası çizer (Metrobüs: araç gövdesi) */
+  skin?: Record<string, string>;
+  /** oda duvarının üstünü kaplayan tek parça gövde: çarpışması yok (duvar hücreleri taşır), süs gibi solmaz */
+  shell?: string[];
   /** lobi tabelası karesi (`office` dokusu); yoksa Kartal Yuvası levhası + yazısı */
   sign?: string;
   /** mekân kartının küçük resmi (`ui/venue-thumb.ts`): varyant ve kesitin ortası (oda koordinatı) */
@@ -308,8 +314,8 @@ export interface BlockPlan {
 const MIRROR_DIR: Record<Dir, Dir> = { n: 'n', s: 's', e: 'w', w: 'e' };
 
 /**
- * Bir varyantı oda içi koordinatta açar (gruplar, aynalama, oda duvarları + kapı boşlukları). `map` yalnız kapı
- * karesinin adını etkiler (`maps.<id>.walls`).
+ * Bir varyantı oda içi koordinatta açar (gruplar, aynalama, oda duvarları + kapı boşlukları). `map` yalnız duvar
+ * ve kapı karesinin adını etkiler (`maps.<id>.walls`, `leaves`, `skin`).
  */
 export function expandVariant(v: RawVariant, mirror: boolean, map?: string | null) {
   const R = ROOM,
@@ -317,7 +323,9 @@ export function expandVariant(v: RawVariant, mirror: boolean, map?: string | nul
     fr = <T extends PlanRect>(r: T): T => (mirror ? { ...r, x: R - r.x - r.w } : { ...r });
   const items: PlanItem[] = [];
   const walls: PlanWall[] = [],
-    doorArt = mapOf(map)?.walls ?? FLOOR.walls;
+    doorArt = mapOf(map)?.walls ?? FLOOR.walls,
+    skin = mapOf(map)?.skin,
+    leaves = !!mapOf(map)?.leaves;
   const rooms: PlanRect[] = (v.rooms ?? []).map((r) => fr({ x: r.x, y: r.y, w: r.w, h: r.h }));
   for (const [key, x, y] of v.items ?? []) {
     if (key.startsWith('@')) {
@@ -339,8 +347,9 @@ export function expandVariant(v: RawVariant, mirror: boolean, map?: string | nul
   }));
   const zoneKind = v.id.split('-')[0],
     C = FLOOR.cell,
-    cells = new Map<string, { gx: number; gy: number; kind: string; door: '' | 'h' | 'v' }>(),
-    put = (gx: number, gy: number, kind: string, door: '' | 'h' | 'v' = '') => {
+    cells = new Map<string, { gx: number; gy: number; kind: string; door: string }>(),
+    // `door`: '' ya da kapı karesinin eki (`h`, `v`; kanatlı haritada `v_a`, `v_b`)
+    put = (gx: number, gy: number, kind: string, door = '') => {
       const id = `${gx},${gy}`,
         old = cells.get(id);
       if (!old || door) cells.set(id, { gx, gy, kind, door: door || (old?.door ?? '') });
@@ -377,7 +386,7 @@ export function expandVariant(v: RawVariant, mirror: boolean, map?: string | nul
           horiz ? g : side === 'w' ? x0 : x1,
           horiz ? (side === 'n' ? y0 : y1) : g,
           kind,
-          horiz ? 'h' : 'v',
+          (horiz ? 'h' : 'v') + (leaves && span > 1 ? (k ? '_b' : '_a') : ''),
         );
       }
       const mid = (a0 + span / 2) * C;
@@ -401,7 +410,9 @@ export function expandVariant(v: RawVariant, mirror: boolean, map?: string | nul
         ),
       )
       .join('');
-    const key = c.door ? `${doorArt[c.kind] ?? 'door'}_${c.door}_0` : `${c.kind}_${arms || 'ew'}_0`;
+    const key = c.door
+      ? `${doorArt[c.kind] ?? 'door'}_${c.door}_0`
+      : `${skin?.[c.kind] ?? c.kind}_${arms || 'ew'}_0`;
     walls.push({ x: c.gx * C, y: c.gy * C, w: C, h: C, kind: c.kind, key, door: !!c.door });
   }
   walls.sort((a, b) => a.y - b.y || a.x - b.x);
