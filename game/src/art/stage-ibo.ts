@@ -1,19 +1,21 @@
 import type { Pt } from './cel';
 import { IBO_PAL as P, iboHead, iboInk, slab, taper } from './ibo-ink-figure';
 import { any, INK, inOval, lee, type InkFrame, type Mask } from './pinar-ink';
-import { stageFrame } from './stage-kit';
+import { CANVAS, stageFrame } from './stage-kit';
 import {
   arm,
   both,
   clasp,
   ease,
   Fig,
+  hinge,
   lay,
   limb,
   loc,
   poly,
   soft,
   sway,
+  tilt,
   trouser,
   wrist,
   type Arm,
@@ -198,7 +200,7 @@ const TAG = [
 ];
 const tag = (g: Fig, u: number, y: number) => g.stamp(u, y, TAG, { l: INK, p: P.paper, q: P.paperSh });
 
-function torso(g: Fig) {
+function torso(g: Fig, flare = 0) {
   // ceketin içi, arkada
   g.shape(poly([-46, 200], [46, 200], [50, 312], [-50, 312]), P.coatSh);
   g.still(() => jeans(g));
@@ -271,6 +273,8 @@ function torso(g: Fig) {
           [11, 168],
         ),
       );
+    // ön açılır: göğüste 0, etek ucunda `flare` px dışa
+    if (flare) g.bend = (x, y) => BODY(x - k * flare * ease(y, 180, 322) ** 1.4, y);
     g.shape(m, P.coat, [
       ...((k > 0
         ? [
@@ -302,6 +306,7 @@ function torso(g: Fig) {
       ],
       1,
     );
+    g.bend = BODY;
     const l = poly(
       ...S([18, 128], [24, 130], [30, 137], [27, 141], [36, 145], [17, 196], [11, 196], [12, 167]),
     );
@@ -331,7 +336,29 @@ function torso(g: Fig) {
 /** kapağı bize dönük, kapalı; yerel orta (0, 0), px */
 const LAP: Local = { o: [-3, 197], a: -0.035 },
   SIZE: Pt = [90, 62];
-function laptop(g: Fig) {
+/** `sy` kapağın görünen boy payı (1 dik, 0,3 yatık), `y` alt kenarın kayması, `base` altında gövdenin kalınlığı görünür */
+interface Lid {
+  sy: number;
+  y: number;
+  base?: boolean;
+  /** kapakla gövde arasından sızan ışık */
+  leak?: boolean;
+}
+const FOOT = 228;
+function laptop(g: Fig, lid?: Lid) {
+  if (lid?.base) {
+    const y = FOOT + lid.y,
+      m = slab(-47, y - 3, 42, y + 6.4, 3);
+    g.shape(m, P.lapSh, [
+      [P.lap, (_, v) => v < y + 2.4],
+      [P.lapHi, (u, v) => v > y - 0.4 && v < y + 0.8 && u < 30],
+      [P.keys, (u, v) => v > y + 3.4 && v < y + 5 && ((u + 100) % 9 < 5 ? u > 8 && u < 36 : false)],
+    ]);
+  }
+  if (lid) {
+    const { sy, y } = lid;
+    g.bend = (u, v) => [u, FOOT + (v - y - FOOT) / sy];
+  }
   const [w, h] = SIZE,
     at = (m: Mask) => loc(LAP, m),
     m = at(slab(-w / 2, -h / 2, w / 2, h / 2, 5.6));
@@ -354,7 +381,18 @@ function laptop(g: Fig) {
     [23, 9],
   ])
     g.spot(at(limb(0.6, [x, y], [x + 7, y - 4.4])), P.lapSh, [P.lap]);
-  tag(g, -9, 186);
+  g.bend = null;
+  if (!lid) return void tag(g, -9, 186);
+  // etiket kapakla birlikte yatar
+  const top = FOOT + lid.y + (186 - FOOT) * lid.sy,
+    rows =
+      lid.sy > 0.8
+        ? TAG
+        : lid.sy > 0.4
+          ? TAG.filter((_, i) => i % 2 === 0)
+          : TAG.filter((_, i) => i % 3 === 0);
+  g.stamp(-9, top, rows, { l: INK, p: P.paper, q: P.paperSh });
+  if (lid.leak) g.spot(any(limb(1.2, [-43, FOOT + lid.y - 1], [38, FOOT + lid.y - 1])), P.mint);
 }
 /** alttan taşıyan el: parmaklar kapağın altında sola uzanır (laptoptan önce), başparmak kapağa basar (sonra) */
 const DIGIT: [Pt[], number, number][] = [
@@ -404,20 +442,29 @@ function under(g: Fig) {
   g.spot(soft([34, 232], [21, 232], [21, 249], [34, 252]), P.skin, [INK]);
   g.spot(soft([36, 247], [18, 246], [20, 252], [36, 256]), P.skinSh, [P.skin, INK]);
 }
-function over(g: Fig) {
+/** başparmak: kapağın üstünde; `edge` laptop yatıkken gövdenin kenarına kıvrılır */
+function over(g: Fig, edge = false) {
   const m = taper(
-    [
-      [33, 238],
-      [27, 226],
-      [19, 218],
-      [9, 213],
-    ],
-    4.6,
-    2.8,
-  );
+      edge
+        ? [
+            [33, 239],
+            [28, 229],
+            [20, 225],
+            [12, 225],
+          ]
+        : [
+            [33, 238],
+            [27, 226],
+            [19, 218],
+            [9, 213],
+          ],
+      4.6,
+      2.8,
+    ),
+    tip: Pt = edge ? [14, 224.4] : [11, 212.4];
   g.shape(m, P.skin, [
     [P.skinSh, lee(m, 1.2, 2.2)],
-    [P.skinHi, inOval(11, 212.4, 2.2, 1.2)],
+    [P.skinHi, inOval(...tip, 2.2, 1.2)],
   ]);
   g.spot(inOval(33, 239, 5, 5.4), P.skin, [INK, P.skinSh]);
 }
@@ -470,31 +517,97 @@ const EDGE: Local = { o: [-43, 184], a: 0.06 },
     rim: 2.2,
   };
 
-/** Bekleyiş: `t` 1 nefes (üst gövde 1 px iner), `shut` göz kapalı, `tap` işaret parmağı kapaktan kalkık, `look` bakış */
-export function stageIbo(t: 0 | 1 = 0, shut = false, tap = 0, look = 0): InkFrame {
-  const g = new Fig();
+/** Duruş parametreleri; hepsi boşken bekleyişin 0. karesi. İmza hareketi (`stage-ibo-move.ts`) bunlarla kurulur. */
+export interface IboStance {
+  /** üst gövde aşağı (px) */
+  dip?: number;
+  /** eğilme: artı sağa (px, başta) */
+  lean?: number;
+  head?: Pt;
+  /** saçın tepesi havalanır (px) */
+  hair?: number;
+  /** ceketin önü açılır (px, etek ucunda) */
+  flare?: number;
+  /** yüzdeki ve ensedeki yeşil ışığın katı (1 bekleyiş) */
+  rim?: number;
+  face?: Pick<Parameters<typeof iboInk>[0], 'shut' | 'look' | 'up' | 'mouth'>;
+  /** laptop ve taşıyan el birlikte bu kadar kayar */
+  carry?: Pt;
+  /** taşıyan kolun dirseği */
+  elbow?: Pt;
+  lid?: Lid;
+  /** kenarı tutan el */
+  edge?: { f: Local; elbow?: Pt };
+  /** işaret parmağı kalkık (0–1) */
+  tap?: number;
+  /** gövdenin önünde, kolların, başın ve laptopun arkasında · en önde */
+  under?(g: Fig): void;
+  over?(g: Fig): void;
+}
+export function iboStance(o: IboStance = {}): InkFrame {
+  const g = new Fig(),
+    dip = o.dip ?? 0,
+    [cx, cy] = o.carry ?? [0, 0],
+    held: Pt = [cx, dip + cy],
+    edge = o.edge?.f ?? EDGE,
+    near: Arm = {
+      ...L,
+      p: [L.p[0], o.edge?.elbow ?? L.p[1], wrist(edge, 1)],
+      upper: o.edge?.elbow ? hinge(L.upper!, L.p[0], L.p[1], o.edge.elbow) : L.upper,
+    },
+    far: Arm = {
+      ...R,
+      p: [R.p[0], o.elbow ?? R.p[1], [R.p[2][0] + cx, R.p[2][1] + cy]],
+      upper: o.elbow ? hinge(R.upper!, R.p[0], R.p[1], o.elbow) : R.upper,
+    };
   shoes(g);
   g.plant(-96, -16, IBO_SOLE - 3).plant(0, 70, IBO_SOLE);
   g.bend = BODY;
   // nefes yalnız üst gövdede: kot ve ayak oynamaz
-  g.pad.shift = [0, t];
-  torso(g);
-  arm(g, { ...R, only: 'upper' }, COAT);
-  arm(g, { ...L, only: 'upper' }, COAT);
+  g.pad.shift = [0, dip];
+  torso(g, o.flare);
+  o.under?.(g);
+  arm(g, { ...far, only: 'upper' }, COAT);
+  arm(g, { ...near, only: 'upper' }, COAT);
   tag(g, 16, 147);
   let cap: (string | null)[] = [];
-  iboInk({ shut, look, front: (p) => void (cap = p.d.slice()) });
-  iboHead(g.pad, () =>
-    lay(g, cap, 240, [0, t], (u, y) => y > 69 && y < 118 && Math.abs(u) < (y > 103 ? 17 : 27)),
+  iboInk({ ...o.face, front: (p) => void (cap = p.d.slice()) });
+  const [hx, hy] = o.head ?? [0, 0];
+  g.pad.shift = [hx, dip + hy];
+  if (o.hair) {
+    // saç çizgisinin üstü yukarı uzar, ucu hafif sağa: alttan gelen hava
+    const up = o.hair / CANVAS.k;
+    g.pad.warp = (x, y) => {
+      const q = Math.max(0, Math.min(1, (420 - y) / 150));
+      return [x - up * 0.35 * q * q, y + up * q];
+    };
+  }
+  iboHead(
+    g.pad,
+    () => {
+      const w = g.pad.warp;
+      g.pad.warp = null;
+      lay(g, cap, 240, [hx, dip + hy], (u, y) => y > 69 && y < 118 && Math.abs(u) < (y > 103 ? 17 : 27));
+      g.pad.warp = w;
+    },
+    o.rim,
   );
+  g.pad.warp = null;
+  g.pad.shift = held;
   under(g);
-  laptop(g);
-  over(g);
-  arm(g, { ...R, only: 'fore' }, COAT);
-  clasp(g, EDGE, 1, P, 1, tap);
-  arm(g, { ...L, only: 'fore' }, COAT);
+  laptop(g, o.lid);
+  over(g, o.lid?.base);
+  g.pad.shift = [0, dip];
+  arm(g, { ...far, only: 'fore' }, COAT);
+  clasp(g, edge, 1, P, 1, o.tap ?? 0);
+  arm(g, { ...near, only: 'fore' }, COAT);
+  o.over?.(g);
+  tilt(g.pad, o.lean ?? 0);
   return stageFrame(g.pad);
 }
+/** Bekleyiş: `t` 1 nefes (üst gövde 1 px iner), `shut` göz kapalı, `tap` işaret parmağı kapaktan kalkık, `look` bakış */
+export const stageIbo = (t: 0 | 1 = 0, shut = false, tap = 0, look = 0): InkFrame =>
+  iboStance({ dip: t, face: { shut, look }, tap });
 /** bekleyiş: nefes, işaret parmağı kapağa iki kez vurur, göz kırpma; gövde kıpırdamaz */
 export const IBO_IDLE: readonly (() => InkFrame)[] = [
   () => stageIbo(),
